@@ -39,3 +39,9 @@ nav.menu a.activo{color:var(--a1)}
 .capa{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
 .capa .tarjeta{max-width:380px;width:100%}
 .maquina svg{filter:drop-shadow(0 0 6px var(--a1))}
+.formulario{display:flex;flex-direction:column;gap:10px}
+.formulario label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--suave)}
+.formulario input{min-height:44px;padding:0 12px;border-radius:8px;border:2px solid var(--linea);background:var(--fondo);color:var(--tinta);font:16px var(--texto)}
+.formulario input:focus{outline:none;border-color:var(--a1);box-shadow:0 0 10px color-mix(in srgb,var(--a1) 45%,transparent)}
+.sub{margin:0;font-size:14px;color:var(--suave)}
+.oculto{display:none!important}

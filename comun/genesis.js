@@ -60,3 +60,45 @@ export const visita = {
   sumar() { try { sessionStorage.setItem('genesis.partidas', String(this.partidas() + 1)); } catch (_) {} return this.partidas(); },
 };
 export const PAUSA_AMABLE_CADA = 8;
+
+// Cuenta de jugador: la sesión vive en este teléfono; el servidor guarda perfil, saldo y retos.
+const CLAVE_SESION = 'genesis.sesion';
+export const cuenta = {
+  actual() { return guardado.leer(CLAVE_SESION, null); },
+  guardar(sesion, perfil) { guardado.escribir(CLAVE_SESION, { ...sesion, perfil: perfil || (this.actual() || {}).perfil || null }); },
+  salir() { try { localStorage.removeItem(CLAVE_SESION); } catch (_) {} },
+  async pedir(accion, datos) {
+    const r = await fetch(`/api/cuenta?accion=${accion}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'No se pudo.');
+    this.guardar(j.sesion, j.perfil);
+    return j.perfil;
+  },
+  crear(nombre, correo, clave) { return this.pedir('crear', { nombre, correo, clave }); },
+  entrar(correo, clave) { return this.pedir('entrar', { correo, clave }); },
+  // Cabeceras para el servidor; renueva la sesión si ya venció. Sin sesión, va como invitado.
+  async cabeceras() {
+    const h = { 'Content-Type': 'application/json' };
+    let s = this.actual();
+    if (!s) return h;
+    if (s.expires_at && s.expires_at - 60 < Date.now() / 1000) {
+      try {
+        const r = await fetch('/api/cuenta?accion=renovar', { method: 'POST', headers: h, body: JSON.stringify({ refresh_token: s.refresh_token }) });
+        if (!r.ok) { this.salir(); return h; }
+        this.guardar((await r.json()).sesion); s = this.actual();
+      } catch (_) { return h; }
+    }
+    return { ...h, Authorization: `Bearer ${s.access_token}` };
+  },
+  async perfil() {
+    if (!this.actual()) return null;
+    const h = await this.cabeceras();
+    if (!h.Authorization) return null;
+    try {
+      const r = await fetch('/api/cuenta?accion=yo', { headers: h });
+      if (r.status === 401) { this.salir(); return null; }
+      const j = await r.json(); if (j.perfil) this.guardar(this.actual(), j.perfil);
+      return j.perfil;
+    } catch (_) { return (this.actual() || {}).perfil || null; }
+  },
+};

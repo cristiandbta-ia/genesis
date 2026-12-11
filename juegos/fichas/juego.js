@@ -1,5 +1,5 @@
 import { ANCHO, ALTO, CARRILES, LINEA_Y, PASOS_POR_SEGUNDO, crear, avanzar, simular } from './sim.js';
-import { bolsa, dorada, repeticiones, enlaceRepeticion, leerRepeticionDelEnlace, esNinos, visita, PAUSA_AMABLE_CADA } from '/comun/genesis.js';
+import { bolsa, dorada, repeticiones, enlaceRepeticion, leerRepeticionDelEnlace, esNinos, visita, PAUSA_AMABLE_CADA, cuenta } from '/comun/genesis.js';
 
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const C = { fondo: v('--pantalla'), madera: v('--carril-a'), oscura: v('--carril-b'), carril: v('--linea'), mostaza: v('--a1'), tomate: v('--a2'), botella: v('--a3'), crema: v('--tinta'), suave: v('--suave'), panel: v('--fondo'), acento: v('--acento') };
@@ -161,7 +161,7 @@ async function partidaReto() {
   $('aviso').textContent = 'Pidiendo tu reto al servidor…';
   let reto;
   try {
-    const r = await fetch('/api/reto/iniciar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ juego: 'fichas' }) });
+    const r = await fetch('/api/reto/iniciar', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ juego: 'fichas' }) });
     reto = await r.json(); if (!r.ok) throw new Error(reto.error || 'sin reto');
   } catch (err) { mostrarFinal('RETO NO DISPONIBLE', String(err.message || err), false); return; }
   dorada.usar();
@@ -170,9 +170,9 @@ async function partidaReto() {
   prepararFinal(reto.semilla, entradas, e.puntos, true);
   $('aviso').textContent = 'Validando tu partida en el servidor…';
   try {
-    const r = await fetch('/api/reto/enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: reto.token, entradas, puntos: e.puntos }) });
+    const r = await fetch('/api/reto/enviar', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ token: reto.token, entradas, puntos: e.puntos }) });
     const v = await r.json();
-    const extra = v.guardado ? 'Quedó en la Gran Tabla de hoy.' : 'La Gran Tabla se enciende cuando conectemos la base de datos.';
+    const extra = v.guardado ? 'Quedó en la Gran Tabla de hoy.' : ({ invitado: 'Crea tu cuenta en Perfil para entrar a la Gran Tabla.', ya_jugaste: 'Tu cuenta ya tiene su reto de hoy en la Gran Tabla.', sin_base: 'La Gran Tabla aún no está encendida.' }[v.aviso] || 'No se pudo guardar en la Gran Tabla.');
     mostrarFinal(v.valido ? 'RETO VALIDADO' : 'RETO NO VALIDADO', v.valido ? `El servidor repitió tu partida y confirmó ${v.puntos} puntos. ${extra}` : (v.motivo || 'No se pudo validar.'), false);
   } catch (_) { mostrarFinal('SIN CONEXIÓN', `Hiciste ${e.puntos} puntos, pero no se pudo validar.`, false); }
   $('aviso').textContent = '';

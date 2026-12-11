@@ -32,7 +32,22 @@
 </section>
 <section class="tarjeta" id="perfil" aria-labelledby="t-perfil">
 <p class="etiqueta" id="t-perfil">PERFIL</p>
-<p>Juegas como invitado: tus monedas viven en este teléfono. Las cuentas llegan con la base de datos.</p>
+<div id="perfil-cuerpo"><p>Juegas como invitado: tus monedas viven en este teléfono.</p></div>
+<form id="f-crear" class="formulario oculto" autocomplete="on">
+<p class="sub">Crea tu cuenta para entrar a la Gran Tabla.</p>
+<label>Nombre en la Gran Tabla<input name="nombre" required minlength="3" maxlength="16" autocomplete="nickname"></label>
+<label>Correo<input name="correo" type="email" required autocomplete="email"></label>
+<label>Contraseña (mínimo 8)<input name="clave" type="password" required minlength="8" autocomplete="new-password"></label>
+<button class="boton" type="submit">Crear cuenta</button>
+<button class="boton secundario" type="button" data-ir="f-entrar">Ya tengo cuenta</button>
+</form>
+<form id="f-entrar" class="formulario oculto" autocomplete="on">
+<label>Correo<input name="correo" type="email" required autocomplete="email"></label>
+<label>Contraseña<input name="clave" type="password" required autocomplete="current-password"></label>
+<button class="boton" type="submit">Entrar</button>
+<button class="boton secundario" type="button" data-ir="f-crear">Crear cuenta nueva</button>
+</form>
+<p id="perfil-aviso" class="sub" role="status"></p>
 </section>
 </main>
 <div class="banner" id="banner" aria-label="Espacio de anuncio"></div>
@@ -40,7 +55,7 @@
 <a class="activo" href="/">Salón</a><a href="#tabla">Gran Tabla</a><a href="#repes">Repeticiones</a><a href="#perfil">Perfil</a>
 </nav>
 <script type="module">
-import { bolsa, dorada, repeticiones, enlaceRepeticion } from '/comun/genesis.js';
+import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta } from '/comun/genesis.js';
 import { banner } from '/comun/anuncios.js';
 document.getElementById('saldo').textContent = `${bolsa().saldo} monedas`;
 if (!dorada.disponible()) {
@@ -59,13 +74,38 @@ if (r.length) {
 }
 fetch('/api/tabla').then((r) => r.json()).then((t) => {
   const c = document.getElementById('tabla-cuerpo'); c.textContent = '';
-  if (!t.activa) { const p = document.createElement('p'); p.textContent = 'La Gran Tabla se enciende cuando conectemos la base de datos.'; c.appendChild(p); return; }
+  if (!t.activa) { const p = document.createElement('p'); p.textContent = 'La Gran Tabla aún no está encendida.'; c.appendChild(p); return; }
   if (!t.filas.length) { const p = document.createElement('p'); p.textContent = 'Nadie ha jugado el reto de hoy. ¿Serás el primero?'; c.appendChild(p); return; }
   const tb = document.createElement('table'); tb.className = 'tabla';
   t.filas.forEach((f, i) => { const tr = tb.insertRow(); tr.insertCell().textContent = `${i + 1}. ${f.nombre_visible || 'Invitado'}`; tr.insertCell().textContent = f.puntos; });
   c.appendChild(tb);
 }).catch(() => { document.getElementById('tabla-cuerpo').textContent = 'No se pudo cargar la Gran Tabla.'; });
 banner(document.getElementById('banner'));
+
+// Perfil: cuenta del jugador.
+const $ = (id) => document.getElementById(id);
+function verForm(id) { $('f-crear').classList.toggle('oculto', id !== 'f-crear'); $('f-entrar').classList.toggle('oculto', id !== 'f-entrar'); }
+function pintarPerfil(p) {
+  const c = $('perfil-cuerpo'); c.textContent = '';
+  if (!p) { const x = document.createElement('p'); x.textContent = 'Juegas como invitado: tus monedas viven en este teléfono.'; c.appendChild(x); verForm('f-crear'); return; }
+  verForm(null);
+  const x = document.createElement('p'); x.textContent = `Hola, ${p.nombre}. Tus retos del día entran a la Gran Tabla con este nombre.`; c.appendChild(x);
+  const b = document.createElement('button'); b.className = 'boton secundario'; b.type = 'button'; b.textContent = 'Cerrar sesión';
+  b.addEventListener('click', () => { cuenta.salir(); $('perfil-aviso').textContent = 'Cerraste sesión.'; pintarPerfil(null); });
+  c.appendChild(b);
+}
+document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { $('perfil-aviso').textContent = ''; verForm(b.dataset.ir); }));
+for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.get('correo'), d.get('clave'))], ['f-entrar', (d) => cuenta.entrar(d.get('correo'), d.get('clave'))]]) {
+  $(id).addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const boton = ev.target.querySelector('button[type=submit]'); boton.disabled = true; $('perfil-aviso').textContent = 'Un momento…';
+    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); }
+    catch (err) { $('perfil-aviso').textContent = err.message; }
+    finally { boton.disabled = false; }
+  });
+}
+pintarPerfil((cuenta.actual() || {}).perfil || null);
+cuenta.perfil().then((p) => pintarPerfil(p));
 </script>
 </body>
 </html>

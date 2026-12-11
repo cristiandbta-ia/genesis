@@ -1,15 +1,33 @@
-// Acceso al servidor de Supabase por su API REST, solo desde funciones del servidor.
+// Acceso a Supabase por su API REST, solo desde funciones del servidor.
 // Las claves viven en las variables de entorno de Vercel (integración de Supabase).
 const url = () => process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const clave = () => process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const clavePublica = () => process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 export const hayBaseDeDatos = () => Boolean(url() && clave());
+export const hayCuentas = () => Boolean(url() && clave() && clavePublica());
 
-export async function sb(ruta, opciones = {}) {
-  const r = await fetch(`${url()}/rest/v1/${ruta}`, {
-    ...opciones,
-    headers: { apikey: clave(), Authorization: `Bearer ${clave()}`, 'Content-Type': 'application/json', ...(opciones.headers || {}) },
-  });
-  if (!r.ok) throw new Error(`Supabase ${r.status}`);
+class ErrorSupabase extends Error { constructor(estado, detalle) { super(`Supabase ${estado}`); this.estado = estado; this.detalle = detalle; } }
+
+async function pedir(ruta, opciones, cabeceras) {
+  const r = await fetch(`${url()}${ruta}`, { ...opciones, headers: { 'Content-Type': 'application/json', ...cabeceras, ...(opciones.headers || {}) } });
   const texto = await r.text();
-  return texto ? JSON.parse(texto) : null;
+  let cuerpo = null; try { cuerpo = texto ? JSON.parse(texto) : null; } catch { cuerpo = texto; }
+  if (!r.ok) throw new ErrorSupabase(r.status, cuerpo);
+  return cuerpo;
+}
+
+// Base de datos con la llave del servidor (se salta las reglas de acceso: solo para el servidor).
+export const sb = (ruta, opciones = {}) => pedir(`/rest/v1/${ruta}`, opciones, { apikey: clave(), Authorization: `Bearer ${clave()}` });
+
+// Cuentas (Supabase Auth).
+export const authAdmin = (ruta, opciones = {}) => pedir(`/auth/v1/${ruta}`, opciones, { apikey: clave(), Authorization: `Bearer ${clave()}` });
+export const authPublico = (ruta, opciones = {}) => pedir(`/auth/v1/${ruta}`, opciones, { apikey: clavePublica() });
+
+// Lee el usuario de la cabecera «Authorization: Bearer …». Devuelve null si no hay sesión válida.
+export async function usuarioDe(req) {
+  const h = (req.headers && (req.headers.authorization || req.headers.Authorization)) || '';
+  const m = /^Bearer\s+(.+)$/i.exec(h);
+  if (!m || !hayCuentas()) return null;
+  try { return await pedir('/auth/v1/user', { method: 'GET' }, { apikey: clavePublica(), Authorization: `Bearer ${m[1]}` }); }
+  catch { return null; }
 }

@@ -4,5 +4,8 @@
   "type": "module",
   "scripts": {
     "probar": "node pruebas/sim.test.js && node pruebas/api.test.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
   }
 }

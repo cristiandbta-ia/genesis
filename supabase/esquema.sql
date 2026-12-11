@@ -1,5 +1,5 @@
 -- Genesis · esquema de la fase 1 para Supabase (Postgres).
--- Se aplica una vez, cuando el proyecto de Supabase exista y esté conectado a Vercel.
+-- Se puede aplicar varias veces sin romper nada (todo es «if not exists» o se reemplaza).
 -- Reglas: lo que da estatus (monedas, moneda dorada, Gran Tabla) solo lo escribe el servidor.
 
 create table if not exists perfiles (
@@ -52,9 +52,13 @@ alter table retos enable row level security;
 alter table anuncios_config enable row level security;
 
 -- Cada quien ve su perfil; el adulto ve a sus niños.
+drop policy if exists perfiles_leer on perfiles;
 create policy perfiles_leer on perfiles for select using (id = auth.uid() or padre_id = auth.uid());
 -- Cada quien lee su saldo; nadie lo escribe desde el teléfono (solo el servidor).
+drop policy if exists monedas_leer on monedas;
 create policy monedas_leer on monedas for select using (usuario_id = auth.uid() or usuario_id in (select id from perfiles where padre_id = auth.uid()));
 -- La Gran Tabla es pública para lectura; escribir retos es solo del servidor.
+drop policy if exists retos_leer on retos;
 create policy retos_leer on retos for select using (valido);
+drop policy if exists anuncios_leer on anuncios_config;
 create policy anuncios_leer on anuncios_config for select using (true);
