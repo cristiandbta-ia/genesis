@@ -25,3 +25,9 @@ Paleta arcade propia, distinta del canal «Latinos juegan» y de los libros de P
 
 ## Secretos
 Nunca subir claves ni archivos `.env`. Las claves de Supabase viven en las variables de entorno de Vercel.
+
+## Base de datos (Supabase)
+- Conectada desde el Marketplace de Vercel el 11 dic 2026 (plan gratis, región Washington iad1). Vista previa y versión oficial comparten la misma base.
+- Tablas: `perfiles`, `monedas`, `retos` (Gran Tabla), `anuncios_config`. El esquema vive en `supabase/esquema.sql` y se puede volver a aplicar sin romper nada.
+- Cuentas: `api/cuenta` (crear, entrar, renovar, yo). La cuenta se crea confirmada, sin correo de verificación; antes de abrir al público conviene activar la verificación por correo.
+- La Gran Tabla solo muestra retos de cuentas: una moneda dorada por cuenta y día.
