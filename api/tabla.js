@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   try {
     const filas = juego
       ? await sb(`marcas?select=id,puntos,nombre_visible&juego=eq.${juego}&semana=eq.${base.semana}&order=puntos.desc,creado.asc&limit=10`)
-      : await sb(`retos?select=id,puntos,nombre_visible&fecha=eq.${fecha}&valido=eq.true&usuario_id=not.is.null&order=puntos.desc,creado.asc&limit=10`);
+      : await sb(`retos?select=id,puntos,nombre_visible&juego=eq.${base.juego}&fecha=eq.${fecha}&valido=eq.true&usuario_id=not.is.null&order=puntos.desc,creado.asc&limit=10`);
     return res.status(200).json({ ...base, activa: true, de: juego ? 'marcas' : 'retos', filas });
   } catch {
     return res.status(200).json({ ...base, activa: false, filas: [] });

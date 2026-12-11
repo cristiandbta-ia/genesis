@@ -18,10 +18,5 @@
         }
       ]
     }
-  ],
-  "functions": {
-    "api/admin/migrar.js": {
-      "includeFiles": "supabase/**"
-    }
-  }
+  ]
 }
