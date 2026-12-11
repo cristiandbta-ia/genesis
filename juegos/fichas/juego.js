@@ -74,15 +74,17 @@ function jugar(semilla) {
   });
 }
 
-// ---------- Repetición (últimos 30 s, vertical, con marca de agua) ----------
-function reproducir(semilla, entradas, alGrabar) {
+// ---------- Repetición (vertical, con marca de agua) ----------
+// «Ver repetición» y los enlaces muestran la partida completa desde el primer segundo.
+// El clip para reels guarda solo los últimos 30 s.
+function reproducir(semilla, entradas, alGrabar, soloFinal = false) {
   return new Promise((listo) => {
     const total = simular(semilla, entradas).paso;
-    const inicio = Math.max(0, total - 30 * PASOS_POR_SEGUNDO);
+    const inicio = soloFinal ? Math.max(0, total - 30 * PASOS_POR_SEGUNDO) : 0;
     const e = simular(semilla, entradas, inicio);
     let i = entradas.findIndex((x) => x[0] >= inicio); if (i < 0) i = entradas.length;
     let previo = performance.now(), acumulado = 0; const dt = 1000 / PASOS_POR_SEGUNDO;
-    const titulo = `¿Puedes superar ${simular(semilla, entradas).puntos} puntos?`;
+    const titulo = `${inicio > 0 ? 'Últimos 30 s · ' : ''}¿Puedes superar ${simular(semilla, entradas).puntos} puntos?`;
     function cuadro(ahora) {
       acumulado += Math.min(250, ahora - previo); previo = ahora;
       while (acumulado >= dt && !e.fin) {
@@ -108,7 +110,7 @@ async function grabarClip(semilla, entradas) {
   rec.ondataavailable = (ev) => ev.data.size && trozos.push(ev.data);
   const terminado = new Promise((r) => { rec.onstop = r; });
   $('aviso').textContent = 'Grabando el clip…';
-  await reproducir(semilla, entradas, () => rec.start());
+  await reproducir(semilla, entradas, () => rec.start(), true);
   rec.stop(); await terminado;
   const blob = new Blob(trozos, { type: tipo });
   const a = $('bajar'); a.href = URL.createObjectURL(blob); a.download = `genesis-fichas.${tipo.includes('mp4') ? 'mp4' : 'webm'}`; a.classList.remove('oculto');
