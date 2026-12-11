@@ -1,16 +1,19 @@
-import { emitirReto, hayServidorDeFirma, hoy } from '../_lib/firma.js';
+import { emitirPartida, hayServidorDeFirma, hoy } from '../_lib/firma.js';
 import { hayBaseDeDatos, sb, usuarioDe } from '../_lib/supabase.js';
+import { SIMS, juegoDelDia } from '../_lib/juegos.js';
 
-const JUEGOS = new Set(['fichas']);
-
+// Entrega una semilla firmada. El reto del día es la misma máquina para todos y cambia cada día.
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Usa POST' });
-  if (!hayServidorDeFirma()) return res.status(503).json({ error: 'El reto aún no está encendido en el servidor.' });
-  const juego = (req.body && req.body.juego) || 'fichas';
-  if (!JUEGOS.has(juego)) return res.status(400).json({ error: 'Juego desconocido' });
   res.setHeader('Cache-Control', 'no-store');
+  if (!hayServidorDeFirma()) return res.status(503).json({ error: 'El servidor de partidas aún no está encendido.' });
+  const b = req.body || {};
+  const modo = b.modo === 'libre' ? 'libre' : 'reto';
+  let juego = String(b.juego || '');
+  if (modo === 'reto') juego = juegoDelDia(hoy());
+  if (!SIMS[juego]) return res.status(400).json({ error: 'Máquina desconocida' });
   // Con cuenta, la moneda dorada se cuenta en el servidor: una por día aunque cambies de teléfono.
-  if (hayBaseDeDatos()) {
+  if (modo === 'reto' && hayBaseDeDatos()) {
     const u = await usuarioDe(req);
     if (u) {
       try {
@@ -19,5 +22,5 @@ export default async function handler(req, res) {
       } catch { /* si falla la lectura, el índice único igual evita un segundo reto guardado */ }
     }
   }
-  return res.status(200).json(emitirReto(juego));
+  return res.status(200).json(emitirPartida(juego, modo));
 }

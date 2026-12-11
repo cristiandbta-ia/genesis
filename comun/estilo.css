@@ -45,3 +45,20 @@ nav.menu a.activo{color:var(--a1)}
 .formulario input:focus{outline:none;border-color:var(--a1);box-shadow:0 0 10px color-mix(in srgb,var(--a1) 45%,transparent)}
 .sub{margin:0;font-size:14px;color:var(--suave)}
 .oculto{display:none!important}
+.pestana{display:flex;flex-direction:column;gap:14px}
+.titulo-pestana{margin:0;font-family:var(--pixel);font-size:22px;font-weight:400;color:var(--a2);text-shadow:0 0 10px var(--a2)}
+.maquina .genero{font-size:12px;color:var(--a2);text-transform:uppercase;letter-spacing:1px}
+.pronto{display:flex;gap:8px;flex-wrap:wrap}
+.pronto span{border:2px dashed var(--linea);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--suave)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:2px solid var(--linea);background:transparent;color:var(--tinta);font:600 14px var(--texto);cursor:pointer}
+.chip.activo{border-color:var(--a1);color:var(--a1);box-shadow:0 0 10px color-mix(in srgb,var(--a1) 40%,transparent)}
+.tabla th{text-align:left;font-size:12px;color:var(--suave);padding:4px;border-bottom:1px solid var(--linea)}
+.tabla td:nth-child(2){text-align:right;font-weight:700;color:var(--a1)}
+.tabla td:last-child{text-align:right}
+.tabla a.ver{display:inline-flex;min-height:36px;align-items:center;padding:0 10px;font-weight:600;color:var(--a2)}
+#numeros .tabla td:last-child{font-weight:700;color:var(--a1)}
+.fila-repe{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid var(--linea)}
+.fila-repe:last-child{border-bottom:none}
+.fila-repe .acciones{display:flex;gap:8px;flex-wrap:wrap}
+.fila-repe .boton{min-height:40px;font-size:14px}

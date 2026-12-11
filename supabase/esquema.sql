@@ -62,3 +62,22 @@ drop policy if exists retos_leer on retos;
 create policy retos_leer on retos for select using (valido);
 drop policy if exists anuncios_leer on anuncios_config;
 create policy anuncios_leer on anuncios_config for select using (true);
+
+-- Marcas de la semana: la mejor partida libre (o reto) de cada cuenta en cada máquina.
+create table if not exists marcas (
+  id bigint generated always as identity primary key,
+  usuario_id uuid not null references perfiles(id) on delete cascade,
+  nombre_visible text,
+  juego text not null,
+  semana date not null,             -- lunes de la semana (hora de Ciudad de México)
+  semilla bigint not null,
+  puntos int not null,
+  pasos int not null,
+  entradas jsonb not null,          -- la repetición: acciones, no video
+  creado timestamptz default now(),
+  unique (usuario_id, juego, semana)
+);
+create index if not exists marcas_tabla on marcas (juego, semana, puntos desc);
+alter table marcas enable row level security;
+drop policy if exists marcas_leer on marcas;
+create policy marcas_leer on marcas for select using (true);

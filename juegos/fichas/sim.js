@@ -3,6 +3,7 @@
 export const ANCHO = 360, ALTO = 640, CARRILES = 5, PASOS_POR_SEGUNDO = 60;
 export const PASOS_MAX = PASOS_POR_SEGUNDO * 90; // 90 s como máximo
 export const LINEA_Y = 580;
+export const ID = 'fichas', ACCIONES = [-1, 1];
 
 export function azar(semilla) {
   let s = (semilla >>> 0) || 1;

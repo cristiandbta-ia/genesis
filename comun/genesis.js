@@ -18,7 +18,7 @@ export const guardado = {
 
 export const esNinos = () => new URLSearchParams(location.search).get('ninos') === '1' || location.pathname.startsWith('/ninos');
 
-const fechaLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const fechaLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function lunesDe(d = new Date()) { const x = new Date(d); const dia = (x.getDay() + 6) % 7; x.setDate(x.getDate() - dia); return fechaLocal(x); }
 
 export const MONEDAS_SEMANA = 70;
@@ -39,14 +39,26 @@ export const dorada = {
   usar() { guardado.escribir('genesis.dorada', fechaLocal()); },
 };
 
+// Repeticiones guardadas en este teléfono: semilla + acciones, nunca video.
+export const MAX_REPETICIONES = 20;
 export const repeticiones = {
-  lista() { return guardado.leer(esNinos() ? 'genesis.repes.ninos' : 'genesis.repes', []); },
-  agregar(r) { const l = [r, ...this.lista()].slice(0, 5); guardado.escribir(esNinos() ? 'genesis.repes.ninos' : 'genesis.repes', l); },
+  lista() { return guardado.leer(esNinos() ? 'genesis.repes.ninos' : 'genesis.repes', []).map((r) => ({ j: 'fichas', ...r })); },
+  agregar(r) { const l = [r, ...this.lista()].slice(0, MAX_REPETICIONES); guardado.escribir(esNinos() ? 'genesis.repes.ninos' : 'genesis.repes', l); },
 };
 
-export function enlaceRepeticion(semilla, entradas) {
+// Números del jugador en este teléfono: partidas y mejor puntaje por máquina.
+export const estadisticas = {
+  leer() { return guardado.leer('genesis.numeros', {}); },
+  sumar(juego, puntos) {
+    const t = this.leer(); const x = t[juego] || { partidas: 0, mejor: 0 };
+    x.partidas += 1; x.mejor = Math.max(x.mejor, puntos); t[juego] = x; guardado.escribir('genesis.numeros', t);
+    return x;
+  },
+};
+
+export function enlaceRepeticion(juego, semilla, entradas) {
   const datos = btoa(JSON.stringify({ s: semilla, e: entradas })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return `${location.origin}/juegos/fichas/?modo=ver#r=${datos}`;
+  return `${location.origin}/juegos/${juego}/?modo=ver#r=${datos}`;
 }
 export function leerRepeticionDelEnlace() {
   const m = location.hash.match(/r=([A-Za-z0-9_-]+)/);

@@ -10,13 +10,15 @@ export function hoy(zona = 'America/Mexico_City') {
 const b64 = (s) => Buffer.from(s).toString('base64url');
 const firmaDe = (datos) => createHmac('sha256', secreto()).update(datos).digest('base64url');
 
-export function emitirReto(juego) {
-  const cuerpo = { j: juego, s: randomInt(1, 2 ** 31 - 1), f: hoy(), exp: Date.now() + 10 * 60 * 1000 };
+// Semilla firmada para una partida. modo 'reto' (moneda dorada, 10 min) o 'libre' (30 min).
+export function emitirPartida(juego, modo = 'reto') {
+  const minutos = modo === 'reto' ? 10 : 30;
+  const cuerpo = { j: juego, m: modo, s: randomInt(1, 2 ** 31 - 1), f: hoy(), exp: Date.now() + minutos * 60 * 1000 };
   const datos = b64(JSON.stringify(cuerpo));
-  return { token: `${datos}.${firmaDe(datos)}`, semilla: cuerpo.s, fecha: cuerpo.f };
+  return { token: `${datos}.${firmaDe(datos)}`, semilla: cuerpo.s, fecha: cuerpo.f, juego, modo };
 }
 
-export function leerReto(token) {
+export function leerPartida(token) {
   if (typeof token !== 'string' || !token.includes('.')) return null;
   const [datos, firma] = token.split('.');
   const esperada = Buffer.from(firmaDe(datos));
