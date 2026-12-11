@@ -1,0 +1,41 @@
+/* Genesis · paleta Neón violeta: magenta y cian sobre violeta, lima y naranja de acento. */
+:root{
+  --fondo:#2A1A4A; --panel:#5B3A8C; --linea:#7A55B5; --tinta:#F3EAFF; --suave:#D9C8F5;
+  --a1:#FF3DCB; --a2:#2EE6E6; --a3:#FF8A1F; --acento:#7CFF4F; --a1tinta:#1A0F2E;
+  --pantalla:#1A0F2E; --carril-a:#221440; --carril-b:#2A1A4A;
+  --pixel:'Silkscreen', monospace; --texto:'Rubik', system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fondo);color:var(--tinta);font-family:var(--texto)}
+body{min-height:100vh;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+a{color:var(--a1)} a:hover{color:var(--a2)}
+.barra{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:2px solid var(--linea)}
+.marca{margin:0;font-family:var(--pixel);font-size:26px;letter-spacing:2px;color:var(--a1);text-decoration:none;text-shadow:0 0 12px var(--a1)}
+.bolsa{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600}
+.dorada{width:22px;height:22px;border-radius:50%;background:var(--a2);border:2px solid var(--tinta);display:inline-block;box-shadow:0 0 10px var(--a2)}
+.dorada.usada{background:transparent;opacity:.5}
+main{flex:1;padding:16px;display:flex;flex-direction:column;gap:14px}
+.tarjeta{background:color-mix(in srgb,var(--panel) 45%,var(--fondo));border:2px solid var(--linea);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.tarjeta.reto{border-color:var(--a2);box-shadow:0 0 18px color-mix(in srgb,var(--a2) 35%,transparent)}
+.etiqueta{margin:0;font-family:var(--pixel);font-size:14px;letter-spacing:1px;color:var(--suave)}
+.reto .etiqueta{color:var(--a2);text-shadow:0 0 8px var(--a2)}
+p{margin:0;line-height:1.45}
+.boton{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:none;border-radius:8px;background:var(--a1);color:var(--a1tinta);box-shadow:0 0 16px color-mix(in srgb,var(--a1) 50%,transparent);font:700 15px var(--texto);text-decoration:none;cursor:pointer}
+.boton.secundario{background:transparent;color:var(--tinta);border:2px solid var(--linea);box-shadow:none}
+.boton:disabled{opacity:.45;cursor:not-allowed}
+.maquinas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.maquina{background:color-mix(in srgb,var(--panel) 45%,var(--fondo));border:2px solid var(--linea);border-radius:8px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--tinta);min-height:44px}
+.maquina .nombre{font-family:var(--pixel);font-size:16px}
+.maquina .costo{font-size:13px;color:var(--suave)}
+.maquina.apagada{opacity:.55}
+.tabla{width:100%;border-collapse:collapse;font-size:14px}
+.tabla td{padding:6px 4px;border-bottom:1px solid var(--linea)}
+.tabla td:last-child{text-align:right;font-weight:700;color:var(--a1)}
+.banner{height:64px;margin:0 16px 10px;border:2px dashed var(--linea);border-radius:8px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--suave);text-align:center;padding:0 10px}
+nav.menu{display:flex;border-top:2px solid var(--linea);background:var(--panel);padding:6px 4px 14px;position:sticky;bottom:0}
+nav.menu a{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:13px;font-weight:600;color:var(--suave)}
+nav.menu a.activo{color:var(--a1)}
+.error-global{position:fixed;left:8px;right:8px;bottom:8px;background:#B3261E;color:#fff;padding:10px;border-radius:8px;font-size:13px;z-index:99}
+.capa{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.capa .tarjeta{max-width:380px;width:100%}
+.maquina svg{filter:drop-shadow(0 0 6px var(--a1))}

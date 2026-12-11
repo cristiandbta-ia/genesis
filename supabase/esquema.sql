@@ -1,0 +1,60 @@
+-- Genesis · esquema de la fase 1 para Supabase (Postgres).
+-- Se aplica una vez, cuando el proyecto de Supabase exista y esté conectado a Vercel.
+-- Reglas: lo que da estatus (monedas, moneda dorada, Gran Tabla) solo lo escribe el servidor.
+
+create table if not exists perfiles (
+  id uuid primary key references auth.users on delete cascade,
+  tipo text not null check (tipo in ('adulto','nino')),
+  padre_id uuid references perfiles(id) on delete cascade,  -- solo para niños
+  nombre_visible text not null,                              -- en niños, armado de una lista (sin texto libre)
+  pais text,
+  zona_horaria text default 'America/Mexico_City',
+  creado timestamptz default now(),
+  check (tipo = 'adulto' or padre_id is not null)
+);
+
+create table if not exists monedas (
+  usuario_id uuid primary key references perfiles(id) on delete cascade,
+  saldo int not null default 70 check (saldo >= 0),
+  semana_recarga date not null default current_date,
+  ultima_dorada date
+);
+
+create table if not exists retos (
+  id bigint generated always as identity primary key,
+  usuario_id uuid references perfiles(id) on delete set null,
+  nombre_visible text,
+  juego text not null,
+  fecha date not null,
+  semilla bigint not null,
+  puntos int not null,
+  pasos int not null,
+  entradas jsonb not null,          -- la repetición: acciones, no video
+  valido boolean not null default false,
+  creado timestamptz default now()
+);
+-- Una moneda dorada al día: un reto válido por cuenta, juego y fecha.
+create unique index if not exists retos_uno_por_dia on retos (usuario_id, juego, fecha) where usuario_id is not null;
+create index if not exists retos_tabla on retos (juego, fecha, puntos desc) where valido;
+
+create table if not exists anuncios_config (
+  id int primary key default 1 check (id = 1),
+  activo boolean not null default true,
+  proveedor text not null default 'casa',
+  cada_partidas int not null default 5,
+  banner boolean not null default true
+);
+insert into anuncios_config (id) values (1) on conflict do nothing;
+
+alter table perfiles enable row level security;
+alter table monedas enable row level security;
+alter table retos enable row level security;
+alter table anuncios_config enable row level security;
+
+-- Cada quien ve su perfil; el adulto ve a sus niños.
+create policy perfiles_leer on perfiles for select using (id = auth.uid() or padre_id = auth.uid());
+-- Cada quien lee su saldo; nadie lo escribe desde el teléfono (solo el servidor).
+create policy monedas_leer on monedas for select using (usuario_id = auth.uid() or usuario_id in (select id from perfiles where padre_id = auth.uid()));
+-- La Gran Tabla es pública para lectura; escribir retos es solo del servidor.
+create policy retos_leer on retos for select using (valido);
+create policy anuncios_leer on anuncios_config for select using (true);

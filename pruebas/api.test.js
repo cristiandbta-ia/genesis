@@ -1,0 +1,16 @@
+process.env.RETO_SECRETO = 'x'.repeat(40);
+const { default: iniciar } = await import('../api/reto/iniciar.js');
+const { default: enviar } = await import('../api/reto/enviar.js');
+const { simular } = await import('../juegos/fichas/sim.js');
+const res = () => { const r = { code: 0, body: null, headers: {} }; r.status = (c) => { r.code = c; return r; }; r.json = (b) => { r.body = b; return r; }; r.setHeader = (k, v) => { r.headers[k] = v; }; return r; };
+const a = res(); iniciar({ method: 'POST', body: { juego: 'fichas' } }, a);
+if (a.code !== 200) throw new Error('iniciar ' + a.code);
+const entradas = [[30, -1], [70, 1], [120, 1], [200, -1]];
+const puntos = simular(a.body.semilla, entradas).puntos;
+const b = res(); await enviar({ method: 'POST', body: { token: a.body.token, entradas, puntos } }, b);
+if (!b.body.valido) throw new Error('debió validar ' + JSON.stringify(b.body));
+const c = res(); await enviar({ method: 'POST', body: { token: a.body.token, entradas, puntos: puntos + 50 } }, c);
+if (c.body.valido) throw new Error('aceptó puntaje inflado');
+const d = res(); await enviar({ method: 'POST', body: { token: a.body.token.slice(0, -2) + 'xx', entradas, puntos } }, d);
+if (d.code !== 400) throw new Error('aceptó token alterado');
+console.log('api ok', puntos);

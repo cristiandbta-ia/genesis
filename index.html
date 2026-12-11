@@ -3,18 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Genesis · en construcción</title>
 <meta name="robots" content="noindex">
-<style>
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#111;color:#eee;font-family:system-ui,sans-serif;text-align:center}
-  h1{font-size:2rem;letter-spacing:.2em;margin:0 0 .5rem}
-  p{margin:0;color:#bbb}
-</style>
+<title>Genesis · el salón</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/comun/estilo.css">
 </head>
 <body>
+<header class="barra">
+<a class="marca" href="/">GENESIS</a>
+<div class="bolsa"><span id="saldo">70 monedas</span><span id="dorada" class="dorada" title="Moneda dorada de hoy"></span></div>
+</header>
 <main>
-<h1>GENESIS</h1>
-<p>El salón está en construcción.</p>
+<section class="tarjeta reto" aria-labelledby="t-reto">
+<p class="etiqueta" id="t-reto">RETO DEL DÍA</p>
+<p id="reto-texto">Tu moneda dorada de hoy: una partida de Fichas que se graba y entra a la Gran Tabla.</p>
+<a class="boton" id="reto-boton" href="/juegos/fichas/?modo=reto">Usar moneda dorada</a>
+</section>
+<p class="etiqueta">MÁQUINAS</p>
+<div class="maquinas"><a class="maquina" href="/juegos/fichas/?modo=libre"><svg width="64" height="88" viewBox="0 0 64 88" aria-hidden="true"><rect x="6" y="0" width="52" height="88" rx="4" fill="var(--a2)"/><rect x="10" y="4" width="44" height="12" fill="var(--a1)"/><rect x="12" y="22" width="40" height="30" fill="var(--pantalla)"/><rect x="18" y="30" width="8" height="8" fill="var(--a1)"/><rect x="34" y="38" width="12" height="6" fill="var(--a1)" opacity=".6"/><rect x="18" y="52" width="4" height="8" fill="var(--tinta)"/><circle cx="20" cy="51" r="4" fill="var(--a2)"/><circle cx="40" cy="58" r="3" fill="var(--a1)"/><circle cx="48" cy="58" r="3" fill="var(--a2)"/></svg><span class="nombre">Fichas</span><span class="costo">1 moneda</span></a><div class="maquina apagada"><svg width="64" height="88" viewBox="0 0 64 88" aria-hidden="true"><rect x="6" y="0" width="52" height="88" rx="4" fill="var(--linea)"/><rect x="10" y="4" width="44" height="12" fill="var(--a1)"/><rect x="12" y="22" width="40" height="30" fill="var(--pantalla)"/><rect x="18" y="30" width="8" height="8" fill="var(--a1)"/><rect x="34" y="38" width="12" height="6" fill="var(--a1)" opacity=".6"/><rect x="18" y="52" width="4" height="8" fill="var(--tinta)"/><circle cx="20" cy="51" r="4" fill="var(--a2)"/><circle cx="40" cy="58" r="3" fill="var(--a1)"/><circle cx="48" cy="58" r="3" fill="var(--a2)"/></svg><span class="nombre">Rol</span><span class="costo">Muy pronto</span></div><div class="maquina apagada"><svg width="64" height="88" viewBox="0 0 64 88" aria-hidden="true"><rect x="6" y="0" width="52" height="88" rx="4" fill="var(--a1)"/><rect x="10" y="4" width="44" height="12" fill="var(--a1)"/><rect x="12" y="22" width="40" height="30" fill="var(--pantalla)"/><rect x="18" y="30" width="8" height="8" fill="var(--a1)"/><rect x="34" y="38" width="12" height="6" fill="var(--a1)" opacity=".6"/><rect x="18" y="52" width="4" height="8" fill="var(--tinta)"/><circle cx="20" cy="51" r="4" fill="var(--a2)"/><circle cx="40" cy="58" r="3" fill="var(--a1)"/><circle cx="48" cy="58" r="3" fill="var(--a2)"/></svg><span class="nombre">Cultivo</span><span class="costo">Muy pronto</span></div><div class="maquina apagada"><svg width="64" height="88" viewBox="0 0 64 88" aria-hidden="true"><rect x="6" y="0" width="52" height="88" rx="4" fill="var(--a2)"/><rect x="10" y="4" width="44" height="12" fill="var(--a1)"/><rect x="12" y="22" width="40" height="30" fill="var(--pantalla)"/><rect x="18" y="30" width="8" height="8" fill="var(--a1)"/><rect x="34" y="38" width="12" height="6" fill="var(--a1)" opacity=".6"/><rect x="18" y="52" width="4" height="8" fill="var(--tinta)"/><circle cx="20" cy="51" r="4" fill="var(--a2)"/><circle cx="40" cy="58" r="3" fill="var(--a1)"/><circle cx="48" cy="58" r="3" fill="var(--a2)"/></svg><span class="nombre">Cooperativo</span><span class="costo">Muy pronto</span></div></div>
+<section class="tarjeta" id="tabla" aria-labelledby="t-tabla">
+<p class="etiqueta" id="t-tabla">GRAN TABLA DE HOY</p>
+<div id="tabla-cuerpo"><p>Cargando…</p></div>
+</section>
+<section class="tarjeta" id="repes" aria-labelledby="t-repes">
+<p class="etiqueta" id="t-repes">TUS REPETICIONES</p>
+<div id="repes-cuerpo"><p>Aún no tienes partidas guardadas.</p></div>
+</section>
+<section class="tarjeta" id="perfil" aria-labelledby="t-perfil">
+<p class="etiqueta" id="t-perfil">PERFIL</p>
+<p>Juegas como invitado: tus monedas viven en este teléfono. Las cuentas llegan con la base de datos.</p>
+</section>
 </main>
+<div class="banner" id="banner" aria-label="Espacio de anuncio"></div>
+<nav class="menu" aria-label="Secciones">
+<a class="activo" href="/">Salón</a><a href="#tabla">Gran Tabla</a><a href="#repes">Repeticiones</a><a href="#perfil">Perfil</a>
+</nav>
+<script type="module">
+import { bolsa, dorada, repeticiones, enlaceRepeticion } from '/comun/genesis.js';
+import { banner } from '/comun/anuncios.js';
+document.getElementById('saldo').textContent = `${bolsa().saldo} monedas`;
+if (!dorada.disponible()) {
+  document.getElementById('dorada').classList.add('usada');
+  document.getElementById('reto-texto').textContent = 'Ya usaste tu moneda dorada de hoy. Mañana tienes otra.';
+  const b = document.getElementById('reto-boton'); b.removeAttribute('href'); b.classList.add('secundario'); b.setAttribute('aria-disabled', 'true'); b.textContent = 'Vuelve mañana';
+}
+const r = repeticiones.lista();
+if (r.length) {
+  const c = document.getElementById('repes-cuerpo'); c.textContent = '';
+  for (const x of r) {
+    const p = document.createElement('p');
+    const a = document.createElement('a'); a.href = enlaceRepeticion(x.s, x.e); a.textContent = `${x.reto ? 'Reto' : 'Libre'} · ${x.puntos} puntos · ${x.fecha}`;
+    p.appendChild(a); c.appendChild(p);
+  }
+}
+fetch('/api/tabla').then((r) => r.json()).then((t) => {
+  const c = document.getElementById('tabla-cuerpo'); c.textContent = '';
+  if (!t.activa) { const p = document.createElement('p'); p.textContent = 'La Gran Tabla se enciende cuando conectemos la base de datos.'; c.appendChild(p); return; }
+  if (!t.filas.length) { const p = document.createElement('p'); p.textContent = 'Nadie ha jugado el reto de hoy. ¿Serás el primero?'; c.appendChild(p); return; }
+  const tb = document.createElement('table'); tb.className = 'tabla';
+  t.filas.forEach((f, i) => { const tr = tb.insertRow(); tr.insertCell().textContent = `${i + 1}. ${f.nombre_visible || 'Invitado'}`; tr.insertCell().textContent = f.puntos; });
+  c.appendChild(tb);
+}).catch(() => { document.getElementById('tabla-cuerpo').textContent = 'No se pudo cargar la Gran Tabla.'; });
+banner(document.getElementById('banner'));
+</script>
 </body>
 </html>

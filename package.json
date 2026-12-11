@@ -1,0 +1,8 @@
+{
+  "name": "genesis",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "probar": "node pruebas/sim.test.js && node pruebas/api.test.js"
+  }
+}
