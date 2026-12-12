@@ -1,9 +1,12 @@
 // Genesis · canal en tiempo real para las salas (Supabase Realtime, mensajes «broadcast»).
 // Cliente mínimo del protocolo de Realtime sobre WebSocket, sin librerías.
-export async function conectar(tema, alMensaje, alCerrar) {
-  const r = await fetch('/api/config');
-  const cfg = await r.json().catch(() => ({}));
-  if (!r.ok || !cfg.url) throw new Error(cfg.error || 'Las salas en línea no están disponibles.');
+export async function conectar(tema, alMensaje, alCerrar, datos = null) {
+  let cfg = datos;
+  if (!cfg) {
+    const r = await fetch('/api/config');
+    cfg = await r.json().catch(() => ({}));
+    if (!r.ok || !cfg.url) throw new Error(cfg.error || 'Las salas en línea no están disponibles.');
+  }
   const ws = new WebSocket(`${cfg.url.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.clave)}&vsn=1.0.0`);
   const topic = `realtime:${tema}`;
   let ref = 0; const joinRef = '1'; let latido = null; let abierto = false;
