@@ -33,8 +33,9 @@ create table if not exists retos (
   valido boolean not null default false,
   creado timestamptz default now()
 );
--- Una moneda dorada al día: un reto válido por cuenta, juego y fecha.
-create unique index if not exists retos_uno_por_dia on retos (usuario_id, juego, fecha) where usuario_id is not null;
+-- Una moneda dorada al día por cuenta, en la máquina que elija (dic 2026: antes era una por máquina del día).
+drop index if exists retos_uno_por_dia;
+create unique index if not exists retos_una_dorada_al_dia on retos (usuario_id, fecha) where usuario_id is not null;
 create index if not exists retos_tabla on retos (juego, fecha, puntos desc) where valido;
 
 create table if not exists anuncios_config (
@@ -81,3 +82,10 @@ create index if not exists marcas_tabla on marcas (juego, semana, puntos desc);
 alter table marcas enable row level security;
 drop policy if exists marcas_leer on marcas;
 create policy marcas_leer on marcas for select using (true);
+
+-- Versión de las reglas con que se jugó cada partida (dic 2026). Las de antes son la versión 1.
+alter table retos add column if not exists version int not null default 1;
+alter table marcas add column if not exists version int not null default 1;
+-- Fichas pasó a llamarse Carrera (dic 2026): las partidas guardadas conservan su versión 1.
+update retos set juego = 'carrera' where juego = 'fichas';
+update marcas set juego = 'carrera' where juego = 'fichas';

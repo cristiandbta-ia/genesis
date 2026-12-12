@@ -4,7 +4,7 @@ const { default: iniciar } = await import('../api/partida/iniciar.js');
 const { default: enviar } = await import('../api/partida/enviar.js');
 const { default: tabla } = await import('../api/tabla.js');
 const { default: repeticion } = await import('../api/repeticion.js');
-const { JUEGOS, juegoDelDia } = await import('../juegos/catalogo.js');
+const { JUEGOS } = await import('../juegos/catalogo.js');
 const { hoy } = await import('../api/_lib/firma.js');
 const { simular } = await import('../juegos/motor.js');
 const res = () => { const r = { code: 0, body: null, headers: {} }; r.status = (c) => { r.code = c; return r; }; r.json = (b) => { r.body = b; return r; }; r.setHeader = (k, v) => { r.headers[k] = v; }; return r; };
@@ -13,29 +13,46 @@ const llamar = async (fn, req) => { const r = res(); await fn({ headers: {}, que
 for (const j of JUEGOS) {
   const sim = await import(`../juegos/${j.id}/sim.js`);
   const a = await llamar(iniciar, { method: 'POST', body: { juego: j.id, modo: 'libre' } });
-  if (a.code !== 200 || a.body.juego !== j.id) throw new Error(`${j.id} iniciar ${a.code}`);
+  if (a.code !== 200 || a.body.juego !== j.id || a.body.version !== (j.version || 1)) throw new Error(`${j.id} iniciar ${a.code}`);
   const entradas = [[30, sim.ACCIONES[0]], [70, sim.ACCIONES.at(-1)], [120, sim.ACCIONES[0]], [200, sim.ACCIONES.at(-1)]];
   const puntos = simular(sim, a.body.semilla, entradas).puntos;
   const b = await llamar(enviar, { method: 'POST', body: { token: a.body.token, entradas, puntos } });
-  if (!b.body.valido || b.body.juego !== j.id || b.body.aviso !== 'sin_base') throw new Error(`${j.id} debió validar ` + JSON.stringify(b.body));
+  if (!b.body.valido || b.body.juego !== j.id || b.body.version !== (j.version || 1) || b.body.aviso !== 'sin_base') throw new Error(`${j.id} debió validar ` + JSON.stringify(b.body));
   const c = await llamar(enviar, { method: 'POST', body: { token: a.body.token, entradas, puntos: puntos + 50 } });
   if (c.body.valido) throw new Error(`${j.id} aceptó puntaje inflado`);
   const d = await llamar(enviar, { method: 'POST', body: { token: a.body.token.slice(0, -2) + 'xx', entradas, puntos } });
   if (d.code !== 400) throw new Error(`${j.id} aceptó token alterado`);
-  const f = await llamar(enviar, { method: 'POST', body: { token: a.body.token, entradas: [[10, 9]], puntos: 0 } });
+  const f = await llamar(enviar, { method: 'POST', body: { token: a.body.token, entradas: [[10, 99]], puntos: 0 } });
   if (f.code !== 400) throw new Error(`${j.id} aceptó acción inventada`);
 }
-// El reto siempre es la máquina del día, pida lo que pida el teléfono.
-const delDia = juegoDelDia(hoy());
-const r1 = await llamar(iniciar, { method: 'POST', body: { juego: 'fichas', modo: 'reto' } });
-if (r1.body.juego !== delDia || r1.body.modo !== 'reto') throw new Error('reto no es la máquina del día');
+// La moneda dorada se usa en la máquina que elija el jugador (cualquiera rankeable).
+for (const j of JUEGOS.filter((x) => x.rankeable)) {
+  const r = await llamar(iniciar, { method: 'POST', body: { juego: j.id, modo: 'reto' } });
+  if (r.code !== 200 || r.body.juego !== j.id || r.body.modo !== 'reto') throw new Error(`moneda dorada no se pudo usar en ${j.id}`);
+}
+// Fichas ahora es Carrera: el nombre viejo sigue sirviendo.
+const viejo = await llamar(iniciar, { method: 'POST', body: { juego: 'fichas', modo: 'reto' } });
+if (viejo.body.juego !== 'carrera') throw new Error('fichas no lleva a carrera');
+// Una partida de la versión vieja (token sin versión) se valida con las reglas viejas.
+{
+  const { createHmac } = await import('node:crypto');
+  const v1 = await import('../juegos/carrera/v1/sim.js');
+  const cuerpo = Buffer.from(JSON.stringify({ j: 'fichas', m: 'libre', s: 4242, f: hoy(), exp: Date.now() + 60000 })).toString('base64url');
+  const token = `${cuerpo}.${createHmac('sha256', process.env.RETO_SECRETO).update(cuerpo).digest('base64url')}`;
+  const ent = [[30, -1], [90, 1]];
+  const pts = simular(v1, 4242, ent).puntos;
+  const r = await llamar(enviar, { method: 'POST', body: { token, entradas: ent, puntos: pts } });
+  if (!r.body.valido || r.body.juego !== 'carrera' || r.body.version !== 1) throw new Error('partida vieja no validó con sus reglas ' + JSON.stringify(r.body));
+}
 const raro = await llamar(iniciar, { method: 'POST', body: { juego: 'nada', modo: 'libre' } });
 if (raro.code !== 400) throw new Error('aceptó máquina desconocida');
 // Sin base: la tabla responde apagada y la repetición pide la base.
 const t = await llamar(tabla, { method: 'GET', query: { juego: 'salto' } });
 if (t.body.activa !== false || t.body.juego !== 'salto' || t.body.tipo !== 'semana') throw new Error('tabla semana ' + JSON.stringify(t.body));
-const t2 = await llamar(tabla, { method: 'GET' });
-if (t2.body.juego !== delDia || t2.body.tipo !== 'reto') throw new Error('tabla reto');
+const t2 = await llamar(tabla, { method: 'GET', query: { juego: 'ritmo', tipo: 'reto' } });
+if (t2.body.juego !== 'ritmo' || t2.body.tipo !== 'reto') throw new Error('tabla reto');
+const t3 = await llamar(tabla, { method: 'GET', query: { tipo: 'hoy' } });
+if (t3.body.tipo !== 'hoy' || t3.body.activa !== false) throw new Error('tabla de hoy');
 const rp = await llamar(repeticion, { method: 'GET', query: { de: 'retos', id: '1 or 1=1' } });
 if (rp.code !== 400) throw new Error('repetición aceptó id raro');
-console.log('api ok · reto de hoy:', delDia);
+console.log('api ok · moneda dorada en cualquier máquina, versiones y tablas');

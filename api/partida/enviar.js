@@ -1,17 +1,18 @@
 import { leerPartida } from '../_lib/firma.js';
-import { hayBaseDeDatos, sb, usuarioDe } from '../_lib/supabase.js';
-import { SIMS, semanaDe } from '../_lib/juegos.js';
+import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from '../_lib/supabase.js';
+import { simDe, idActual, semanaDe } from '../_lib/juegos.js';
 import { simular, entradasValidas } from '../../juegos/motor.js';
 
 // Guarda la mejor marca de la semana de una cuenta en una máquina, si la nueva es mayor.
 async function guardarMarca(u, nombre, t, e, entradas) {
   const semana = semanaDe(t.f);
-  const [antes] = await sb(`marcas?select=puntos&usuario_id=eq.${u.id}&juego=eq.${t.j}&semana=eq.${semana}`);
+  const [antes] = await sb(`marcas?select=id,puntos,juego&usuario_id=eq.${u.id}&${filtroJuego(t.j)}&semana=eq.${semana}`);
   if (antes && antes.puntos >= e.puntos) return { mejora: false, anterior: antes.puntos };
-  await sb('marcas?on_conflict=usuario_id,juego,semana', {
+  if (antes && antes.juego !== t.j) await sb(`marcas?id=eq.${antes.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+  await sbConVersion('marcas?on_conflict=usuario_id,juego,semana', {
     method: 'POST',
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify({ usuario_id: u.id, nombre_visible: nombre, juego: t.j, semana, semilla: t.s, puntos: e.puntos, pasos: e.paso, entradas, creado: new Date().toISOString() }),
+    body: JSON.stringify({ usuario_id: u.id, nombre_visible: nombre, juego: t.j, version: t.v, semana, semilla: t.s, puntos: e.puntos, pasos: e.paso, entradas, creado: new Date().toISOString() }),
   });
   return { mejora: true, anterior: antes ? antes.puntos : null };
 }
@@ -21,15 +22,16 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const { token, entradas, puntos } = req.body || {};
   const t = leerPartida(token);
-  if (!t || !SIMS[t.j]) return res.status(400).json({ valido: false, motivo: 'Partida vencida o alterada.' });
-  const sim = SIMS[t.j];
+  if (t) { t.j = idActual(t.j); t.v = t.v || 1; }
+  const sim = t && simDe(t.j, t.v);
+  if (!sim) return res.status(400).json({ valido: false, motivo: 'Partida vencida o alterada.' });
   if (!entradasValidas(entradas, sim)) return res.status(400).json({ valido: false, motivo: 'Partida con entradas imposibles.' });
 
   // El servidor vuelve a jugar la partida con la misma semilla: el puntaje es el suyo, no el que dice el teléfono.
   const e = simular(sim, t.s, entradas);
   if (!e.fin) return res.status(400).json({ valido: false, motivo: 'La partida no terminó.' });
   const coincide = e.puntos === puntos;
-  const base = { valido: coincide, juego: t.j, modo: t.m || 'reto', puntos: e.puntos, pasos: e.paso, guardado: false, motivo: coincide ? null : 'El puntaje no coincide con la repetición.' };
+  const base = { valido: coincide, juego: t.j, version: t.v, modo: t.m || 'reto', puntos: e.puntos, pasos: e.paso, guardado: false, motivo: coincide ? null : 'El puntaje no coincide con la repetición.' };
   if (!coincide || !hayBaseDeDatos()) return res.status(200).json({ ...base, aviso: hayBaseDeDatos() ? null : 'sin_base' });
 
   // La Gran Tabla es para cuentas.
@@ -42,12 +44,12 @@ export default async function handler(req, res) {
     try { const m = await guardarMarca(u, nombre, t, e, entradas); return res.status(200).json({ ...base, guardado: m.mejora, ...m }); }
     catch { return res.status(200).json({ ...base, aviso: 'error_guardar' }); }
   }
-  // Reto: una moneda dorada por cuenta y día. También cuenta como marca de la semana.
+  // Reto: una moneda dorada por cuenta y día, en la máquina que eligió. También cuenta como marca de la semana.
   try {
-    await sb('retos', {
+    await sbConVersion('retos', {
       method: 'POST',
       headers: { Prefer: 'return=minimal' },
-      body: JSON.stringify({ usuario_id: u.id, nombre_visible: nombre, juego: t.j, fecha: t.f, semilla: t.s, puntos: e.puntos, pasos: e.paso, entradas, valido: true }),
+      body: JSON.stringify({ usuario_id: u.id, nombre_visible: nombre, juego: t.j, version: t.v, fecha: t.f, semilla: t.s, puntos: e.puntos, pasos: e.paso, entradas, valido: true }),
     });
     await sb(`monedas?usuario_id=eq.${u.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ultima_dorada: t.f }) });
   } catch (err) {

@@ -1,6 +1,6 @@
 # Genesis
 
-Salón arcade latino para celular y tableta: juegos HTML cortos, monedas semanales, moneda dorada diaria con reto grabado y Gran Tabla. Nombre de trabajo; el nombre público está pendiente.
+Salón arcade latino para celular y tableta: máquinas para la Gran Tabla, juegos en línea en equipo y 1 vs 1, monedas semanales, moneda dorada diaria (en la máquina que elijas) y un Perfil con sus servicios. Nombre de trabajo; el nombre público está pendiente.
 
 ## Ramas
 - `main`: versión oficial. Solo se fusiona cuando Cristian lo confirma.
@@ -10,28 +10,44 @@ Salón arcade latino para celular y tableta: juegos HTML cortos, monedas semanal
 - Vercel privado, equipo Home. Despliega con cada push; sirve de vista previa y respaldo.
 
 ## Estructura (fase 1)
-- `index.html` + `comun/salon.js`: el salón con cuatro pestañas (Salón, Gran Tabla, Repeticiones, Perfil), por ancla (#salon, #tabla, #repeticiones, #perfil).
+- `index.html` + `comun/salon.js`: el salón con cuatro pestañas (Salón, Gran Tabla, Repeticiones, Perfil), por ancla (#salon, #tabla, #repeticiones, #perfil). Perfil tiene su menú de servicios: Cuenta, Libros, TV, Coleccionables, Tienda y Comunidad.
+- `comun/coleccion.js`: coleccionables (insignias que se ganan jugando).
+- `multi/`: juegos en línea (`multi/catalogo.js`, `multi/<id>/sim.js` y `dibujo.js`); `comun/multi.js` (salas) y `comun/tiempo-real.js` (Supabase Realtime); `api/config` entrega la dirección y la clave pública.
 - `comun/maquina.js` + `comun/maquina.css`: motor común de las máquinas (jugar, repetir, clip de reels, reto y Gran Tabla).
-- `juegos/catalogo.js`: lista de máquinas, reto del día (cambia de máquina cada día) y semana de las marcas.
+- `juegos/catalogo.js`: lista de máquinas (versión de reglas, rankeable, sin límite) y semana de las marcas.
 - `juegos/motor.js`: simulación común (azar con semilla, validar entradas, simular).
 - `juegos/<id>/sim.js` (reglas, sin seno ni coseno para que la repetición sea idéntica), `dibujo.js` e `index.html` (se genera con `node herramientas/paginas.mjs`).
+- `juegos/<id>/v1/`: reglas viejas. Cada partida guarda la versión con que se jugó, y su repetición y su validación usan esas reglas.
 - `api/`: `partida/iniciar` (semilla firmada), `partida/enviar` (el servidor repite la partida y guarda), `tabla`, `repeticion`, `cuenta`.
 - `supabase/`: esquema de base de datos y reglas de acceso.
 
-## Máquinas
+## Máquinas (Gran Tabla)
 | Máquina | Género | Control | Puntos |
 |---|---|---|---|
-| Fichas | Atrapar | izquierda / derecha | ficha +1, estrella +5; 3 piedras y se acaba |
+| Carrera (antes Fichas, v2) | Carreras | izquierda / derecha | ficha +1; escudo, imán y ×2; nivel cada 20 s con algo nuevo (autos que cambian de carril, camiones, aceite); sin corte por tiempo; 3 choques y se acaba |
 | Salto | Corredor | un toque (doble salto en el aire) | obstáculo +1, moneda +3; un golpe y se acaba |
 | Torre | Apilar | un toque | piso +1, exacto +3; tres exactos ensanchan |
-| Meteoros | Disparos | izquierda / derecha, dispara sola | meteoro 1 / 3 / 5; 3 escudos |
-| Ritmo | Ritmo | tres carriles | exacto +3, bien +1, por multiplicador hasta ×4; canción de 51 s |
+| Meteoros (v2) | Disparos | izquierda / derecha / bomba | meteoro 1 / 3 / 5; bomba guardable (hasta 3); oleadas de 18 s de calma y 7 s de lluvia; triple disparo al empezar la lluvia; sin corte por tiempo; 3 escudos |
+| Ritmo (v2) | Ritmo | toca la nota en la línea o directo en el tablero | exacto +3, bien +1, tomada +1, por multiplicador hasta ×4; canción de 52 s |
 
-Todas duran 90 s como máximo. Para agregar una: crear `juegos/<id>/sim.js` y `dibujo.js`, sumarla a `juegos/catalogo.js` y a `api/_lib/juegos.js`, y correr `node herramientas/paginas.mjs`.
+Salto y Torre duran 90 s como máximo; Carrera y Meteoros siguen mientras aguantes (tope de 20 min). Para agregar una: crear `juegos/<id>/sim.js` y `dibujo.js`, sumarla a `juegos/catalogo.js` y a `api/_lib/juegos.js`, y correr `node herramientas/paginas.mjs`. Si cambian las reglas de una máquina, guarda las anteriores en `juegos/<id>/v<n>/` y sube su `version`.
+
+## Juegos en línea
+| Juego | Tipo | Jugadores |
+|---|---|---|
+| Tripulación | En equipo: una nave, cada quien un puesto (piloto, artillero, escudo, mecánico) | 1 a 4 |
+| Colores | En equipo: cada quien atrapa su color; la estrella necesita a dos juntos | 1 a 4 |
+| Banda | En equipo: ritmo con los carriles repartidos | 1 a 4 |
+| Expedición | En equipo: corredor, cada quien un movimiento (saltar, agacharse, disparar, escudo) | 1 a 4 |
+| Rebote | 1 vs 1: paletas, a 5 | 2 |
+| Frente a frente | 1 vs 1: naves cara a cara, a 5 | 2 |
+
+Quien crea la sala es el anfitrión: corre la partida y cada 5 pasos manda los toques de todos por Supabase Realtime (canal `genesis-<juego>-<código>`). Los demás corren la misma simulación con la misma semilla. Se puede practicar sin red (solo, o contra la máquina en 1 vs 1).
 
 ## Pruebas
 - `npm run probar`: simulaciones de todas las máquinas (repetición idéntica cuadro a cuadro), servidor y trampas.
-- `JSDOM_DIR=… node pruebas/interfaz.test.js`: navegador simulado; juega cada máquina tocando sus botones, compara la repetición y recorre las pestañas.
+- `JSDOM_DIR=… node pruebas/interfaz.test.js`: navegador simulado; juega cada máquina tocando sus botones, compara la repetición, usa la moneda dorada, practica los juegos en línea y recorre las pestañas y el menú de Perfil.
+- `JSDOM_DIR=… node pruebas/salas.test.js`: dos «teléfonos» en hilos distintos juegan cada juego en línea y se comprueba que vieron la misma partida paso a paso.
 
 ## Sitio de niños
 Se construye después, en otro dominio, recortando funciones y catálogo del sitio general: sin anuncios, sin foro ni tienda y sin texto libre.
@@ -47,6 +63,6 @@ Nunca subir claves ni archivos `.env`. Las claves de Supabase viven en las varia
 
 ## Base de datos (Supabase)
 - Conectada desde el Marketplace de Vercel el 11 dic 2026 (plan gratis, región Washington iad1). Vista previa y versión oficial comparten la misma base.
-- Tablas: `perfiles`, `monedas`, `retos` (reto del día), `marcas` (mejor partida de la semana por cuenta y máquina), `anuncios_config`. El esquema vive en `supabase/esquema.sql` y se puede volver a aplicar sin romper nada.
+- Tablas: `perfiles`, `monedas`, `retos` (moneda dorada: una por cuenta al día, en la máquina que elija), `marcas` (mejor partida de la semana por cuenta y máquina), `anuncios_config`. `retos` y `marcas` guardan la `version` de las reglas. El esquema vive en `supabase/esquema.sql` y se puede volver a aplicar sin romper nada.
 - Cuentas: `api/cuenta` (crear, entrar, renovar, yo). La cuenta se crea confirmada, sin correo de verificación; antes de abrir al público conviene activar la verificación por correo.
-- La Gran Tabla solo muestra cuentas: el reto del día (una moneda dorada por cuenta y día) y las marcas de la semana de cada máquina. Cada fila tiene su repetición.
+- La Gran Tabla solo muestra cuentas: por máquina, la moneda dorada de hoy y las marcas de la semana. Cada fila tiene su repetición.

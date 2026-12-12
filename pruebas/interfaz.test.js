@@ -16,7 +16,8 @@ const api = {
   '/api/tabla': (await import('../api/tabla.js')).default,
   '/api/repeticion': (await import('../api/repeticion.js')).default,
 };
-const { JUEGOS } = await import('../juegos/catalogo.js');
+const { JUEGOS, RANKEABLES } = await import('../juegos/catalogo.js');
+const { MULTI } = await import('../multi/catalogo.js');
 const { foto } = await import('../juegos/motor.js');
 
 const errores = []; const navegaciones = [];
@@ -37,6 +38,7 @@ function pagina(ruta, html) {
   globalThis.fetch = async (url, op = {}) => {
     const u = new URL(url, w.location.href);
     if (u.pathname === '/config/anuncios.json') return new Response(readFileSync(new URL('config/anuncios.json', raiz)));
+    if (u.pathname === '/api/config') return new Response(JSON.stringify({ error: 'sin salas en la prueba' }), { status: 503 });
     const fn = api[u.pathname];
     if (!fn) throw new Error(`sin ruta ${u.pathname}`);
     const r = { code: 200, body: null, setHeader() {} };
@@ -57,13 +59,13 @@ async function bombear(n, hasta = () => false) {
 const visible = (w, id) => !w.document.getElementById(id).classList.contains('oculto');
 let carga = 0;
 
-async function probarMaquina(j, ruta, tocar) {
-  const html = readFileSync(new URL(`juegos/${j.id}/index.html`, raiz), 'utf8');
+async function probarMaquina(j, ruta, carpeta = 'juegos', modulo = 'maquina') {
+  const html = readFileSync(new URL(`${carpeta}/${j.id}/index.html`, raiz), 'utf8');
   const w = pagina(ruta, html);
-  const fotos = { juego: [], repeticion: [] };
+  const fotos = { juego: [], repeticion: [], anfitrion: [], invitado: [] };
   w.__espiaGenesis = (m, e) => fotos[m].push(foto(e));
-  await import(`${new URL('comun/maquina.js', raiz)}?c=${carga += 1}`);
-  await espera();
+  await import(`${new URL(`comun/${modulo}.js`, raiz)}?c=${carga += 1}`);
+  await espera(); await espera();
   return { w, fotos };
 }
 
@@ -72,6 +74,7 @@ for (const j of JUEGOS) {
   const { w, fotos } = await probarMaquina(j, `/juegos/${j.id}/`);
   const d = w.document;
   if (!visible(w, 'inicio')) throw new Error(`${j.id}: no mostró la pantalla de inicio`);
+  if (j.rankeable && !/modo=reto/.test((d.getElementById('usar-dorada') || {}).href || '')) throw new Error(`${j.id}: no ofrece usar la moneda dorada aquí`);
   d.getElementById('empezar').click();
   await espera(); await espera();
   const botones = [...d.querySelectorAll('#mandos button')];
@@ -86,10 +89,11 @@ for (const j of JUEGOS) {
   const guardadas = JSON.parse(w.localStorage.getItem('genesis.repes'));
   const g = guardadas[0];
   if (!g || g.j !== j.id || !g.e.length) throw new Error(`${j.id}: no guardó la repetición con movimientos`);
+  if (!JSON.parse(w.localStorage.getItem('genesis.logros') || '{}').primera) throw new Error(`${j.id}: no dio el coleccionable de la primera partida`);
   // 2) «Ver repetición»: los mismos objetos en los mismos lugares, cuadro a cuadro.
   d.getElementById('ver').click();
   await bombear(2000, () => !d.getElementById('ver').disabled);
-  if (fotos.repeticion.length !== fotos.juego.length || fotos.repeticion.some((x, i) => x !== fotos.juego[i])) throw new Error(`${j.id}: la repetición no es idéntica`);
+  if (fotos.repeticion.length !== fotos.juego.length || fotos.repeticion.some((x, i) => x !== fotos.juego[i])) throw new Error(`${j.id}: la repetición no es idéntica ${fotos.repeticion.length} vs ${fotos.juego.length} primera distinta ${fotos.repeticion.findIndex((x, i) => x !== fotos.juego[i])}`);
   if (!/idéntica/.test(d.getElementById('aviso').textContent)) throw new Error(`${j.id}: no confirmó la repetición: ${d.getElementById('aviso').textContent}`);
   // 3) Ver dos veces seguidas no mezcla dos partidas.
   d.getElementById('ver').disabled = false; d.getElementById('ver').click(); await bombear(3); d.getElementById('ver').disabled = false; d.getElementById('ver').click();
@@ -97,47 +101,92 @@ for (const j of JUEGOS) {
   await bombear(2000, () => !d.getElementById('ver').disabled);
   if (fotos.repeticion.some((x, i) => x !== fotos.juego[fotos.juego.length - fotos.repeticion.length + i])) throw new Error(`${j.id}: dos repeticiones se mezclaron`);
   // 4) El enlace para compartir abre la misma partida.
-  const enlace = `/juegos/${j.id}/?modo=ver#r=${Buffer.from(JSON.stringify({ s: g.s, e: g.e })).toString('base64url')}`;
+  const enlace = `/juegos/${j.id}/?modo=ver#r=${Buffer.from(JSON.stringify({ s: g.s, e: g.e, v: g.v })).toString('base64url')}`;
   const otra = await probarMaquina(j, enlace);
   await bombear(2000, () => visible(otra.w, 'final'));
   if (otra.fotos.repeticion.length !== fotos.juego.length || otra.fotos.repeticion.some((x, i) => x !== fotos.juego[i])) throw new Error(`${j.id}: el enlace no repite igual ${otra.fotos.repeticion.length} vs ${fotos.juego.length} final=${visible(otra.w,"final")} aviso=${otra.w.document.getElementById("aviso").textContent} t=${otra.w.document.getElementById("final-texto").textContent}`);
   console.log(`${j.id}: jugó ${g.puntos} puntos en ${Math.round(fotos.juego.length / 60)} s con ${g.e.length} toques; repetición idéntica`);
 }
 
-// Reto del día: redirige a la máquina de hoy si entras por otra.
+// Moneda dorada en la máquina que elijas (aquí Ritmo): una partida, se valida en el servidor.
 {
-  const { w } = await probarMaquina(JUEGOS[0], '/juegos/fichas/?modo=reto');
-  w.document.getElementById('empezar').click();
+  const ritmo = JUEGOS.find((j) => j.id === 'ritmo');
+  const { w } = await probarMaquina(ritmo, '/juegos/ritmo/?modo=reto');
+  const d = w.document;
+  if (!/MONEDA DORADA · RITMO/.test(d.getElementById('inicio-titulo').textContent)) throw new Error('la moneda dorada no se ofreció en Ritmo');
+  d.getElementById('empezar').click();
   for (let k = 0; k < 6; k += 1) await espera();
-  const { juegoDelDia } = await import('../juegos/catalogo.js');
-  const { hoy } = await import('../api/_lib/firma.js');
-  if (juegoDelDia(hoy()) !== 'fichas' && !navegaciones.includes('/juegos/fichas/?modo=reto')) throw new Error('el reto no llevó a la máquina del día');
-  console.log(`reto: lleva a la máquina del día (${juegoDelDia(hoy())})`);
+  await bombear(3000, () => visible(w, 'final'));
+  if (!/RETO VALIDADO/.test(d.getElementById('final-titulo').textContent)) throw new Error('reto: ' + d.getElementById('final-titulo').textContent + ' ' + d.getElementById('final-texto').textContent);
+  if (navegaciones.includes('/juegos/ritmo/?modo=reto')) throw new Error('la moneda dorada mandó a otra máquina');
+  console.log('moneda dorada: se usó en Ritmo y el servidor validó la partida');
+}
+
+// Una repetición vieja de Fichas (sin versión) se ve en Carrera con las reglas de entonces.
+{
+  const v1 = await import('../juegos/carrera/v1/sim.js');
+  const { simular } = await import('../juegos/motor.js');
+  const ent = [[40, -1], [100, 1], [160, 1], [230, -1]];
+  const total = simular(v1, 31337, ent);
+  const enlace = `/juegos/carrera/?modo=ver#r=${Buffer.from(JSON.stringify({ s: 31337, e: ent })).toString('base64url')}`;
+  const { w, fotos } = await probarMaquina(JUEGOS[0], enlace);
+  await bombear(2000, () => visible(w, 'final'));
+  if (fotos.repeticion.length !== total.paso || !/idéntica/.test(w.document.getElementById('aviso').textContent)) throw new Error('la repetición vieja de Fichas no se vio igual: ' + w.document.getElementById('aviso').textContent);
+  console.log('repetición vieja de Fichas: se ve con sus reglas');
+}
+
+// Juegos en línea: practicar solo (equipo) o contra la máquina (1 vs 1) sin red.
+for (const m of MULTI) {
+  const { w, fotos } = await probarMaquina(m, `/multi/${m.id}/`, 'multi', 'multi');
+  const d = w.document;
+  if (!visible(w, 'sala')) throw new Error(`${m.id}: no mostró la sala`);
+  d.getElementById('practicar').click(); await espera();
+  const botones = [...d.querySelectorAll('#mandos button')];
+  if (!botones.length) throw new Error(`${m.id}: sin botones`);
+  let k = 0;
+  await bombear(6000, () => {
+    k += 1;
+    if (k % 2 === 0) { const b = botones[k % botones.length]; b.dispatchEvent(new w.Event('pointerdown', { cancelable: true })); if (k % 6 === 0) b.dispatchEvent(new w.Event('pointerup')); }
+    return visible(w, 'final');
+  });
+  if (!visible(w, 'final')) throw new Error(`${m.id}: la práctica no terminó`);
+  console.log(`${m.id}: práctica · ${d.getElementById('final-titulo').textContent} · ${d.getElementById('final-texto').textContent} (${fotos.anfitrion.length} pasos)`);
 }
 
 // Salón: pestañas reales.
 {
   const html = readFileSync(new URL('index.html', raiz), 'utf8');
   const w = pagina('/', html); const d = w.document;
+  w.localStorage.setItem('genesis.logros', JSON.stringify({ primera: '2026-12-12' }));
   await import(`${new URL('comun/salon.js', raiz)}?c=${carga += 1}`);
   await espera(); await espera();
   const vis = () => ['salon', 'tabla', 'repeticiones', 'perfil'].filter((x) => !d.getElementById(x).classList.contains('oculto'));
   if (vis().join() !== 'salon') throw new Error('salón no es la pestaña inicial: ' + vis());
   if (d.querySelectorAll('#maquinas a.maquina').length !== JUEGOS.length) throw new Error('faltan máquinas en el salón');
-  if (!/\/juegos\/\w+\/\?modo=reto/.test(d.getElementById('reto-boton').href)) throw new Error('reto sin enlace');
+  if (d.querySelectorAll('#reto-maquinas a[href*="modo=reto"]').length !== RANKEABLES.length) throw new Error('la moneda dorada no deja elegir máquina');
+  if (d.querySelectorAll('#equipo a.maquina').length !== 4 || d.querySelectorAll('#duelos a.maquina').length !== 2) throw new Error('faltan juegos en línea en el salón');
   for (const p of ['tabla', 'repeticiones', 'perfil', 'salon']) {
     w.location.hash = `#${p}`; await new Promise((r) => setTimeout(r, 5)); await espera();
     if (vis().join() !== p) throw new Error(`pestaña ${p} no se mostró sola: ${vis()}`);
     if (d.querySelector('nav.menu a.activo').dataset.pestana !== p) throw new Error(`menú no marca ${p}`);
   }
   w.location.hash = '#tabla'; await new Promise((r) => setTimeout(r, 5)); await espera(); await espera();
-  if (d.querySelectorAll('#tabla-chips .chip').length !== JUEGOS.length + 1) throw new Error('faltan opciones en la Gran Tabla');
-  if (!/no está encendida/.test(d.getElementById('tabla-cuerpo').textContent)) throw new Error('tabla sin base: ' + d.getElementById('tabla-cuerpo').textContent);
+  if (d.querySelectorAll('#tabla-chips .chip').length !== RANKEABLES.length) throw new Error('faltan opciones en la Gran Tabla');
+  if (!/no está encendida/.test(d.getElementById('tabla-reto').textContent)) throw new Error('tabla sin base: ' + d.getElementById('tabla-reto').textContent);
   d.querySelectorAll('#tabla-chips .chip')[2].click(); await espera(); await espera();
-  if (!/MARCAS DE LA SEMANA/.test(d.getElementById('tabla-titulo').textContent)) throw new Error('chip de máquina no cambió la tabla');
+  if (!/TORRE/.test(d.getElementById('tabla-titulo-semana').textContent) || !/TORRE/.test(d.getElementById('tabla-titulo-reto').textContent)) throw new Error('chip de máquina no cambió la tabla');
   w.location.hash = '#perfil'; await new Promise((r) => setTimeout(r, 5));
-  if (d.querySelectorAll('#numeros tr').length !== JUEGOS.length + 1) throw new Error('perfil sin números');
-  console.log('salón: pestañas, máquinas, Gran Tabla y perfil ok');
+  if (d.querySelectorAll('#numeros tr').length !== JUEGOS.length + 5) throw new Error('perfil sin números');
+  const servicios = [...d.querySelectorAll('#servicios .chip')];
+  if (servicios.map((b) => b.textContent).join() !== 'Cuenta,Libros,TV,Coleccionables,Tienda,Comunidad') throw new Error('menú de servicios: ' + servicios.map((b) => b.textContent));
+  for (const [k, id] of [[1, 's-libros'], [2, 's-tv'], [3, 's-coleccionables'], [4, 's-tienda'], [5, 's-comunidad'], [0, 's-cuenta']]) {
+    d.querySelectorAll('#servicios .chip')[k].click(); await espera(); await espera();
+    const vis = [...d.querySelectorAll('.servicio')].filter((x) => !x.classList.contains('oculto')).map((x) => x.id);
+    if (vis.join() !== id) throw new Error(`servicio ${id} no se mostró solo: ${vis}`);
+  }
+  d.querySelectorAll('#servicios .chip')[3].click(); await espera();
+  if (d.querySelectorAll('#coleccion .insignia').length < 10 || !d.querySelector('#coleccion .insignia:not(.bloqueada)')) throw new Error('coleccionables: no se ven o no se ganó ninguno jugando');
+  console.log(`salón: pestañas, moneda dorada, juegos en línea, Gran Tabla y menú de Perfil ok (${d.getElementById('coleccion-cuenta').textContent})`);
 }
 if (errores.length) throw new Error('errores en la página: ' + errores.join(' | '));
 console.log('interfaz ok');

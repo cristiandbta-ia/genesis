@@ -1,0 +1,240 @@
+// Genesis · motor de los juegos en línea (salas en equipo y 1 vs 1).
+// Quien crea la sala es el anfitrión: corre la partida y cada 5 pasos manda a todos los toques de cada jugador.
+// Los demás corren la misma simulación con la misma semilla y esos toques, así todos ven lo mismo.
+import { guardado, cuenta, estadisticas } from './genesis.js';
+import { revisar } from './coleccion.js';
+import { multiPorId, COLORES } from '../multi/catalogo.js';
+import { conectar } from './tiempo-real.js';
+
+const $ = (x) => document.getElementById(x);
+const id = document.body.dataset.juego;
+const info = multiPorId(id);
+const sim = await import(`../multi/${id}/sim.js`);
+const pantalla = await import(`../multi/${id}/dibujo.js`);
+const espia = typeof window.__espiaGenesis === 'function' ? window.__espiaGenesis : null; // solo pruebas automáticas
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { fondo: css('--pantalla'), carrilA: css('--carril-a'), carrilB: css('--carril-b'), linea: css('--linea'), a1: css('--a1'), a2: css('--a2'), a3: css('--a3'), acento: css('--acento'), tinta: css('--tinta'), suave: css('--suave') };
+const fuente = css('--pixel') || 'monospace';
+const lienzo = $('lienzo'); const g = lienzo.getContext('2d');
+const PPS = 60; const CADA_TIC = 5;
+const duelo = info.tipo === 'duelo';
+
+document.title = `${info.nombre} · Genesis`;
+$('titulo').textContent = `${info.nombre.toUpperCase()} · ${duelo ? '1 VS 1 EN LÍNEA' : 'EN EQUIPO EN LÍNEA'}`;
+$('sala-ayuda').textContent = `${info.ayuda} ${duelo ? 'Dos jugadores, cada uno en su teléfono.' : `De 1 a ${info.max} jugadores, cada uno en su teléfono.`}`;
+$('practicar').textContent = duelo ? 'Practicar contra la máquina' : 'Probar solo';
+
+// ---------- Identidad ----------
+const azarTexto = (n, letras) => { const v = new Uint32Array(n); crypto.getRandomValues(v); return [...v].map((x) => letras[x % letras.length]).join(''); };
+const miId = azarTexto(10, 'abcdefghijkmnopqrstuvwxyz23456789');
+const perfil = (cuenta.actual() || {}).perfil;
+$('nombre').value = guardado.leer('genesis.nombre', '') || (perfil && perfil.nombre) || `Jugador${azarTexto(3, '0123456789')}`;
+const miNombre = () => { const n = $('nombre').value.trim().slice(0, 16) || 'Jugador'; guardado.escribir('genesis.nombre', n); return n; };
+
+// ---------- Estado de la sala ----------
+let canal = null; let codigo = ''; let anfitrion = false; let jugadores = []; let enJuego = false; let yo = 0;
+const aviso = (t) => { $('aviso').textContent = t; };
+const ver = (que) => { for (const x of ['sala', 'espera', 'pantalla', 'final']) $(x).classList.toggle('oculto', !que.includes(x)); };
+
+function pintarEspera() {
+  $('sala-codigo').textContent = codigo || 'DE PRÁCTICA';
+  const lista = $('jugadores'); lista.textContent = '';
+  jugadores.forEach((p, j) => {
+    const li = document.createElement('li');
+    li.style.color = `var(${COLORES[j]})`;
+    li.textContent = `${p.nombre}${p.id === miId ? ' (tú)' : ''}${j === 0 && !p.bot ? ' · anfitrión' : ''}`;
+    lista.append(li);
+  });
+  const faltan = info.min - jugadores.length;
+  $('empezar').classList.toggle('oculto', !anfitrion);
+  $('empezar').disabled = faltan > 0;
+  $('espera-texto').textContent = anfitrion
+    ? (faltan > 0 ? `Comparte el código ${codigo} o la invitación: falta ${faltan} jugador.` : `Listos ${jugadores.length} de ${info.max}. Cuando quieras, empieza.`)
+    : 'Estás en la sala. El anfitrión empieza la partida.';
+}
+
+async function abrirCanal(cod) {
+  if (canal) canal.cerrar();
+  codigo = cod;
+  canal = await conectar(`genesis-${id}-${cod}`, alMensaje, () => { if (canal) aviso('Se cortó la conexión con la sala. Vuelve a entrar con el código.'); });
+}
+
+async function crearSala() {
+  $('crear').disabled = true; aviso('Abriendo la sala…');
+  try {
+    await abrirCanal(azarTexto(4, 'ABCDEFGHJKMNPQRSTUVWXYZ'));
+    anfitrion = true; jugadores = [{ id: miId, nombre: miNombre() }];
+    history.replaceState(null, '', `?sala=${codigo}`);
+    ver(['espera']); pintarEspera(); aviso('');
+  } catch (err) { aviso(err.message); }
+  $('crear').disabled = false;
+}
+
+async function unirse(cod) {
+  cod = String(cod || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  if (cod.length !== 4) { aviso('El código tiene 4 letras.'); return; }
+  $('unirse').disabled = true; aviso('Buscando la sala…');
+  try {
+    await abrirCanal(cod);
+    anfitrion = false; jugadores = [];
+    const nombre = miNombre();
+    for (let k = 0; k < 4 && !jugadores.length; k += 1) { canal.enviar('hola', { id: miId, nombre }); await new Promise((r) => setTimeout(r, 1500)); }
+    if (!jugadores.length) { aviso(`No encontré la sala ${cod}. Revisa el código o pide que la vuelvan a crear.`); canal.cerrar(); canal = null; }
+    else { history.replaceState(null, '', `?sala=${codigo}`); aviso(''); }
+  } catch (err) { aviso(err.message); }
+  $('unirse').disabled = false;
+}
+
+function practicar() {
+  if (canal) { canal.cerrar(); canal = null; }
+  codigo = ''; anfitrion = true;
+  jugadores = [{ id: miId, nombre: miNombre() }];
+  if (duelo) jugadores.push({ id: 'maquina', nombre: 'Máquina', bot: true });
+  empezar();
+}
+
+// ---------- Mensajes ----------
+let tics = { paso: 0, entradas: new Map(), controles: new Map(), ultimo: 0, n: -1 };
+function alMensaje(evento, d) {
+  if (anfitrion) {
+    if (evento === 'hola' && d.id) {
+      if (jugadores.some((p) => p.id === d.id)) { canal.enviar('sala', { jugadores }); return; }
+      if (enJuego) { canal.enviar('llena', { id: d.id, motivo: 'La partida ya empezó. Espera a la siguiente.' }); return; }
+      if (jugadores.length >= info.max) { canal.enviar('llena', { id: d.id, motivo: 'La sala está llena.' }); return; }
+      jugadores.push({ id: d.id, nombre: String(d.nombre || 'Jugador').slice(0, 16) });
+      canal.enviar('sala', { jugadores }); pintarEspera();
+    } else if (evento === 'adios' && d.id) {
+      if (!enJuego) { jugadores = jugadores.filter((p) => p.id !== d.id); canal.enviar('sala', { jugadores }); pintarEspera(); }
+    } else if (evento === 'in' && d.id) {
+      const j = jugadores.findIndex((p) => p.id === d.id);
+      if (j > 0 && sim.ACCIONES.includes(d.a) && colas[j] && colas[j].length < 6) colas[j].push(d.a);
+    }
+    return;
+  }
+  if (evento === 'sala' && Array.isArray(d.jugadores)) {
+    if (!d.jugadores.some((p) => p.id === miId)) return;
+    jugadores = d.jugadores; if (!enJuego) { ver(['espera']); pintarEspera(); }
+  } else if (evento === 'llena' && d.id === miId) { aviso(d.motivo || 'No pudiste entrar.'); jugadores = []; }
+  else if (evento === 'empieza' && Array.isArray(d.jugadores) && d.jugadores.some((p) => p.id === miId)) { jugadores = d.jugadores; empezar(d.semilla); }
+  else if (evento === 'tic' && enJuego) {
+    if (d.n !== tics.n + 1) { aviso('Se perdió parte de la partida por la conexión.'); }
+    tics.n = d.n; tics.paso = d.h; tics.ultimo = performance.now(); if (d.f) tics.final = true;
+    for (const [p, j, a] of d.e || []) { if (!tics.entradas.has(p)) tics.entradas.set(p, []); tics.entradas.get(p).push([j, a]); }
+    if (d.c) tics.controles.set(d.h, d.c);
+  } else if (evento === 'cierra') { aviso('El anfitrión cerró la sala.'); }
+}
+
+// ---------- Controles ----------
+let colas = []; let jugando = false;
+function tocar(a) {
+  if (!jugando || !a) return;
+  if (anfitrion) { if (colas[yo].length < 6) colas[yo].push(a); } else canal.enviar('in', { id: miId, a });
+}
+function armarMandos() {
+  const m = $('mandos'); m.textContent = '';
+  const lista = sim.controles(yo, jugadores.length);
+  for (const c of lista) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'boton secundario'; b.textContent = c.etiqueta; b.setAttribute('aria-label', c.aria);
+    b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); tocar(c.accion); });
+    if (c.soltar) for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => tocar(c.soltar));
+    m.append(b);
+  }
+  teclas = {};
+  lista.forEach((c, k) => { teclas[String(k + 1)] = c; if (c.etiqueta === '◀') { teclas.ArrowLeft = c; teclas.a = c; } else if (c.etiqueta === '▶') { teclas.ArrowRight = c; teclas.d = c; } else if (!teclas[' ']) teclas[' '] = c; });
+}
+let teclas = {};
+document.addEventListener('keydown', (ev) => { const c = teclas[ev.key]; if (c && jugando) { ev.preventDefault(); if (!ev.repeat) tocar(c.accion); } });
+document.addEventListener('keyup', (ev) => { const c = teclas[ev.key]; if (c && c.soltar && jugando) tocar(c.soltar); });
+
+// ---------- Partida ----------
+let corrida = 0;
+function reloj() { let previo = null, acumulado = 0; const dt = 1000 / PPS; return (ahora) => { if (previo === null) previo = ahora; acumulado += Math.min(250, ahora - previo); previo = ahora; let n = 0; while (acumulado >= dt) { acumulado -= dt; n += 1; } return n; }; }
+const huella = (e) => `${e.puntos ?? ''}|${e.marcador ? e.marcador.join(',') : ''}`;
+
+function empezar(semillaRecibida) {
+  const n = jugadores.length;
+  yo = Math.max(0, jugadores.findIndex((p) => p.id === miId));
+  const semilla = semillaRecibida || 1 + Math.floor(Math.random() * 2147483646);
+  if (anfitrion && canal) canal.enviar('empieza', { semilla, jugadores });
+  const e = sim.crear(semilla, n);
+  colas = jugadores.map(() => []); tics = { paso: 0, entradas: new Map(), controles: new Map(), ultimo: performance.now(), n: -1 };
+  enJuego = true; jugando = true; armarMandos();
+  ver(['pantalla']); $('mandos').classList.remove('oculto'); aviso(anfitrion && !canal ? '' : 'Partida en línea.');
+  const mia = ++corrida; const pasos = reloj(); let pendientes = []; let seq = 0;
+  const paso = () => {
+    const acciones = jugadores.map(() => 0);
+    if (anfitrion) {
+      jugadores.forEach((p, j) => {
+        acciones[j] = p.bot ? (sim.bot ? sim.bot(e, j) : 0) : (colas[j].shift() || 0);
+        if (acciones[j]) { pendientes.push([e.paso, j, acciones[j]]); if (espia && j > 0 && !p.bot) espia('toque-invitado', null); }
+      });
+    } else {
+      for (const [j, a] of tics.entradas.get(e.paso) || []) acciones[j] = a;
+      tics.entradas.delete(e.paso);
+    }
+    sim.avanzar(e, acciones);
+    if (espia) espia(anfitrion ? 'anfitrion' : 'invitado', e);
+    if (anfitrion && canal && (e.paso % CADA_TIC === 0 || e.fin)) { canal.enviar('tic', { n: seq++, h: e.paso, e: pendientes, c: e.paso % 60 === 0 || e.fin ? huella(e) : undefined, f: e.fin ? 1 : undefined }); pendientes = []; }
+    if (!anfitrion && tics.controles.has(e.paso)) { if (tics.controles.get(e.paso) !== huella(e)) aviso('La partida se desincronizó. Vuelvan a la sala.'); tics.controles.delete(e.paso); }
+  };
+  const cuadro = (ahora) => {
+    if (mia !== corrida) return;
+    let k = pasos(ahora);
+    if (anfitrion) { for (; k > 0 && !e.fin; k -= 1) paso(); }
+    else {
+      // El invitado va unos pasos detrás del anfitrión; si se atrasa, acelera un poco.
+      const meta = tics.final ? tics.paso : tics.paso - 2; if (meta - e.paso > 12) k += 2;
+      for (; k > 0 && !e.fin && e.paso < meta; k -= 1) paso();
+      if (performance.now() - tics.ultimo > 4000 && !e.fin) aviso('Esperando al anfitrión…');
+    }
+    pantalla.dibujar(g, e, C, fuente, yo, jugadores.map((p) => p.nombre));
+    if (e.fin && (anfitrion || e.paso >= tics.paso)) terminar(e); else requestAnimationFrame(cuadro);
+  };
+  requestAnimationFrame(cuadro);
+}
+
+function terminar(e) {
+  jugando = false; enJuego = false; $('mandos').classList.add('oculto');
+  const humanos = jugadores.filter((p) => !p.bot).length;
+  let titulo, texto;
+  if (duelo) {
+    const gane = e.ganador === yo;
+    titulo = e.ganador < 0 ? 'EMPATE' : gane ? '¡GANASTE!' : 'PERDISTE';
+    texto = `${e.marcador[yo]} a ${e.marcador[1 - yo]} contra ${jugadores[1 - yo].nombre}.`;
+    if (gane && humanos === 2) revisar(id, e, { duelo: true });
+  } else {
+    titulo = 'FIN DE LA PARTIDA'; texto = e.resultado || `${e.puntos} puntos en equipo.`;
+    estadisticas.sumar(id, e.puntos);
+    if (humanos >= 2) revisar(id, e, { equipo: true });
+  }
+  $('final-titulo').textContent = titulo; $('final-texto').textContent = texto;
+  $('otra').classList.toggle('oculto', !anfitrion);
+  $('otra').textContent = duelo ? 'Revancha' : 'Otra partida';
+  $('final-espera').classList.toggle('oculto', anfitrion);
+  ver(['pantalla', 'final']);
+}
+
+// ---------- Botones de la página ----------
+$('crear').addEventListener('click', crearSala);
+$('unirse').addEventListener('click', () => unirse($('codigo').value));
+$('codigo').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') unirse($('codigo').value); });
+$('practicar').addEventListener('click', practicar);
+$('empezar').addEventListener('click', () => { if (anfitrion && jugadores.length >= info.min) empezar(); });
+$('otra').addEventListener('click', () => { if (anfitrion) empezar(); });
+$('a-la-sala').addEventListener('click', () => { if (canal) { ver(['espera']); pintarEspera(); } else ver(['sala']); });
+$('invitar').addEventListener('click', async () => {
+  const url = `${location.origin}/multi/${id}/?sala=${codigo}`;
+  const texto = `Juega ${info.nombre} conmigo en Genesis. Código ${codigo}: ${url}`;
+  try { if (navigator.share) await navigator.share({ text: texto }); else { await navigator.clipboard.writeText(texto); aviso('Invitación copiada.'); } } catch (_) { aviso(url); }
+});
+$('salir').addEventListener('click', () => {
+  if (canal) { canal.enviar(anfitrion ? 'cierra' : 'adios', { id: miId }); canal.cerrar(); canal = null; }
+  jugadores = []; codigo = ''; history.replaceState(null, '', location.pathname); ver(['sala']);
+});
+window.addEventListener('pagehide', () => { if (canal) canal.enviar(anfitrion ? 'cierra' : 'adios', { id: miId }); });
+
+ver(['sala']);
+pantalla.dibujar(g, sim.crear(1, Math.max(info.min, 1)), C, fuente, 0, []);
+const sala = new URLSearchParams(location.search).get('sala');
+if (sala) { $('codigo').value = sala; unirse(sala); }
+export const listo = true;

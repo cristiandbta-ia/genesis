@@ -1,5 +1,5 @@
 import { ANCHO, ALTO, CARRILES, LINEA_Y } from './sim.js';
-import { fondo, brillo, sinBrillo, puntos, cuadros } from '../pantalla.js';
+import { fondo, brillo, sinBrillo, puntos, cuadros } from '../../pantalla.js';
 const xCarril = (c) => (ANCHO / CARRILES) * (c + 0.5);
 
 export function dibujar(g, e, C, f) {

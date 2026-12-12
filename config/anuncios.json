@@ -6,7 +6,7 @@
   "segundos_para_saltar": 3,
   "casa": [
     { "titulo": "Pixi y la ficha de Luna", "texto": "El primer cuento de la Colección Genesis.", "boton": "Muy pronto" },
-    { "titulo": "Reto del día", "texto": "Tu moneda dorada te espera: una partida grabada para la Gran Tabla.", "boton": "Ir al reto", "enlace": "/juegos/fichas/?modo=reto" },
-    { "titulo": "Nuevas máquinas", "texto": "Rol, cultivo y cooperativo llegan pronto al salón.", "boton": "Ver el salón", "enlace": "/" }
+    { "titulo": "Reto del día", "texto": "Tu moneda dorada te espera: úsala en la máquina que quieras.", "boton": "Ir al salón", "enlace": "/" },
+    { "titulo": "Nuevas máquinas", "texto": "Ya hay juegos en equipo y 1 vs 1 en línea. Rol y cultivo, muy pronto.", "boton": "Ver el salón", "enlace": "/" }
   ]
 }

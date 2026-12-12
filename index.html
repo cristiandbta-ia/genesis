@@ -12,37 +12,46 @@
 <body>
 <header class="barra">
 <a class="marca" href="#salon">GENESIS</a>
-<div class="bolsa"><span id="saldo">70 monedas</span><span id="dorada" class="dorada" title="Moneda dorada de hoy"></span></div>
+<div class="bolsa"><span id="saldo">70 monedas</span><span id="dorada" class="dorada" title="Moneda dorada de hoy" role="img" aria-label="Moneda dorada de hoy"></span></div>
 </header>
 <main>
 
 <section class="pestana" id="salon" aria-labelledby="t-salon">
 <h1 class="oculto" id="t-salon">Salón</h1>
 <section class="tarjeta reto" aria-labelledby="t-reto">
-<p class="etiqueta" id="t-reto">RETO DEL DÍA</p>
-<p id="reto-texto">Tu moneda dorada de hoy: una partida que se graba y entra a la Gran Tabla.</p>
-<a class="boton" id="reto-boton" href="#salon">Usar moneda dorada</a>
+<p class="etiqueta" id="t-reto">MONEDA DORADA DE HOY</p>
+<p id="reto-texto">Úsala en la máquina que quieras: una partida que se graba y entra a la Gran Tabla de hoy.</p>
+<div class="elegir-dorada" id="reto-maquinas"></div>
 </section>
-<p class="etiqueta">MÁQUINAS</p>
+<p class="etiqueta">MÁQUINAS · GRAN TABLA</p>
 <div class="maquinas" id="maquinas"></div>
+<p class="etiqueta">EN EQUIPO · EN LÍNEA</p>
+<div class="maquinas" id="equipo"></div>
+<p class="etiqueta">1 VS 1 · EN LÍNEA</p>
+<div class="maquinas" id="duelos"></div>
 <p class="etiqueta">MUY PRONTO</p>
-<div class="pronto"><span>Rol</span><span>Cultivo</span><span>Cooperativo</span></div>
+<div class="pronto"><span>Rol</span><span>Cultivo</span><span>Juegos de la comunidad</span></div>
 </section>
 
 <section class="pestana oculto" id="tabla" aria-labelledby="t-tabla">
 <h1 class="titulo-pestana" id="t-tabla">Gran Tabla</h1>
-<div class="chips" id="tabla-chips" role="tablist" aria-label="Qué tabla ver"></div>
+<div class="chips" id="tabla-chips" role="tablist" aria-label="Qué máquina ver"></div>
+<section class="tarjeta reto">
+<p class="etiqueta" id="tabla-titulo-reto">MONEDA DORADA DE HOY</p>
+<p class="sub">Una moneda dorada por cuenta al día, en la máquina que cada quien elige. Toca «Ver» para ver la partida.</p>
+<div id="tabla-reto"><p>Cargando…</p></div>
+</section>
 <section class="tarjeta">
-<p class="etiqueta" id="tabla-titulo">RETO DE HOY</p>
-<p class="sub" id="tabla-sub"></p>
-<div id="tabla-cuerpo"><p>Cargando…</p></div>
+<p class="etiqueta" id="tabla-titulo-semana">MARCAS DE LA SEMANA</p>
+<p class="sub">La mejor partida de cada cuenta desde el lunes.</p>
+<div id="tabla-semana"><p>Cargando…</p></div>
 </section>
 </section>
 
 <section class="pestana oculto" id="repeticiones" aria-labelledby="t-repes">
 <h1 class="titulo-pestana" id="t-repes">Repeticiones</h1>
 <section class="tarjeta" id="destacada">
-<p class="etiqueta">LA MEJOR DEL RETO DE HOY</p>
+<p class="etiqueta">LAS MEJORES DE LA MONEDA DORADA DE HOY</p>
 <div id="destacada-cuerpo"><p class="sub">Cargando…</p></div>
 </section>
 <div class="chips" id="repes-chips" role="tablist" aria-label="Filtrar por máquina"></div>
@@ -55,6 +64,9 @@
 
 <section class="pestana oculto" id="perfil" aria-labelledby="t-perfil">
 <h1 class="titulo-pestana" id="t-perfil">Perfil</h1>
+<div class="chips servicios" id="servicios" role="tablist" aria-label="Servicios de Genesis"></div>
+
+<div class="servicio" id="s-cuenta">
 <section class="tarjeta">
 <p class="etiqueta">TU CUENTA</p>
 <div id="perfil-cuerpo"><p>Juegas como invitado: tus monedas viven en este teléfono.</p></div>
@@ -78,6 +90,58 @@
 <p class="etiqueta">TUS NÚMEROS</p>
 <div id="numeros"></div>
 </section>
+</div>
+
+<div class="servicio oculto" id="s-libros">
+<section class="tarjeta">
+<p class="etiqueta">COLECCIÓN GENESIS · LIBROS</p>
+<div class="libro">
+<svg width="72" height="96" viewBox="0 0 72 96" aria-hidden="true"><rect x="2" y="2" width="68" height="92" rx="4" fill="var(--panel)" stroke="var(--a1)" stroke-width="3"/><circle cx="36" cy="40" r="14" fill="var(--a2)"/><rect x="31" y="33" width="10" height="14" fill="var(--pantalla)"/><rect x="14" y="66" width="44" height="6" fill="var(--a1)"/><rect x="20" y="76" width="32" height="4" fill="var(--suave)"/></svg>
+<div><p><strong>Pixi y la ficha de Luna</strong></p><p class="sub">Libro 1 · Cuento ilustrado para niños de 6 a 8 años. Pixi, Luna y la primera ficha del salón.</p><p class="estado">EN PREPARACIÓN</p></div>
+</div>
+<div class="libro">
+<svg width="72" height="96" viewBox="0 0 72 96" aria-hidden="true"><rect x="2" y="2" width="68" height="92" rx="4" fill="var(--pantalla)" stroke="var(--linea)" stroke-width="3" stroke-dasharray="6 4"/><text x="36" y="56" text-anchor="middle" font-size="26" fill="var(--suave)">?</text></svg>
+<div><p><strong>Libro 2</strong></p><p class="sub">Lo primero que crea Luna y sus desafíos.</p><p class="estado">PRÓXIMAMENTE</p></div>
+</div>
+<p class="sub">Cada libro esconde fichas y retos que se juegan en el salón.</p>
+</section>
+</div>
+
+<div class="servicio oculto" id="s-tv">
+<section class="tarjeta">
+<p class="etiqueta">GENESIS TV · HOY</p>
+<p class="sub">Las mejores partidas de la moneda dorada de hoy, máquina por máquina.</p>
+<div id="tv-cuerpo"><p class="sub">Cargando…</p></div>
+</section>
+<section class="tarjeta">
+<p class="etiqueta">PRÓXIMAMENTE EN GENESIS TV</p>
+<ul class="lista-pronto"><li>Reels con los clips del salón: tócalos y juegas esa misma partida.</li><li>Transmisiones en vivo de las salas en equipo.</li><li>Canales de jugadores y creadores.</li></ul>
+</section>
+</div>
+
+<div class="servicio oculto" id="s-coleccionables">
+<section class="tarjeta">
+<p class="etiqueta">COLECCIONABLES</p>
+<p class="sub" id="coleccion-cuenta"></p>
+<div class="coleccion" id="coleccion"></div>
+<p class="sub">Se ganan jugando y viven en este teléfono.</p>
+</section>
+</div>
+
+<div class="servicio oculto" id="s-tienda">
+<section class="tarjeta">
+<p class="etiqueta">TIENDA · PRÓXIMAMENTE</p>
+<ul class="lista-pronto"><li>Aspectos para tu auto, tu nave y tus paletas.</li><li>Marcos y colores para tu nombre en la Gran Tabla.</li><li>Libros de la Colección Genesis.</li></ul>
+<p class="sub">Sin compras dentro de los juegos que den ventaja: en la Gran Tabla gana quien juega mejor.</p>
+</section>
+</div>
+
+<div class="servicio oculto" id="s-comunidad">
+<section class="tarjeta">
+<p class="etiqueta">COMUNIDAD · PRÓXIMAMENTE</p>
+<ul class="lista-pronto"><li>Clasificatorias, ligas y escaleras con los mejores jugadores.</li><li>Misiones y rachas para quien juega seguido.</li><li>Grupos: jugadores, creadores, streamers, testers y desarrolladores.</li><li>Sube tu propio juego: primero por invitación y después abierto.</li></ul>
+</section>
+</div>
 </section>
 
 </main>

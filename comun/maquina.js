@@ -1,14 +1,30 @@
 // Genesis · motor de las máquinas del salón: jugar, repetir, clip para reels, reto y Gran Tabla.
 // Cada máquina aporta su simulación (juegos/<id>/sim.js) y su dibujo (juegos/<id>/dibujo.js).
 import { bolsa, dorada, repeticiones, enlaceRepeticion, leerRepeticionDelEnlace, esNinos, visita, PAUSA_AMABLE_CADA, cuenta, estadisticas, fechaLocal } from './genesis.js';
+import { revisar } from './coleccion.js';
 import { juegoPorId } from '../juegos/catalogo.js';
 import { simular } from '../juegos/motor.js';
 
 const $ = (x) => document.getElementById(x);
-const id = document.body.dataset.juego;
-const info = juegoPorId(id);
-const sim = await import(`../juegos/${id}/sim.js`);
-const pantalla = await import(`../juegos/${id}/dibujo.js`);
+const info = juegoPorId(document.body.dataset.juego);
+const id = info.id;
+const VERSION = info.version || 1;
+// Reglas por versión: las partidas nuevas usan la actual; una repetición vieja se ve con las reglas con que se jugó.
+const versiones = {};
+async function reglas(v = VERSION) {
+  if (!versiones[v]) {
+    const dir = v === VERSION ? `../juegos/${id}` : `../juegos/${id}/v${v}`;
+    versiones[v] = Promise.all([import(`${dir}/sim.js`), import(`${dir}/dibujo.js`)]).then(([s, d]) => ({ sim: s, pantalla: d }));
+  }
+  return versiones[v];
+}
+const listas = {};
+let { sim, pantalla } = listas[VERSION] = await reglas();
+// Cambia a las reglas de una versión. Si ya están cargadas, lo hace sin esperar.
+async function usar(v = 1) {
+  if (!listas[v || 1]) listas[v || 1] = await reglas(v || 1);
+  ({ sim, pantalla } = listas[v || 1]);
+}
 const espia = typeof window.__espiaGenesis === 'function' ? window.__espiaGenesis : null; // solo pruebas automáticas
 
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -33,12 +49,17 @@ for (const c of info.controles) {
   b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); accion(c.accion); });
   $('mandos').appendChild(b);
 }
-function toque(x) { if (info.toque === 'uno') return 1; if (info.toque === 'tercios') return 1 + Math.min(2, Math.max(0, Math.floor(x * 3))); return x < 0.5 ? -1 : 1; }
-lienzo.addEventListener('pointerdown', (ev) => { const r = lienzo.getBoundingClientRect(); accion(toque((ev.clientX - r.left) / r.width)); });
+// Toque en la pantalla del juego. 'tablero' (Ritmo): carril y franja de 40 px donde tocaste.
+function toque(x, y) {
+  if (info.toque === 'uno') return 1;
+  if (info.toque === 'tablero') { const c = Math.min(2, Math.max(0, Math.floor(x * 3))); const f = Math.min(15, Math.max(0, Math.floor(y * 16))); return 1 + c + 3 * f; }
+  return x < 0.5 ? -1 : 1;
+}
+lienzo.addEventListener('pointerdown', (ev) => { const r = lienzo.getBoundingClientRect(); accion(toque((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height)); });
 const TECLAS = {
-  mitades: { ArrowLeft: -1, ArrowRight: 1, a: -1, d: 1 },
+  mitades: { ArrowLeft: -1, ArrowRight: 1, a: -1, d: 1, ...(info.controles.some((c) => c.accion === 2) ? { ' ': 2, ArrowUp: 2, w: 2 } : {}) },
   uno: { ' ': 1, ArrowUp: 1, Enter: 1, w: 1 },
-  tercios: { ArrowLeft: 1, ArrowDown: 2, ArrowRight: 3, a: 1, s: 2, d: 3, j: 1, k: 2, l: 3 },
+  tablero: Object.fromEntries(info.controles.flatMap((c, k) => [[['ArrowLeft', 'ArrowDown', 'ArrowRight'][k], c.accion], [['a', 's', 'd'][k], c.accion], [['j', 'k', 'l'][k], c.accion]])),
 };
 document.addEventListener('keydown', (ev) => { const a = TECLAS[info.toque][ev.key]; if (a !== undefined && jugando) { ev.preventDefault(); if (!ev.repeat) accion(a); } });
 
@@ -111,7 +132,10 @@ function reproducir(semilla, entradas, { soloFinal = false, alEmpezar = null } =
 }
 
 async function verRepeticion(r) {
-  $('aviso').textContent = 'Repetición: misma semilla y mismos movimientos que la partida.';
+  $('ver').disabled = true; $('grabar').disabled = true;
+  corrida += 1; // detiene cualquier animación anterior al instante
+  if (!listas[r.v || 1]) await usar(r.v); else usar(r.v);
+  $('aviso').textContent = `Repetición: misma semilla y mismos movimientos que la partida${(r.v || 1) !== VERSION ? ' (con las reglas de entonces)' : ''}.`;
   const { completa, e } = await reproducir(r.s, r.e);
   if (!completa) return;
   $('aviso').textContent = e.puntos === r.puntos ? `Repetición idéntica a la partida: ${e.puntos} puntos.` : `Esta repetición terminó en ${e.puntos} puntos y la partida guardada decía ${r.puntos}.`;
@@ -124,6 +148,9 @@ function tipoDeVideo() {
 async function grabarClip(r) {
   const tipo = tipoDeVideo();
   if (!tipo || !lienzo.captureStream) { $('aviso').textContent = 'Este navegador no puede guardar video. Usa el enlace para compartir la repetición.'; return; }
+  $('ver').disabled = true; $('grabar').disabled = true;
+  corrida += 1; // detiene cualquier animación anterior al instante
+  if (!listas[r.v || 1]) await usar(r.v); else usar(r.v);
   const trozos = []; const rec = new MediaRecorder(lienzo.captureStream(60), { mimeType: tipo });
   rec.ondataavailable = (ev) => ev.data.size && trozos.push(ev.data);
   const terminado = new Promise((x) => { rec.onstop = x; });
@@ -137,11 +164,17 @@ async function grabarClip(r) {
 }
 
 // ---------- Pantallas ----------
-function esperarToque(titulo, texto, boton) {
+function esperarToque(titulo, texto, boton, conDorada = false) {
   return new Promise((listo) => {
     $('inicio-titulo').textContent = titulo; $('inicio-texto').textContent = texto; $('empezar').textContent = boton;
     $('inicio').classList.remove('oculto'); $('final').classList.add('oculto'); $('clip').classList.add('oculto');
     $('empezar').onclick = () => { $('inicio').classList.add('oculto'); encenderSonido(); listo(); };
+    // La moneda dorada se puede usar en cualquier máquina rankeable.
+    let b = $('usar-dorada');
+    if (conDorada && info.rankeable && !ninos && dorada.disponible()) {
+      if (!b) { b = document.createElement('a'); b.id = 'usar-dorada'; b.className = 'boton secundario dorada-boton'; $('empezar').after(b); }
+      b.textContent = 'Usar mi moneda dorada aquí'; b.href = `?modo=reto`; b.classList.remove('oculto');
+    } else if (b) b.classList.add('oculto');
   });
 }
 function pausaAmable(n) {
@@ -162,11 +195,20 @@ function mostrarFinal(titulo, texto, puedeOtra) {
   $('otra').classList.toggle('oculto', !puedeOtra); $('final').classList.remove('oculto');
 }
 function guardarPartida(semilla, entradas, e, reto) {
-  ultima = { s: semilla, e: entradas, puntos: e.puntos };
-  repeticiones.agregar({ j: id, s: semilla, e: entradas, puntos: e.puntos, pasos: e.paso, reto, fecha: fechaLocal() });
+  ultima = { s: semilla, e: entradas, puntos: e.puntos, v: VERSION };
+  repeticiones.agregar({ j: id, v: VERSION, s: semilla, e: entradas, puntos: e.puntos, pasos: e.paso, reto, fecha: fechaLocal() });
   const n = estadisticas.sumar(id, e.puntos);
+  const nuevos = revisar(id, e, { reto });
+  if (nuevos.length) setTimeout(() => { $('aviso').textContent = `Coleccionable nuevo: ${nuevos.map((c) => c.nombre).join(', ')}. Míralo en Perfil.`; }, 2500);
   $('clip').classList.remove('oculto'); $('bajar').classList.add('oculto');
   return n;
+}
+// Texto del final: cómo terminó la partida.
+function resumen(e) {
+  if (id === 'carrera') return `${e.meta ? '¡Llegaste a la meta final! ' : ''}Nivel ${e.nivel} · ${e.fichas} fichas · `;
+  if (id === 'meteoros') return `Oleada ${e.oleada} · `;
+  if (id === 'ritmo') return `Mejor racha ${e.mejorCombo} · `;
+  return '';
 }
 const saldo = () => { $('modo').textContent = `${bolsa().saldo} monedas`; };
 
@@ -186,16 +228,17 @@ const prepararSiguiente = () => { proxima = pedirPartida('libre').catch(() => se
 
 // ---------- Flujos ----------
 async function partidaLibre() {
+  await usar(VERSION);
   saldo();
   if (bolsa().saldo < 1) { mostrarFinal('SIN MONEDAS', 'Se acabaron tus monedas de la semana. El lunes recibes más.', false); return; }
   if (!proxima) prepararSiguiente();
-  await esperarToque(info.nombre.toUpperCase(), info.ayuda, 'Jugar · 1 moneda');
+  await esperarToque(info.nombre.toUpperCase(), info.ayuda, 'Jugar · 1 moneda', true);
   if (!bolsa().gastar(1)) { mostrarFinal('SIN MONEDAS', 'Se acabaron tus monedas de la semana. El lunes recibes más.', false); return; }
   saldo(); $('aviso').textContent = '';
   const p = await proxima; proxima = null;
   const { e, entradas } = await jugar(p.semilla);
   const n = guardarPartida(p.semilla, entradas, e, false);
-  mostrarFinal('FIN DE LA PARTIDA', `Hiciste ${e.puntos} puntos.${n.mejor === e.puntos && n.partidas > 1 ? ' ¡Tu mejor puntaje en este teléfono!' : ''}`, true);
+  mostrarFinal('FIN DE LA PARTIDA', `${resumen(e)}${e.puntos} puntos.${n.mejor === e.puntos && n.partidas > 1 ? ' ¡Tu mejor puntaje en este teléfono!' : ''}`, true);
   prepararSiguiente();
   if (p.token && cuenta.actual()) {
     enviarPartida(p.token, entradas, e.puntos).then((v) => {
@@ -209,14 +252,14 @@ async function partidaLibre() {
 }
 
 async function partidaReto() {
+  await usar(VERSION);
   $('modo').textContent = 'Moneda dorada';
-  if (ninos) { location.href = salon; return; }
-  if (!dorada.disponible()) { mostrarFinal('MONEDA DORADA USADA', 'Ya jugaste tu reto de hoy. Mañana tienes otra moneda dorada.', false); return; }
-  await esperarToque(`RETO DEL DÍA · ${info.nombre.toUpperCase()}`, `Una sola partida: se graba completa y entra a la Gran Tabla de hoy. ${info.ayuda}`, 'Usar moneda dorada');
+  if (ninos || !info.rankeable) { location.href = salon; return; }
+  if (!dorada.disponible()) { mostrarFinal('MONEDA DORADA USADA', 'Ya usaste tu moneda dorada de hoy. Mañana tienes otra y la usas en la máquina que quieras.', true); return; }
+  await esperarToque(`MONEDA DORADA · ${info.nombre.toUpperCase()}`, `Una sola partida en ${info.nombre}: se graba completa y entra a la Gran Tabla de hoy de esta máquina. ${info.ayuda}`, 'Usar moneda dorada');
   $('aviso').textContent = 'Pidiendo tu reto al servidor…';
   let reto;
   try { reto = await pedirPartida('reto'); } catch (err) { mostrarFinal('RETO NO DISPONIBLE', String(err.message || err), false); $('aviso').textContent = ''; return; }
-  if (reto.juego && reto.juego !== id) { location.replace(`/juegos/${reto.juego}/?modo=reto`); return; }
   dorada.usar();
   $('aviso').textContent = 'Reto del día: una sola partida, se graba completa.';
   const { e, entradas } = await jugar(reto.semilla);
@@ -224,7 +267,7 @@ async function partidaReto() {
   $('aviso').textContent = 'Validando tu partida en el servidor…';
   try {
     const v = await enviarPartida(reto.token, entradas, e.puntos);
-    const extra = v.guardado ? 'Quedó en la Gran Tabla de hoy.' : ({ invitado: 'Crea tu cuenta en Perfil para entrar a la Gran Tabla.', ya_jugaste: 'Tu cuenta ya tiene su reto de hoy en la Gran Tabla.', sin_base: 'La Gran Tabla aún no está encendida.' }[v.aviso] || 'No se pudo guardar en la Gran Tabla.');
+    const extra = v.guardado ? `Quedó en la Gran Tabla de hoy de ${info.nombre}.` : ({ invitado: 'Crea tu cuenta en Perfil para entrar a la Gran Tabla.', ya_jugaste: 'Tu cuenta ya usó su moneda dorada de hoy.', sin_base: 'La Gran Tabla aún no está encendida.' }[v.aviso] || 'No se pudo guardar en la Gran Tabla.');
     mostrarFinal(v.valido ? 'RETO VALIDADO' : 'RETO NO VALIDADO', v.valido ? `El servidor repitió tu partida y confirmó ${v.puntos} puntos. ${extra}` : (v.motivo || 'No se pudo validar.'), false);
   } catch (_) { mostrarFinal('SIN CONEXIÓN', `Hiciste ${e.puntos} puntos, pero no se pudo validar.`, false); }
   $('aviso').textContent = '';
@@ -237,13 +280,14 @@ async function verGuardada() {
   if (!r && de && num) {
     try {
       const x = await (await fetch(`/api/repeticion?de=${encodeURIComponent(de)}&id=${encodeURIComponent(num)}`)).json();
-      if (x.juego && x.juego !== id) { location.replace(`/juegos/${x.juego}/?modo=ver&de=${encodeURIComponent(de)}&id=${encodeURIComponent(num)}`); return; }
-      if (x.semilla) { r = { s: x.semilla, e: x.entradas, p: x.puntos }; quien = x.nombre_visible || ''; }
+      if (x.juego && juegoPorId(x.juego) && juegoPorId(x.juego).id !== id) { location.replace(`/juegos/${juegoPorId(x.juego).id}/?modo=ver&de=${encodeURIComponent(de)}&id=${encodeURIComponent(num)}`); return; }
+      if (x.semilla) { r = { s: x.semilla, e: x.entradas, p: x.puntos, v: x.version || 1 }; quien = x.nombre_visible || ''; }
     } catch (_) {}
   }
   if (!r) { mostrarFinal('REPETICIÓN', 'No encontré esta partida.', true); $('otra').textContent = 'Jugar · 1 moneda'; return; }
+  await usar(r.v);
   const puntos = r.p != null ? r.p : simular(sim, r.s, r.e).puntos;
-  ultima = { s: r.s, e: r.e, puntos };
+  ultima = { s: r.s, e: r.e, puntos, v: r.v || 1 };
   $('clip').classList.remove('oculto');
   await verRepeticion(ultima);
   mostrarFinal('REPETICIÓN', `${quien ? `${quien} hizo` : 'Esta partida hizo'} ${puntos} puntos. ¿La superas?`, true);
@@ -255,7 +299,7 @@ $('ver').addEventListener('click', () => ultima && verRepeticion(ultima));
 $('grabar').addEventListener('click', () => ultima && grabarClip(ultima));
 $('compartir').addEventListener('click', async () => {
   if (!ultima) return;
-  const url = enlaceRepeticion(id, ultima.s, ultima.e);
+  const url = enlaceRepeticion(id, ultima.s, ultima.e, ultima.v);
   try { await navigator.clipboard.writeText(url); $('aviso').textContent = 'Enlace copiado: quien lo abra ve tu partida y puede jugar.'; }
   catch (_) { $('aviso').textContent = url; }
 });

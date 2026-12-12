@@ -34,21 +34,30 @@ export function bolsa() {
   };
 }
 
+// Moneda dorada: una al día, se usa en la máquina rankeable que tú elijas.
 export const dorada = {
   disponible() { return guardado.leer('genesis.dorada', '') !== fechaLocal(); },
   usar() { guardado.escribir('genesis.dorada', fechaLocal()); },
 };
 
-// Repeticiones guardadas en este teléfono: semilla + acciones, nunca video.
+// Coleccionables: insignias que se ganan jugando (viven en este teléfono).
+export const logros = {
+  leer() { return guardado.leer('genesis.logros', {}); },
+  ganar(id) { const t = this.leer(); if (t[id]) return false; t[id] = fechaLocal(); guardado.escribir('genesis.logros', t); return true; },
+};
+
+// Repeticiones guardadas en este teléfono: semilla + acciones + versión de las reglas, nunca video.
+// Las de antes no traían versión (son v1) y las de Fichas ahora son de Carrera.
 export const MAX_REPETICIONES = 20;
+const ALIAS = { fichas: 'carrera' };
 export const repeticiones = {
-  lista() { return guardado.leer(esNinos() ? 'genesis.repes.ninos' : 'genesis.repes', []).map((r) => ({ j: 'fichas', ...r })); },
+  lista() { return guardado.leer(esNinos() ? 'genesis.repes.ninos' : 'genesis.repes', []).map((r) => { const x = { j: 'fichas', v: 1, ...r }; x.j = ALIAS[x.j] || x.j; return x; }); },
   agregar(r) { const l = [r, ...this.lista()].slice(0, MAX_REPETICIONES); guardado.escribir(esNinos() ? 'genesis.repes.ninos' : 'genesis.repes', l); },
 };
 
 // Números del jugador en este teléfono: partidas y mejor puntaje por máquina.
 export const estadisticas = {
-  leer() { return guardado.leer('genesis.numeros', {}); },
+  leer() { const t = guardado.leer('genesis.numeros', {}); if (t.fichas && !t.carrera) { t.carrera = t.fichas; delete t.fichas; } return t; },
   sumar(juego, puntos) {
     const t = this.leer(); const x = t[juego] || { partidas: 0, mejor: 0 };
     x.partidas += 1; x.mejor = Math.max(x.mejor, puntos); t[juego] = x; guardado.escribir('genesis.numeros', t);
@@ -56,8 +65,8 @@ export const estadisticas = {
   },
 };
 
-export function enlaceRepeticion(juego, semilla, entradas) {
-  const datos = btoa(JSON.stringify({ s: semilla, e: entradas })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export function enlaceRepeticion(juego, semilla, entradas, version = 1) {
+  const datos = btoa(JSON.stringify({ s: semilla, e: entradas, v: version })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return `${location.origin}/juegos/${juego}/?modo=ver#r=${datos}`;
 }
 export function leerRepeticionDelEnlace() {

@@ -10,3 +10,11 @@ main.juego{align-items:center;gap:10px;padding:10px 12px}
 #aviso{min-height:22px;text-align:center;font-size:14px;color:var(--suave)}
 .acciones{display:flex;flex-wrap:wrap;gap:8px}
 main.juego .tarjeta{width:100%;max-width:400px}
+.dorada-boton{border-color:var(--a2)!important;color:var(--a2)!important}
+main.juego #sala,main.juego #espera{gap:12px}
+.campo{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--suave)}
+.campo input,.unirse input{min-height:44px;padding:0 12px;border-radius:8px;border:2px solid var(--linea);background:var(--fondo);color:var(--tinta);font:16px var(--texto)}
+.unirse{display:flex;gap:8px}.unirse input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:4px;font-family:var(--pixel)}
+.codigo{color:var(--a2);font-size:20px;letter-spacing:3px}
+.jugadores{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-weight:600}
+.mandos .boton{padding:0 6px}

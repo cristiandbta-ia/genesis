@@ -11,11 +11,12 @@ const b64 = (s) => Buffer.from(s).toString('base64url');
 const firmaDe = (datos) => createHmac('sha256', secreto()).update(datos).digest('base64url');
 
 // Semilla firmada para una partida. modo 'reto' (moneda dorada, 10 min) o 'libre' (30 min).
-export function emitirPartida(juego, modo = 'reto') {
-  const minutos = modo === 'reto' ? 10 : 30;
-  const cuerpo = { j: juego, m: modo, s: randomInt(1, 2 ** 31 - 1), f: hoy(), exp: Date.now() + minutos * 60 * 1000 };
+// v: versión de las reglas con que se juega. Las partidas sin límite de tiempo tienen más plazo para enviarse.
+export function emitirPartida(juego, modo = 'reto', version = 1, plazoExtra = 0) {
+  const minutos = (modo === 'reto' ? 10 : 30) + plazoExtra;
+  const cuerpo = { j: juego, m: modo, v: version, s: randomInt(1, 2 ** 31 - 1), f: hoy(), exp: Date.now() + minutos * 60 * 1000 };
   const datos = b64(JSON.stringify(cuerpo));
-  return { token: `${datos}.${firmaDe(datos)}`, semilla: cuerpo.s, fecha: cuerpo.f, juego, modo };
+  return { token: `${datos}.${firmaDe(datos)}`, semilla: cuerpo.s, fecha: cuerpo.f, juego, modo, version };
 }
 
 export function leerPartida(token) {

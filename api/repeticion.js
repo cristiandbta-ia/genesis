@@ -1,4 +1,4 @@
-import { hayBaseDeDatos, sb } from './_lib/supabase.js';
+import { hayBaseDeDatos, sbConVersion } from './_lib/supabase.js';
 
 // Repetición de una fila de la Gran Tabla: semilla y acciones (nunca video).
 export default async function handler(req, res) {
@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   if (!hayBaseDeDatos()) return res.status(503).json({ error: 'La Gran Tabla aún no está encendida.' });
   try {
     const filtro = de === 'retos' ? '&valido=eq.true' : '';
-    const [r] = await sb(`${de}?select=juego,semilla,entradas,puntos,nombre_visible&id=eq.${id}${filtro}`);
+    const [r] = await sbConVersion(`${de}?select=juego,version,semilla,entradas,puntos,nombre_visible&id=eq.${id}${filtro}`);
     if (!r) return res.status(404).json({ error: 'No encontré esa partida.' });
     res.setHeader('Cache-Control', 's-maxage=300');
     return res.status(200).json(r);

@@ -1,20 +1,22 @@
-// Genera juegos/<id>/index.html para cada máquina del catálogo: node herramientas/paginas.mjs
-import { writeFileSync } from 'node:fs';
+// Genera las páginas de cada máquina y de cada juego en línea: node herramientas/paginas.mjs
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { JUEGOS } from '../juegos/catalogo.js';
+import { MULTI } from '../multi/catalogo.js';
 const raiz = new URL('../', import.meta.url);
-for (const j of JUEGOS) {
-  const html = `<!doctype html>
+const cabeza = (titulo) => `<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <meta name="robots" content="noindex">
-<title>${j.nombre} · Genesis</title>
+<title>${titulo} · Genesis</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/comun/estilo.css">
 <link rel="stylesheet" href="/comun/maquina.css">
-</head>
+</head>`;
+for (const j of JUEGOS) {
+  const html = `${cabeza(j.nombre)}
 <body data-juego="${j.id}">
 <header class="barra">
 <a class="marca" id="volver" href="/">GENESIS</a>
@@ -54,6 +56,55 @@ for (const j of JUEGOS) {
 </body>
 </html>
 `;
+  mkdirSync(new URL(`juegos/${j.id}/`, raiz), { recursive: true });
   writeFileSync(new URL(`juegos/${j.id}/index.html`, raiz), html);
 }
-console.log('páginas listas:', JUEGOS.map((j) => j.id).join(', '));
+for (const j of MULTI) {
+  const html = `${cabeza(j.nombre)}
+<body data-juego="${j.id}">
+<header class="barra">
+<a class="marca" href="/">GENESIS</a>
+<div class="bolsa"><span>${j.tipo === 'duelo' ? '1 vs 1' : 'En equipo'}</span></div>
+</header>
+<main class="juego">
+<p class="etiqueta" id="titulo">${j.nombre.toUpperCase()}</p>
+<section class="tarjeta" id="sala">
+<p id="sala-ayuda"></p>
+<label class="campo">Tu nombre<input id="nombre" maxlength="16" autocomplete="nickname"></label>
+<button type="button" class="boton" id="crear">Crear sala</button>
+<div class="unirse"><input id="codigo" maxlength="4" placeholder="CÓDIGO" autocapitalize="characters" aria-label="Código de la sala"><button type="button" class="boton secundario" id="unirse">Unirme</button></div>
+<button type="button" class="boton secundario" id="practicar">Practicar</button>
+<a class="boton secundario" href="/#salon">Volver al salón</a>
+</section>
+<section class="tarjeta oculto" id="espera">
+<p class="etiqueta">SALA <span id="sala-codigo" class="codigo"></span></p>
+<p class="sub" id="espera-texto"></p>
+<ul class="jugadores" id="jugadores"></ul>
+<div class="acciones">
+<button type="button" class="boton" id="empezar">Empezar</button>
+<button type="button" class="boton secundario" id="invitar">Invitar</button>
+<button type="button" class="boton secundario" id="salir">Salir</button>
+</div>
+</section>
+<div class="pantalla oculto" id="pantalla">
+<canvas id="lienzo" width="360" height="640" role="img" aria-label="Juego ${j.nombre}"></canvas>
+</div>
+<p id="aviso" aria-live="polite"></p>
+<div class="mandos oculto" id="mandos"></div>
+<section class="tarjeta oculto" id="final" aria-live="polite">
+<p class="etiqueta" id="final-titulo">FIN DE LA PARTIDA</p>
+<p id="final-texto"></p>
+<p class="sub oculto" id="final-espera">El anfitrión decide si juegan otra.</p>
+<div class="acciones">
+<button type="button" class="boton" id="otra">Otra partida</button>
+<button type="button" class="boton secundario" id="a-la-sala">Volver a la sala</button>
+</div>
+</section>
+</main>
+<script type="module" src="/comun/multi.js"></script>
+</body>
+</html>
+`;
+  writeFileSync(new URL(`multi/${j.id}/index.html`, raiz), html);
+}
+console.log('páginas listas:', [...JUEGOS, ...MULTI].map((j) => j.id).join(', '));

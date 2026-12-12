@@ -1,8 +1,19 @@
 // Simulaciones que el servidor usa para validar. Importes fijos para que Vercel las empaquete.
-import * as fichas from '../../juegos/fichas/sim.js';
+// Cada máquina guarda sus versiones de reglas: una partida se valida y se repite con la versión en que se jugó.
+import * as carrera from '../../juegos/carrera/sim.js';
+import * as carrera1 from '../../juegos/carrera/v1/sim.js';
 import * as salto from '../../juegos/salto/sim.js';
 import * as torre from '../../juegos/torre/sim.js';
 import * as meteoros from '../../juegos/meteoros/sim.js';
+import * as meteoros1 from '../../juegos/meteoros/v1/sim.js';
 import * as ritmo from '../../juegos/ritmo/sim.js';
-export { JUEGOS, juegoPorId, juegoDelDia, semanaDe } from '../../juegos/catalogo.js';
-export const SIMS = { fichas, salto, torre, meteoros, ritmo };
+import * as ritmo1 from '../../juegos/ritmo/v1/sim.js';
+import { juegoPorId, idActual } from '../../juegos/catalogo.js';
+export { JUEGOS, RANKEABLES, juegoPorId, idActual, semanaDe } from '../../juegos/catalogo.js';
+export const SIMS = { carrera, salto, torre, meteoros, ritmo };
+const VERSIONES = { carrera: { 1: carrera1, 2: carrera }, salto: { 1: salto }, torre: { 1: torre }, meteoros: { 1: meteoros1, 2: meteoros }, ritmo: { 1: ritmo1, 2: ritmo } };
+export const versionActual = (juego) => (juegoPorId(juego) || {}).version || 1;
+export function simDe(juego, version) {
+  const id = idActual(juego);
+  return (VERSIONES[id] && VERSIONES[id][version || 1]) || null;
+}

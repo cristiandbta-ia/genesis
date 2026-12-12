@@ -19,6 +19,21 @@ async function pedir(ruta, opciones, cabeceras) {
 // Base de datos con la llave del servidor (se salta las reglas de acceso: solo para el servidor).
 export const sb = (ruta, opciones = {}) => pedir(`/rest/v1/${ruta}`, opciones, { apikey: clave(), Authorization: `Bearer ${clave()}` });
 
+// Mientras la base no tenga la columna «version» (cambio pendiente de aplicar), se lee y se escribe sin ella.
+const faltaVersion = (e) => e && e.estado === 400 && JSON.stringify(e.detalle || '').includes('version');
+export async function sbConVersion(ruta, opciones = {}) {
+  try { return await sb(ruta, opciones); }
+  catch (e) {
+    if (!faltaVersion(e)) throw e;
+    const sinRuta = ruta.replace(/,version(?=[&,]|$)/g, '');
+    if (!opciones.body) return sb(sinRuta, opciones);
+    const cuerpo = JSON.parse(opciones.body); delete cuerpo.version;
+    return sb(sinRuta, { ...opciones, body: JSON.stringify(cuerpo) });
+  }
+}
+// En la base, Carrera también puede aparecer con su nombre viejo (Fichas).
+export const filtroJuego = (juego) => (juego === 'carrera' ? 'juego=in.(carrera,fichas)' : `juego=eq.${juego}`);
+
 // Cuentas (Supabase Auth).
 export const authAdmin = (ruta, opciones = {}) => pedir(`/auth/v1/${ruta}`, opciones, { apikey: clave(), Authorization: `Bearer ${clave()}` });
 export const authPublico = (ruta, opciones = {}) => pedir(`/auth/v1/${ruta}`, opciones, { apikey: clavePublica() });
