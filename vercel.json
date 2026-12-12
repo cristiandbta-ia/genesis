@@ -21,13 +21,18 @@
   ],
   "redirects": [
     {
+      "source": "/juegos/fichas/",
+      "destination": "/juegos/carrera/",
+      "permanent": false
+    },
+    {
       "source": "/juegos/fichas",
       "destination": "/juegos/carrera/",
       "permanent": false
     },
     {
-      "source": "/juegos/fichas/:ruta*",
-      "destination": "/juegos/carrera/:ruta*",
+      "source": "/juegos/fichas/:ruta+",
+      "destination": "/juegos/carrera/:ruta+",
       "permanent": false
     }
   ]
