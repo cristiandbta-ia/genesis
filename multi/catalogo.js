@@ -7,7 +7,7 @@ export const MULTI = [
   { id: 'colores', nombre: 'Colores', tipo: 'equipo', min: 1, max: 4, genero: 'Atrapar en equipo', color: '--a1',
     ayuda: 'Cada quien atrapa solo lo de su color. La estrella blanca necesita a dos jugadores juntos en el mismo carril. Esquiven las bombas.' },
   { id: 'banda', nombre: 'Banda', tipo: 'equipo', min: 1, max: 4, genero: 'Ritmo en equipo', color: '--acento',
-    ayuda: 'Cuatro carriles repartidos entre la banda. Cada quien toca sus notas y la racha es de todos.' },
+    ayuda: 'Cuatro carriles repartidos entre la banda. Toca tus notas en la línea o directo mientras bajan; la racha es de todos.' },
   { id: 'expedicion', nombre: 'Expedición', tipo: 'equipo', min: 1, max: 4, genero: 'Corredor en equipo', color: '--a3',
     ayuda: 'Un explorador y cada quien con un movimiento: saltar, agacharse, disparar y escudo. Avisen a tiempo.' },
   { id: 'rebote', nombre: 'Rebote', tipo: 'duelo', min: 2, max: 2, genero: '1 vs 1 · pelota', color: '--a1',

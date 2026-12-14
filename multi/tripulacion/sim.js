@@ -1,24 +1,25 @@
 // Tripulación · cooperativo. Una nave, cuatro puestos repartidos entre los jugadores.
 import { azar } from '../../juegos/motor.js';
 export const ANCHO = 360, ALTO = 640, CARRILES = 6, NAVE_Y = 560, PISO_Y = 620, PASOS_MAX = 60 * 60 * 20;
-export const ACCIONES = [1, 2, 3, 4, 5]; // izquierda, derecha, disparar, escudo, reparar
+export const ACCIONES = [1, 2, 3, 4, 5, 6]; // izquierda, derecha, empezar a disparar, escudo, reparar, dejar de disparar
 export const PUESTOS = ['piloto', 'artillero', 'escudo', 'mecanico'];
 export const xCarril = (c) => (ANCHO / CARRILES) * (c + 0.5);
-const PERMISO = { 1: 'piloto', 2: 'piloto', 3: 'artillero', 4: 'escudo', 5: 'mecanico' };
+const PERMISO = { 1: 'piloto', 2: 'piloto', 3: 'artillero', 4: 'escudo', 5: 'mecanico', 6: 'artillero' };
 export const puestosDe = (j, n) => PUESTOS.filter((_, k) => k % n === j);
 
+// Botones en dos filas para el pulgar: arriba los de vez en cuando (escudo, reparar),
+// abajo los de siempre: mover a la izquierda y derecha, y FUEGO grande (se mantiene presionado).
 export function controles(j, n) {
   const p = puestosDe(j, n); const b = [];
-  if (p.includes('piloto')) b.push({ etiqueta: '◀', accion: 1, aria: 'Mover la nave a la izquierda' });
-  if (p.includes('artillero')) b.push({ etiqueta: 'FUEGO', accion: 3, aria: 'Disparar' });
-  if (p.includes('escudo')) b.push({ etiqueta: 'ESCUDO', accion: 4, aria: 'Activar el escudo' });
-  if (p.includes('mecanico')) b.push({ etiqueta: 'REPARAR', accion: 5, aria: 'Reparar el casco' });
-  if (p.includes('piloto')) b.push({ etiqueta: '▶', accion: 2, aria: 'Mover la nave a la derecha' });
+  if (p.includes('escudo')) b.push({ etiqueta: 'ESCUDO', accion: 4, aria: 'Activar el escudo', fila: 1, ancho: 2 });
+  if (p.includes('mecanico')) b.push({ etiqueta: 'REPARAR', accion: 5, aria: 'Reparar el casco', fila: 1, ancho: 2 });
+  if (p.includes('piloto')) b.push({ etiqueta: '◀', accion: 1, aria: 'Mover la nave a la izquierda', fila: 2 }, { etiqueta: '▶', accion: 2, aria: 'Mover la nave a la derecha', fila: 2 });
+  if (p.includes('artillero')) b.push({ etiqueta: 'FUEGO', accion: 3, soltar: 6, aria: 'Disparar: mantén presionado', fila: 2, ancho: 2, principal: true });
   return b;
 }
 
 export function crear(semilla, n) {
-  return { r: azar(semilla), n, paso: 0, carril: 2, x: xCarril(2), casco: 5, puntos: 0, balas: [], rocas: [], arma: 0, escudo: 0, cargaEscudo: 0, cargaReparar: 0, nivel: 1, fin: false, ultimo: null, quien: -1 };
+  return { r: azar(semilla), n, paso: 0, carril: 2, x: xCarril(2), casco: 5, puntos: 0, balas: [], rocas: [], arma: 0, escudo: 0, cargaEscudo: 0, cargaReparar: 0, fuego: false, nivel: 1, fin: false, ultimo: null, quien: -1 };
 }
 
 export function avanzar(e, acciones) {
@@ -27,10 +28,13 @@ export function avanzar(e, acciones) {
   for (let j = 0; j < e.n; j += 1) {
     const a = acciones[j]; if (!a || !puestosDe(j, e.n).includes(PERMISO[a])) continue;
     if (a === 1 || a === 2) e.carril = Math.max(0, Math.min(CARRILES - 1, e.carril + (a === 1 ? -1 : 1)));
-    else if (a === 3 && e.arma === 0) { e.balas.push({ c: e.carril, y: NAVE_Y - 26 }); e.arma = 12; }
+    else if (a === 3) e.fuego = true;
+    else if (a === 6) e.fuego = false;
     else if (a === 4 && e.cargaEscudo === 0) { e.escudo = 120; e.cargaEscudo = 480; e.ultimo = 'escudo'; }
     else if (a === 5 && e.cargaReparar === 0 && e.casco < 5) { e.casco += 1; e.cargaReparar = 600; e.ultimo = 'reparar'; }
   }
+  // Mientras FUEGO esté presionado, la nave dispara sola cada 12 pasos.
+  if (e.fuego && e.arma === 0) { e.balas.push({ c: e.carril, y: NAVE_Y - 26 }); e.arma = 12; }
   for (const k of ['arma', 'escudo', 'cargaEscudo', 'cargaReparar']) if (e[k] > 0) e[k] -= 1;
   e.x += Math.max(-16, Math.min(16, xCarril(e.carril) - e.x));
   e.nivel = 1 + Math.floor(e.paso / 1200);

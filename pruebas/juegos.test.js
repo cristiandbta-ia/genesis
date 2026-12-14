@@ -119,3 +119,19 @@ for (const m of MULTI) {
   }
 }
 
+// Banda: igual que Ritmo, se toca la nota en el tablero y tocar al aire no rompe la racha.
+{
+  const sim = await import('../multi/banda/sim.js');
+  const e = sim.crear(21, 2);
+  const n = e.notas.find((x) => x.c % 2 === 0 && x.p > 400);
+  while (sim.yNota(n, e.paso) < 300) sim.avanzar(e, [0, 0]);
+  sim.avanzar(e, [sim.accion(n.c + 1, Math.floor(sim.yNota(n, e.paso) / sim.FRANJA)), 0]);
+  if (n.j !== 4 || e.avisoC !== n.c) throw new Error('banda: tocar la nota en el tablero no la ganó');
+  const combo = e.combo; sim.avanzar(e, [0, sim.accion(2, 1)]);
+  if (e.combo !== combo) throw new Error('banda: tocar al aire rompió la racha');
+  const ajeno = sim.crear(21, 2); const m = ajeno.notas.find((x) => x.c === 1 && x.p > 400);
+  while (sim.yNota(m, ajeno.paso) < 300) sim.avanzar(ajeno, [0, 0]);
+  sim.avanzar(ajeno, [sim.accion(2, Math.floor(sim.yNota(m, ajeno.paso) / sim.FRANJA)), 0]);
+  if (m.j !== 0) throw new Error('banda: un jugador tocó una nota de otro carril');
+  console.log('banda: se toca en el tablero, el aviso sale en su carril y cada quien toca solo sus carriles');
+}

@@ -133,16 +133,41 @@ function tocar(a) {
 function armarMandos() {
   const m = $('mandos'); m.textContent = '';
   const lista = sim.controles(yo, jugadores.length);
+  // Los botones van en filas (fila 1 arriba, 2 abajo) para que siempre quepan en la pantalla del celular.
+  const filas = new Map();
+  for (const c of lista) { const k = c.fila || 2; if (!filas.has(k)) filas.set(k, []); filas.get(k).push(c); }
+  const cajas = new Map();
+  for (const k of [...filas.keys()].sort()) {
+    const fila = document.createElement('div'); fila.className = 'fila-mandos';
+    fila.style.gridTemplateColumns = `repeat(${filas.get(k).reduce((t, c) => t + (c.ancho || 1), 0)}, minmax(0, 1fr))`;
+    m.append(fila); cajas.set(k, fila);
+  }
   for (const c of lista) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'boton secundario'; b.textContent = c.etiqueta; b.setAttribute('aria-label', c.aria);
+    const b = document.createElement('button'); b.type = 'button'; b.className = `boton ${c.principal ? '' : 'secundario'}${c.etiqueta.length > 2 ? ' palabra' : ''}`; b.textContent = c.etiqueta; b.setAttribute('aria-label', c.aria);
+    if (c.ancho > 1) b.style.gridColumn = `span ${c.ancho}`;
     b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); tocar(c.accion); });
     if (c.soltar) for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => tocar(c.soltar));
-    m.append(b);
+    cajas.get(c.fila || 2).append(b);
   }
   teclas = {};
   lista.forEach((c, k) => { teclas[String(k + 1)] = c; if (c.etiqueta === '◀') { teclas.ArrowLeft = c; teclas.a = c; } else if (c.etiqueta === '▶') { teclas.ArrowRight = c; teclas.d = c; } else if (!teclas[' ']) teclas[' '] = c; });
 }
 let teclas = {};
+// Tocar la pantalla del juego también sirve: mitad izquierda = ◀, mitad derecha = ▶
+// (o lo que diga el juego con su propia función «toque», como los carriles de Banda).
+let tocado = null;
+lienzo.style.touchAction = 'none';
+lienzo.addEventListener('pointerdown', (ev) => {
+  if (!jugando) return;
+  ev.preventDefault();
+  const r = lienzo.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width; const y = (ev.clientY - r.top) / r.height;
+  const lista = sim.controles(yo, jugadores.length);
+  let c = null;
+  if (sim.toque) { const a = sim.toque(x, yo, jugadores.length, y); c = a ? (lista.find((b) => b.accion === a) || { accion: a }) : null; }
+  else c = lista.find((b) => b.etiqueta === (x < 0.5 ? '◀' : '▶')) || null;
+  if (c) { tocar(c.accion); tocado = c; }
+});
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) lienzo.addEventListener(t, () => { if (tocado && tocado.soltar) tocar(tocado.soltar); tocado = null; });
 document.addEventListener('keydown', (ev) => { const c = teclas[ev.key]; if (c && jugando) { ev.preventDefault(); if (!ev.repeat) tocar(c.accion); } });
 document.addEventListener('keyup', (ev) => { const c = teclas[ev.key]; if (c && c.soltar && jugando) tocar(c.soltar); });
 

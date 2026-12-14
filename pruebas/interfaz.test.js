@@ -135,6 +135,24 @@ for (const j of JUEGOS) {
   console.log('repetición vieja de Fichas: se ve con sus reglas');
 }
 
+// Colores se juega tocando la pantalla: mitad izquierda y mitad derecha mueven tu canasta.
+{
+  const m = MULTI.find((x) => x.id === 'colores');
+  const { w, fotos } = await probarMaquina(m, '/multi/colores/', 'multi', 'multi');
+  const d = w.document; const espiar = { at: () => JSON.parse(fotos.anfitrion.at(-1)).carriles[0] };
+  d.getElementById('practicar').click(); await espera();
+  const lienzo = d.getElementById('lienzo');
+  lienzo.getBoundingClientRect = () => ({ left: 0, top: 0, width: 360, height: 640 });
+  const tocar = (x) => { const ev = new w.Event('pointerdown', { cancelable: true }); ev.clientX = x; ev.clientY = 300; lienzo.dispatchEvent(ev); lienzo.dispatchEvent(new w.Event('pointerup')); };
+  await bombear(2); const antes = espiar.at();
+  tocar(330); await bombear(2); tocar(330); await bombear(2);
+  if (espiar.at() !== Math.min(5, antes + 2)) throw new Error(`colores: tocar la pantalla no movió la canasta (${antes} → ${espiar.at()})`);
+  tocar(20); await bombear(2);
+  if (espiar.at() !== Math.min(5, antes + 2) - 1) throw new Error('colores: tocar la izquierda no movió la canasta');
+  await bombear(6000, () => visible(w, 'final'));
+  console.log('colores: se juega tocando la pantalla');
+}
+
 // Juegos en línea: practicar solo (equipo) o contra la máquina (1 vs 1) sin red.
 for (const m of MULTI) {
   const { w, fotos } = await probarMaquina(m, `/multi/${m.id}/`, 'multi', 'multi');
@@ -143,6 +161,10 @@ for (const m of MULTI) {
   d.getElementById('practicar').click(); await espera();
   const botones = [...d.querySelectorAll('#mandos button')];
   if (!botones.length) throw new Error(`${m.id}: sin botones`);
+  if (m.id === 'tripulacion') {
+    const filas = [...d.querySelectorAll('#mandos .fila-mandos')].map((f) => [...f.querySelectorAll('button')].map((b) => b.textContent).join(' '));
+    if (filas.join(' | ') !== 'ESCUDO REPARAR | ◀ ▶ FUEGO') throw new Error('tripulación: botones mal acomodados: ' + filas.join(' | '));
+  }
   let k = 0;
   await bombear(6000, () => {
     k += 1;
@@ -150,6 +172,7 @@ for (const m of MULTI) {
     return visible(w, 'final');
   });
   if (!visible(w, 'final')) throw new Error(`${m.id}: la práctica no terminó`);
+  if (fotos.anfitrion.length < 30) throw new Error(`${m.id}: partida demasiado corta`);
   console.log(`${m.id}: práctica · ${d.getElementById('final-titulo').textContent} · ${d.getElementById('final-texto').textContent} (${fotos.anfitrion.length} pasos)`);
 }
 

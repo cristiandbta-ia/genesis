@@ -18,3 +18,10 @@ main.juego #sala,main.juego #espera{gap:12px}
 .codigo{color:var(--a2);font-size:20px;letter-spacing:3px}
 .jugadores{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-weight:600}
 .mandos .boton{padding:0 6px}
+/* Juegos en línea: los botones van en filas y siempre caben en el celular */
+body[data-tipo="multi"] .pantalla{height:min(54vh,640px)}
+.mandos.filas{flex-direction:column;gap:8px}
+.fila-mandos{display:grid;gap:8px;width:100%}
+.fila-mandos .boton{min-width:0;min-height:56px;padding:0 4px;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
+.fila-mandos .boton.palabra{font-size:14px;letter-spacing:0}
+.fila-mandos .boton{overflow:hidden;white-space:nowrap}

@@ -61,7 +61,7 @@ for (const j of JUEGOS) {
 }
 for (const j of MULTI) {
   const html = `${cabeza(j.nombre)}
-<body data-juego="${j.id}">
+<body data-juego="${j.id}" data-tipo="multi">
 <header class="barra">
 <a class="marca" href="/">GENESIS</a>
 <div class="bolsa"><span>${j.tipo === 'duelo' ? '1 vs 1' : 'En equipo'}</span></div>
@@ -90,7 +90,7 @@ for (const j of MULTI) {
 <canvas id="lienzo" width="360" height="640" role="img" aria-label="Juego ${j.nombre}"></canvas>
 </div>
 <p id="aviso" aria-live="polite"></p>
-<div class="mandos oculto" id="mandos"></div>
+<div class="mandos filas oculto" id="mandos"></div>
 <section class="tarjeta oculto" id="final" aria-live="polite">
 <p class="etiqueta" id="final-titulo">FIN DE LA PARTIDA</p>
 <p id="final-texto"></p>

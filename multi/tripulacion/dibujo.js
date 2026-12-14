@@ -18,7 +18,9 @@ export function dibujar(g, e, C, f, yo = 0, nombres = []) {
   puntos(g, C, f, e.puntos); cuadros(g, C.a2, e.casco);
   texto(g, C, f, `NIVEL ${e.nivel}`, ANCHO / 2, 16, C.a2, 15);
   // Estado de los puestos: listo o cargando.
-  const listos = [['FUEGO', e.arma === 0], ['ESCUDO', e.cargaEscudo === 0], ['REPARAR', e.cargaReparar === 0 && e.casco < 5]];
-  listos.forEach(([t, ok], k) => texto(g, C, f, `${t} ${ok ? 'LISTO' : '...'}`, 14, 46 + k * 18, ok ? C.acento : C.suave, 11, 'left'));
-  texto(g, C, f, `Tú: ${puestosDe(yo, e.n).map((p) => NOMBRE[p]).join(' + ')}`, ANCHO / 2, 600, C.tinta, 12);
+  const listos = [['FUEGO', e.fuego ? 'DISPARANDO' : 'MANTÉN', e.fuego], ['ESCUDO', e.cargaEscudo === 0 ? 'LISTO' : '...', e.cargaEscudo === 0], ['REPARAR', e.cargaReparar === 0 && e.casco < 5 ? 'LISTO' : '...', e.cargaReparar === 0 && e.casco < 5]];
+  listos.forEach(([t, estado, ok], k) => texto(g, C, f, `${t} ${estado}`, 14, 46 + k * 18, ok ? C.acento : C.suave, 11, 'left'));
+  const mios = puestosDe(yo, e.n).map((p) => NOMBRE[p]);
+  texto(g, C, f, `TÚ: ${mios.slice(0, 2).join(' + ')}`, ANCHO / 2, mios.length > 2 ? 584 : 600, C.tinta, 12);
+  if (mios.length > 2) texto(g, C, f, mios.slice(2).join(' + '), ANCHO / 2, 602, C.tinta, 12);
 }

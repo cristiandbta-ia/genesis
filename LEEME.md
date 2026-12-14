@@ -35,14 +35,14 @@ Salto y Torre duran 90 s como máximo; Carrera y Meteoros siguen mientras aguant
 ## Juegos en línea
 | Juego | Tipo | Jugadores |
 |---|---|---|
-| Tripulación | En equipo: una nave, cada quien un puesto (piloto, artillero, escudo, mecánico) | 1 a 4 |
+| Tripulación | En equipo: una nave, cada quien un puesto (piloto, artillero que mantiene FUEGO presionado, escudo, mecánico) | 1 a 4 |
 | Colores | En equipo: cada quien atrapa su color; la estrella necesita a dos juntos | 1 a 4 |
-| Banda | En equipo: ritmo con los carriles repartidos | 1 a 4 |
-| Expedición | En equipo: corredor, cada quien un movimiento (saltar, agacharse, disparar, escudo) | 1 a 4 |
+| Banda | En equipo: ritmo con los carriles repartidos; como Ritmo, las notas se tocan en la línea o directo en el tablero | 1 a 4 |
+| Expedición | En equipo: Kai la exploradora corre por las ruinas; cada quien un movimiento (saltar, agacharse, disparar, escudo) contra el cactus, el tótem y el escarabajo | 1 a 4 |
 | Rebote | 1 vs 1: paletas, a 5 | 2 |
 | Frente a frente | 1 vs 1: naves cara a cara, a 5 | 2 |
 
-Quien crea la sala es el anfitrión: corre la partida y cada 5 pasos manda los toques de todos por Supabase Realtime (canal `genesis-<juego>-<código>`). Los demás corren la misma simulación con la misma semilla. Se puede practicar sin red (solo, o contra la máquina en 1 vs 1).
+Quien crea la sala es el anfitrión: corre la partida y cada 5 pasos manda los toques de todos por Supabase Realtime (canal `genesis-<juego>-<código>`). Los demás corren la misma simulación con la misma semilla. Se puede practicar sin red (solo, o contra la máquina en 1 vs 1). Los botones van en filas para que quepan en el celular, y tocar la pantalla también mueve (mitad izquierda ◀, mitad derecha ▶).
 
 ## Pruebas
 - `npm run probar`: simulaciones de todas las máquinas (repetición idéntica cuadro a cuadro), servidor y trampas.

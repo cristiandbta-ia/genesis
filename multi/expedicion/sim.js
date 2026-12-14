@@ -5,7 +5,8 @@ export const ACCIONES = [1, 2, 3, 4];
 export const PUESTOS = ['saltar', 'agacharse', 'disparar', 'escudo'];
 const ETIQUETA = { saltar: 'SALTAR', agacharse: 'AGACHAR', disparar: 'DISPARAR', escudo: 'ESCUDO' };
 export const puestosDe = (j, n) => PUESTOS.filter((_, k) => k % n === j);
-export const controles = (j, n) => puestosDe(j, n).map((p) => ({ etiqueta: ETIQUETA[p], accion: PUESTOS.indexOf(p) + 1, aria: ETIQUETA[p] }));
+// El escudo va arriba (se usa de vez en cuando); saltar, agacharse y disparar abajo, al alcance del pulgar.
+export const controles = (j, n) => puestosDe(j, n).map((p) => ({ etiqueta: ETIQUETA[p], accion: PUESTOS.indexOf(p) + 1, aria: ETIQUETA[p], fila: p === 'escudo' ? 1 : 2 }));
 // Qué pide cada obstáculo.
 export const PIDE = { valla: 'saltar', barra: 'agacharse', bicho: 'disparar' };
 
