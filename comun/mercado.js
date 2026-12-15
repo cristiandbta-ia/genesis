@@ -1,7 +1,8 @@
 // Mercado (Biblioteca, Tienda, Bazar, Juegos), tus libros en Perfil y el espacio de Creadores.
 import { cuenta } from './genesis.js';
-import { avisarProgreso } from './avisos.js';
+import { avisarProgreso, aviso } from './avisos.js';
 import { refrescarBarra } from './barra.js';
+import { abrir as abrirLibro, prepararPantalla } from './lector.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...hijos) => {
@@ -84,30 +85,18 @@ export async function pintarMisLibros() {
 }
 
 // ---------- Lector ----------
-let abierto = null;
 async function abrirLector(l) {
-  abierto = l;
-  $('lector-titulo').textContent = l.titulo; $('lector').classList.remove('oculto');
-  $('lector-terminar').classList.toggle('oculto', l.mio || l.terminado);
-  $('lector-marco').src = 'about:blank';
-  try {
-    const r = await api('/api/biblioteca', { accion: 'leer', id: l.id });
-    $('lector-marco').src = r.url; $('lector-abrir').href = r.url;
-    avisarProgreso(r.progreso); refrescarBarra();
-  } catch (err) { $('lector-titulo').textContent = err.message; }
-}
-function cerrarLector() { $('lector').classList.add('oculto'); $('lector-marco').src = 'about:blank'; abierto = null; }
-export function prepararLector(alCambiar) {
-  $('lector-cerrar').addEventListener('click', () => { cerrarLector(); alCambiar(); });
-  $('lector-terminar').addEventListener('click', async () => {
-    if (!abierto) return;
-    const b = $('lector-terminar'); b.disabled = true;
-    try { const r = await api('/api/biblioteca', { accion: 'terminar', id: abierto.id }); avisarProgreso(r.progreso); refrescarBarra(); b.classList.add('oculto'); abierto.terminado = true; }
-    catch (_) { /* se puede marcar después */ }
-    b.disabled = false;
+  let r;
+  try { r = await api('/api/biblioteca', { accion: 'leer', id: l.id }); }
+  catch (err) { aviso(err.message, { tipo: 'insignia', icono: '!' }); return; }
+  avisarProgreso(r.progreso); refrescarBarra();
+  await abrirLibro({
+    titulo: r.titulo || l.titulo, url: r.url, formato: r.formato, pagina: r.pagina || 0,
+    alGuardar: (pagina) => { api('/api/biblioteca', { accion: 'pagina', id: l.id, pagina }).catch(() => {}); },
+    alTerminar: () => { if (l.terminado || l.mio) return; l.terminado = true; api('/api/biblioteca', { accion: 'terminar', id: l.id }).then((x) => { avisarProgreso(x.progreso); refrescarBarra(); }).catch(() => {}); },
   });
-  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && abierto) { cerrarLector(); alCambiar(); } });
 }
+export function prepararLector(alCambiar) { prepararPantalla(alCambiar); }
 
 // ---------- Creadores ----------
 const TIPOS = [['libros', 'Libros'], ['juegos', 'Juegos'], ['arte', 'Arte']];
@@ -173,17 +162,21 @@ function formularioAlta(cr) {
   return f;
 }
 
+// El teléfono no siempre sabe el tipo de un .epub o .zip: se deduce por la extensión.
+const EXTENSIONES = { epub: 'application/epub+zip', pdf: 'application/pdf', zip: 'application/zip', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
+const tipoDe = (a) => EXTENSIONES[(a.name.split('.').pop() || '').toLowerCase()] || a.type || 'application/octet-stream';
+
 function formularioObra() {
   const f = el('form', { className: 'tarjeta formulario' });
   f.append(el('p', { className: 'etiqueta', textContent: 'POSTULAR UNA OBRA' }));
-  const tipo = el('select', { name: 'tipo' }); for (const [v, t] of [['libro', 'Libro (PDF)'], ['juego', 'Juego (ZIP o enlace)'], ['arte', 'Arte (PNG, JPG o WEBP)']]) tipo.append(el('option', { value: v, textContent: t }));
+  const tipo = el('select', { name: 'tipo' }); for (const [v, t] of [['libro', 'Libro (EPUB de diseño fijo o PDF)'], ['juego', 'Juego (ZIP o enlace)'], ['arte', 'Arte (PNG, JPG o WEBP)']]) tipo.append(el('option', { value: v, textContent: t }));
   f.append(campo('Qué es', tipo));
   f.append(campo('Título', el('input', { name: 'titulo', required: true, minLength: 3, maxLength: 80 })));
   f.append(campo('De qué trata (600 letras)', el('textarea', { name: 'descripcion', maxLength: 600, rows: 3 })));
   const edad = el('select', { name: 'edad' }); for (const e of EDADES) edad.append(el('option', { value: e, textContent: e }));
   f.append(campo('Para quién', edad));
   f.append(campo('Precio sugerido en monedas (0 a 50)', el('input', { name: 'precio', type: 'number', min: 0, max: 50, value: 2 })));
-  const archivo = el('input', { name: 'archivo', type: 'file', accept: 'application/pdf,image/png,image/jpeg,image/webp,application/zip,.zip' });
+  const archivo = el('input', { name: 'archivo', type: 'file', accept: '.epub,application/epub+zip,application/pdf,image/png,image/jpeg,image/webp,application/zip,.zip' });
   f.append(campo('Archivo (hasta 50 MB)', archivo));
   const enlace = el('input', { name: 'enlace', type: 'url', placeholder: 'https://' });
   const filaEnlace = campo('Enlace del juego (si no subes ZIP)', enlace); filaEnlace.classList.add('oculto');
@@ -197,10 +190,10 @@ function formularioObra() {
     ev.preventDefault(); const d = new FormData(f); const a = archivo.files[0];
     enviar.disabled = true; aviso.textContent = 'Mandando…';
     try {
-      const r = await api('/api/creadores', { accion: 'postular', tipo: d.get('tipo'), titulo: d.get('titulo'), descripcion: d.get('descripcion'), edad: d.get('edad'), precio: Number(d.get('precio')), conIa: d.get('conIa') === 'on', enlace: d.get('enlace'), archivo: a ? { nombre: a.name, tipo: a.type || (a.name.endsWith('.zip') ? 'application/zip' : ''), tamano: a.size } : null });
+      const r = await api('/api/creadores', { accion: 'postular', tipo: d.get('tipo'), titulo: d.get('titulo'), descripcion: d.get('descripcion'), edad: d.get('edad'), precio: Number(d.get('precio')), conIa: d.get('conIa') === 'on', enlace: d.get('enlace'), archivo: a ? { nombre: a.name, tipo: tipoDe(a), tamano: a.size } : null });
       if (r.subida) {
         aviso.textContent = 'Subiendo el archivo…';
-        const s = await fetch(r.subida, { method: 'PUT', headers: { 'Content-Type': a.type || 'application/octet-stream', 'x-upsert': 'true' }, body: a });
+        const s = await fetch(r.subida, { method: 'PUT', headers: { 'Content-Type': tipoDe(a), 'x-upsert': 'true' }, body: a });
         if (!s.ok) throw new Error('No se pudo subir el archivo. Inténtalo de nuevo.');
         await api('/api/creadores', { accion: 'listo', id: r.id });
       }

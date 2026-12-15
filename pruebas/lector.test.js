@@ -1,0 +1,64 @@
+// Lector de la Biblioteca: abre un EPUB de diseño fijo (como el de Kindle) y lo muestra página por página.
+import { zipSync, strToU8 } from '../comun/vendor/fflate.js';
+const { JSDOM } = await import(process.env.JSDOM_DIR ? `${process.env.JSDOM_DIR}/lib/api.js` : 'jsdom');
+const ok = (c, m) => { if (!c) throw new Error(m); };
+const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
+const pagina = (n) => `<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><meta name="viewport" content="width=1200, height=1600"/><link rel="stylesheet" href="../css/libro.css"/><script>alert(1)</script></head><body><img src="../img/p${n}.png" alt="Página ${n}"/><p>Texto ${n}</p></body></html>`;
+const epub = zipSync({
+  mimetype: strToU8('application/epub+zip'),
+  'META-INF/container.xml': strToU8('<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'),
+  'OEBPS/content.opf': strToU8(`<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Pixi y la ficha de Luna</dc:title><meta property="rendition:layout">pre-paginated</meta></metadata><manifest>${[1, 2, 3].map((n) => `<item id="p${n}" href="xhtml/p${n}.xhtml" media-type="application/xhtml+xml"/><item id="i${n}" href="img/p${n}.png" media-type="image/png"/>`).join('')}<item id="c" href="css/libro.css" media-type="text/css"/><item id="f" href="fonts/nunito.ttf" media-type="font/ttf"/></manifest><spine><itemref idref="p1"/><itemref idref="p2"/><itemref idref="p3"/></spine></package>`),
+  'OEBPS/css/libro.css': strToU8('@font-face{font-family:N;src:url("../fonts/nunito.ttf")}body{font-family:N}'),
+  'OEBPS/fonts/nunito.ttf': new Uint8Array([0, 1, 0, 0, 1, 2, 3]),
+  'OEBPS/xhtml/p1.xhtml': strToU8(pagina(1)), 'OEBPS/xhtml/p2.xhtml': strToU8(pagina(2)), 'OEBPS/xhtml/p3.xhtml': strToU8(pagina(3)),
+  'OEBPS/img/p1.png': png, 'OEBPS/img/p2.png': png, 'OEBPS/img/p3.png': png,
+}, { level: 0 });
+const w = new JSDOM('<!doctype html><body></body>').window;
+for (const k of ['DOMParser', 'XMLSerializer', 'document', 'window']) globalThis[k] = k === 'window' ? w : w[k];
+const { cargarEpub } = await import('../comun/lector.js');
+const libro = await cargarEpub(epub.buffer);
+ok(libro.titulo === 'Pixi y la ficha de Luna', 'título: ' + libro.titulo);
+ok(libro.paginas.length === 3, 'páginas: ' + libro.paginas.length);
+const p = libro.paginas[1];
+ok(p.ancho === 1200 && p.alto === 1600, 'tamaño de página');
+ok(/<img[^>]+src="data:image\/png;base64,/.test(p.html), 'la imagen no quedó incrustada');
+ok(/url\("data:font\/ttf;base64,/.test(p.html), 'la letra no quedó incrustada');
+ok(!/<script/i.test(p.html), 'quedó un script en la página');
+ok(/Texto 2/.test(p.html), 'falta el texto de la página 2');
+let roto = null; try { await cargarEpub(zipSync({ a: strToU8('x') }).buffer); } catch (e) { roto = e.message; }
+ok(/EPUB válido/.test(roto || ''), 'aceptó un archivo que no es EPUB');
+console.log('lector ok · EPUB de diseño fijo: 3 páginas de 1200×1600 con imágenes y letras incrustadas, sin scripts');
+
+// Pantalla: abre, pasa página con toques a los lados, recuerda dónde ibas y marca el final.
+{
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const d = new JSDOM(html, { pretendToBeVisual: true }).window;
+  for (const k of ['DOMParser', 'XMLSerializer', 'document', 'window', 'requestAnimationFrame', 'addEventListener']) globalThis[k] = k === 'window' ? d : typeof d[k] === 'function' ? d[k].bind(d) : d[k];
+  globalThis.innerWidth = 390; globalThis.innerHeight = 800;
+  globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => epub.buffer });
+  const L = await import(`../comun/lector.js?pantalla=1`);
+  const guardadas = []; let terminado = 0;
+  L.prepararPantalla(() => {});
+  await L.abrir({ titulo: 'Pixi', url: 'x', formato: 'epub', pagina: 1, alGuardar: (p) => guardadas.push(p), alTerminar: () => { terminado += 1; } });
+  const doc = d.document; const $ = (id) => doc.getElementById(id);
+  ok(!$('lector').classList.contains('oculto'), 'el lector no se abrió');
+  ok(/Página 2 de 3/.test($('lector-pagina').textContent), 'no siguió donde ibas: ' + $('lector-pagina').textContent);
+  const tocar = (x) => { const c = $('lector-tactil'); c.setPointerCapture = () => {}; for (const t of ['pointerdown', 'pointerup']) { const e = new d.Event(t, { bubbles: true }); Object.assign(e, { pointerId: 1, clientX: x, clientY: 400 }); c.dispatchEvent(e); } };
+  tocar(370); await new Promise((r) => setTimeout(r, 300));
+  ok(/Página 3 de 3/.test($('lector-pagina').textContent), 'tocar el lado derecho no pasó la página');
+  ok(terminado === 1, 'llegar a la última página no marcó el libro como terminado');
+  tocar(10); await new Promise((r) => setTimeout(r, 300));
+  ok(/Página 2 de 3/.test($('lector-pagina').textContent), 'tocar el lado izquierdo no regresó');
+  tocar(195); await new Promise((r) => setTimeout(r, 300));
+  ok(!$('lector-menu').classList.contains('oculto'), 'tocar el centro no abrió el menú');
+  await new Promise((r) => setTimeout(r, 1300));
+  ok(guardadas.at(-1) === 1, 'no guardó la página: ' + guardadas);
+  // Tableta horizontal: dos páginas como libro abierto (la portada sola).
+  globalThis.innerWidth = 1280; globalThis.innerHeight = 800;
+  await L.abrir({ titulo: 'Pixi', url: 'x', formato: 'epub', pagina: 1 });
+  ok(/Páginas 2 y 3 de 3/.test($('lector-pagina').textContent) && doc.querySelectorAll('.lector-par:last-child .lector-hoja').length === 2, 'no mostró dos páginas en tableta');
+  L.cerrar();
+  ok($('lector').classList.contains('oculto'), 'no cerró');
+  console.log('lector ok · pantalla: sigue donde ibas, lados para pasar, centro para el menú, guarda la página y dos páginas en tableta');
+}

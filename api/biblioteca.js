@@ -3,6 +3,7 @@
 //   POST { accion: 'comprar', id }    → cobra el precio en monedas; el autor recibe el 80 % en regalías
 //   POST { accion: 'leer', id }       → enlace temporal para leerlo (solo si lo compraste o es tuyo)
 //   POST { accion: 'terminar', id }   → marca que lo terminaste de leer
+//   POST { accion: 'pagina', id, pagina } → guarda dónde ibas
 import { hayBaseDeDatos, sb, usuarioDe, enlaceLectura } from './_lib/supabase.js';
 import { cargar, guardar, respuesta, ahoraMexico, cambiarProgresoDe } from './_lib/progreso.js';
 import { cobrarMonedas } from './_lib/monedas.js';
@@ -67,7 +68,14 @@ export default async function handler(req, res) {
         await sb(`compras_libros?usuario_id=eq.${u.id}&libro_id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ leido: new Date().toISOString() }) });
         const s = await cargar(u); const xp0 = s.xp; const r = registrarLibro(s, 'leer', fecha); await guardar(u, s); progreso = respuesta(s, r, xp0);
       }
-      return res.status(200).json({ activo: true, url: await enlaceLectura('obras', libro.archivo), titulo: libro.titulo, progreso });
+      // Dónde ibas: se guarda en tu progreso para seguir en cualquier teléfono.
+      let pagina = 0; try { pagina = ((await cargar(u)).cont.paginas || {})[id] || 0; } catch { pagina = 0; }
+      return res.status(200).json({ activo: true, url: await enlaceLectura('obras', libro.archivo), formato: libro.archivo.endsWith('.epub') ? 'epub' : 'pdf', titulo: libro.titulo, pagina, progreso });
+    }
+    if (b.accion === 'pagina') {
+      const pagina = Math.max(0, Math.min(2000, Math.round(Number(b.pagina) || 0)));
+      const s = await cargar(u); s.cont.paginas = { ...(s.cont.paginas || {}), [id]: pagina }; await guardar(u, s);
+      return res.status(200).json({ activo: true });
     }
     if (b.accion === 'terminar') {
       if (!compra || compra.terminado) return res.status(200).json({ activo: true });

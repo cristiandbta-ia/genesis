@@ -190,9 +190,18 @@
 
 </main>
 <div class="lector oculto" id="lector" role="dialog" aria-modal="true" aria-labelledby="lector-titulo">
-<div class="lector-barra"><strong id="lector-titulo">Libro</strong><button class="boton secundario" type="button" id="lector-terminar">Terminé de leer</button><button class="boton" type="button" id="lector-cerrar" aria-label="Cerrar el libro">Cerrar</button></div>
-<iframe id="lector-marco" title="Libro" src="about:blank"></iframe>
-<p class="sub lector-ayuda"><a id="lector-abrir" href="#" target="_blank" rel="noopener">Abrir el libro en otra pestaña</a> si no se ve aquí.</p>
+<div class="lector-hojas" id="lector-hojas"></div>
+<div class="lector-tactil" id="lector-tactil" aria-hidden="true"></div>
+<p class="lector-cargando oculto" id="lector-cargando">Abriendo el libro…</p>
+<div class="lector-menu oculto" id="lector-menu">
+<div class="lector-arriba"><strong id="lector-titulo">Libro</strong><button class="boton" type="button" id="lector-salir">Salir</button></div>
+<div class="lector-abajo">
+<div class="lector-datos"><span id="lector-pagina"></span><span id="lector-porcentaje"></span></div>
+<input type="range" id="lector-avance" min="0" max="0" value="0" aria-label="Ir a una página">
+<button class="boton secundario oculto" type="button" id="lector-terminar">Terminé de leer</button>
+<p class="sub">Toca los lados o desliza para pasar página. Dos dedos o doble toque para acercar.</p>
+</div>
+</div>
 </div>
 <div class="banner" id="banner" aria-label="Espacio de anuncio"></div>
 <nav class="menu" aria-label="Secciones">

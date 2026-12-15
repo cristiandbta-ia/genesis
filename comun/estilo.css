@@ -130,11 +130,27 @@ nav.menu a{font-size:12px}
 .libro-fila svg{flex:none}
 .libro-fila .acciones{margin-top:6px}
 .precio{font-family:var(--pixel);font-size:12px;color:var(--a2)}
-.lector{position:fixed;inset:0;z-index:40;background:var(--fondo);display:flex;flex-direction:column}
-.lector-barra{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:2px solid var(--linea)}
-.lector-barra strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lector iframe{flex:1;width:100%;border:0;background:#fff}
-.lector-ayuda{padding:6px 12px;margin:0}
+.lector{position:fixed;inset:0;z-index:60;background:#0b0b10;overflow:hidden;touch-action:none;user-select:none}
+body.leyendo{overflow:hidden}
+.lector-hojas{position:absolute;inset:0;display:grid;place-items:center}
+.lector-par{grid-area:1/1;display:flex;gap:0;align-items:center;justify-content:center;transform-origin:center;transition:transform .35s ease,opacity .35s ease}
+.lector-par.entra-der{transform:translateX(40%) !important;opacity:0}
+.lector-par.entra-izq{transform:translateX(-40%) !important;opacity:0}
+.lector-par.sale-izq{transform:translateX(-40%) !important;opacity:0}
+.lector-par.sale-der{transform:translateX(40%) !important;opacity:0}
+.lector-hoja{position:relative;overflow:hidden;box-shadow:0 6px 30px rgba(0,0,0,.6);background:#fff}
+.lector-hoja iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;pointer-events:none;background:#fff}
+.lector-pdf{width:100%;height:100%;border:0;background:#fff}
+.lector-tactil{position:absolute;inset:0}
+.lector-cargando{position:absolute;inset:auto 0 50% 0;text-align:center;color:#ddd}
+.lector-menu{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.lector-arriba,.lector-abajo{pointer-events:auto;background:rgba(10,10,16,.92);color:#eee;padding:12px 14px;display:flex;gap:10px}
+.lector-arriba{align-items:center}
+.lector-arriba strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lector-abajo{flex-direction:column}
+.lector-datos{display:flex;justify-content:space-between;font-size:14px}
+#lector-avance{width:100%;accent-color:var(--a1)}
+@media (prefers-reduced-motion:reduce){.lector-par{transition:none}}
 .formulario .casillas{display:flex;gap:12px;flex-wrap:wrap}
 .formulario .casillas label{flex-direction:row;align-items:center;gap:6px;font-weight:400}
 .obra{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-bottom:1px solid var(--linea)}
