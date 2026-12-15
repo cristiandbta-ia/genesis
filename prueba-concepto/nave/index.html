@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Tripulación 2 · prueba de concepto · Genesis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/comun/estilo.css">
+<style>
+  .lienzo{width:100%;max-width:420px;aspect-ratio:360/640;margin:0 auto;display:block;border:2px solid var(--linea);border-radius:10px;background:#05030C;touch-action:none}
+  .eventos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .eventos .boton{min-height:44px;padding:0 6px;font-size:13px}
+  .eventos .boton.activo{background:var(--a2);color:var(--a1tinta)}
+  .nota{font-size:13px;color:var(--suave)}
+</style>
+</head>
+<body>
+<header class="barra"><a class="marca" href="/">GENESIS</a><span class="etiqueta">PRUEBA DE CONCEPTO</span></header>
+<main>
+<p class="etiqueta">TRIPULACIÓN 2 · LA NAVE CORTADA</p>
+<p class="nota">Así se vería la nave grande por dentro mientras viaja. Toca un cuarto y tu tripulante (TÚ) camina hasta él. Prueba los eventos.</p>
+<canvas class="lienzo" id="lienzo" width="360" height="640" role="img" aria-label="La nave vista desde arriba, cortada para ver su interior con cuatro tripulantes"></canvas>
+<div class="eventos" role="group" aria-label="Eventos de la nave">
+  <button type="button" class="boton secundario activo" data-evento="normal">Viaje normal</button>
+  <button type="button" class="boton secundario" data-evento="lluvia">Lluvia de meteoros</button>
+  <button type="button" class="boton secundario" data-evento="oxigeno">Falla de oxígeno</button>
+  <button type="button" class="boton secundario" data-evento="gravedad">Sin gravedad</button>
+  <button type="button" class="boton secundario" data-evento="comer">Hora de comer</button>
+  <button type="button" class="boton secundario" data-evento="auto">Ver todo solo</button>
+</div>
+<p class="nota" id="texto-evento">Viaje normal: cada quien en su estación. Hay 5 estaciones para 4 tripulantes, así que siempre falta alguien en una.</p>
+</main>
+<script>
+// Prueba de concepto visual: sin reglas de juego todavía. La nave avanza hacia arriba; la cámara la ve desde arriba
+// con un poco de perspectiva (paredes con su cara frontal) y el techo quitado para ver el interior.
+const lienzo = document.getElementById('lienzo'); const g = lienzo.getContext('2d');
+const W = 360, H = 640;
+const COL = { piloto: '#2EE6E6', electrico: '#FFD84A', mecanico: '#FF8A1F', radar: '#7CFF4F', artilleria: '#FF3DCB', comedor: '#C59BFF', trajes: '#8FD3FF' };
+// Cuartos (x, y, ancho, alto) en el casco; la puerta da al pasillo central (x = 180).
+const CUARTOS = {
+  piloto:    { x: 120, y: 86,  w: 120, h: 70,  nombre: 'PUENTE · PILOTO', estacion: [180, 130] },
+  radar:     { x: 70,  y: 176, w: 92,  h: 86,  nombre: 'RADAR', estacion: [112, 214] },
+  comedor:   { x: 198, y: 176, w: 92,  h: 86,  nombre: 'COMEDOR', estacion: [248, 220] },
+  electrico: { x: 62,  y: 282, w: 100, h: 92,  nombre: 'ELÉCTRICO', estacion: [104, 324] },
+  trajes:    { x: 198, y: 282, w: 100, h: 92,  nombre: 'TRAJES', estacion: [252, 322] },
+  artilleria:{ x: 62,  y: 394, w: 236, h: 56,  nombre: 'ARTILLERÍA', estacion: [180, 420] },
+  mecanico:  { x: 84,  y: 470, w: 192, h: 84,  nombre: 'REACTOR Y MOTORES', estacion: [180, 512] },
+};
+// Torretas: una por jugador, en las puntas de las alas (se llega por la artillería).
+const TORRETAS = [[34, 360], [326, 360], [40, 470], [320, 470]];
+const TRIPULANTES = [
+  { nombre: 'TÚ', color: '#FF3DCB', x: 180, y: 130, puesto: 'piloto' },
+  { nombre: 'ANA', color: '#2EE6E6', x: 104, y: 324, puesto: 'electrico' },
+  { nombre: 'LEO', color: '#7CFF4F', x: 180, y: 512, puesto: 'mecanico' },
+  { nombre: 'SOL', color: '#FF8A1F', x: 112, y: 214, puesto: 'radar' },
+].map((t, k) => ({ ...t, ruta: [], fase: k * 1.7, casco: false, comiendo: 0, torreta: k }));
+const PASILLO_X = 180;
+let evento = 'normal', reloj = 0, auto = false, autoT = 0, alarma = 0;
+const estrellas = Array.from({ length: 90 }, (_, k) => ({ x: (k * 97) % W, y: (k * 53) % H, v: 0.6 + (k % 3) * 0.9 }));
+const meteoros = []; const rayos = []; const flotan = Array.from({ length: 7 }, (_, k) => ({ x: 90 + (k * 41) % 180, y: 190 + (k * 67) % 300, a: k }));
+const medidores = { oxigeno: 100, escudo: 100, energia: 82, comida: 60 };
+
+// Rutas: de donde está a la puerta de su cuarto, por el pasillo central, a la puerta del destino y a la estación.
+function puerta(c) { const r = CUARTOS[c]; return [PASILLO_X, Math.min(Math.max(r.y + r.h / 2, 120), 520)]; }
+function ir(t, x, y, cuarto) {
+  const salida = [PASILLO_X, t.y]; const entrada = cuarto ? puerta(cuarto) : [PASILLO_X, y];
+  t.ruta = [salida, [PASILLO_X, entrada[1]], [x, y]];
+}
+function irA(t, cuarto) { const [x, y] = CUARTOS[cuarto].estacion; ir(t, x + ((t.torreta % 2) * 18 - 9) * (cuarto === 'comedor' || cuarto === 'trajes' ? 1 : 0), y, cuarto); t.puesto = cuarto; }
+
+function ponerEvento(ev) {
+  evento = ev; alarma = 0;
+  document.querySelectorAll('[data-evento]').forEach((b) => b.classList.toggle('activo', b.dataset.evento === ev || (auto && b.dataset.evento === 'auto')));
+  const textos = {
+    normal: 'Viaje normal: cada quien en su estación. Hay 5 estaciones para 4 tripulantes, así que siempre falta alguien en una.',
+    lluvia: 'Lluvia de meteoros: el radar avisa y los 4 corren a su torreta. El escudo baja con cada golpe.',
+    oxigeno: 'Falla de oxígeno: luz azul y alarma. Todos van por su traje; el electricista tiene que reparar la línea.',
+    gravedad: 'Sin gravedad: los tripulantes y las cosas flotan. Moverse es más lento hasta que el mecánico la regresa.',
+    comer: 'Hora de comer: la barra de comida baja con el viaje. Si nadie come, todos se mueven más lento.',
+  };
+  document.getElementById('texto-evento').textContent = textos[ev];
+  const [tu, ana, leo, sol] = TRIPULANTES;
+  if (ev === 'normal') { TRIPULANTES.forEach((t) => { t.casco = false; }); irA(tu, 'piloto'); irA(ana, 'electrico'); irA(leo, 'mecanico'); irA(sol, 'radar'); }
+  if (ev === 'lluvia') TRIPULANTES.forEach((t, k) => { const [x, y] = TORRETAS[k]; ir(t, x, y, 'artilleria'); t.puesto = 'torreta'; });
+  if (ev === 'oxigeno') { TRIPULANTES.forEach((t) => irA(t, 'trajes')); setTimeout(() => { if (evento === 'oxigeno') { TRIPULANTES.forEach((t) => { t.casco = true; }); irA(ana, 'electrico'); irA(tu, 'piloto'); irA(leo, 'mecanico'); irA(sol, 'radar'); } }, 2600); }
+  if (ev === 'gravedad') { irA(leo, 'mecanico'); }
+  if (ev === 'comer') { irA(sol, 'comedor'); irA(ana, 'comedor'); }
+}
+document.querySelectorAll('[data-evento]').forEach((b) => b.addEventListener('click', () => {
+  if (b.dataset.evento === 'auto') { auto = !auto; autoT = 0; ponerEvento(auto ? 'lluvia' : 'normal'); return; }
+  auto = false; ponerEvento(b.dataset.evento);
+}));
+// Tocar un cuarto: tu tripulante camina hasta su estación.
+lienzo.addEventListener('pointerdown', (ev) => {
+  const r = lienzo.getBoundingClientRect(); const x = ((ev.clientX - r.left) / r.width) * W, y = ((ev.clientY - r.top) / r.height) * H;
+  for (const [id, c] of Object.entries(CUARTOS)) if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) { irA(TRIPULANTES[0], id); return; }
+  TORRETAS.forEach(([tx, ty]) => { if (Math.hypot(tx - x, ty - y) < 26) { ir(TRIPULANTES[0], tx, ty, 'artilleria'); TRIPULANTES[0].puesto = 'torreta'; } });
+});
+
+// ---------- dibujo ----------
+function casco() {
+  // Silueta de la nave: proa en punta, alas con torretas, popa ancha con motores.
+  g.beginPath();
+  g.moveTo(180, 30); g.quadraticCurveTo(262, 70, 272, 150); g.lineTo(306, 260); g.lineTo(306, 330); g.lineTo(352, 372); g.lineTo(352, 486); g.lineTo(300, 500);
+  g.lineTo(296, 568); g.lineTo(64, 568); g.lineTo(60, 500); g.lineTo(8, 486); g.lineTo(8, 372); g.lineTo(54, 330); g.lineTo(54, 260); g.lineTo(88, 150); g.quadraticCurveTo(98, 70, 180, 30);
+  g.closePath();
+}
+function cuarto(id, c) {
+  const roja = evento === 'lluvia' && (reloj >> 4) % 2; const azul = evento === 'oxigeno' && (reloj >> 4) % 2;
+  g.fillStyle = '#1B1430'; g.fillRect(c.x, c.y, c.w, c.h);                       // piso
+  g.fillStyle = 'rgba(255,255,255,.035)'; for (let k = c.x + 8; k < c.x + c.w; k += 16) g.fillRect(k, c.y + 4, 1, c.h - 8);
+  if (roja) { g.fillStyle = 'rgba(255,40,60,.16)'; g.fillRect(c.x, c.y, c.w, c.h); }
+  if (azul) { g.fillStyle = 'rgba(60,120,255,.2)'; g.fillRect(c.x, c.y, c.w, c.h); }
+  g.fillStyle = '#3B2F5C'; g.fillRect(c.x, c.y - 8, c.w, 8);                     // cara frontal del muro de arriba (perspectiva)
+  g.fillStyle = '#4C3D75'; g.fillRect(c.x, c.y - 10, c.w, 2);
+  g.strokeStyle = '#4C3D75'; g.lineWidth = 3; g.strokeRect(c.x, c.y, c.w, c.h);
+  g.fillStyle = '#05030C'; const py = Math.min(Math.max(c.y + c.h / 2, 120), 520);
+  if (c.x + c.w < 180 || c.x > 180) g.fillRect(c.x + c.w < 180 ? c.x + c.w - 2 : c.x - 2, py - 10, 4, 20); // puerta al pasillo
+  g.font = '9px Silkscreen, monospace'; g.textAlign = 'center'; g.fillStyle = COL[id] || '#D9C8F5'; g.fillText(c.nombre, c.x + c.w / 2, c.y + 12);
+  // Estación con su minijuego (ícono y una lucecita de estado).
+  const [sx, sy] = c.estacion; const f = (reloj >> 3) % 2;
+  g.save(); g.translate(sx, sy);
+  if (id === 'piloto') { g.fillStyle = '#2B2148'; g.fillRect(-34, -14, 68, 16); g.strokeStyle = COL.piloto; g.lineWidth = 2; g.beginPath(); g.arc(0, 6, 10, Math.PI, 0); g.stroke(); g.fillStyle = COL.piloto; g.fillRect(-30, -12, 8, 4); g.fillRect(22, -12, 8, 4); }
+  if (id === 'radar') { g.strokeStyle = COL.radar; g.lineWidth = 1.5; g.beginPath(); g.arc(-18, -10, 16, 0, 7); g.stroke(); const a = reloj / 20; g.beginPath(); g.moveTo(-18, -10); g.lineTo(-18 + Math.cos(a) * 16, -10 + Math.sin(a) * 16); g.stroke(); if (evento === 'lluvia') { g.fillStyle = '#FF5A3D'; g.fillRect(-12, -20, 3, 3); g.fillRect(-26, -16, 3, 3); } }
+  if (id === 'electrico') { for (let k = 0; k < 4; k += 1) { g.fillStyle = ['#FF3DCB', '#2EE6E6', '#FFD84A', '#7CFF4F'][k]; g.fillRect(-30 + k * 9, -20, 6, 12); } g.strokeStyle = COL.electrico; g.beginPath(); g.moveTo(-28, -6); g.bezierCurveTo(-10, 10, 10, -10, 26, 4); g.stroke(); if (evento === 'oxigeno' && f) { g.fillStyle = '#FFD84A'; g.fillRect(20, -2, 6, 6); } }
+  if (id === 'mecanico') { const p = 0.5 + 0.5 * Math.sin(reloj / 14); g.fillStyle = `rgba(255,138,31,${0.3 + p * 0.5})`; g.beginPath(); g.arc(0, 12, 18 + p * 3, 0, 7); g.fill(); g.strokeStyle = COL.mecanico; g.lineWidth = 2; g.beginPath(); g.arc(0, 12, 22, 0, 7); g.stroke(); g.fillStyle = '#FFE1B0'; g.beginPath(); g.arc(0, 12, 8, 0, 7); g.fill(); }
+  if (id === 'comedor') { g.fillStyle = '#3B2F5C'; g.fillRect(-26, -4, 52, 18); g.fillStyle = '#FFD84A'; g.beginPath(); g.arc(-12, 5, 4, 0, 7); g.arc(12, 5, 4, 0, 7); g.fill(); }
+  if (id === 'trajes') { for (let k = 0; k < 4; k += 1) { g.fillStyle = TRIPULANTES[k].casco ? '#2B2148' : '#8FD3FF'; g.fillRect(-34 + k * 18, -18, 12, 22); g.fillStyle = TRIPULANTES[k].casco ? '#2B2148' : '#D9F1FF'; g.beginPath(); g.arc(-28 + k * 18, -22, 5, 0, 7); g.fill(); } }
+  if (id === 'artilleria') { g.fillStyle = COL.artilleria; for (let k = 0; k < 4; k += 1) g.fillRect(-100 + k * 64, -6, 8, 12); g.font = '8px Silkscreen, monospace'; g.fillText('ESCALERAS A LAS TORRETAS', 0, 22); }
+  g.restore();
+}
+function tripulante(t) {
+  let { x, y } = t; if (evento === 'gravedad') { y += Math.sin(reloj / 22 + t.fase) * 5; x += Math.cos(reloj / 30 + t.fase) * 3; }
+  const paso = t.ruta.length ? Math.sin(reloj / 4 + t.fase) * 2 : 0;
+  g.save(); g.translate(x, y);
+  if (evento === 'gravedad') g.rotate(Math.sin(reloj / 40 + t.fase) * 0.5);
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, 9, 8, 3, 0, 0, 7); g.fill();
+  g.fillStyle = '#20183A'; g.fillRect(-5 + paso, 2, 4, 7); g.fillRect(1 - paso, 2, 4, 7);           // piernas
+  g.fillStyle = t.casco ? '#8FD3FF' : t.color; g.beginPath(); g.ellipse(0, -1, 7, 6, 0, 0, 7); g.fill(); // cuerpo
+  g.fillStyle = '#F2C9A0'; g.beginPath(); g.arc(0, -9, 5.5, 0, 7); g.fill();                             // cabeza
+  g.fillStyle = t.color; g.fillRect(-6, -15, 12, 4);                                                     // banda del color de cada quien
+  if (t.casco) { g.strokeStyle = '#D9F1FF'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, -9, 8, 0, 7); g.stroke(); g.fillStyle = 'rgba(200,235,255,.25)'; g.fill(); }
+  g.restore();
+  g.font = '8px Silkscreen, monospace'; g.textAlign = 'center'; g.fillStyle = t.nombre === 'TÚ' ? '#FFFFFF' : t.color; g.fillText(t.nombre, x, y - 20);
+}
+function medidor(x, y, nombre, v, col) {
+  g.font = '8px Silkscreen, monospace'; g.textAlign = 'left'; g.fillStyle = '#D9C8F5'; g.fillText(nombre, x, y);
+  g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x, y + 3, 70, 5); g.fillStyle = v < 30 ? '#FF5A3D' : col; g.fillRect(x, y + 3, 0.7 * v, 5);
+}
+
+function cuadro() {
+  reloj += 1;
+  // Ver todo solo: los eventos se turnan cada 6 s.
+  if (auto && reloj - autoT > 360) { autoT = reloj; const orden = ['lluvia', 'oxigeno', 'gravedad', 'comer', 'normal']; ponerEvento(orden[(orden.indexOf(evento) + 1) % orden.length]); }
+  // Mover tripulantes por su ruta (más lento sin gravedad).
+  const vel = evento === 'gravedad' ? 0.8 : 1.6;
+  for (const t of TRIPULANTES) {
+    const meta = t.ruta[0]; if (!meta) continue;
+    const dx = meta[0] - t.x, dy = meta[1] - t.y, d = Math.hypot(dx, dy);
+    if (d < vel) { t.x = meta[0]; t.y = meta[1]; t.ruta.shift(); } else { t.x += (dx / d) * vel; t.y += (dy / d) * vel; }
+  }
+  // Medidores (solo para ver cómo se sienten; no hay reglas todavía).
+  medidores.oxigeno += evento === 'oxigeno' ? -0.12 : 0.2; medidores.escudo += evento === 'lluvia' ? -0.05 : 0.08;
+  medidores.comida += evento === 'comer' ? 0.25 : -0.02; medidores.energia = 70 + Math.sin(reloj / 90) * 20;
+  for (const k of Object.keys(medidores)) medidores[k] = Math.max(0, Math.min(100, medidores[k]));
+
+  // Espacio: estrellas que pasan hacia abajo (la nave avanza hacia arriba).
+  g.fillStyle = evento === 'lluvia' ? '#12040A' : '#05030C'; g.fillRect(0, 0, W, H);
+  for (const s of estrellas) { s.y += s.v * (evento === 'lluvia' ? 1.6 : 1); if (s.y > H) s.y -= H; g.fillStyle = s.v > 2 ? '#F3EAFF' : '#6A5A90'; g.fillRect(s.x, s.y, s.v > 2 ? 2 : 1, s.v > 2 ? 3 : 1); }
+  // Meteoros y rayos de las torretas en la lluvia.
+  if (evento === 'lluvia' && reloj % 26 === 0) meteoros.push({ x: 20 + Math.random() * 320, y: -20, v: 1.6 + Math.random() * 1.4, r: 7 + Math.random() * 9 });
+  for (const m of meteoros) m.y += m.v;
+  if (evento === 'lluvia' && reloj % 18 === 0) {
+    const listos = TRIPULANTES.filter((t) => t.puesto === 'torreta' && !t.ruta.length);
+    for (const t of listos) { const m = meteoros.filter((x) => x.y > 0 && x.y < 330).sort((a, b) => b.y - a.y)[0]; if (m) { rayos.push({ x0: t.x, y0: t.y - 18, x1: m.x, y1: m.y, vida: 8, col: t.color }); m.roto = true; } }
+  }
+  for (let k = meteoros.length - 1; k >= 0; k -= 1) if (meteoros[k].roto || meteoros[k].y > 560) { if (!meteoros[k].roto && evento === 'lluvia') alarma = 10; meteoros.splice(k, 1); }
+
+  // Meteoros: pasan por fuera, detrás del casco (la cámara está arriba de la nave).
+  for (const m of meteoros) { g.fillStyle = '#8A3A2A'; g.beginPath(); g.arc(m.x, m.y, m.r, 0, 7); g.fill(); g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(m.x - m.r * 0.3, m.y - m.r * 0.2, m.r * 0.3, 0, 7); g.fill(); }
+  // Motores encendidos detrás de la nave.
+  const fl = 18 + Math.sin(reloj / 3) * 5;
+  for (const mx of [110, 180, 250]) { const gr = g.createLinearGradient(0, 568, 0, 568 + fl * 2.4); gr.addColorStop(0, '#FFE1B0'); gr.addColorStop(0.4, '#FF8A1F'); gr.addColorStop(1, 'rgba(255,61,203,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(mx - 16, 568); g.lineTo(mx, 568 + fl * 2.4); g.lineTo(mx + 16, 568); g.fill(); }
+  // Casco con borde y sombra; el techo está "cortado" para ver dentro.
+  g.save(); g.shadowColor = alarma ? '#FF5A3D' : '#2EE6E6'; g.shadowBlur = alarma ? 26 : 14; casco(); g.fillStyle = '#100A1E'; g.fill(); g.restore();
+  casco(); g.strokeStyle = '#6A55A0'; g.lineWidth = 4; g.stroke(); if (alarma > 0) alarma -= 1;
+  // Escudo de la nave (se ve más débil si el escudo está bajo).
+  g.save(); g.globalAlpha = 0.08 + (medidores.escudo / 100) * 0.16 + (alarma ? 0.2 : 0); g.strokeStyle = '#2EE6E6'; g.lineWidth = 3; g.beginPath(); g.ellipse(180, 310, 186, 300, 0, 0, 7); g.stroke(); g.restore();
+  // Pasillo central.
+  g.fillStyle = '#161026'; g.fillRect(PASILLO_X - 14, 110, 28, 450);
+  g.fillStyle = 'rgba(46,230,230,.18)'; for (let y = 120; y < 556; y += 18) g.fillRect(PASILLO_X - 1, y + ((reloj >> 1) % 18), 2, 6);
+  for (const [id, c] of Object.entries(CUARTOS)) cuarto(id, c);
+  // Torretas en las alas.
+  TORRETAS.forEach(([tx, ty], k) => {
+    g.fillStyle = '#2B2148'; g.beginPath(); g.arc(tx, ty, 20, 0, 7); g.fill(); g.strokeStyle = COL.artilleria; g.lineWidth = 2; g.stroke();
+    const t = TRIPULANTES[k]; const a = evento === 'lluvia' ? -Math.PI / 2 + Math.sin(reloj / 20 + k) * 0.5 : -Math.PI / 2;
+    g.strokeStyle = '#D9C8F5'; g.lineWidth = 4; g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + Math.cos(a) * 22, ty + Math.sin(a) * 22); g.stroke();
+    g.font = '7px Silkscreen, monospace'; g.fillStyle = t.color; g.textAlign = 'center'; g.fillText(`T${k + 1}`, tx, ty + 32);
+  });
+  // Objetos que flotan sin gravedad.
+  if (evento === 'gravedad') for (const o of flotan) { o.a += 0.02; g.save(); g.translate(o.x + Math.sin(o.a) * 10, o.y + Math.cos(o.a * 0.8) * 8); g.rotate(o.a); g.fillStyle = ['#FFD84A', '#8FD3FF', '#FF8A1F'][o.x % 3]; g.fillRect(-4, -3, 8, 6); g.restore(); }
+  for (const t of TRIPULANTES) tripulante(t);
+  for (let k = rayos.length - 1; k >= 0; k -= 1) { const r = rayos[k]; g.save(); g.shadowColor = r.col; g.shadowBlur = 12; g.strokeStyle = r.col; g.lineWidth = 3; g.globalAlpha = r.vida / 8; g.beginPath(); g.moveTo(r.x0, r.y0); g.lineTo(r.x1, r.y1); g.stroke(); g.restore(); if (--r.vida <= 0) rayos.splice(k, 1); }
+  // Luz de alarma general.
+  if (evento === 'oxigeno') { g.fillStyle = `rgba(60,120,255,${0.08 + 0.08 * Math.sin(reloj / 8)})`; g.fillRect(0, 0, W, H); }
+  if (evento === 'lluvia') { g.fillStyle = `rgba(255,40,60,${0.05 + 0.05 * Math.sin(reloj / 6)})`; g.fillRect(0, 0, W, H); }
+  // Panel de medidores arriba.
+  g.fillStyle = 'rgba(5,3,12,.82)'; g.fillRect(0, 0, W, 30);
+  medidor(8, 11, 'OXÍGENO', medidores.oxigeno, '#8FD3FF'); medidor(96, 11, 'ESCUDO', medidores.escudo, '#2EE6E6'); medidor(184, 11, 'ENERGÍA', medidores.energia, '#FFD84A'); medidor(272, 11, 'COMIDA', medidores.comida, '#C59BFF');
+  const titulo = { normal: '', lluvia: '¡LLUVIA DE METEOROS! A LAS TORRETAS', oxigeno: '¡FALLA DE OXÍGENO! PÓNGANSE EL TRAJE', gravedad: 'SIN GRAVEDAD', comer: 'HORA DE COMER' }[evento];
+  if (titulo) { g.font = '10px Silkscreen, monospace'; g.textAlign = 'center'; g.fillStyle = (reloj >> 4) % 2 ? '#FFD84A' : '#FFFFFF'; g.fillText(titulo, W / 2, 46); }
+  g.font = '8px Silkscreen, monospace'; g.fillStyle = '#6A5A90'; g.fillText('PRUEBA DE CONCEPTO · SIN REGLAS TODAVÍA', W / 2, 632);
+  requestAnimationFrame(cuadro);
+}
+ponerEvento('normal');
+requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>
