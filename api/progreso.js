@@ -18,7 +18,7 @@ export default async function handler(req, res) {
     const s = await cargar(u);
     if (req.method === 'GET') {
       const n = nivelDe(s.xp);
-      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego });
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     const b = req.body || {}; const { fecha, hora } = ahoraMexico(); const xp0 = s.xp;

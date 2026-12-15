@@ -215,14 +215,30 @@ async function pintarVistas() {
   for (const f of v.filas) { const tr = tb.insertRow(); tr.insertCell().textContent = `${nombreDe(f.juego)} · ${f.puntos} puntos`; tr.insertCell().textContent = `${f.vistas} ${f.vistas === 1 ? 'vista' : 'vistas'}`; }
   c.append(tb);
 }
-function pintarNumeros() {
+async function pintarNumeros() {
   const c = $('numeros'); c.textContent = '';
   c.append(el('p', { textContent: `${bolsa().saldo} monedas esta semana · moneda dorada ${dorada.disponible() ? 'disponible' : 'usada hoy'}` }));
+  // Con cuenta: lo que guarda tu cuenta, sin perder lo que jugaste antes en este teléfono.
   const t = estadisticas.leer();
+  let deCuenta = false;
+  if (cuenta.actual()) {
+    try {
+      const p = await leerProgreso();
+      if (p.deCuenta) {
+        deCuenta = true;
+        for (const [id, x] of Object.entries(p.porJuego || {})) {
+          const l = t[id] || { partidas: 0, mejor: 0 };
+          t[id] = { partidas: Math.max(l.partidas, x.partidas || 0), mejor: Math.max(l.mejor, x.mejor || 0) };
+        }
+      }
+    } catch (_) { /* sin conexión: solo el teléfono */ }
+  }
   const tb = el('table', { className: 'tabla' });
   const cab = tb.insertRow(); ['Máquina', 'Partidas', 'Mejor'].forEach((x) => { const th = el('th', { textContent: x }); cab.append(th); });
   for (const j of [...JUEGOS, ...MULTI.filter((m) => m.tipo === 'equipo')]) { const x = t[j.id] || { partidas: 0, mejor: 0 }; const tr = tb.insertRow(); tr.insertCell().textContent = j.nombre; tr.insertCell().textContent = x.partidas; tr.insertCell().textContent = x.partidas ? x.mejor : '—'; }
-  c.append(tb, el('p', { className: 'sub', textContent: 'Estos números viven en este teléfono.' }));
+  c.textContent = '';
+  c.append(el('p', { textContent: `${bolsa().saldo} monedas esta semana · moneda dorada ${dorada.disponible() ? 'disponible' : 'usada hoy'}` }));
+  c.append(tb, el('p', { className: 'sub', textContent: deCuenta ? 'Estos números se guardan en tu cuenta y se ven en cualquier teléfono donde entres.' : 'Estos números viven en este teléfono. Entra a tu cuenta para guardarlos en ella.' }));
 }
 function verForm(id) { $('f-crear').classList.toggle('oculto', id !== 'f-crear'); $('f-entrar').classList.toggle('oculto', id !== 'f-entrar'); }
 function pintarPerfil(p) {
@@ -239,7 +255,7 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
   $(id).addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const boton = ev.target.querySelector('button[type=submit]'); boton.disabled = true; $('perfil-aviso').textContent = 'Un momento…';
-    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); unirAlEntrar().catch(() => {}); }
+    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); unirAlEntrar().catch(() => {}).finally(() => pintarNumeros()); }
     catch (err) { $('perfil-aviso').textContent = err.message; }
     finally { boton.disabled = false; }
   });
