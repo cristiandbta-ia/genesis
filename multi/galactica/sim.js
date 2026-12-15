@@ -61,7 +61,10 @@ export function avanzar(e, acciones) {
     if (!v.averiada) return;
     const ayuda = e.naves.some((o, k) => k !== j && !o.averiada && o.c === v.c);
     v.reparando = ayuda ? v.reparando + 1 : Math.max(0, v.reparando - 2);
-    if (v.reparando >= REPARA) { v.averiada = false; v.casco = 2; v.reparando = 0; v.escudo = 90; e.eventos.push({ tipo: 'reparada', j }); }
+    if (v.reparando >= REPARA) {
+      v.averiada = false; v.casco = 2; v.reparando = 0; v.escudo = 90; e.eventos.push({ tipo: 'reparada', j });
+      e.naves.forEach((o, k) => { if (k !== j && !o.averiada && o.c === v.c) o.reparos = (o.reparos || 0) + 1; });
+    }
   });
   // Meteoros: más seguidos con el nivel, muchos más durante la lluvia, y de vez en cuando uno grande.
   const flota = 0.55 + 0.45 * e.n; // más naves, más meteoros

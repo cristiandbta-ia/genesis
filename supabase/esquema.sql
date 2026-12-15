@@ -89,3 +89,40 @@ alter table marcas add column if not exists version int not null default 1;
 -- Fichas pasó a llamarse Carrera (dic 2026): las partidas guardadas conservan su versión 1.
 update retos set juego = 'carrera' where juego = 'fichas';
 update marcas set juego = 'carrera' where juego = 'fichas';
+
+-- Progreso de cada cuenta (dic 2026): experiencia, nivel e insignias. Solo el servidor lo escribe.
+create table if not exists progreso (
+  usuario_id uuid primary key references perfiles(id) on delete cascade,
+  xp int not null default 0,
+  nivel int not null default 1,
+  estado jsonb not null default '{}'::jsonb,   -- insignias ganadas, rachas y contadores
+  actualizado timestamptz default now()
+);
+create index if not exists progreso_xp on progreso (xp desc);
+alter table progreso enable row level security;
+
+-- Vistas de las repeticiones de la Gran Tabla: una por persona y partida; 1 XP al dueño, pagada la semana siguiente.
+create table if not exists vistas (
+  id bigint generated always as identity primary key,
+  de text not null,                 -- 'marcas' o 'retos'
+  partida_id bigint not null,
+  duenio uuid not null references perfiles(id) on delete cascade,
+  visitante text not null,
+  semana date not null,
+  pagada boolean not null default false,
+  creado timestamptz default now(),
+  unique (de, partida_id, visitante)
+);
+alter table vistas enable row level security;
+
+-- Premios semanales por lugar en cada máquina (fase 2).
+create table if not exists premios_semana (
+  semana date not null,
+  juego text not null,
+  usuario_id uuid not null references perfiles(id) on delete cascade,
+  lugar int not null,
+  xp int not null,
+  creado timestamptz default now(),
+  primary key (semana, juego, usuario_id)
+);
+alter table premios_semana enable row level security;

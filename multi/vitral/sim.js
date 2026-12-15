@@ -96,7 +96,7 @@ export function avanzar(e, acciones) {
   if (e.panes.every((p) => p.lleno)) {
     const segundos = Math.floor((e.paso - e.inicioEscena) / 60);
     const bono = Math.max(0, 120 - segundos) * (e.escena + 1);
-    e.puntos += bono; e.celebra = CELEBRA; e.ultimoBono = bono; e.eventos.push({ tipo: 'vitral', bono });
+    e.puntos += bono; e.celebra = CELEBRA; e.ultimoBono = bono; e.eventos.push({ tipo: 'vitral', bono }); e.completos = [...(e.completos || []), e.paso];
   }
   e.ultimo = e.eventos.length ? e.eventos[e.eventos.length - 1].tipo : null;
   e.paso += 1;

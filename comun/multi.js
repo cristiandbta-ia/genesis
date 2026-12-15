@@ -2,7 +2,7 @@
 // Quien crea la sala es el anfitrión: corre la partida y cada 5 pasos manda a todos los toques de cada jugador.
 // Los demás corren la misma simulación con la misma semilla y esos toques, así todos ven lo mismo.
 import { guardado, cuenta, estadisticas } from './genesis.js';
-import { revisar } from './coleccion.js';
+import { enLinea, mostrarPremios, visitaDelDia } from './progreso-cliente.js';
 import { multiPorId, COLORES } from '../multi/catalogo.js';
 import { conectar } from './tiempo-real.js';
 
@@ -64,7 +64,9 @@ async function abrirCanal(cod) {
   canal = await conectar(`genesis-${id}-${cod}`, alMensaje, () => { if (canal) aviso('Se cortó la conexión con la sala. Vuelve a entrar con el código.'); });
 }
 
+visitaDelDia().catch(() => {});
 async function crearSala() {
+  partidasSala = 0;
   $('crear').disabled = true; aviso('Abriendo la sala…');
   try {
     await abrirCanal(azarTexto(4, 'ABCDEFGHJKMNPQRSTUVWXYZ'));
@@ -225,6 +227,19 @@ function empezar(semillaRecibida) {
   requestAnimationFrame(cuadro);
 }
 
+let partidasSala = 0;
+// Logros de cada juego en línea que dan insignia.
+function logrosDe(e) {
+  const l = [];
+  if (id === 'banda' && e.jug && e.n >= 4 && sim.ranking && sim.ranking(e)[0] === yo) l.push('banda-primero');
+  if (id === 'banda' && e.seccion + 1 >= 10) l.push('banda-10');
+  if (id === 'galactica' && e.naves && (e.naves[yo].reparos || 0) >= 3) l.push('galactica-reparar');
+  if (id === 'galactica' && e.nivel >= 10) l.push('galactica-10');
+  if (id === 'vitral' && e.completos && e.completos.length >= 5) l.push('vitral-catedral');
+  if (id === 'vitral' && e.completos && e.completos.length >= 3 && e.completos[2] <= 120 * 60) l.push('vitral-rapido');
+  if (id === 'expedicion' && e.metros >= 1000) l.push('expedicion-1000');
+  return l;
+}
 function terminar(e) {
   jugando = false; enJuego = false; $('mandos').classList.add('oculto');
   const humanos = jugadores.filter((p) => !p.bot).length;
@@ -233,13 +248,17 @@ function terminar(e) {
     const gane = e.ganador === yo;
     titulo = e.ganador < 0 ? 'EMPATE' : gane ? '¡GANASTE!' : 'PERDISTE';
     texto = `${e.marcador[yo]} a ${e.marcador[1 - yo]} contra ${jugadores[1 - yo].nombre}.`;
-    if (gane && humanos === 2) revisar(id, e, { duelo: true });
   } else {
     titulo = 'FIN DE LA PARTIDA'; texto = sim.resumen ? sim.resumen(e, jugadores.map((p) => p.nombre), yo) : e.resultado || `${e.puntos} puntos en equipo.`;
     estadisticas.sumar(id, e.puntos);
-    if (humanos >= 2) revisar(id, e, { equipo: true });
   }
   $('final-titulo').textContent = titulo; $('final-texto').textContent = texto;
+  const viejo = $('final').querySelector('.premios'); if (viejo) viejo.remove();
+  // Experiencia e insignias de la partida en línea (solo cuenta como en línea si jugaron otras personas).
+  partidasSala += 1;
+  const datos = { juego: id, personas: humanos, anfitrion: anfitrion && humanos >= 2, invitado: !anfitrion, revancha: duelo && partidasSala > 1, logros: logrosDe(e) };
+  if (duelo && humanos === 2) { datos.gane = e.ganador === yo; datos.perfecto = datos.gane && e.marcador[1 - yo] === 0; }
+  enLinea(datos).then((r) => mostrarPremios($('final'), r)).catch(() => {});
   $('otra').classList.toggle('oculto', !anfitrion);
   $('otra').textContent = duelo ? 'Revancha' : 'Otra partida';
   $('final-espera').classList.toggle('oculto', anfitrion);

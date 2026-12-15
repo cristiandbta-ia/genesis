@@ -89,7 +89,9 @@ for (const j of JUEGOS) {
   const guardadas = JSON.parse(w.localStorage.getItem('genesis.repes'));
   const g = guardadas[0];
   if (!g || g.j !== j.id || !g.e.length) throw new Error(`${j.id}: no guardó la repetición con movimientos`);
-  if (!JSON.parse(w.localStorage.getItem('genesis.logros') || '{}').primera) throw new Error(`${j.id}: no dio el coleccionable de la primera partida`);
+  const prog = JSON.parse(w.localStorage.getItem('genesis.progreso') || '{}');
+  if (!prog.insignias || !prog.insignias.primera || !(prog.xp > 0)) throw new Error(`${j.id}: no dio la insignia de la primera partida ni experiencia`);
+  if (!d.querySelector('#final .premios .premio')) throw new Error(`${j.id}: no mostró las insignias al terminar`);
   // 2) «Ver repetición»: los mismos objetos en los mismos lugares, cuadro a cuadro.
   d.getElementById('ver').click();
   await bombear(2000, () => !d.getElementById('ver').disabled);
@@ -215,6 +217,11 @@ for (const m of MULTI) {
   }
   d.querySelectorAll('#servicios .chip')[3].click(); await espera();
   if (d.querySelectorAll('#coleccion .insignia').length < 10 || !d.querySelector('#coleccion .insignia:not(.bloqueada)')) throw new Error('coleccionables: no se ven o no se ganó ninguno jugando');
+  if (!/de 144/.test(d.getElementById('coleccion-cuenta').textContent)) throw new Error('coleccionables: no dice cuántos hay: ' + d.getElementById('coleccion-cuenta').textContent);
+  if (!/^Nivel \d+$/.test(d.getElementById('nivel-numero').textContent)) throw new Error('perfil sin nivel');
+  if (d.querySelectorAll('#coleccion-grupos .chip').length !== 4) throw new Error('coleccionables sin grupos');
+  d.querySelectorAll('#coleccion-grupos .chip')[1].click(); await espera(); await espera();
+  if (!d.querySelectorAll('#coleccion .insignia').length) throw new Error('el grupo de desempeño no muestra insignias');
   console.log(`salón: pestañas, moneda dorada, juegos en línea, Gran Tabla y menú de Perfil ok (${d.getElementById('coleccion-cuenta').textContent})`);
 }
 if (errores.length) throw new Error('errores en la página: ' + errores.join(' | '));

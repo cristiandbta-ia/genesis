@@ -1,0 +1,54 @@
+// Progreso de la cuenta: insignias, experiencia y nivel.
+//   GET                                 → tu progreso
+//   POST { accion: 'visita' }           → XP del día (se multiplica por la racha)
+//   POST { accion: 'actividad', que }   → insignias de actividad del salón (ver repeticiones, clips…)
+//   POST { accion: 'enlinea', datos }   → partida en línea terminada
+//   POST { accion: 'unir', invitado }   → lo que ganaste sin cuenta en este teléfono pasa a tu cuenta
+import { hayBaseDeDatos, usuarioDe, sb } from './_lib/supabase.js';
+import { semanaDe } from './_lib/juegos.js';
+import { cargar, guardar, respuesta, ahoraMexico } from './_lib/progreso.js';
+import { nivelDe, etapaDe, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA } from '../comun/progreso.js';
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!hayBaseDeDatos()) return res.status(200).json({ activo: false });
+  const u = await usuarioDe(req);
+  if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
+  try {
+    const s = await cargar(u);
+    if (req.method === 'GET') {
+      const n = nivelDe(s.xp);
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego });
+    }
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
+    const b = req.body || {}; const { fecha, hora } = ahoraMexico(); const xp0 = s.xp;
+    let r;
+    if (b.accion === 'visita') {
+      r = registrarVisita(s, fecha);
+      // Las vistas de tus partidas de semanas pasadas se pagan ahora: 1 XP cada una.
+      try {
+        const semana = semanaDe(fecha);
+        const pendientes = await sb(`vistas?select=id&duenio=eq.${u.id}&pagada=eq.false&semana=lt.${semana}&limit=5000`);
+        if (pendientes.length) {
+          await sb(`vistas?duenio=eq.${u.id}&pagada=eq.false&semana=lt.${semana}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ pagada: true }) });
+          s.xp += pendientes.length; r.xp += pendientes.length; r.detalle.push([`${pendientes.length} vistas de tus partidas`, pendientes.length]);
+        }
+      } catch { /* sin vistas */ }
+    }
+    else if (b.accion === 'actividad' && ACTIVIDADES.includes(b.que)) r = registrarActividad(s, b.que, fecha);
+    else if (b.accion === 'enlinea' && b.datos && JUEGOS_EN_LINEA.includes(b.datos.juego)) {
+      const d = b.datos;
+      // Tope diario para que no se pueda inflar: hasta 40 partidas en línea con XP por día.
+      s.cont.enLineaDia = s.cont.enLineaFecha === fecha ? (s.cont.enLineaDia || 0) + 1 : 1; s.cont.enLineaFecha = fecha;
+      if (s.cont.enLineaDia > 40) return res.status(200).json({ activo: true, ...respuesta(s, { xp: 0, insignias: [], detalle: [] }, xp0) });
+      r = registrarEnLinea(s, { juego: d.juego, personas: Math.max(1, Math.min(4, Number(d.personas) || 1)), anfitrion: Boolean(d.anfitrion), invitado: Boolean(d.invitado), revancha: Boolean(d.revancha), gane: d.gane === undefined ? undefined : Boolean(d.gane), perfecto: Boolean(d.perfecto), logros: Array.isArray(d.logros) ? d.logros.slice(0, 8) : [], fecha, hora });
+    } else if (b.accion === 'unir' && b.invitado && typeof b.invitado === 'object') {
+      if (s.cont.unido) return res.status(200).json({ activo: true, ...respuesta(s, { xp: 0, insignias: [], detalle: [] }, xp0) });
+      s.cont.unido = fecha; r = unir(s, b.invitado, fecha);
+    } else return res.status(400).json({ error: 'Acción desconocida.' });
+    await guardar(u, s);
+    return res.status(200).json({ activo: true, ...respuesta(s, r, xp0) });
+  } catch (err) {
+    return res.status(200).json({ activo: false, error: 'No se pudo leer tu progreso.' });
+  }
+}

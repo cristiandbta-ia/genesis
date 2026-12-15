@@ -51,6 +51,11 @@
 <div id="destacada-cuerpo"><p class="sub">Cargando…</p></div>
 </section>
 <div class="chips" id="repes-chips" role="tablist" aria-label="Filtrar por máquina"></div>
+<section class="tarjeta" id="vistas-tarjeta">
+<p class="etiqueta">CUÁNTOS VEN TUS PARTIDAS</p>
+<p class="sub">Cada persona con cuenta que ve una de tus partidas de la Gran Tabla te da 1 XP. Se juntan en la semana y te llegan el lunes. Tus propias vistas no cuentan.</p>
+<div id="vistas-cuerpo"><p class="sub">Cargando…</p></div>
+</section>
 <section class="tarjeta">
 <p class="etiqueta">TUS PARTIDAS</p>
 <p class="sub">Se guardan en este teléfono tus últimas 20: semilla y movimientos, así la repetición es idéntica.</p>
@@ -116,11 +121,18 @@
 </div>
 
 <div class="servicio oculto" id="s-coleccionables">
+<section class="tarjeta" id="nivel-tarjeta">
+<p class="etiqueta" id="nivel-titulo">TU NIVEL</p>
+<div class="xp-fila"><span class="xp-nivel" id="nivel-numero">Nivel 1</span><span class="xp-cifra" id="nivel-xp">0 XP</span></div>
+<span class="xp-barra"><span class="xp-relleno" id="nivel-relleno"></span></span>
+<p class="sub" id="nivel-sub"></p>
+</section>
 <section class="tarjeta">
 <p class="etiqueta">COLECCIONABLES</p>
 <p class="sub" id="coleccion-cuenta"></p>
+<div class="chips" id="coleccion-grupos" role="tablist" aria-label="Qué grupo de insignias ver"></div>
 <div class="coleccion" id="coleccion"></div>
-<p class="sub">Se ganan jugando y viven en este teléfono.</p>
+<p class="sub" id="coleccion-donde"></p>
 </section>
 </div>
 

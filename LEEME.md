@@ -11,7 +11,9 @@ Salón arcade latino para celular y tableta: máquinas para la Gran Tabla, juego
 
 ## Estructura (fase 1)
 - `index.html` + `comun/salon.js`: el salón con cuatro pestañas (Salón, Gran Tabla, Repeticiones, Perfil), por ancla (#salon, #tabla, #repeticiones, #perfil). Perfil tiene su menú de servicios: Cuenta, Libros, TV, Coleccionables, Tienda y Comunidad.
-- `comun/coleccion.js`: coleccionables (insignias que se ganan jugando).
+- `comun/progreso.js`: niveles, experiencia (XP) y las 144 insignias (por jugar, desempeño, roles y coleccionistas). Lo usan el teléfono y el servidor. Curva: cada nivel cuesta 25 + 30×(1.10^(n−1) − 1) XP; nivel 8 ≈ 250 XP, 21 ≈ 1 600, 42 ≈ 14 400.
+- `comun/progreso-cliente.js`: progreso en el teléfono (sin cuenta) o en la cuenta, y la pantalla de premios al terminar cada partida.
+- `api/progreso.js`, `api/vista.js`: progreso de la cuenta (visita del día con racha, actividad, partidas en línea, unir lo del teléfono) y vistas de repeticiones (1 XP por persona con cuenta, pagadas el lunes).
 - `multi/`: juegos en línea (`multi/catalogo.js`, `multi/<id>/sim.js` y `dibujo.js`); `comun/multi.js` (salas) y `comun/tiempo-real.js` (Supabase Realtime); `api/config` entrega la dirección y la clave pública.
 - `comun/musica.js`: motor de música sintetizada que viene del motor de sonido de Aldea Shinobi (koto Karplus-Strong, shakuhachi, taiko, shime, hyoshigi, campana, rin, salas de reverberación, compresor y limitador). Acompañamiento que sigue el pulso del juego y notas afinadas con la progresión Re · La · Si menor · Sol.
 - `comun/maquina.js` + `comun/maquina.css`: motor común de las máquinas (jugar, repetir, clip de reels, reto y Gran Tabla).

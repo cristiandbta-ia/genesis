@@ -1,0 +1,52 @@
+// Progreso de una cuenta en la base de datos: lo lee, lo cambia con las reglas de comun/progreso.js y lo guarda.
+import { sb, filtroJuego } from './supabase.js';
+import { semanaDe } from './juegos.js';
+import { estadoVacio, nivelDe, otorgar, porId } from '../../comun/progreso.js';
+
+export function ahoraMexico() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return { fecha: `${p.year}-${p.month}-${p.day}`, hora: Number(p.hour) };
+}
+
+export async function cargar(u) {
+  const [fila] = await sb(`progreso?select=estado&usuario_id=eq.${u.id}`);
+  const s = { ...estadoVacio(), ...(fila ? fila.estado : {}) };
+  if (!fila) {
+    // Cuenta nueva en el progreso: ya tiene cuenta y nombre.
+    const { fecha } = ahoraMexico(); otorgar(s, ['cuenta', 'nombre'], fecha);
+  }
+  return s;
+}
+
+export async function guardar(u, s) {
+  await sb('progreso?on_conflict=usuario_id', {
+    method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ usuario_id: u.id, xp: s.xp, nivel: nivelDe(s.xp).nivel, estado: s, actualizado: new Date().toISOString() }),
+  });
+}
+
+// Lo que el teléfono necesita para mostrar el premio de una acción.
+export function respuesta(s, r, xpAntes) {
+  return {
+    xp: r.xp, detalle: r.detalle, insignias: r.insignias.map(({ id, nombre, como, grupo, dificultad, xp }) => ({ id, nombre, como, grupo, dificultad, xp })),
+    antes: nivelDe(xpAntes), ahora: nivelDe(s.xp), total: s.xp,
+  };
+}
+
+// Insignias de la Gran Tabla al guardar una partida: podio semanal, récord de la semana pasada y top histórico.
+export async function insigniasDeTabla(u, juego, puntos, fecha) {
+  const ids = [];
+  const semana = semanaDe(fecha);
+  try {
+    const top = await sb(`marcas?select=usuario_id,puntos&${filtroJuego(juego)}&semana=eq.${semana}&order=puntos.desc,creado.asc&limit=3`);
+    if (top.some((f) => f.usuario_id === u.id)) ids.push('podio');
+    const d = new Date(`${semana}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7);
+    const [pasada] = await sb(`marcas?select=puntos&${filtroJuego(juego)}&semana=eq.${d.toISOString().slice(0, 10)}&order=puntos.desc&limit=1`);
+    if (pasada && puntos > pasada.puntos) ids.push('record-semana');
+    const todas = await sb(`marcas?select=usuario_id,puntos&${filtroJuego(juego)}&order=puntos.desc,creado.asc&limit=2000`);
+    const vistos = []; for (const f of todas) if (!vistos.includes(f.usuario_id)) vistos.push(f.usuario_id);
+    const lugar = vistos.indexOf(u.id) + 1;
+    if (lugar > 0) for (const n of [10, 5, 3, 1]) if (lugar <= n) ids.push(`historico-${n}`);
+  } catch { /* sin tabla, sin insignias de tabla */ }
+  return ids.filter((id) => porId[id]);
+}

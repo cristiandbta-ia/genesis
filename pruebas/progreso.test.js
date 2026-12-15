@@ -1,0 +1,40 @@
+// Niveles, experiencia e insignias (módulo puro que usan el teléfono y el servidor).
+import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, XP } from '../comun/progreso.js';
+const ok = (c, m) => { if (!c) throw new Error(m); };
+// Curva: 1–7 fácil, 8–20 explorador, 21–42 coleccionista; cada nivel cuesta más que el anterior.
+ok(xpTotal(8) < 300 && xpTotal(21) < 2000 && xpTotal(42) > 10000, `curva fuera de rango ${xpTotal(8)} ${xpTotal(21)} ${xpTotal(42)}`);
+for (let n = 2; n < 60; n += 1) ok(xpTotal(n + 1) - xpTotal(n) >= xpTotal(n) - xpTotal(n - 1), `nivel ${n} más barato que el anterior`);
+ok(nivelDe(0).nivel === 1 && nivelDe(xpTotal(8)).nivel === 8 && nivelDe(xpTotal(8) - 1).nivel === 7, 'nivelDe no respeta los cortes');
+ok(etapaDe(1) === 'Novato' && etapaDe(8) === 'Explorador' && etapaDe(21) === 'Coleccionista' && etapaDe(43) === 'Leyenda', 'etapas');
+// Coleccionables: ids únicos, sin fechas del año, 60/30/10 aproximado.
+ok(new Set(COLECCIONABLES.map((b) => b.id)).size === COLECCIONABLES.length, 'ids repetidos');
+ok(!COLECCIONABLES.some((b) => /navidad|año nuevo|anio/i.test(`${b.id} ${b.nombre}`)), 'quedan insignias de fechas del año');
+ok(COLECCIONABLES.length === 144, `hay ${COLECCIONABLES.length} insignias`);
+// Una partida: moneda, primera partida, primera vez en el juego.
+const s = estadoVacio();
+let r = registrarPartida(s, { juego: 'salto', e: { puntos: 70 }, modo: 'libre', fecha: '2026-12-15', hora: 12 });
+const ids = r.insignias.map((b) => b.id);
+ok(['primera', 'jugar-salto', 'primera-moneda', 'salto-bronce', 'salto-plata'].every((id) => ids.includes(id)) && !ids.includes('salto-oro'), 'insignias de la primera partida: ' + ids);
+ok(r.xp === XP.moneda + r.insignias.reduce((t, b) => t + b.xp, 0), 'la XP no suma lo ganado');
+r = registrarPartida(s, { juego: 'salto', e: { puntos: 5 }, modo: 'libre', fecha: '2026-12-15', hora: 12 });
+ok(!r.insignias.some((b) => b.id === 'primera'), 'repitió una insignia');
+// Moneda dorada vale 30 XP; 5 seguidas del mismo juego dan bono.
+r = registrarPartida(s, { juego: 'salto', e: { puntos: 5 }, modo: 'reto', fecha: '2026-12-15', hora: 12 });
+ok(r.detalle.some(([t, x]) => /dorada/i.test(t) && x === 30), 'moneda dorada sin sus 30 XP');
+registrarPartida(s, { juego: 'salto', e: { puntos: 5 }, modo: 'libre', fecha: '2026-12-15', hora: 12 });
+r = registrarPartida(s, { juego: 'salto', e: { puntos: 5 }, modo: 'libre', fecha: '2026-12-15', hora: 12 });
+ok(r.detalle.some(([t]) => /5 partidas seguidas/.test(t)), 'sin bono de 5 seguidas');
+// Visita: una por día, multiplicada por la racha con tope.
+ok(registrarVisita(s, '2026-12-15').xp === 1 && registrarVisita(s, '2026-12-15').xp === 0 && registrarVisita(s, '2026-12-16').xp === 2, 'visita y racha');
+for (let d = 17; d <= 30; d += 1) registrarVisita(s, `2026-12-${d}`);
+ok(registrarVisita(s, '2026-12-31').xp === XP.rachaTope, 'la racha de visitas no tiene tope');
+// En línea: bono solo con 2 o más personas.
+ok(registrarEnLinea(estadoVacio(), { juego: 'banda', personas: 1, fecha: '2026-12-15', hora: 12 }).detalle.length === 0, 'en línea solo dio bono');
+r = registrarEnLinea(s, { juego: 'banda', personas: 4, anfitrion: true, logros: ['banda-primero', 'inventada'], fecha: '2026-12-15', hora: 12 });
+ok(r.detalle.some(([, x]) => x === XP.enLinea) && r.insignias.some((b) => b.id === 'cuarteto') && r.insignias.some((b) => b.id === 'banda-primero'), 'partida en línea de 4');
+// Actividad y unir: unir solo pasa insignias fáciles de jugar.
+ok(registrarActividad(s, 'ver-repeticion', '2026-12-15').insignias[0].id === 'ver-repeticion', 'ver repetición');
+const cuenta = estadoVacio(); const u = unir(cuenta, { insignias: { primera: 'x', 'salto-oro': 'x', 'historico-1': 'x' } }, '2026-12-15');
+ok(cuenta.insignias.primera && !cuenta.insignias['salto-oro'] && !cuenta.insignias['historico-1'] && u.xp > 0, 'unir pasó insignias que no debía');
+ok(porId.primera.grupo === 'jugar', 'grupo');
+console.log(`progreso ok · nivel 8 = ${xpTotal(8)} XP, 21 = ${xpTotal(21)}, 42 = ${xpTotal(42)} · ${COLECCIONABLES.length} insignias`);

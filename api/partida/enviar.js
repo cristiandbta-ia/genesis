@@ -2,6 +2,23 @@ import { leerPartida } from '../_lib/firma.js';
 import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from '../_lib/supabase.js';
 import { simDe, idActual, semanaDe } from '../_lib/juegos.js';
 import { simular, entradasValidas } from '../../juegos/motor.js';
+import { cargar, guardar, respuesta, insigniasDeTabla, ahoraMexico } from '../_lib/progreso.js';
+import { registrarPartida, otorgar } from '../../comun/progreso.js';
+
+// Progreso de la cuenta con esta partida: XP de la moneda, insignias del juego y de la Gran Tabla.
+async function progresoDe(u, t, e, sinMonedas) {
+  try {
+    const s = await cargar(u); const xp0 = s.xp; const { hora } = ahoraMexico();
+    // Cada partida cuenta una sola vez aunque el teléfono la envíe de nuevo.
+    const usadas = s.cont.semillas || []; if (usadas.includes(t.s)) return null;
+    s.cont.semillas = [...usadas.slice(-199), t.s];
+    const r = registrarPartida(s, { juego: t.j, e, modo: t.m === 'libre' ? 'libre' : 'reto', fecha: t.f, hora, sinMonedas });
+    const tabla = otorgar(s, await insigniasDeTabla(u, t.j, e.puntos, t.f), t.f);
+    r.xp += tabla.xp; r.insignias.push(...tabla.insignias);
+    await guardar(u, s);
+    return respuesta(s, r, xp0);
+  } catch { return null; }
+}
 
 // Guarda la mejor marca de la semana de una cuenta en una máquina, si la nueva es mayor.
 async function guardarMarca(u, nombre, t, e, entradas) {
@@ -20,7 +37,7 @@ async function guardarMarca(u, nombre, t, e, entradas) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Usa POST' });
   res.setHeader('Cache-Control', 'no-store');
-  const { token, entradas, puntos } = req.body || {};
+  const { token, entradas, puntos, sinMonedas } = req.body || {};
   const t = leerPartida(token);
   if (t) { t.j = idActual(t.j); t.v = t.v || 1; }
   const sim = t && simDe(t.j, t.v);
@@ -41,7 +58,7 @@ export default async function handler(req, res) {
   try { const [p] = await sb(`perfiles?select=nombre_visible&id=eq.${u.id}`); nombre = p ? p.nombre_visible : null; } catch {}
 
   if (base.modo === 'libre') {
-    try { const m = await guardarMarca(u, nombre, t, e, entradas); return res.status(200).json({ ...base, guardado: m.mejora, ...m }); }
+    try { const m = await guardarMarca(u, nombre, t, e, entradas); return res.status(200).json({ ...base, guardado: m.mejora, ...m, progreso: await progresoDe(u, t, e, Boolean(sinMonedas)) }); }
     catch { return res.status(200).json({ ...base, aviso: 'error_guardar' }); }
   }
   // Reto: una moneda dorada por cuenta y día, en la máquina que eligió. También cuenta como marca de la semana.
@@ -57,5 +74,5 @@ export default async function handler(req, res) {
     return res.status(200).json({ ...base, aviso: 'error_guardar' });
   }
   let m = {}; try { m = await guardarMarca(u, nombre, t, e, entradas); } catch {}
-  return res.status(200).json({ ...base, guardado: true, mejora: Boolean(m.mejora) });
+  return res.status(200).json({ ...base, guardado: true, mejora: Boolean(m.mejora), progreso: await progresoDe(u, t, e, false) });
 }

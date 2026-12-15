@@ -1,0 +1,284 @@
+// Genesis · progreso de la cuenta: coleccionables (insignias), experiencia y niveles.
+// Módulo puro: lo usan el teléfono (invitados) y el servidor (cuentas) con las mismas reglas.
+
+// ---------- Niveles ----------
+// Experiencia para pasar del nivel n al n+1: un factor constante (25) y uno incremental, 30 × (1.10^(n−1) − 1),
+// que casi no pesa en los primeros niveles y crece en los altos. Con las simulaciones de jugadores:
+// nivel 8 ≈ 250 XP (el primer día), nivel 21 ≈ 1 600 XP (2 a 4 semanas jugando seguido),
+// nivel 42 ≈ 14 400 XP (unos 6 meses; antes con premios semanales, vistas y roles).
+export const CURVA = { constante: 25, incremental: 30, crecimiento: 1.10 };
+export const xpParaSubir = (n) => Math.round(CURVA.constante + CURVA.incremental * (Math.pow(CURVA.crecimiento, n - 1) - 1));
+export function xpTotal(n) { let t = 0; for (let k = 1; k < n; k += 1) t += xpParaSubir(k); return t; }
+export function nivelDe(xp) {
+  let n = 1; let resto = Math.max(0, Math.floor(xp || 0));
+  while (resto >= xpParaSubir(n)) { resto -= xpParaSubir(n); n += 1; }
+  return { nivel: n, dentro: resto, falta: xpParaSubir(n) - resto, paraSubir: xpParaSubir(n) };
+}
+export const ETAPAS = [
+  { desde: 1, hasta: 7, nombre: 'Novato' },
+  { desde: 8, hasta: 20, nombre: 'Explorador' },
+  { desde: 21, hasta: 42, nombre: 'Coleccionista' },
+  { desde: 43, hasta: 9999, nombre: 'Leyenda' },
+];
+export const etapaDe = (nivel) => ETAPAS.find((e) => nivel >= e.desde && nivel <= e.hasta).nombre;
+
+// ---------- Experiencia ----------
+// Las insignias dan más mientras más difíciles: cada escalón vale el doble del anterior.
+export const XP_DIFICULTAD = { 1: 10, 2: 25, 3: 50, 4: 100, 5: 200, 6: 400 };
+export const XP = {
+  moneda: 1,             // por cada moneda gastada (útil en los niveles bajos)
+  dorada: 30,            // la moneda dorada vale como 30 monedas
+  visita: 1,             // entrar el día; se multiplica por los días de racha
+  rachaTope: 10,         // el multiplicador de racha llega hasta ×10
+  enLinea: 12,           // cada partida en línea con otras personas
+  seguidas5: 15,         // 5 partidas seguidas del mismo juego
+  seguidas20: 60,        // 20 partidas seguidas del mismo juego
+};
+
+// ---------- Catálogo ----------
+// grupo: jugar (por jugar), desempeno, rol, coleccion. dificultad: 1 (muy fácil) a 6 (legendaria).
+// pronto: depende de una parte de Genesis que aún no existe (se ve bloqueada). otorga: 'equipo' = la da el equipo.
+const ARCADE = [['carrera', 'Carrera'], ['salto', 'Salto'], ['torre', 'Torre'], ['meteoros', 'Meteoros'], ['ritmo', 'Ritmo']];
+const EN_LINEA = [['galactica', 'Galactica'], ['vitral', 'Vitral'], ['banda', 'Banda'], ['expedicion', 'Expedición'], ['rebote', 'Rebote'], ['frente', 'Frente a frente']];
+export const JUEGOS_ARCADE = ARCADE.map(([id]) => id);
+export const JUEGOS_EN_LINEA = EN_LINEA.map(([id]) => id);
+const PRIMERA = { carrera: 'Piloto novato', salto: 'Primer salto', torre: 'Primer bloque', meteoros: 'Primer disparo', ritmo: 'Primer compás', galactica: 'Despegue', vitral: 'Primer vidrio', banda: 'Primer ensayo', expedicion: 'Primer paso', rebote: 'Primer saque', frente: 'Primer duelo' };
+// Metas de puntaje: [bronce, plata, oro] y qué se mide.
+export const METAS = {
+  carrera: { mide: 'nivel', texto: 'nivel', valores: [5, 10, 15] },
+  salto: { mide: 'puntos', texto: 'puntos', valores: [30, 60, 100] },
+  torre: { mide: 'puntos', texto: 'puntos', valores: [30, 60, 100] },
+  meteoros: { mide: 'oleada', texto: 'oleada', valores: [3, 5, 8] },
+  ritmo: { mide: 'seccion', texto: 'sección', valores: [4, 8, 14] },
+};
+
+const c = (id, nombre, como, grupo, dificultad, extra = {}) => ({ id, nombre, como, grupo, dificultad, xp: XP_DIFICULTAD[dificultad], ...extra });
+export const COLECCIONABLES = [
+  // ---- Por jugar ----
+  c('primera', 'Bienvenida', 'Juega tu primera partida.', 'jugar', 1),
+  c('primera-moneda', 'Primera ficha', 'Gasta tu primera moneda semanal.', 'jugar', 1),
+  c('dorada', 'Toque dorado', 'Usa tu primera moneda dorada.', 'jugar', 1),
+  c('ver-repeticion', 'Mira y aprende', 'Ve tu primera repetición.', 'jugar', 1),
+  c('clip', 'Director', 'Guarda tu primer clip para reels.', 'jugar', 1),
+  c('cuenta', 'Con nombre propio', 'Crea tu cuenta.', 'jugar', 1),
+  c('nombre', 'Este soy yo', 'Elige tu nombre visible.', 'jugar', 1),
+  c('abrir-tabla', 'Curioso', 'Abre la Gran Tabla.', 'jugar', 1),
+  ...[...ARCADE, ...EN_LINEA].map(([id, nombre]) => c(`jugar-${id}`, PRIMERA[id], `Juega ${nombre} por primera vez.`, 'jugar', 1)),
+  ...[[2, 1], [3, 1], [4, 2], [5, 2], [7, 2], [10, 3], [14, 3], [21, 4], [30, 4], [60, 5]].map(([d, k]) => c(`racha-${d}`, { 2: 'Dos días', 3: 'Tres días', 4: 'Cuatro días', 5: 'Cinco días', 7: 'Una semana', 10: 'Diez días', 14: 'Dos semanas', 21: 'Tres semanas', 30: 'Un mes', 60: 'Dos meses' }[d], `Juega ${d} días seguidos.`, 'jugar', k, { racha: d })),
+  ...[[10, 1, 'Calentando'], [25, 1, 'En forma'], [50, 2, 'Habitual'], [100, 2, 'Centenario'], [250, 3, 'Veterano'], [500, 4, 'Incansable'], [1000, 5, 'Mil partidas'], [2500, 6, 'Leyenda del salón']].map(([n, k, nombre]) => c(`partidas-${n}`, nombre, `Juega ${n} partidas.`, 'jugar', k, { partidas: n })),
+  ...ARCADE.flatMap(([id, nombre]) => [c(`fan-${id}`, `Fan de ${nombre}`, `Juega 10 partidas de ${nombre}.`, 'jugar', 1), c(`experto-${id}`, `Experto en ${nombre}`, `Juega 50 partidas de ${nombre}.`, 'jugar', 2)]),
+  ...[[5, 2, 'Cinco doradas'], [10, 2, 'Diez doradas'], [25, 3, 'Veinticinco doradas'], [50, 4, 'Cincuenta doradas']].map(([n, k, nombre]) => c(`doradas-${n}`, nombre, `Usa ${n} monedas doradas.`, 'jugar', k)),
+  c('semana-dorada', 'Semana dorada', 'Usa tu moneda dorada 7 días seguidos.', 'jugar', 3),
+  c('dorada-todas', 'En todas partes', 'Usa una moneda dorada en cada una de las 5 máquinas.', 'jugar', 2),
+  c('libro-abrir', 'Lector', 'Abre un libro de la Colección Genesis.', 'jugar', 1, { pronto: true }),
+  c('libro-terminar', 'Fin del cuento', 'Termina un libro.', 'jugar', 2, { pronto: true }),
+  c('libros-5', 'Biblioteca', 'Termina 5 libros.', 'jugar', 3, { pronto: true }),
+  c('tienda', 'Primera compra', 'Compra algo en la Tienda.', 'jugar', 1, { pronto: true }),
+  c('ver-10', 'Espectador', 'Ve 10 repeticiones.', 'jugar', 1),
+  c('tv-vivo', 'En vivo', 'Ve una partida en vivo en Genesis TV.', 'jugar', 1, { pronto: true }),
+  c('tv-30', 'Maratón de TV', 'Ve 30 minutos de Genesis TV.', 'jugar', 2, { pronto: true }),
+  c('compartir', 'Compartido', 'Comparte una repetición.', 'jugar', 1),
+  c('clips-5', 'Productor', 'Descarga 5 clips.', 'jugar', 2),
+  c('comunidad', 'Vecino', 'Visita Comunidad.', 'jugar', 1),
+  c('vitrina', 'Mi vitrina', 'Abre tus Coleccionables.', 'jugar', 1),
+  c('personal', 'Récord personal', 'Mira tu sección Personal en la Gran Tabla.', 'jugar', 1),
+  c('arcade-todo', 'Arcade completo', 'Juega las 5 máquinas al menos una vez.', 'jugar', 2),
+  c('linea-todo', 'En línea completo', 'Juega los 6 juegos en línea.', 'jugar', 3),
+  c('todo-genesis', 'Todo Genesis', 'Juega los 11 juegos.', 'jugar', 3),
+  c('equipo', 'Trabajo en equipo', 'Juega una partida en equipo con otras personas.', 'jugar', 1),
+  c('cuarteto', 'Cuarteto', 'Juega en equipo con 4 personas.', 'jugar', 2),
+  c('anfitrion', 'Anfitrión', 'Crea una sala y empieza la partida con alguien más.', 'jugar', 1),
+  c('invitado', 'Invitado', 'Entra a una sala con código.', 'jugar', 1),
+  c('revancha', 'Revancha', 'Juega una revancha en 1 vs 1.', 'jugar', 1),
+  c('madrugador', 'Madrugador', 'Juega antes de las 7 de la mañana.', 'jugar', 1),
+  c('buho', 'Búho', 'Juega después de las 11 de la noche.', 'jugar', 1),
+  c('fin-semana', 'Fin de semana', 'Juega sábado y domingo de la misma semana.', 'jugar', 1),
+  c('lunes', 'Lunes de monedas', 'Juega un lunes, cuando llegan tus monedas.', 'jugar', 1),
+  c('variedad', 'Variedad', 'Juega 3 juegos distintos en un día.', 'jugar', 1),
+  c('tarde', 'Tarde de arcade', 'Juega 5 partidas en un día.', 'jugar', 1),
+  c('maraton', 'Maratón', 'Juega 20 partidas en un día.', 'jugar', 3),
+  c('sin-monedas', 'Sin monedas', 'Gasta todas tus monedas de la semana.', 'jugar', 2),
+  c('duelo', 'Primer duelo ganado', 'Gana tu primer 1 vs 1.', 'jugar', 1),
+  // ---- Desempeño ----
+  ...ARCADE.flatMap(([id, nombre]) => ['bronce', 'plata', 'oro'].map((m, k) => c(`${id}-${m}`, `${nombre} de ${m}`, `Llega a ${METAS[id].texto} ${METAS[id].valores[k]} en ${nombre}.`, 'desempeno', k + 2, { meta: [id, k] }))),
+  c('ritmo-50', 'Racha de 50', 'Haz 50 notas seguidas en Ritmo.', 'desempeno', 3),
+  c('ritmo-100', 'Racha de 100', 'Haz 100 notas seguidas en Ritmo.', 'desempeno', 4),
+  c('ritmo-largas', 'Pulmón de acero', 'Completa 20 notas largas en una partida de Ritmo.', 'desempeno', 3),
+  c('meteoros-bomba', 'Bomba a tiempo', 'Rompe 5 meteoros con una sola bomba.', 'desempeno', 3),
+  c('meteoros-mil', 'Puntería', 'Haz 1 000 puntos en Meteoros.', 'desempeno', 3),
+  c('carrera-fichas', 'Recolector', 'Junta 60 fichas en una partida de Carrera.', 'desempeno', 3),
+  c('torre-exactos', 'Equilibrista', 'Pon 15 pisos exactos en una partida de Torre.', 'desempeno', 3),
+  c('banda-primero', 'Primera fila', 'Queda primero en el top de Banda con 4 jugadores.', 'desempeno', 3),
+  c('galactica-reparar', 'Mecánico de flota', 'Repara 3 naves de tus compañeros en Galactica.', 'desempeno', 3),
+  c('vitral-catedral', 'Catedral', 'Completa los 5 vitrales en Vitral.', 'desempeno', 4),
+  c('duelo-perfecto', 'Imbatible', 'Gana un duelo 5 a 0.', 'desempeno', 4),
+  c('podio', 'Podio', 'Queda en el top 3 semanal de una máquina (cuenta aunque la semana no haya terminado).', 'desempeno', 4),
+  c('record-semana', 'Récord a vencer', 'Supera el puntaje máximo de la semana pasada en una máquina.', 'desempeno', 4),
+  ...[[10, 3], [5, 4], [3, 5], [1, 6]].map(([n, k]) => c(`historico-${n}`, n === 1 ? 'Número 1 histórico' : `Top ${n} histórico`, `Queda en el top ${n === 1 ? 1 : n} de siempre (modo Libre) de una máquina.`, 'desempeno', k, { top: n })),
+  ...[[10, 4], [5, 5], [3, 5], [1, 6]].map(([n, k]) => c(`temporada-${n}`, n === 1 ? 'Campeón de temporada' : `Top ${n} de temporada`, `Queda en el top ${n} de la tabla Competitivo al cerrar la temporada de 6 meses.`, 'desempeno', k, { temporada: n })),
+  c('galactica-10', 'Flota de élite', 'Lleguen al nivel 10 en Galactica.', 'desempeno', 3),
+  c('vitral-rapido', 'Vidrieros', 'Completen 3 vitrales en menos de 2 minutos.', 'desempeno', 3),
+  c('banda-10', 'Gira mundial', 'Lleguen a la sección 10 en Banda.', 'desempeno', 3),
+  c('expedicion-1000', 'Mil metros', 'Recorran 1 000 metros en Expedición.', 'desempeno', 3),
+  c('rebote-5', 'Rey del rebote', 'Gana 5 duelos de Rebote.', 'desempeno', 3),
+  c('frente-5', 'As del espacio', 'Gana 5 duelos de Frente a frente.', 'desempeno', 3),
+  // ---- Roles ----
+  c('rol-jugador', 'Jugador', 'Juega 100 partidas y alcanza una racha de 7 días.', 'rol', 4),
+  c('rol-tester', 'Tester', 'Envía 3 reportes de errores o sugerencias desde Comunidad.', 'rol', 4, { otorga: 'equipo' }),
+  c('rol-lector', 'Lector', 'Termina 3 libros.', 'rol', 4, { pronto: true }),
+  c('rol-comprador', 'Comprador', 'Haz 3 compras en la Tienda.', 'rol', 4, { pronto: true }),
+  c('rol-escritor', 'Escritor', 'Publica una historia o libro en Genesis.', 'rol', 5, { otorga: 'equipo' }),
+  c('rol-desarrollador', 'Desarrollador', 'Aporta un juego, nivel o arte que entre a Genesis.', 'rol', 5, { otorga: 'equipo' }),
+  c('rol-influencer', 'Influencer', 'Que 5 amigos que invitaste jueguen al menos una partida.', 'rol', 4, { pronto: true }),
+  c('rol-profesional', 'Profesional', 'Consigue el oro en las 5 máquinas.', 'rol', 6),
+  c('rol-famoso', 'Famoso', 'Que tu partida salga 5 veces como destacada del día.', 'rol', 5, { pronto: true }),
+  c('rol-streamer', 'Streamer', 'Transmite Genesis en vivo.', 'rol', 5, { otorga: 'equipo' }),
+  // ---- Coleccionistas y apoyo ----
+  ...[[10, 2, 'Coleccionista'], [25, 3, 'Coleccionista de plata'], [50, 4, 'Coleccionista de oro'], [100, 5, 'Gran coleccionista'], [125, 6, 'Coleccionista legendario']].map(([n, k, nombre]) => c(`coleccion-${n}`, nombre, `Consigue ${n} insignias.`, 'coleccion', k, { cuenta: n })),
+  c('apoyo-libro', 'Mecenas lector', 'Compra un libro.', 'coleccion', 3, { pronto: true }),
+  c('apoyo-objeto', 'Mecenas de estilo', 'Compra un objeto o aspecto.', 'coleccion', 3, { pronto: true }),
+  c('apoyo-juego', 'Mecenas del arcade', 'Compra un juego exclusivo.', 'coleccion', 3, { pronto: true }),
+  c('apoyo-sprite', 'Mecenas artista', 'Compra un sprite.', 'coleccion', 3, { pronto: true }),
+  c('apoyo-temporada', 'Mecenas de temporada', 'Compra un objeto de temporada.', 'coleccion', 3, { pronto: true }),
+];
+export const GRUPOS = [['jugar', 'Por jugar'], ['desempeno', 'Desempeño'], ['rol', 'Roles'], ['coleccion', 'Coleccionistas y apoyo']];
+export const porId = Object.fromEntries(COLECCIONABLES.map((x) => [x.id, x]));
+// Insignias de actividad que el teléfono puede avisar (valen poco; el resto lo decide el servidor con la partida).
+export const ACTIVIDADES = ['ver-repeticion', 'ver-10', 'clip', 'clips-5', 'compartir', 'comunidad', 'vitrina', 'personal', 'abrir-tabla', 'nombre'];
+
+// ---------- Estado ----------
+export const estadoVacio = () => ({
+  xp: 0, insignias: {}, partidas: 0, porJuego: {}, monedas: 0, doradas: 0, doradaJuegos: [], doradaRacha: 0, ultimaDorada: '',
+  rachaJuego: 0, mejorRachaJuego: 0, ultimoDiaJuego: '', dia: { fecha: '', partidas: 0, juegos: [] }, semanaDias: { semana: '', dias: [] },
+  seguidas: { juego: '', n: 0 }, rachaVisita: 0, mejorRachaVisita: 0, ultimaVisita: '', cont: {}, enLinea: { partidas: 0, juegos: [], duelos: {} },
+});
+const ayer = (fecha) => { const d = new Date(`${fecha}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+const diaSemana = (fecha) => new Date(`${fecha}T12:00:00Z`).getUTCDay(); // 0 domingo … 6 sábado
+const lunesDe = (fecha) => { const d = new Date(`${fecha}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+
+// Da las insignias cuya condición ya se cumple. Devuelve las nuevas (con su XP ya sumada al estado).
+function ganar(s, ids, fecha, nuevas) {
+  for (const id of ids) {
+    const b = porId[id]; if (!b || s.insignias[id] || b.pronto) continue;
+    s.insignias[id] = fecha; s.xp += b.xp; nuevas.push(b);
+  }
+}
+function revisarGenerales(s, fecha, nuevas) {
+  const ids = [];
+  for (const b of COLECCIONABLES) {
+    if (b.racha && s.mejorRachaJuego >= b.racha) ids.push(b.id);
+    if (b.partidas && s.partidas >= b.partidas) ids.push(b.id);
+  }
+  for (const [id] of ARCADE) {
+    const p = (s.porJuego[id] || {}).partidas || 0;
+    if (p >= 10) ids.push(`fan-${id}`); if (p >= 50) ids.push(`experto-${id}`);
+  }
+  for (const n of [5, 10, 25, 50]) if (s.doradas >= n) ids.push(`doradas-${n}`);
+  if (s.doradaRacha >= 7) ids.push('semana-dorada');
+  if (JUEGOS_ARCADE.every((j) => s.doradaJuegos.includes(j))) ids.push('dorada-todas');
+  const jugados = Object.keys(s.porJuego).filter((j) => s.porJuego[j].partidas > 0);
+  if (JUEGOS_ARCADE.every((j) => jugados.includes(j))) ids.push('arcade-todo');
+  if (JUEGOS_EN_LINEA.every((j) => s.enLinea.juegos.includes(j))) ids.push('linea-todo');
+  if ([...JUEGOS_ARCADE, ...JUEGOS_EN_LINEA].every((j) => jugados.includes(j) || s.enLinea.juegos.includes(j))) ids.push('todo-genesis');
+  if (s.partidas >= 100 && s.mejorRachaJuego >= 7) ids.push('rol-jugador');
+  if (JUEGOS_ARCADE.every((j) => s.insignias[`${j}-oro`])) ids.push('rol-profesional');
+  ganar(s, ids, fecha, nuevas);
+  // Coleccionistas: se revisan al final, con lo recién ganado.
+  const total = () => Object.keys(s.insignias).filter((id) => porId[id] && !porId[id].cuenta).length;
+  ganar(s, COLECCIONABLES.filter((b) => b.cuenta && total() >= b.cuenta).map((b) => b.id), fecha, nuevas);
+}
+
+// Un día con partida: racha de días seguidos, partidas del día, fines de semana y horarios.
+function tocarDia(s, fecha, hora, juego, nuevas) {
+  const ids = [];
+  if (s.ultimoDiaJuego !== fecha) {
+    s.rachaJuego = s.ultimoDiaJuego === ayer(fecha) ? s.rachaJuego + 1 : 1;
+    s.mejorRachaJuego = Math.max(s.mejorRachaJuego, s.rachaJuego); s.ultimoDiaJuego = fecha;
+  }
+  if (s.dia.fecha !== fecha) s.dia = { fecha, partidas: 0, juegos: [] };
+  s.dia.partidas += 1; if (!s.dia.juegos.includes(juego)) s.dia.juegos.push(juego);
+  if (s.dia.juegos.length >= 3) ids.push('variedad'); if (s.dia.partidas >= 5) ids.push('tarde'); if (s.dia.partidas >= 20) ids.push('maraton');
+  const sem = lunesDe(fecha); if (s.semanaDias.semana !== sem) s.semanaDias = { semana: sem, dias: [] };
+  const ds = diaSemana(fecha); if (!s.semanaDias.dias.includes(ds)) s.semanaDias.dias.push(ds);
+  if (s.semanaDias.dias.includes(6) && s.semanaDias.dias.includes(0)) ids.push('fin-semana');
+  if (ds === 1) ids.push('lunes');
+  if (hora !== undefined && hora < 7) ids.push('madrugador'); if (hora !== undefined && hora >= 23) ids.push('buho');
+  ganar(s, ids, fecha, nuevas);
+}
+
+// Partida de una máquina arcade (ya verificada). e = estado final del juego. modo: 'libre' o 'reto'.
+// Devuelve { xp, insignias, detalle } con lo ganado en esta partida.
+export function registrarPartida(s, { juego, e, modo, fecha, hora, sinMonedas }) {
+  const xp0 = s.xp; const nuevas = []; const detalle = [];
+  s.partidas += 1; const pj = s.porJuego[juego] = s.porJuego[juego] || { partidas: 0, mejor: 0 };
+  pj.partidas += 1; pj.mejor = Math.max(pj.mejor, e.puntos || 0);
+  if (modo === 'reto') {
+    s.doradas += 1; s.xp += XP.dorada; detalle.push(['Moneda dorada', XP.dorada]);
+    if (!s.doradaJuegos.includes(juego)) s.doradaJuegos.push(juego);
+    s.doradaRacha = s.ultimaDorada === ayer(fecha) ? s.doradaRacha + 1 : s.ultimaDorada === fecha ? s.doradaRacha : 1; s.ultimaDorada = fecha;
+  } else { s.monedas += 1; s.xp += XP.moneda; detalle.push(['Moneda', XP.moneda]); }
+  // Partidas seguidas del mismo juego.
+  s.seguidas = s.seguidas.juego === juego ? { juego, n: s.seguidas.n + 1 } : { juego, n: 1 };
+  if (s.seguidas.n === 5) { s.xp += XP.seguidas5; detalle.push(['5 partidas seguidas', XP.seguidas5]); }
+  if (s.seguidas.n === 20) { s.xp += XP.seguidas20; detalle.push(['20 partidas seguidas', XP.seguidas20]); }
+  const ids = ['primera', `jugar-${juego}`, modo === 'reto' ? 'dorada' : 'primera-moneda'];
+  if (sinMonedas) ids.push('sin-monedas');
+  const meta = METAS[juego];
+  if (meta) ['bronce', 'plata', 'oro'].forEach((m, k) => { if ((e[meta.mide] || 0) + (meta.mide === 'seccion' ? 1 : 0) >= meta.valores[k]) ids.push(`${juego}-${m}`); });
+  if (juego === 'ritmo') { if (e.mejorCombo >= 50) ids.push('ritmo-50'); if (e.mejorCombo >= 100) ids.push('ritmo-100'); if ((e.largas || 0) >= 20) ids.push('ritmo-largas'); }
+  if (juego === 'meteoros') { if (e.mejorBomba >= 5) ids.push('meteoros-bomba'); if (e.puntos >= 1000) ids.push('meteoros-mil'); }
+  if (juego === 'carrera' && (e.fichas || 0) >= 60) ids.push('carrera-fichas');
+  if (juego === 'torre' && (e.exactos || 0) >= 15) ids.push('torre-exactos');
+  ganar(s, ids, fecha, nuevas);
+  tocarDia(s, fecha, hora, juego, nuevas);
+  revisarGenerales(s, fecha, nuevas);
+  return { xp: s.xp - xp0, insignias: nuevas, detalle };
+}
+
+// Partida en línea (equipo o 1 vs 1). datos: { juego, personas, anfitrion, codigo, revancha, gane, marcador, e }.
+export function registrarEnLinea(s, { juego, personas, anfitrion, invitado, revancha, gane, perfecto, logros = [], fecha, hora }) {
+  const xp0 = s.xp; const nuevas = []; const detalle = [];
+  const pj = s.porJuego[juego] = s.porJuego[juego] || { partidas: 0, mejor: 0 }; pj.partidas += 1; s.partidas += 1;
+  const ids = [`jugar-${juego}`, 'primera'];
+  if (personas >= 2) {
+    s.enLinea.partidas += 1; s.xp += XP.enLinea; detalle.push(['Partida en línea', XP.enLinea]);
+    if (!s.enLinea.juegos.includes(juego)) s.enLinea.juegos.push(juego);
+    ids.push(gane !== undefined ? (gane ? 'duelo' : null) : 'equipo');
+    if (personas >= 4) ids.push('cuarteto'); if (anfitrion) ids.push('anfitrion'); if (invitado) ids.push('invitado'); if (revancha) ids.push('revancha');
+    if (gane) { s.enLinea.duelos[juego] = (s.enLinea.duelos[juego] || 0) + 1; if (s.enLinea.duelos[juego] >= 5) ids.push(`${juego}-5`); if (perfecto) ids.push('duelo-perfecto'); }
+    for (const l of logros) if (['banda-primero', 'galactica-reparar', 'galactica-10', 'vitral-catedral', 'vitral-rapido', 'banda-10', 'expedicion-1000'].includes(l)) ids.push(l);
+  }
+  ganar(s, ids.filter(Boolean), fecha, nuevas);
+  tocarDia(s, fecha, hora, juego, nuevas);
+  revisarGenerales(s, fecha, nuevas);
+  return { xp: s.xp - xp0, insignias: nuevas, detalle };
+}
+
+// Entrar a Genesis en el día: XP mínima que se multiplica por los días de racha.
+export function registrarVisita(s, fecha) {
+  if (s.ultimaVisita === fecha) return { xp: 0, insignias: [], detalle: [], racha: s.rachaVisita };
+  s.rachaVisita = s.ultimaVisita === ayer(fecha) ? s.rachaVisita + 1 : 1; s.ultimaVisita = fecha;
+  s.mejorRachaVisita = Math.max(s.mejorRachaVisita, s.rachaVisita);
+  const xp = XP.visita * Math.min(XP.rachaTope, s.rachaVisita); s.xp += xp;
+  return { xp, insignias: [], detalle: [[s.rachaVisita > 1 ? `Visita · racha de ${s.rachaVisita} días` : 'Visita del día', xp]], racha: s.rachaVisita };
+}
+
+// Actividad del salón (ver repeticiones, clips, compartir…). Solo las de ACTIVIDADES.
+export function registrarActividad(s, que, fecha) {
+  const nuevas = []; const xp0 = s.xp; const ids = [];
+  s.cont[que] = (s.cont[que] || 0) + 1;
+  if (que === 'ver-repeticion') { ids.push('ver-repeticion'); if (s.cont[que] >= 10) ids.push('ver-10'); }
+  else if (que === 'clip') { ids.push('clip'); if (s.cont[que] >= 5) ids.push('clips-5'); }
+  else if (ACTIVIDADES.includes(que)) ids.push(que);
+  ganar(s, ids, fecha, nuevas); revisarGenerales(s, fecha, nuevas);
+  return { xp: s.xp - xp0, insignias: nuevas, detalle: [] };
+}
+
+// Insignias que da el servidor o el equipo (Gran Tabla, roles). Devuelve lo nuevo.
+export function otorgar(s, ids, fecha) { const xp0 = s.xp; const nuevas = []; ganar(s, ids, fecha, nuevas); revisarGenerales(s, fecha, nuevas); return { xp: s.xp - xp0, insignias: nuevas, detalle: [] }; }
+
+// Une el progreso de un invitado con el de su cuenta al entrar (solo lo que no tiene trampa posible de valor alto).
+export function unir(cuenta, invitado, fecha) {
+  const seguras = Object.keys(invitado.insignias || {}).filter((id) => porId[id] && porId[id].grupo === 'jugar' && porId[id].dificultad <= 2);
+  return otorgar(cuenta, seguras, fecha);
+}

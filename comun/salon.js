@@ -1,7 +1,8 @@
 // Genesis · el salón: pestañas Salón, Gran Tabla, Repeticiones y Perfil (con su menú de servicios).
-import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, logros } from './genesis.js';
+import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas } from './genesis.js';
 import { banner } from './anuncios.js';
-import { COLECCIONABLES } from './coleccion.js';
+import { COLECCIONABLES, GRUPOS, nivelDe } from './progreso.js';
+import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 
@@ -11,7 +12,7 @@ const nombreDe = (id) => (juegoPorId(id) || MULTI.find((m) => m.id === id) || { 
 
 // ---------- Pestañas ----------
 const PESTANAS = ['salon', 'tabla', 'repeticiones', 'perfil'];
-const alAbrir = { tabla: () => cargarTabla(), repeticiones: () => pintarRepeticiones(), perfil: () => abrirServicio() };
+const alAbrir = { tabla: () => { cargarTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarRepeticiones(); pintarVistas(); }, perfil: () => abrirServicio() };
 function mostrar() {
   const p = PESTANAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'salon';
   for (const x of PESTANAS) $(x).classList.toggle('oculto', x !== p);
@@ -119,6 +120,7 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
   $('tabla-titulo').textContent = modo === 'personal' ? titulo : `${titulo} · ${nombreDe(juego).toUpperCase()}`;
   $('tabla-sub').textContent = sub; $('tabla-lista').textContent = 'Cargando…';
   if (modo === 'personal') {
+    actividad('personal').catch(() => {});
     let t = null;
     try { t = await fetch('/api/tabla?tipo=personal', { headers: await cuenta.cabeceras() }).then((r) => r.json()); } catch (_) { t = null; }
     if (modoTabla !== 'personal') return;
@@ -175,20 +177,43 @@ function abrirServicio(s = servicio) {
   for (const [x] of SERVICIOS) $(`s-${x}`).classList.toggle('oculto', x !== s);
   if (s === 'cuenta') pintarNumeros();
   if (s === 'tv') pintarMejoresDeHoy($('tv-cuerpo'));
-  if (s === 'coleccionables') pintarColeccion();
+  if (s === 'coleccionables') { pintarColeccion(); actividad('vitrina').catch(() => {}); }
+  if (s === 'comunidad') actividad('comunidad').catch(() => {});
 }
-function pintarColeccion() {
-  const ganados = logros.leer(); const c = $('coleccion'); c.textContent = '';
-  const n = COLECCIONABLES.filter((x) => ganados[x.id]).length;
-  $('coleccion-cuenta').textContent = `Tienes ${n} de ${COLECCIONABLES.length}.`;
-  for (const x of COLECCIONABLES) {
+let grupoColeccion = 'jugar';
+async function pintarColeccion(grupo = grupoColeccion) {
+  grupoColeccion = grupo;
+  const p = await leerProgreso(); const ganados = p.insignias || {};
+  // Nivel y experiencia.
+  const n = nivelDe(p.xp);
+  $('nivel-titulo').textContent = `TU NIVEL · ${(p.etapa || '').toUpperCase()}`;
+  $('nivel-numero').textContent = `Nivel ${n.nivel}`; $('nivel-xp').textContent = `${p.xp} XP`;
+  $('nivel-relleno').style.width = `${Math.round((100 * n.dentro) / n.paraSubir)}%`;
+  $('nivel-sub').textContent = `Te faltan ${n.falta} XP para el nivel ${n.nivel + 1}.${p.racha > 1 ? ` Llevas ${p.racha} días seguidos entrando: cada visita vale ×${Math.min(10, p.racha)}.` : ''}`;
+  // Insignias por grupo.
+  const total = COLECCIONABLES.filter((x) => ganados[x.id]).length;
+  $('coleccion-cuenta').textContent = `Tienes ${total} de ${COLECCIONABLES.length}.`;
+  chips($('coleccion-grupos'), GRUPOS.map(([g, t]) => [g, `${t} ${COLECCIONABLES.filter((x) => x.grupo === g && ganados[x.id]).length}/${COLECCIONABLES.filter((x) => x.grupo === g).length}`]), grupo, (v) => pintarColeccion(v));
+  const c = $('coleccion'); c.textContent = '';
+  const lista = COLECCIONABLES.filter((x) => x.grupo === grupo).sort((a, b) => Boolean(ganados[b.id]) - Boolean(ganados[a.id]));
+  for (const x of lista) {
     const tiene = Boolean(ganados[x.id]);
     const d = el('div', { className: `insignia${tiene ? '' : ' bloqueada'}` });
-    d.style.color = `var(${x.color})`;
-    d.innerHTML = '<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L36 12 L36 28 L20 37 L4 28 L4 12 Z" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="20" cy="20" r="7" fill="currentColor"/></svg>';
-    d.append(el('strong', { textContent: x.nombre }), el('span', { className: 'vacia', textContent: tiene ? `Ganado el ${ganados[x.id]}` : x.como }));
+    d.append(medalla(x, tiene), el('strong', { textContent: x.nombre }), el('span', { className: 'vacia', textContent: tiene ? `Ganada el ${ganados[x.id]}` : x.pronto ? `Próximamente · ${x.como}` : x.otorga ? `La otorga el equipo · ${x.como}` : x.como }), el('span', { className: 'insignia-xp', textContent: `+${x.xp} XP` }));
     c.append(d);
   }
+  $('coleccion-donde').textContent = p.deCuenta ? 'Se guardan en tu cuenta.' : 'Se guardan en este teléfono. Al entrar a tu cuenta pasan a ella.';
+}
+async function pintarVistas() {
+  const c = $('vistas-cuerpo'); c.textContent = '';
+  if (!cuenta.actual()) { c.append(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para ver cuántas personas ven tus partidas.' })); return; }
+  let v = null; try { v = await (await fetch('/api/vista', { headers: await cuenta.cabeceras() })).json(); } catch (_) { v = null; }
+  if (!v || !v.activo || v.sinCuenta) { c.append(el('p', { className: 'sub', textContent: 'Aún no se pueden contar las vistas.' })); return; }
+  c.append(el('p', { textContent: `${v.total} vistas en total · ${v.estaSemana} esta semana · ${v.porPagar} XP te llegan el lunes.` }));
+  if (!v.filas.length) { c.append(el('p', { className: 'sub', textContent: 'Todavía nadie ha visto tus partidas. Comparte tu mejor repetición.' })); return; }
+  const tb = el('table', { className: 'tabla' });
+  for (const f of v.filas) { const tr = tb.insertRow(); tr.insertCell().textContent = `${nombreDe(f.juego)} · ${f.puntos} puntos`; tr.insertCell().textContent = `${f.vistas} ${f.vistas === 1 ? 'vista' : 'vistas'}`; }
+  c.append(tb);
 }
 function pintarNumeros() {
   const c = $('numeros'); c.textContent = '';
@@ -214,12 +239,13 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
   $(id).addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const boton = ev.target.querySelector('button[type=submit]'); boton.disabled = true; $('perfil-aviso').textContent = 'Un momento…';
-    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); }
+    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); unirAlEntrar().catch(() => {}); }
     catch (err) { $('perfil-aviso').textContent = err.message; }
     finally { boton.disabled = false; }
   });
 }
 
+visitaDelDia().catch(() => {});
 pintarSalon();
 pintarPerfil((cuenta.actual() || {}).perfil || null);
 cuenta.perfil().then((p) => pintarPerfil(p)).catch(() => {});

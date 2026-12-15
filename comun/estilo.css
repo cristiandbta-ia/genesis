@@ -77,3 +77,27 @@ nav.menu a.activo{color:var(--a1)}
 .insignia.bloqueada{opacity:.45;filter:grayscale(1)}
 .insignia strong{font-size:13px}
 .vacia{color:var(--suave)}
+/* ---------- Premios al terminar: experiencia, nivel e insignias ---------- */
+.premios{display:flex;flex-direction:column;gap:6px;margin-top:6px;padding-top:10px;border-top:1px dashed var(--linea)}
+.xp-fila{display:flex;justify-content:space-between;align-items:baseline}
+.xp-nivel{font-family:var(--pixel);font-size:14px;color:var(--suave)}
+.xp-nivel.subio{color:#FFD84A;text-shadow:0 0 10px #FFD84A;animation:latido .6s ease 2}
+.xp-cifra{font-family:var(--pixel);font-size:18px;color:var(--acento);text-shadow:0 0 8px var(--acento)}
+.xp-barra{display:block;height:8px;border-radius:4px;background:color-mix(in srgb,var(--linea) 50%,transparent);overflow:hidden}
+.xp-relleno{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a2),var(--acento));transition:width .7s ease}
+.xp-detalle{font-size:12px;color:var(--suave)}
+.premios-insignias{display:flex;flex-direction:column;gap:6px}
+.premios-titulo{color:#FFD84A;text-shadow:0 0 8px #FFD84A;margin-top:4px}
+.premio{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--panel) 40%,transparent);opacity:0;transform:scale(.8);animation:aparece .45s cubic-bezier(.2,1.6,.4,1) forwards}
+.premio-texto{display:flex;flex-direction:column;flex:1;min-width:0}
+.premio-texto small{font-size:12px;color:var(--suave)}
+.premio-xp{font-family:var(--pixel);font-size:12px;color:var(--acento)}
+.medalla{display:inline-flex;width:36px;height:36px;flex:none;color:var(--color);filter:drop-shadow(0 0 6px var(--color))}
+.medalla svg{width:100%;height:100%}
+.medalla.bloqueada{color:var(--linea);filter:none;opacity:.6}
+@keyframes aparece{to{opacity:1;transform:scale(1)}}
+@keyframes latido{50%{transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.premio{animation:none;opacity:1;transform:none}.xp-relleno{transition:none}}
+.insignia .medalla{width:40px;height:40px}
+.insignia-xp{font-family:var(--pixel);font-size:11px;color:var(--a2)}
+#nivel-tarjeta .xp-barra{margin:6px 0 4px}
