@@ -49,6 +49,21 @@
       "source": "/multi/colores/:ruta+",
       "destination": "/multi/vitral/:ruta+",
       "permanent": false
+    },
+    {
+      "source": "/multi/tripulacion/",
+      "destination": "/multi/galactica/",
+      "permanent": false
+    },
+    {
+      "source": "/multi/tripulacion",
+      "destination": "/multi/galactica/",
+      "permanent": false
+    },
+    {
+      "source": "/multi/tripulacion/:ruta+",
+      "destination": "/multi/galactica/:ruta+",
+      "permanent": false
     }
   ]
 }

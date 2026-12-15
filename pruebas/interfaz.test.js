@@ -161,9 +161,9 @@ for (const m of MULTI) {
   d.getElementById('practicar').click(); await espera();
   const botones = [...d.querySelectorAll('#mandos button')];
   if (!botones.length) throw new Error(`${m.id}: sin botones`);
-  if (m.id === 'tripulacion') {
+  if (m.id === 'galactica') {
     const filas = [...d.querySelectorAll('#mandos .fila-mandos')].map((f) => [...f.querySelectorAll('button')].map((b) => b.textContent).join(' '));
-    if (filas.join(' | ') !== 'ESCUDO REPARAR | ◀ ▶ FUEGO') throw new Error('tripulación: botones mal acomodados: ' + filas.join(' | '));
+    if (filas.join(' | ') !== 'ESCUDO | ◀ ▶') throw new Error('galactica: botones mal acomodados: ' + filas.join(' | '));
   }
   let k = 0;
   await bombear(6000, () => {

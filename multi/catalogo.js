@@ -2,8 +2,8 @@
 // Se juegan en salas: quien crea la sala es el anfitrión, comparte el código y los demás entran desde su teléfono.
 // Todos corren la misma simulación con la misma semilla; el anfitrión ordena los toques de cada jugador.
 export const MULTI = [
-  { id: 'tripulacion', nombre: 'Tripulación', tipo: 'equipo', min: 1, max: 4, genero: 'Nave en equipo', color: '--a2',
-    ayuda: 'Una sola nave y cada quien con su puesto: piloto, artillero, escudo y mecánico. Rompan los meteoros antes de que lleguen.' },
+  { id: 'galactica', nombre: 'Galactica', tipo: 'equipo', min: 1, max: 4, genero: 'Naves en equipo', color: '--a2', practicaConBanda: true,
+    ayuda: 'Cada quien con su nave: dispara sola y tú te mueves y activas tu escudo. Juntos en un carril hacen un rayo doble para los meteoros grandes. Protejan a la Galactica y reparen a quien quede averiado poniéndose en su carril.' },
   { id: 'vitral', nombre: 'Vitral', tipo: 'equipo', min: 1, max: 4, genero: 'Armar en equipo', color: '--a1',
     ayuda: 'Juntos arman un vitral. Atrapa con tu canasta los vidrios de tu color con las figuras que te faltan; lo que no sirve rebota y lo que se escapa no quita nada. Las doradas ayudan a quien más le falta. Son 5 vitrales: mientras más rápido, más puntos.' },
   { id: 'banda', nombre: 'Banda', tipo: 'equipo', min: 1, max: 4, genero: 'Ritmo en grupo', color: '--acento', practicaConBanda: true,
