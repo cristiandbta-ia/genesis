@@ -1,5 +1,5 @@
 // Niveles, experiencia e insignias (módulo puro que usan el teléfono y el servidor).
-import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, XP } from '../comun/progreso.js';
+import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, XP } from '../comun/progreso.js';
 const ok = (c, m) => { if (!c) throw new Error(m); };
 // Curva: 1–7 fácil, 8–20 explorador, 21–42 coleccionista; cada nivel cuesta más que el anterior.
 ok(xpTotal(8) < 300 && xpTotal(21) < 2000 && xpTotal(42) > 10000, `curva fuera de rango ${xpTotal(8)} ${xpTotal(21)} ${xpTotal(42)}`);
@@ -37,4 +37,13 @@ ok(registrarActividad(s, 'ver-repeticion', '2026-12-15').insignias[0].id === 've
 const cuenta = estadoVacio(); const u = unir(cuenta, { insignias: { primera: 'x', 'salto-oro': 'x', 'historico-1': 'x' } }, '2026-12-15');
 ok(cuenta.insignias.primera && !cuenta.insignias['salto-oro'] && !cuenta.insignias['historico-1'] && u.xp > 0, 'unir pasó insignias que no debía');
 ok(porId.primera.grupo === 'jugar', 'grupo');
+// Las de temporada no se dan hasta que el equipo cierre la temporada.
+ok(otorgar(estadoVacio(), ['temporada-1'], '2026-12-15').insignias.length === 0, 'se dio una insignia de temporada');
+// Corrección: las del top histórico que se dieron al entrar a la tabla se quitan con su XP (una sola vez).
+{
+  const x = estadoVacio(); otorgar(x, ['primera', 'cuenta', 'nombre'], '2026-12-15'); const base = x.xp;
+  x.insignias['historico-1'] = 'x'; x.insignias['historico-3'] = 'x'; x.xp += porId['historico-1'].xp + porId['historico-3'].xp;
+  ok(corregirHistoricas(x) && x.xp === base && !x.insignias['historico-1'] && x.insignias.primera, 'no quitó bien las históricas');
+  ok(!corregirHistoricas(x), 'la corrección corrió dos veces');
+}
 console.log(`progreso ok · nivel 8 = ${xpTotal(8)} XP, 21 = ${xpTotal(21)}, 42 = ${xpTotal(42)} · ${COLECCIONABLES.length} insignias`);

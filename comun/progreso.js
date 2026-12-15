@@ -114,8 +114,8 @@ export const COLECCIONABLES = [
   c('duelo-perfecto', 'Imbatible', 'Gana un duelo 5 a 0.', 'desempeno', 4),
   c('podio', 'Podio', 'Queda en el top 3 semanal de una máquina (cuenta aunque la semana no haya terminado).', 'desempeno', 4),
   c('record-semana', 'Récord a vencer', 'Supera el puntaje máximo de la semana pasada en una máquina.', 'desempeno', 4),
-  ...[[10, 3], [5, 4], [3, 5], [1, 6]].map(([n, k]) => c(`historico-${n}`, n === 1 ? 'Número 1 histórico' : `Top ${n} histórico`, `Queda en el top ${n === 1 ? 1 : n} de siempre (modo Libre) de una máquina.`, 'desempeno', k, { top: n })),
-  ...[[10, 4], [5, 5], [3, 5], [1, 6]].map(([n, k]) => c(`temporada-${n}`, n === 1 ? 'Campeón de temporada' : `Top ${n} de temporada`, `Queda en el top ${n} de la tabla Competitivo al cerrar la temporada de 6 meses.`, 'desempeno', k, { temporada: n })),
+  ...[[10, 3], [5, 4], [3, 5], [1, 6]].map(([n, k]) => c(`historico-${n}`, n === 1 ? 'Número 1 histórico' : `Top ${n} histórico`, `Estar en el top ${n === 1 ? 1 : n} de siempre (modo Libre) de una máquina cuando cierra el mes.`, 'desempeno', k, { top: n })),
+  ...[[10, 4], [5, 5], [3, 5], [1, 6]].map(([n, k]) => c(`temporada-${n}`, n === 1 ? 'Campeón de temporada' : `Top ${n} de temporada`, `Queda en el top ${n} de la tabla Competitivo al cerrar la temporada. Se entregan cuando el equipo anuncie el cierre.`, 'desempeno', k, { temporada: n, pronto: true })),
   c('galactica-10', 'Flota de élite', 'Lleguen al nivel 10 en Galactica.', 'desempeno', 3),
   c('vitral-rapido', 'Vidrieros', 'Completen 3 vitrales en menos de 2 minutos.', 'desempeno', 3),
   c('banda-10', 'Gira mundial', 'Lleguen a la sección 10 en Banda.', 'desempeno', 3),
@@ -276,6 +276,19 @@ export function registrarActividad(s, que, fecha) {
 
 // Insignias que da el servidor o el equipo (Gran Tabla, roles). Devuelve lo nuevo.
 export function otorgar(s, ids, fecha) { const xp0 = s.xp; const nuevas = []; ganar(s, ids, fecha, nuevas); revisarGenerales(s, fecha, nuevas); return { xp: s.xp - xp0, insignias: nuevas, detalle: [] }; }
+
+// Corrección de dic 2026: las insignias del top histórico se daban al entrar a la tabla; ahora se dan al cerrar el mes.
+// Quita las que se dieron antes (con su XP) y las de coleccionista que ya no alcanzan. Corre una sola vez por estado.
+export function corregirHistoricas(s) {
+  if (s.cont.historicasCorregidas) return false;
+  s.cont.historicasCorregidas = true;
+  let cambio = false;
+  const quitar = (id) => { if (!s.insignias[id]) return; delete s.insignias[id]; s.xp = Math.max(0, s.xp - porId[id].xp); cambio = true; };
+  for (const b of COLECCIONABLES) if (b.top || b.temporada) quitar(b.id);
+  const total = Object.keys(s.insignias).filter((id) => porId[id] && !porId[id].cuenta).length;
+  for (const b of COLECCIONABLES) if (b.cuenta && total < b.cuenta) quitar(b.id);
+  return cambio;
+}
 
 // Une el progreso de un invitado con el de su cuenta al entrar (solo lo que no tiene trampa posible de valor alto).
 export function unir(cuenta, invitado, fecha) {
