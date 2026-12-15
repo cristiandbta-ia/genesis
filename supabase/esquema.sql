@@ -228,3 +228,31 @@ create table if not exists canjes (
 );
 alter table codigos enable row level security;
 alter table canjes enable row level security;
+
+-- Temporadas de la moneda dorada (dic 2026): el equipo decide cuándo cierra cada una.
+create table if not exists temporadas (
+  id int generated always as identity primary key,
+  nombre text not null,
+  inicio date not null,
+  fin date,
+  cerrada boolean not null default false,
+  creado timestamptz default now()
+);
+insert into temporadas (nombre, inicio) select 'Temporada 1', '2026-12-01' where not exists (select 1 from temporadas);
+create table if not exists premios_temporada (
+  temporada int not null references temporadas(id) on delete cascade,
+  juego text not null,
+  usuario_id uuid not null references perfiles(id) on delete cascade,
+  lugar int not null,
+  monedas int not null default 0,
+  xp int not null default 0,
+  doradas int not null default 0,
+  creado timestamptz default now(),
+  primary key (temporada, juego, usuario_id)
+);
+-- Monedas guardadas: las que ganas (premios, códigos) no se borran el lunes.
+alter table monedas add column if not exists banco int not null default 0;
+alter table temporadas enable row level security;
+alter table premios_temporada enable row level security;
+drop policy if exists temporadas_leer on temporadas;
+create policy temporadas_leer on temporadas for select using (true);

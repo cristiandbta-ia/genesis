@@ -8,7 +8,9 @@
 import { hayBaseDeDatos, sb, usuarioDe, enlaceSubida, enlaceLectura } from './_lib/supabase.js';
 import { ahoraMexico, cambiarProgresoDe } from './_lib/progreso.js';
 import { sumarMonedas } from './_lib/monedas.js';
-import { otorgar, PUBLICAR } from '../comun/progreso.js';
+import { otorgar, PUBLICAR, registrarPremioTemporada, premioDeTemporada, JUEGOS_ARCADE } from '../comun/progreso.js';
+import { unaPorCuenta } from './tabla.js';
+import { filtroJuego } from './_lib/supabase.js';
 
 const TIPOS = ['libros', 'juegos', 'arte'];
 const EDADES = ['Todo público', '6 a 8 años', '9 a 12 años', '13 años o más'];
@@ -39,8 +41,9 @@ export default async function handler(req, res) {
         const nombres = porRevisar.length ? await sb(`creadores?select=usuario_id,nombre&usuario_id=in.(${[...new Set(porRevisar.map((p) => p.creador_id))].join(',')})`) : [];
         porRevisar = await Promise.all(porRevisar.map(async (p) => ({ ...p, creador: (nombres.find((n) => n.usuario_id === p.creador_id) || {}).nombre, archivo: undefined, ver: p.archivo ? await enlaceLectura('obras', p.archivo).catch(() => null) : null })));
       }
+      const temporada = equipo ? (await sb('temporadas?select=id,nombre,inicio&cerrada=eq.false&order=id.desc&limit=1'))[0] || null : null;
       const codigos = equipo ? await sb('codigos?select=codigo,tipo,descripcion,monedas,xp,doradas,usos_max,usos,vence,activo&order=creado.desc&limit=50') : [];
-      return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, porRevisar, codigos });
+      return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, porRevisar, codigos, temporada });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     const b = req.body || {};
@@ -71,6 +74,35 @@ export default async function handler(req, res) {
       try { await sb('codigos', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(fila) }); }
       catch (err) { if (err.estado === 409) return res.status(400).json({ error: 'Ese código ya existe.' }); throw err; }
       return res.status(200).json({ activo: true, ok: true });
+    }
+    // Cerrar la temporada de la moneda dorada: solo el equipo. Entrega los premios del top 100 de cada máquina
+    // y abre la temporada siguiente. Si se corta a la mitad, se puede volver a tocar: nadie cobra dos veces.
+    if (b.accion === 'temporada-cerrar') {
+      if (!(await esEquipo(u))) return res.status(403).json({ error: 'Solo el equipo de Genesis cierra temporadas.' });
+      const [t] = await sb('temporadas?select=id,nombre,inicio&cerrada=eq.false&order=id.desc&limit=1');
+      if (!t) return res.status(400).json({ error: 'No hay una temporada abierta.' });
+      const { fecha } = ahoraMexico(); let entregados = 0;
+      for (const juego of JUEGOS_ARCADE) {
+        const filas = unaPorCuenta((await sb(`retos?select=usuario_id,puntos&${filtroJuego(juego)}&valido=eq.true&usuario_id=not.is.null&fecha=gte.${t.inicio}&fecha=lte.${fecha}&order=puntos.desc,creado.asc&limit=5000`)).map((f) => ({ ...f, quien: f.usuario_id })), 100);
+        for (const [i, f] of filas.entries()) {
+          const lugar = i + 1; const p = premioDeTemporada(lugar);
+          const nuevo = await sb('premios_temporada?on_conflict=temporada,juego,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ temporada: t.id, juego, usuario_id: f.quien, lugar, monedas: p.monedas, xp: p.xp, doradas: p.doradas }) });
+          if (!nuevo.length) continue;
+          await sumarMonedas({ id: f.quien }, { monedas: p.monedas, doradas: p.doradas });
+          await cambiarProgresoDe(f.quien, (s) => {
+            const r = registrarPremioTemporada(s, { juego, lugar, nombreTemporada: t.nombre, fecha });
+            // Se le avisa la próxima vez que entre.
+            s.cont.pendientes = [...(s.cont.pendientes || []), ...r.detalle.map(([x, n]) => [`${x}: +${n} XP`, 0]), [`+${p.monedas} monedas guardadas${p.doradas ? ` y ${p.doradas} doradas extra` : ''}`, 0], ...r.insignias.map((x) => [`Insignia: ${x.nombre}`, 0])].slice(-30);
+            return r;
+          });
+          entregados += 1;
+        }
+      }
+      await sb(`temporadas?id=eq.${t.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cerrada: true, fin: fecha }) });
+      const d = new Date(`${fecha}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1);
+      const siguiente = texto(b.nombre, 40) || `Temporada ${t.id + 1}`;
+      await sb('temporadas', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ nombre: siguiente, inicio: d.toISOString().slice(0, 10) }) });
+      return res.status(200).json({ activo: true, cerrada: t.nombre, entregados, siguiente });
     }
     if (!creador) return res.status(403).json({ error: 'Primero date de alta como creador.' });
 

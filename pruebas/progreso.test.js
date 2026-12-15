@@ -1,5 +1,5 @@
 // Niveles, experiencia e insignias (módulo puro que usan el teléfono y el servidor).
-import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, XP } from '../comun/progreso.js';
+import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, premioDeLugar, registrarPremioTemporada, XP } from '../comun/progreso.js';
 const ok = (c, m) => { if (!c) throw new Error(m); };
 // Curva: 1–7 fácil, 8–20 explorador, 21–42 coleccionista; cada nivel cuesta más que el anterior.
 ok(xpTotal(8) < 300 && xpTotal(21) < 2000 && xpTotal(42) > 10000, `curva fuera de rango ${xpTotal(8)} ${xpTotal(21)} ${xpTotal(42)}`);
@@ -9,7 +9,7 @@ ok(etapaDe(1) === 'Novato' && etapaDe(8) === 'Explorador' && etapaDe(21) === 'Co
 // Coleccionables: ids únicos, sin fechas del año, 60/30/10 aproximado.
 ok(new Set(COLECCIONABLES.map((b) => b.id)).size === COLECCIONABLES.length, 'ids repetidos');
 ok(!COLECCIONABLES.some((b) => /navidad|año nuevo|anio/i.test(`${b.id} ${b.nombre}`)), 'quedan insignias de fechas del año');
-ok(COLECCIONABLES.length === 146, `hay ${COLECCIONABLES.length} insignias`);
+ok(COLECCIONABLES.length === 147, `hay ${COLECCIONABLES.length} insignias`);
 // Una partida: moneda, primera partida, primera vez en el juego.
 const s = estadoVacio();
 let r = registrarPartida(s, { juego: 'salto', e: { puntos: 70 }, modo: 'libre', fecha: '2026-12-15', hora: 12 });
@@ -37,8 +37,10 @@ ok(registrarActividad(s, 'ver-repeticion', '2026-12-15').insignias[0].id === 've
 const cuenta = estadoVacio(); const u = unir(cuenta, { insignias: { primera: 'x', 'salto-oro': 'x', 'historico-1': 'x' } }, '2026-12-15');
 ok(cuenta.insignias.primera && !cuenta.insignias['salto-oro'] && !cuenta.insignias['historico-1'] && u.xp > 0, 'unir pasó insignias que no debía');
 ok(porId.primera.grupo === 'jugar', 'grupo');
-// Las de temporada no se dan hasta que el equipo cierre la temporada.
-ok(otorgar(estadoVacio(), ['temporada-1'], '2026-12-15').insignias.length === 0, 'se dio una insignia de temporada');
+// Temporada: el 3º vale unas 50 veces el 3º semanal, y el 1º se lleva las 5 insignias de temporada.
+ok(premioDeTemporada(3).monedas === 50 * premioDeLugar(3).monedas && premioDeTemporada(3).xp === 50 * premioDeLugar(3).xp && premioDeTemporada(100) && !premioDeTemporada(101), 'premios de temporada');
+{ const x = estadoVacio(); const r = registrarPremioTemporada(x, { juego: 'torre', lugar: 1, nombreTemporada: 'Temporada 1', fecha: '2026-12-15' });
+  ok(['temporada-100', 'temporada-10', 'temporada-5', 'temporada-3', 'temporada-1'].every((id) => x.insignias[id]) && r.xp >= 7500, 'premio de temporada del 1º'); }
 // Corrección: las del top histórico que se dieron al entrar a la tabla se quitan con su XP (una sola vez).
 {
   const x = estadoVacio(); otorgar(x, ['primera', 'cuenta', 'nombre'], '2026-12-15'); const base = x.xp;

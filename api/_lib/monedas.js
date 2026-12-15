@@ -1,68 +1,64 @@
-// Monedas de la semana de una cuenta: 70 cada lunes (hora de Ciudad de México), una por partida libre.
-// Viven en la tabla «monedas» y solo el servidor las cambia, así son las mismas en el teléfono y en la PC.
+// Monedas de una cuenta. Hay dos bolsas:
+//   saldo: las 70 de la semana, se renuevan cada lunes (hora de Ciudad de México).
+//   banco: las que ganas (premios, códigos, temporada); se guardan y no se borran el lunes.
+// Se gasta primero el saldo de la semana y luego el banco. Solo el servidor las cambia.
 import { sb } from './supabase.js';
 import { semanaDe } from './juegos.js';
 import { hoy } from './firma.js';
 
 export const MONEDAS_SEMANA = 70;
+const CAMPOS = 'saldo,banco,semana_recarga,ultima_dorada,doradas_extra';
 
-// Lee el saldo (y lo recarga si empezó otra semana). Crea la fila si la cuenta no tiene.
-export async function leerMonedas(u) {
+async function fila(u) {
   const semana = semanaDe(hoy());
-  let [m] = await sb(`monedas?select=saldo,semana_recarga,ultima_dorada,doradas_extra&usuario_id=eq.${u.id}`);
+  let [m] = await sb(`monedas?select=${CAMPOS}&usuario_id=eq.${u.id}`);
   if (!m) {
     [m] = await sb('monedas?on_conflict=usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ usuario_id: u.id, saldo: MONEDAS_SEMANA, semana_recarga: semana }) });
-    if (!m) [m] = await sb(`monedas?select=saldo,semana_recarga,ultima_dorada,doradas_extra&usuario_id=eq.${u.id}`);
+    if (!m) [m] = await sb(`monedas?select=${CAMPOS}&usuario_id=eq.${u.id}`);
   } else if (m.semana_recarga < semana) {
     const [n] = await sb(`monedas?usuario_id=eq.${u.id}&semana_recarga=lt.${semana}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ saldo: MONEDAS_SEMANA, semana_recarga: semana }) });
-    if (n) m = n; else [m] = await sb(`monedas?select=saldo,semana_recarga,ultima_dorada,doradas_extra&usuario_id=eq.${u.id}`);
+    if (n) m = n; else [m] = await sb(`monedas?select=${CAMPOS}&usuario_id=eq.${u.id}`);
   }
-  const extra = m.doradas_extra || 0; const delDia = m.ultima_dorada !== hoy() ? 1 : 0;
-  return { saldo: m.saldo, dorada: delDia + extra > 0, doradas: delDia + extra, extra };
+  return { ...m, banco: m.banco || 0, doradas_extra: m.doradas_extra || 0 };
 }
 
-// Gasta una moneda. Cambia el saldo solo si nadie lo cambió entre la lectura y la escritura
-// (dos aparatos a la vez no pueden gastar la misma moneda).
-export async function cobrarMoneda(u) {
-  let { saldo } = await leerMonedas(u);
-  for (let intento = 0; intento < 4; intento += 1) {
-    if (saldo < 1) return { cobrada: false, saldo: 0 };
-    const [n] = await sb(`monedas?usuario_id=eq.${u.id}&saldo=eq.${saldo}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ saldo: saldo - 1 }) });
-    if (n) return { cobrada: true, saldo: n.saldo };
-    ({ saldo } = await leerMonedas(u));
-  }
-  return { cobrada: false, saldo };
+// Lee las monedas (y recarga la semana si empezó otra). total = semana + guardadas.
+export async function leerMonedas(u) {
+  const m = await fila(u);
+  const delDia = m.ultima_dorada !== hoy() ? 1 : 0;
+  return { saldo: m.saldo + m.banco, semana: m.saldo, banco: m.banco, dorada: delDia + m.doradas_extra > 0, doradas: delDia + m.doradas_extra, extra: m.doradas_extra };
 }
 
-// Usa una moneda dorada: primero la del día; si ya la usaste, una extra (premio del 1er lugar semanal).
-// Devuelve false si no queda ninguna.
+// Gasta n monedas: primero de la semana y luego del banco. Cambia la fila solo si nadie la cambió entre
+// la lectura y la escritura (dos aparatos a la vez no gastan la misma moneda).
+export async function cobrarMonedas(u, n) {
+  for (let intento = 0; intento < 5; intento += 1) {
+    const m = await fila(u);
+    if (m.saldo + m.banco < n) return { cobrada: false, saldo: m.saldo + m.banco };
+    const deSemana = Math.min(m.saldo, n); const deBanco = n - deSemana;
+    const [x] = await sb(`monedas?usuario_id=eq.${u.id}&saldo=eq.${m.saldo}&banco=eq.${m.banco}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ saldo: m.saldo - deSemana, banco: m.banco - deBanco }) });
+    if (x) return { cobrada: true, saldo: x.saldo + (x.banco || 0) };
+  }
+  const m = await fila(u); return { cobrada: false, saldo: m.saldo + m.banco };
+}
+export const cobrarMoneda = (u) => cobrarMonedas(u, 1);
+
+// Usa una moneda dorada: primero la del día; si ya la usaste, una extra. Devuelve false si no queda ninguna.
 export async function usarDorada(u) {
-  const m = await leerMonedas(u);
+  const m = await fila(u);
   const r = await sb(`monedas?usuario_id=eq.${u.id}&or=(ultima_dorada.is.null,ultima_dorada.neq.${hoy()})`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ultima_dorada: hoy() }) });
   if (r.length) return true;
-  if (m.extra < 1) return false;
-  const x = await sb(`monedas?usuario_id=eq.${u.id}&doradas_extra=eq.${m.extra}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ doradas_extra: m.extra - 1 }) });
+  if (m.doradas_extra < 1) return false;
+  const x = await sb(`monedas?usuario_id=eq.${u.id}&doradas_extra=eq.${m.doradas_extra}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ doradas_extra: m.doradas_extra - 1 }) });
   return x.length > 0;
 }
 
-// Suma premios a la cuenta: monedas de esta semana y monedas doradas extra.
+// Premios: las monedas van al banco (no se borran el lunes) y las doradas a las extra.
 export async function sumarMonedas(u, { monedas = 0, doradas = 0 }) {
   if (!monedas && !doradas) return;
-  for (let intento = 0; intento < 4; intento += 1) {
-    const m = await leerMonedas(u);
-    const r = await sb(`monedas?usuario_id=eq.${u.id}&saldo=eq.${m.saldo}&doradas_extra=eq.${m.extra}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ saldo: m.saldo + monedas, doradas_extra: m.extra + doradas }) });
+  for (let intento = 0; intento < 5; intento += 1) {
+    const m = await fila(u);
+    const r = await sb(`monedas?usuario_id=eq.${u.id}&banco=eq.${m.banco}&doradas_extra=eq.${m.doradas_extra}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ banco: m.banco + monedas, doradas_extra: m.doradas_extra + doradas }) });
     if (r.length) return;
   }
-}
-
-// Gasta varias monedas (por ejemplo, un libro). Igual que cobrarMoneda pero con un precio.
-export async function cobrarMonedas(u, n) {
-  let { saldo } = await leerMonedas(u);
-  for (let intento = 0; intento < 4; intento += 1) {
-    if (saldo < n) return { cobrada: false, saldo };
-    const [x] = await sb(`monedas?usuario_id=eq.${u.id}&saldo=eq.${saldo}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ saldo: saldo - n }) });
-    if (x) return { cobrada: true, saldo: x.saldo };
-    ({ saldo } = await leerMonedas(u));
-  }
-  return { cobrada: false, saldo };
 }

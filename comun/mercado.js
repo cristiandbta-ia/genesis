@@ -120,7 +120,7 @@ export async function pintarCreadores() {
   if (!cuenta.actual()) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'CREADORES' }), el('p', { textContent: 'Entra a tu cuenta en Perfil › Cuenta para darte de alta como creador.' }))); return; }
   let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }
   if (!d || !d.activo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'Creadores no está disponible ahora.' }))); return; }
-  if (!d.creador) { c.append(formularioAlta(null)); if (d.equipo) c.append(panelRevision(d.porRevisar), panelCodigos(d.codigos)); return; }
+  if (!d.creador) { c.append(formularioAlta(null)); if (d.equipo) c.append(panelRevision(d.porRevisar), panelCodigos(d.codigos), panelTemporada(d.temporada)); return; }
   // Panel del creador.
   const cr = d.creador;
   const panel = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: `CREADOR · ${cr.nombre.toUpperCase()}` }),
@@ -136,7 +136,7 @@ export async function pintarCreadores() {
   if (!d.obras.length) obras.append(el('p', { className: 'sub', textContent: 'Aún no postulas ninguna obra.' }));
   for (const o of d.obras) obras.append(el('div', { className: 'obra' }, el('p', {}, el('strong', { textContent: o.titulo }), ` · ${o.tipo}`), el('span', { className: `estado-obra ${o.estado}`, textContent: ESTADOS[o.estado] || o.estado }), o.nota ? el('p', { className: 'sub', textContent: `Nota del equipo: ${o.nota}` }) : null));
   c.append(obras);
-  if (d.equipo) c.append(panelRevision(d.porRevisar), panelCodigos(d.codigos));
+  if (d.equipo) c.append(panelRevision(d.porRevisar), panelCodigos(d.codigos), panelTemporada(d.temporada));
 }
 
 function formularioAlta(cr) {
@@ -285,4 +285,24 @@ function panelCodigos(lista) {
       el('div', { className: 'acciones' }, alternar)));
   }
   return t;
+}
+
+// ---------- Temporada (equipo) ----------
+function panelTemporada(t) {
+  const caja = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'EQUIPO · TEMPORADA DE LA MONEDA DORADA' }));
+  if (!t) { caja.append(el('p', { className: 'sub', textContent: 'No hay una temporada abierta.' })); return caja; }
+  caja.append(el('p', { textContent: `${t.nombre}, abierta desde el ${t.inicio}.` }),
+    el('p', { className: 'sub', textContent: 'Al cerrarla se entregan los premios del top 100 de cada máquina y empieza la siguiente mañana. No se puede deshacer.' }));
+  const nombre = el('input', { maxLength: 40, placeholder: 'Nombre de la siguiente (opcional)', 'aria-label': 'Nombre de la siguiente temporada' });
+  const aviso = el('p', { className: 'sub', role: 'status' });
+  const cerrar = el('button', { type: 'button', className: 'boton secundario', textContent: `Cerrar ${t.nombre}` });
+  let seguro = false;
+  cerrar.addEventListener('click', async () => {
+    if (!seguro) { seguro = true; cerrar.textContent = `Sí, cerrar ${t.nombre} y entregar premios`; aviso.textContent = 'Toca otra vez para confirmar.'; return; }
+    cerrar.disabled = true; aviso.textContent = 'Entregando premios…';
+    try { const r = await api('/api/creadores', { accion: 'temporada-cerrar', nombre: nombre.value }); aviso.textContent = `${r.cerrada} cerrada: ${r.entregados} premios entregados. Empieza ${r.siguiente}.`; setTimeout(pintarCreadores, 2500); }
+    catch (err) { aviso.textContent = `${err.message} Puedes volver a tocar: nadie cobra dos veces.`; cerrar.disabled = false; }
+  });
+  caja.append(nombre, el('div', { className: 'acciones' }, cerrar), aviso);
+  return caja;
 }

@@ -29,6 +29,8 @@ export default async function handler(req, res) {
       // Mes nuevo: insignias del top histórico según cómo cerró el mes pasado.
       const cierre = otorgar(s, await insigniasDeCierreDeMes(u, s, fecha), fecha);
       if (cierre.insignias.length) { r.xp += cierre.xp; r.insignias.push(...cierre.insignias); }
+      // Avisos guardados para ti (por ejemplo, premios de temporada entregados mientras no estabas).
+      if ((s.cont.pendientes || []).length) { r.detalle.push(...s.cont.pendientes); s.cont.pendientes = []; }
       // Semana nueva: premios por tu lugar en el top semanal de la semana pasada.
       const premios = await premiosDeSemana(u, s, fecha);
       r.xp += premios.xp; r.insignias.push(...premios.insignias); r.detalle.push(...premios.detalle);

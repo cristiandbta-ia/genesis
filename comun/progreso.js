@@ -44,6 +44,18 @@ export function premioDeLugar(lugar) {
   if (lugar <= 30) return { monedas: 10, xp: 20, doradas: 0 };
   return null;
 }
+// Premios al cerrar una temporada de la moneda dorada, por lugar en el top 100 de cada máquina.
+// El 3º lugar vale unas 50 veces el 3º semanal (35 monedas y 75 XP → 1750 y 3750).
+export function premioDeTemporada(lugar) {
+  if (lugar === 1) return { monedas: 3500, xp: 7500, doradas: 10 };
+  if (lugar === 2) return { monedas: 2500, xp: 5000, doradas: 6 };
+  if (lugar === 3) return { monedas: 1750, xp: 3750, doradas: 4 };
+  if (lugar <= 10) return { monedas: 1000, xp: 2000, doradas: 2 };
+  if (lugar <= 25) return { monedas: 500, xp: 1000, doradas: 1 };
+  if (lugar <= 50) return { monedas: 250, xp: 500, doradas: 0 };
+  if (lugar <= 100) return { monedas: 100, xp: 200, doradas: 0 };
+  return null;
+}
 // Libros: lo que gana quien compra, quien lee y quien escribe.
 export const LIBROS = { regalia: 0.8, xpCompra: 30, xpPrimeraLectura: 10, xpAutorPorLector: 2, famaPorLector: 1 };
 // Al aprobar una obra: bono alto para el creador.
@@ -131,7 +143,7 @@ export const COLECCIONABLES = [
   c('top-semanal', 'Del top semanal', 'Cierra una semana dentro del top 30 de una máquina.', 'desempeno', 3),
   c('record-semana', 'Récord a vencer', 'Supera el puntaje máximo de la semana pasada en una máquina.', 'desempeno', 4),
   ...[[10, 3], [5, 4], [3, 5], [1, 6]].map(([n, k]) => c(`historico-${n}`, n === 1 ? 'Número 1 histórico' : `Top ${n} histórico`, `Estar en el top ${n === 1 ? 1 : n} de siempre (modo Libre) de una máquina cuando cierra el mes.`, 'desempeno', k, { top: n })),
-  ...[[10, 4], [5, 5], [3, 5], [1, 6]].map(([n, k]) => c(`temporada-${n}`, n === 1 ? 'Campeón de temporada' : `Top ${n} de temporada`, `Queda en el top ${n} de la tabla Competitivo al cerrar la temporada. Se entregan cuando el equipo anuncie el cierre.`, 'desempeno', k, { temporada: n, pronto: true })),
+  ...[[100, 3], [10, 4], [5, 5], [3, 5], [1, 6]].map(([n, k]) => c(`temporada-${n}`, n === 1 ? 'Campeón de temporada' : `Top ${n} de temporada`, `Queda en el top ${n} de la tabla Competitivo de una máquina al cerrar la temporada. Se entregan cuando el equipo cierra la temporada.`, 'desempeno', k, { temporada: n })),
   c('galactica-10', 'Flota de élite', 'Lleguen al nivel 10 en Galactica.', 'desempeno', 3),
   c('vitral-rapido', 'Vidrieros', 'Completen 3 vitrales en menos de 2 minutos.', 'desempeno', 3),
   c('banda-10', 'Gira mundial', 'Lleguen a la sección 10 en Banda.', 'desempeno', 3),
@@ -311,6 +323,16 @@ export function registrarPremioSemana(s, { juego, lugar, fecha }) {
   s.xp += p.xp;
   ganar(s, ['top-semanal'], fecha, nuevas); revisarGenerales(s, fecha, nuevas);
   return { xp: s.xp - xp0, insignias: nuevas, detalle: [[`${lugar}º lugar de la semana en ${nombre}`, p.xp]] };
+}
+
+// Premio de temporada de una máquina: XP e insignias de temporada (las monedas las suma el servidor).
+export function registrarPremioTemporada(s, { juego, lugar, nombreTemporada, fecha }) {
+  const p = premioDeTemporada(lugar); if (!p) return { xp: 0, insignias: [], detalle: [] };
+  const xp0 = s.xp; const nuevas = [];
+  const nombre = (ARCADE.find(([id]) => id === juego) || [juego, juego])[1];
+  s.xp += p.xp;
+  ganar(s, [100, 10, 5, 3, 1].filter((n) => lugar <= n).map((n) => `temporada-${n}`), fecha, nuevas); revisarGenerales(s, fecha, nuevas);
+  return { xp: s.xp - xp0, insignias: nuevas, detalle: [[`${lugar}º en ${nombre} · ${nombreTemporada}`, p.xp]] };
 }
 
 // Corrección de dic 2026: las insignias del top histórico se daban al entrar a la tabla; ahora se dan al cerrar el mes.

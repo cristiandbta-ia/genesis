@@ -79,13 +79,14 @@ function chips(contenedor, opciones, activo, alElegir) {
 }
 // Las secciones de la Gran Tabla. Solo Competitivo y Personal traen repetición.
 const MODOS_TABLA = [
-  ['competitivo', 'Competitivo', 'COMPETITIVO', 'Las 40 mejores cuentas con moneda dorada de siempre, con su mejor partida. Toca «Ver» para verla.'],
+  ['competitivo', 'Competitivo', 'COMPETITIVO', 'Las 100 mejores cuentas con moneda dorada de la temporada, cada una con su repetición. Al cerrar la temporada, cada lugar recibe su premio.'],
   ['libre', 'Libre', 'MODO LIBRE', 'Las 50 mejores cuentas en modo libre de siempre, con su mejor puntaje.'],
   ['semana', 'Semanal', 'ESTA SEMANA', 'Las 30 mejores cuentas desde el lunes, con su mejor puntaje.'],
   ['personal', 'Personal', 'TU MEJOR PUNTAJE', 'Tu mejor partida en cada juego. Toca «Ver» para verla de nuevo.'],
 ];
 let modoTabla = 'competitivo';
 let cualSemana = 'actual';
+let temporadaElegida = '';
 function filasTabla(c, t, vacio) {
   c.textContent = '';
   if (!t || !t.activa) { c.append(el('p', { textContent: 'La Gran Tabla aún no está encendida.' })); return; }
@@ -97,8 +98,8 @@ function filasTabla(c, t, vacio) {
     const quien = t.tipo === 'personal' ? nombreDe(juego) : `${i === 0 ? '👑 ' : ''}${i + 1}. ${f.nombre_visible || 'Jugador'}`;
     tr.insertCell().textContent = `${quien}${(f.version || 1) < ((juegoPorId(juego) || {}).version || 1) ? ' · reglas anteriores' : ''}${fecha}`;
     tr.insertCell().textContent = f.puntos;
-    if (t.tipo === 'semana') {
-      const p = f.premio; const partes = p ? [p.monedas && `${p.monedas} monedas`, `${p.xp} XP`, p.doradas && `${p.doradas} dorada`].filter(Boolean) : [];
+    if (t.tipo === 'semana' || t.tipo === 'competitivo') {
+      const p = f.premio; const partes = p ? [p.monedas && `${p.monedas} monedas`, `${p.xp} XP`, p.doradas && `${p.doradas} ${p.doradas === 1 ? 'dorada' : 'doradas'}`].filter(Boolean) : [];
       tr.insertCell().append(el('span', { className: 'premio-lugar', textContent: partes.join(' · ') }));
     }
     const celda = tr.insertCell();
@@ -142,8 +143,15 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
     $('tabla-titulo').textContent = `${cualSemana === 'pasada' ? 'SEMANA PASADA' : 'ESTA SEMANA'} · ${nombreDe(juego).toUpperCase()}`;
     $('tabla-sub').textContent = cualSemana === 'pasada' ? 'Cómo cerró la semana pasada y el premio de cada lugar. Los premios llegan al entrar el lunes.' : 'Las 30 mejores cuentas desde el lunes. Al cerrar la semana, cada lugar recibe su premio.';
   }
-  const t = await leerTabla(`juego=${juego}&tipo=${modo}${modo === 'semana' ? `&cual=${cualSemana}` : ''}`);
+  const t = await leerTabla(`juego=${juego}&tipo=${modo}${modo === 'semana' ? `&cual=${cualSemana}` : ''}${modo === 'competitivo' && temporadaElegida ? `&temporada=${temporadaElegida}` : ''}`);
   if (tablaElegida !== juego || modoTabla !== modo) return;
+  // Competitivo: elegir temporada (la actual o una pasada).
+  $('tabla-temporadas').classList.toggle('oculto', modo !== 'competitivo' || !t || !(t.temporadas || []).length);
+  if (modo === 'competitivo' && t && t.temporada) {
+    chips($('tabla-temporadas'), t.temporadas.map((x) => [String(x.id), `${x.nombre}${x.cerrada ? '' : ' (actual)'}`]), String(t.temporada.id), (v) => { temporadaElegida = v; cargarTabla(tablaElegida, 'competitivo'); });
+    $('tabla-titulo').textContent = `${t.temporada.nombre.toUpperCase()} · ${nombreDe(juego).toUpperCase()}`;
+    $('tabla-sub').textContent = t.temporada.cerrada ? `Cerró el ${t.temporada.fin}. Estos fueron los premios de cada lugar.` : `Desde el ${t.temporada.inicio}. Las 100 mejores cuentas con moneda dorada, cada una con su repetición. Al cerrar la temporada, cada lugar recibe su premio.`;
+  }
   const vacio = { competitivo: `Nadie ha usado su moneda dorada en ${nombreDe(juego)}. ¿Serás el primero?`, libre: `Aún no hay partidas en ${nombreDe(juego)}. ¿Serás el primero?`, semana: cualSemana === 'pasada' ? 'Nadie jugó esta máquina la semana pasada.' : 'Nadie ha marcado puntos esta semana. ¿Serás el primero?' }[modo];
   filasTabla($('tabla-lista'), t, vacio);
 }

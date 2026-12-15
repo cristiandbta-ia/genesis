@@ -59,7 +59,7 @@ const t5 = await llamar(tabla, { method: 'GET', query: { tipo: 'personal' } });
 if (t5.body.tipo !== 'personal' || t5.body.activa !== false) throw new Error('tabla personal');
 const { LIMITES, unaPorCuenta } = await import('../api/tabla.js');
 if (unaPorCuenta([{ usuario_id: 'a', puntos: 9 }, { usuario_id: 'a', puntos: 8 }, { usuario_id: 'b', puntos: 7 }], 40).map((f) => f.puntos).join() !== '9,7') throw new Error('un puntaje por cuenta');
-if (LIMITES.competitivo !== 40 || LIMITES.libre !== 50 || LIMITES.semana !== 30) throw new Error('límites de la Gran Tabla');
+if (LIMITES.competitivo !== 100 || LIMITES.libre !== 50 || LIMITES.semana !== 30) throw new Error('límites de la Gran Tabla');
 const t3 = await llamar(tabla, { method: 'GET', query: { tipo: 'hoy' } });
 if (t3.body.tipo !== 'hoy' || t3.body.activa !== false) throw new Error('tabla de hoy');
 const rp = await llamar(repeticion, { method: 'GET', query: { de: 'retos', id: '1 or 1=1' } });
