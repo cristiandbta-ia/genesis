@@ -12,8 +12,14 @@
 </head>
 <body data-juego="carrera">
 <header class="barra">
-<a class="marca" id="volver" href="/">GENESIS</a>
-<div class="bolsa"><span id="modo"></span></div>
+<a class="marca-g" id="volver" href="/" aria-label="Genesis: volver al salón">G</a>
+<div class="hud">
+<span class="hud-item" title="Monedas de la semana"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">70</b><span class="oculto"> monedas</span></span>
+<span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
+<span class="hud-nivel" id="hud-nivel">Nv 1</span>
+<a class="hud-nombre" id="hud-nombre" href="/#perfil">Invitado</a>
+</div>
+<span id="modo" class="oculto"></span>
 </header>
 <main class="juego">
 <p class="etiqueta" id="titulo">CARRERA</p>
@@ -46,5 +52,6 @@
 </section>
 </main>
 <script type="module" src="/comun/maquina.js"></script>
+<script type="module" src="/comun/barra.js"></script>
 </body>
 </html>

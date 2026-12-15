@@ -183,10 +183,13 @@ for (const m of MULTI) {
   const html = readFileSync(new URL('index.html', raiz), 'utf8');
   const w = pagina('/', html); const d = w.document;
   w.localStorage.setItem('genesis.logros', JSON.stringify({ primera: '2026-12-12' }));
+  w.localStorage.removeItem('genesis.visita-dia');
   await import(`${new URL('comun/salon.js', raiz)}?c=${carga += 1}`);
   await espera(); await espera();
   const vis = () => ['salon', 'tabla', 'repeticiones', 'perfil'].filter((x) => !d.getElementById(x).classList.contains('oculto'));
   if (vis().join() !== 'salon') throw new Error('salón no es la pestaña inicial: ' + vis());
+  await import(`${new URL('comun/barra.js', raiz)}?c=${carga += 1}`); await espera(); await espera();
+  if (!d.querySelector('header .marca-g') || !/^\d+$/.test(d.getElementById('hud-monedas').textContent) || !/^[01]$/.test(d.getElementById('hud-doradas').textContent) || !/^Nv \d+$/.test(d.getElementById('hud-nivel').textContent) || d.getElementById('hud-nombre').textContent !== 'Invitado') throw new Error('barra de arriba incompleta: ' + d.querySelector('header').textContent);
   if (d.querySelectorAll('#maquinas a.maquina').length !== JUEGOS.length) throw new Error('faltan máquinas en el salón');
   if (d.querySelectorAll('#reto-maquinas a[href*="modo=reto"]').length !== RANKEABLES.length) throw new Error('la moneda dorada no deja elegir máquina');
   if (d.querySelectorAll('#equipo a.maquina').length !== 4 || d.querySelectorAll('#duelos a.maquina').length !== 2) throw new Error('faltan juegos en línea en el salón');
@@ -197,6 +200,7 @@ for (const m of MULTI) {
   }
   w.location.hash = '#tabla'; await new Promise((r) => setTimeout(r, 5)); await espera(); await espera();
   if (d.querySelectorAll('#tabla-chips .chip').length !== RANKEABLES.length) throw new Error('faltan opciones en la Gran Tabla');
+  if (!d.querySelector('.avisos .aviso-insignia') || !d.querySelector('.avisos .aviso-xp')) throw new Error('abrir la Gran Tabla no avisó la insignia ni la experiencia');
   if (d.querySelectorAll('#tabla-modos .chip').length !== 4) throw new Error('la Gran Tabla debería tener 4 secciones');
   if (!/no está encendida/.test(d.getElementById('tabla-lista').textContent)) throw new Error('tabla sin base: ' + d.getElementById('tabla-lista').textContent);
   d.querySelectorAll('#tabla-chips .chip')[2].click(); await espera(); await espera();

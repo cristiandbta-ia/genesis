@@ -101,3 +101,24 @@ nav.menu a.activo{color:var(--a1)}
 .insignia .medalla{width:40px;height:40px}
 .insignia-xp{font-family:var(--pixel);font-size:11px;color:var(--a2)}
 #nivel-tarjeta .xp-barra{margin:6px 0 4px}
+/* ---------- Barra de arriba ---------- */
+.barra{gap:10px;padding:10px 14px}
+.marca-g{flex:none;display:grid;place-items:center;width:38px;height:38px;border:2px solid var(--a1);border-radius:8px;font-family:var(--pixel);font-size:24px;color:var(--a1);text-decoration:none;text-shadow:0 0 10px var(--a1);box-shadow:0 0 10px color-mix(in srgb,var(--a1) 40%,transparent)}
+.hud{display:flex;align-items:center;gap:12px;min-width:0;font-weight:700;font-size:15px}
+.hud-item{display:inline-flex;align-items:center;gap:5px}
+.hud .dorada{width:18px;height:18px}
+.ico-moneda{width:18px;height:18px;border-radius:50%;background:var(--a1);border:2px solid var(--tinta);display:inline-block;box-shadow:0 0 8px var(--a1)}
+.hud-nivel{font-family:var(--pixel);font-size:12px;padding:3px 7px;border:2px solid var(--a3);border-radius:6px;color:var(--a3)}
+.hud-nombre{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tinta);text-decoration:none}
+@media (max-width:360px){.hud{gap:8px;font-size:14px}.hud-nombre{max-width:64px}}
+/* Avisos pequeños arriba: XP, insignias y nivel */
+.avisos{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:max-content;max-width:calc(100vw - 24px)}
+.aviso-chico{display:flex;align-items:center;gap:8px;padding:7px 12px;border:2px solid var(--a1);border-radius:10px;background:var(--fondo);color:var(--tinta);font-weight:700;font-size:14px;box-shadow:0 0 14px color-mix(in srgb,var(--a1) 45%,transparent);animation:aviso-entra .3s ease-out}
+.aviso-insignia{border-color:var(--a2);box-shadow:0 0 14px color-mix(in srgb,var(--a2) 45%,transparent)}
+.aviso-nivel{border-color:var(--a3);box-shadow:0 0 18px color-mix(in srgb,var(--a3) 55%,transparent);font-size:15px}
+.aviso-icono{color:var(--a2)} .aviso-nivel .aviso-icono{color:var(--a3)}
+.aviso-detalle{font-weight:400;font-size:12px;color:var(--suave)}
+.aviso-chico.sale{opacity:0;transform:translateY(-10px);transition:opacity .5s,transform .5s}
+@keyframes aviso-entra{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:translateY(0)}}
+.hud-nivel.subio{animation:latido .6s 2}
+@media (prefers-reduced-motion:reduce){.aviso-chico,.hud-nivel.subio{animation:none}.aviso-chico.sale{transition:none}}

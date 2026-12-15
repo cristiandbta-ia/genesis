@@ -1,5 +1,6 @@
 // Genesis · el salón: pestañas Salón, Gran Tabla, Repeticiones y Perfil (con su menú de servicios).
-import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas } from './genesis.js';
+import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, monedasDeCuenta } from './genesis.js';
+import { refrescarBarra } from './barra.js';
 import { banner } from './anuncios.js';
 import { COLECCIONABLES, GRUPOS, nivelDe } from './progreso.js';
 import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla } from './progreso-cliente.js';
@@ -43,11 +44,11 @@ function maquina(j, enLinea = false) {
   a.append(el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'genero', textContent: j.genero }), el('span', { className: 'costo', textContent: enLinea ? (j.tipo === 'duelo' ? '2 jugadores' : `1 a ${j.max} jugadores`) : '1 moneda' }));
   return a;
 }
-function pintarSalon() {
-  $('saldo').textContent = `${bolsa().saldo} monedas`;
+async function pintarSalon() {
+  const srv = await monedasDeCuenta();
+  const doradaLibre = srv ? srv.dorada : dorada.disponible();
   const elegir = $('reto-maquinas'); elegir.textContent = '';
-  if (!dorada.disponible()) {
-    $('dorada').classList.add('usada');
+  if (!doradaLibre) {
     $('reto-texto').textContent = 'Ya usaste tu moneda dorada de hoy. Mañana tienes otra para la máquina que quieras.';
   } else {
     $('reto-texto').textContent = 'Úsala en la máquina que quieras: una sola partida que se graba y entra a la Gran Tabla de hoy de esa máquina.';
@@ -236,8 +237,9 @@ async function pintarNumeros() {
   const tb = el('table', { className: 'tabla' });
   const cab = tb.insertRow(); ['Máquina', 'Partidas', 'Mejor'].forEach((x) => { const th = el('th', { textContent: x }); cab.append(th); });
   for (const j of [...JUEGOS, ...MULTI.filter((m) => m.tipo === 'equipo')]) { const x = t[j.id] || { partidas: 0, mejor: 0 }; const tr = tb.insertRow(); tr.insertCell().textContent = j.nombre; tr.insertCell().textContent = x.partidas; tr.insertCell().textContent = x.partidas ? x.mejor : '—'; }
+  const srv = await monedasDeCuenta();
   c.textContent = '';
-  c.append(el('p', { textContent: `${bolsa().saldo} monedas esta semana · moneda dorada ${dorada.disponible() ? 'disponible' : 'usada hoy'}` }));
+  c.append(el('p', { textContent: `${srv ? srv.saldo : bolsa().saldo} monedas esta semana · moneda dorada ${(srv ? srv.dorada : dorada.disponible()) ? 'disponible' : 'usada hoy'}${srv ? ' · se guardan en tu cuenta' : ''}` }));
   c.append(tb, el('p', { className: 'sub', textContent: deCuenta ? 'Estos números se guardan en tu cuenta y se ven en cualquier teléfono donde entres.' : 'Estos números viven en este teléfono. Entra a tu cuenta para guardarlos en ella.' }));
 }
 function verForm(id) { $('f-crear').classList.toggle('oculto', id !== 'f-crear'); $('f-entrar').classList.toggle('oculto', id !== 'f-entrar'); }
@@ -247,7 +249,7 @@ function pintarPerfil(p) {
   verForm(null);
   c.append(el('p', { textContent: `Hola, ${p.nombre}. Tu moneda dorada y tus marcas de la semana entran a la Gran Tabla con este nombre.` }));
   const b = el('button', { className: 'boton secundario', type: 'button', textContent: 'Cerrar sesión' });
-  b.addEventListener('click', () => { cuenta.salir(); $('perfil-aviso').textContent = 'Cerraste sesión.'; pintarPerfil(null); });
+  b.addEventListener('click', () => { cuenta.salir(); $('perfil-aviso').textContent = 'Cerraste sesión.'; pintarPerfil(null); pintarSalon(); refrescarBarra(); });
   c.append(b);
 }
 document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { $('perfil-aviso').textContent = ''; verForm(b.dataset.ir); }));
@@ -255,13 +257,13 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
   $(id).addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const boton = ev.target.querySelector('button[type=submit]'); boton.disabled = true; $('perfil-aviso').textContent = 'Un momento…';
-    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); unirAlEntrar().catch(() => {}).finally(() => pintarNumeros()); }
+    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); unirAlEntrar().catch(() => {}).finally(() => { pintarNumeros(); pintarSalon(); refrescarBarra(); }); }
     catch (err) { $('perfil-aviso').textContent = err.message; }
     finally { boton.disabled = false; }
   });
 }
 
-visitaDelDia().catch(() => {});
+visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
 pintarSalon();
 pintarPerfil((cuenta.actual() || {}).perfil || null);
 cuenta.perfil().then((p) => pintarPerfil(p)).catch(() => {});

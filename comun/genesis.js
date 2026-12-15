@@ -123,3 +123,13 @@ export const cuenta = {
     } catch (_) { return (this.actual() || {}).perfil || null; }
   },
 };
+
+// Monedas de la cuenta (las cuenta el servidor: las mismas en el teléfono y en la PC). null = juegas con las del teléfono.
+export async function monedasDeCuenta() {
+  if (esNinos() || !cuenta.actual()) return null;
+  try {
+    const r = await fetch('/api/monedas', { headers: await cuenta.cabeceras() });
+    const j = await r.json();
+    return j.activo && !j.sinCuenta && typeof j.saldo === 'number' ? j : null;
+  } catch (_) { return null; }
+}

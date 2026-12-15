@@ -1,6 +1,7 @@
 // Genesis · motor de las máquinas del salón: jugar, repetir, clip para reels, reto y Gran Tabla.
 // Cada máquina aporta su simulación (juegos/<id>/sim.js) y su dibujo (juegos/<id>/dibujo.js).
-import { bolsa, dorada, repeticiones, enlaceRepeticion, leerRepeticionDelEnlace, esNinos, visita, PAUSA_AMABLE_CADA, cuenta, estadisticas, fechaLocal, guardado } from './genesis.js';
+import { bolsa, dorada, repeticiones, enlaceRepeticion, leerRepeticionDelEnlace, esNinos, visita, PAUSA_AMABLE_CADA, cuenta, estadisticas, fechaLocal, guardado, monedasDeCuenta } from './genesis.js';
+import { actualizarBarra, refrescarBarra } from './barra.js';
 import { partidaLocal, mostrarPremios, actividad, visitaDelDia } from './progreso-cliente.js';
 import { juegoPorId } from '../juegos/catalogo.js';
 import { simular } from '../juegos/motor.js';
@@ -174,14 +175,14 @@ async function grabarClip(r) {
 }
 
 // ---------- Pantallas ----------
-function esperarToque(titulo, texto, boton, conDorada = false) {
+function esperarToque(titulo, texto, boton, conDorada = false, doradaLibre = dorada.disponible()) {
   return new Promise((listo) => {
     $('inicio-titulo').textContent = titulo; $('inicio-texto').textContent = texto; $('empezar').textContent = boton;
     $('inicio').classList.remove('oculto'); $('final').classList.add('oculto'); $('clip').classList.add('oculto');
     $('empezar').onclick = () => { $('inicio').classList.add('oculto'); encenderSonido(); listo(); };
     // La moneda dorada se puede usar en cualquier máquina rankeable.
     let b = $('usar-dorada');
-    if (conDorada && info.rankeable && !ninos && dorada.disponible()) {
+    if (conDorada && info.rankeable && !ninos && doradaLibre) {
       if (!b) { b = document.createElement('a'); b.id = 'usar-dorada'; b.className = 'boton secundario dorada-boton'; $('empezar').after(b); }
       b.textContent = 'Usar mi moneda dorada aquí'; b.href = `?modo=reto`; b.classList.remove('oculto');
     } else if (b) b.classList.add('oculto');
@@ -205,7 +206,7 @@ function mostrarFinal(titulo, texto, puedeOtra) {
   $('otra').classList.toggle('oculto', !puedeOtra); $('final').classList.remove('oculto');
   const viejo = $('final').querySelector('.premios'); if (viejo) viejo.remove();
 }
-const premios = (r) => { try { mostrarPremios($('final'), r); } catch (_) {} };
+const premios = (r) => { try { mostrarPremios($('final'), r); if (r && r.ahora) actualizarBarra({ nivel: r.ahora.nivel }); } catch (_) {} };
 function guardarPartida(semilla, entradas, e, reto) {
   ultima = { s: semilla, e: entradas, puntos: e.puntos, v: VERSION };
   repeticiones.agregar({ j: id, v: VERSION, s: semilla, e: entradas, puntos: e.puntos, pasos: e.paso, reto, fecha: fechaLocal() });
@@ -220,12 +221,12 @@ function resumen(e) {
   if (id === 'ritmo') return `${e.seccion !== undefined && e.energia !== undefined ? `Sección ${e.seccion + 1} · ` : ''}Mejor racha ${e.mejorCombo} · `;
   return '';
 }
-const saldo = () => { $('modo').textContent = `${bolsa().saldo} monedas`; };
+const saldo = (n = bolsa().saldo) => { $('modo').textContent = `${n} monedas`; actualizarBarra({ monedas: n }); };
 
 // ---------- Servidor: semilla firmada y Gran Tabla ----------
 async function pedirPartida(m) {
-  const r = await fetch('/api/partida/iniciar', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ juego: id, modo: m }) });
-  const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Sin respuesta del servidor.');
+  const r = await fetch('/api/partida/iniciar', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ juego: id, modo: m, ninos }) });
+  const j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error || 'Sin respuesta del servidor.'), j);
   return j;
 }
 async function enviarPartida(token, entradas, puntos, sinMonedas = false) {
@@ -239,18 +240,28 @@ const prepararSiguiente = () => { proxima = pedirPartida('libre').catch(() => se
 // ---------- Flujos ----------
 async function partidaLibre() {
   await usar(VERSION);
-  saldo();
-  if (bolsa().saldo < 1) { mostrarFinal('SIN MONEDAS', 'Se acabaron tus monedas de la semana. El lunes recibes más.', false); return; }
-  if (!proxima) prepararSiguiente();
-  await esperarToque(info.nombre.toUpperCase(), info.ayuda, 'Jugar · 1 moneda', true);
-  if (!bolsa().gastar(1)) { mostrarFinal('SIN MONEDAS', 'Se acabaron tus monedas de la semana. El lunes recibes más.', false); return; }
-  saldo(); $('aviso').textContent = '';
-  const p = await proxima; proxima = null;
+  const SIN = ['SIN MONEDAS', 'Se acabaron tus monedas de la semana. El lunes recibes más.'];
+  // Con cuenta, las monedas viven en la cuenta: se cobran en el servidor al empezar (sin pedir la partida antes).
+  const srv = await monedasDeCuenta();
+  saldo(srv ? srv.saldo : bolsa().saldo);
+  if ((srv ? srv.saldo : bolsa().saldo) < 1) { mostrarFinal(...SIN, false); return; }
+  if (!srv && !proxima) prepararSiguiente();
+  await esperarToque(info.nombre.toUpperCase(), info.ayuda, 'Jugar · 1 moneda', true, srv ? srv.dorada : undefined);
+  let p; let quedan;
+  if (srv) {
+    try { p = await pedirPartida('libre'); } catch (err) { if (err.sinMonedas) { saldo(0); mostrarFinal(...SIN, false); return; } p = null; }
+    if (p && typeof p.saldo === 'number') quedan = p.saldo;
+    else { if (!bolsa().gastar(1)) { mostrarFinal(...SIN, false); return; } p = p || semillaLocal(); quedan = bolsa().saldo; }
+  } else {
+    if (!bolsa().gastar(1)) { mostrarFinal(...SIN, false); return; }
+    p = await proxima; proxima = null; quedan = bolsa().saldo;
+  }
+  saldo(quedan); $('aviso').textContent = '';
   const { e, entradas } = await jugar(p.semilla);
   const n = guardarPartida(p.semilla, entradas, e, false);
-  mostrarFinal('FIN DE LA PARTIDA', `${resumen(e)}${e.puntos} puntos.${n.mejor === e.puntos && n.partidas > 1 ? ' ¡Tu mejor puntaje en este teléfono!' : ''}`, true);
-  prepararSiguiente();
-  const sinMonedas = bolsa().saldo === 0;
+  mostrarFinal('FIN DE LA PARTIDA', `${resumen(e)}${e.puntos} puntos.${n.mejor === e.puntos && n.partidas > 1 ? ' ¡Tu mejor puntaje!' : ''}`, true);
+  if (!srv) prepararSiguiente();
+  const sinMonedas = quedan === 0;
   if (p.token && cuenta.actual()) {
     enviarPartida(p.token, entradas, e.puntos, sinMonedas).then((v) => {
       if (!v || !v.valido) return;
@@ -270,12 +281,13 @@ async function partidaReto() {
   await usar(VERSION);
   $('modo').textContent = 'Moneda dorada';
   if (ninos || !info.rankeable) { location.href = salon; return; }
-  if (!dorada.disponible()) { mostrarFinal('MONEDA DORADA USADA', 'Ya usaste tu moneda dorada de hoy. Mañana tienes otra y la usas en la máquina que quieras.', true); return; }
+  const srv = await monedasDeCuenta();
+  if (srv ? !srv.dorada : !dorada.disponible()) { mostrarFinal('MONEDA DORADA USADA', 'Ya usaste tu moneda dorada de hoy. Mañana tienes otra y la usas en la máquina que quieras.', true); return; }
   await esperarToque(`MONEDA DORADA · ${info.nombre.toUpperCase()}`, `Una sola partida en ${info.nombre}: se graba completa y entra a la Gran Tabla de hoy de esta máquina. ${info.ayuda}`, 'Usar moneda dorada');
   $('aviso').textContent = 'Pidiendo tu reto al servidor…';
   let reto;
   try { reto = await pedirPartida('reto'); } catch (err) { mostrarFinal('RETO NO DISPONIBLE', String(err.message || err), false); $('aviso').textContent = ''; return; }
-  dorada.usar();
+  dorada.usar(); actualizarBarra({ doradas: 0 });
   $('aviso').textContent = 'Reto del día: una sola partida, se graba completa.';
   const { e, entradas } = await jugar(reto.semilla);
   guardarPartida(reto.semilla, entradas, e, true);
@@ -325,7 +337,7 @@ $('compartir').addEventListener('click', async () => {
 
 // Quien ve una repetición: un número al azar guardado en este teléfono (para contar una vista por persona).
 function visitante() { let v = guardado.leer('genesis.visitante', ''); if (!v) { v = `v${Math.floor(Math.random() * 1e12).toString(36)}`; guardado.escribir('genesis.visitante', v); } return v; }
-visitaDelDia().catch(() => {});
+visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
 pantalla.dibujar(g, sim.crear(1), C, fuente);
 $('mandos').classList.add('oculto');
 export const listo = modo === 'reto' ? partidaReto() : modo === 'ver' ? verGuardada() : partidaLibre();

@@ -12,8 +12,13 @@
 </head>
 <body data-juego="banda" data-tipo="multi">
 <header class="barra">
-<a class="marca" href="/">GENESIS</a>
-<div class="bolsa"><span>En equipo</span></div>
+<a class="marca-g" href="/" aria-label="Genesis: volver al salón">G</a>
+<div class="hud">
+<span class="hud-item" title="Monedas de la semana"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">70</b><span class="oculto"> monedas</span></span>
+<span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
+<span class="hud-nivel" id="hud-nivel">Nv 1</span>
+<a class="hud-nombre" id="hud-nombre" href="/#perfil">Invitado</a>
+</div>
 </header>
 <main class="juego">
 <p class="etiqueta" id="titulo">BANDA</p>
@@ -51,5 +56,6 @@
 </section>
 </main>
 <script type="module" src="/comun/multi.js"></script>
+<script type="module" src="/comun/barra.js"></script>
 </body>
 </html>

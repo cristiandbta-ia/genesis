@@ -11,8 +11,13 @@
 </head>
 <body>
 <header class="barra">
-<a class="marca" href="#salon">GENESIS</a>
-<div class="bolsa"><span id="saldo">70 monedas</span><span id="dorada" class="dorada" title="Moneda dorada de hoy" role="img" aria-label="Moneda dorada de hoy"></span></div>
+<a class="marca-g" href="/" aria-label="Genesis: volver al salón">G</a>
+<div class="hud">
+<span class="hud-item" title="Monedas de la semana"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">70</b><span class="oculto"> monedas</span></span>
+<span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
+<span class="hud-nivel" id="hud-nivel">Nv 1</span>
+<a class="hud-nombre" id="hud-nombre" href="/#perfil">Invitado</a>
+</div>
 </header>
 <main>
 
@@ -158,5 +163,6 @@
 <a href="#salon" data-pestana="salon">Salón</a><a href="#tabla" data-pestana="tabla">Gran Tabla</a><a href="#repeticiones" data-pestana="repeticiones">Repeticiones</a><a href="#perfil" data-pestana="perfil">Perfil</a>
 </nav>
 <script type="module" src="/comun/salon.js"></script>
+<script type="module" src="/comun/barra.js"></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 // Genesis · progreso en el teléfono: con cuenta lo guarda el servidor; sin cuenta, este teléfono (y pasa a la cuenta al entrar).
 // También dibuja los premios al terminar una partida: experiencia, nivel e insignias nuevas.
 import { guardado, cuenta, fechaLocal } from './genesis.js';
+import { avisarProgreso } from './avisos.js';
 import { estadoVacio, nivelDe, etapaDe, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, otorgar, porId } from './progreso.js';
 
 const CLAVE = 'genesis.progreso';
@@ -36,19 +37,22 @@ export async function enLinea(datos) {
   const s = local(); const xp0 = s.xp; const d = new Date();
   const r = registrarEnLinea(s, { ...datos, fecha: fechaLocal(d), hora: d.getHours() }); guardarLocal(s); return resumen(s, r, xp0);
 }
-export async function actividad(que) {
+async function actividadSola(que) {
   if (conCuenta()) { try { const j = await servidor({ accion: 'actividad', que }); if (j) return j; } catch (_) {} }
   const s = local(); const xp0 = s.xp; const r = registrarActividad(s, que, fechaLocal()); guardarLocal(s); return resumen(s, r, xp0);
 }
+// Fuera de una partida, lo ganado se avisa arriba de la pantalla (experiencia, insignias y nivel).
+export async function actividad(que) { const r = await actividadSola(que); avisarProgreso(r); return r; }
 // Una vez al día: la visita da XP según la racha.
-export async function visitaDelDia() {
+async function visitaSola() {
   const hoy = fechaLocal(); if (guardado.leer('genesis.visita-dia', '') === hoy) return null;
   guardado.escribir('genesis.visita-dia', hoy);
   if (conCuenta()) { try { const j = await servidor({ accion: 'visita' }); if (j) return j; } catch (_) {} }
   const s = local(); const xp0 = s.xp; const r = registrarVisita(s, hoy); guardarLocal(s); return resumen(s, r, xp0);
 }
+export async function visitaDelDia() { const r = await visitaSola(); avisarProgreso(r); return r; }
 // Al entrar a la cuenta: lo ganado sin cuenta pasa a la cuenta (una vez).
-export async function unirAlEntrar() { try { return await servidor({ accion: 'unir', invitado: local() }); } catch (_) { return null; } }
+export async function unirAlEntrar() { let r = null; try { r = await servidor({ accion: 'unir', invitado: local() }); } catch (_) {} avisarProgreso(r); return r; }
 export async function leer() {
   if (conCuenta()) {
     try { const r = await fetch('/api/progreso', { headers: await cuenta.cabeceras() }); const j = await r.json(); if (j.activo && !j.sinCuenta) return { ...j, deCuenta: true }; } catch (_) {}

@@ -1,4 +1,5 @@
-import { emitirPartida, hayServidorDeFirma, hoy } from '../_lib/firma.js';
+import { emitirPartida, hayServidorDeFirma } from '../_lib/firma.js';
+import { cobrarMoneda, usarDorada } from '../_lib/monedas.js';
 import { hayBaseDeDatos, sb, usuarioDe } from '../_lib/supabase.js';
 import { SIMS, juegoPorId, idActual, versionActual } from '../_lib/juegos.js';
 
@@ -12,15 +13,22 @@ export default async function handler(req, res) {
   const juego = idActual(String(b.juego || ''));
   if (!SIMS[juego]) return res.status(400).json({ error: 'Máquina desconocida' });
   if (modo === 'reto' && !juegoPorId(juego).rankeable) return res.status(400).json({ error: 'Esta máquina no entra a la Gran Tabla.' });
-  // Con cuenta, la moneda dorada se cuenta en el servidor: una por día aunque cambies de teléfono.
-  if (modo === 'reto' && hayBaseDeDatos()) {
+  // Con cuenta, las monedas se cuentan en el servidor: las mismas en el teléfono y en la PC.
+  // Partida libre: gasta una moneda de la semana. Moneda dorada: una por día.
+  let saldo;
+  if (hayBaseDeDatos() && !b.ninos) {
     const u = await usuarioDe(req);
     if (u) {
       try {
-        const [m] = await sb(`monedas?select=ultima_dorada&usuario_id=eq.${u.id}`);
-        if (m && m.ultima_dorada === hoy()) return res.status(409).json({ error: 'Ya usaste tu moneda dorada de hoy. Mañana tienes otra.' });
-      } catch { /* si falla la lectura, el índice único igual evita un segundo reto guardado */ }
+        if (modo === 'reto') {
+          if (!(await usarDorada(u))) return res.status(409).json({ error: 'Ya usaste tu moneda dorada de hoy. Mañana tienes otra.', sinDorada: true });
+        } else {
+          const c = await cobrarMoneda(u);
+          if (!c.cobrada) return res.status(409).json({ error: 'Se acabaron tus monedas de la semana. El lunes recibes más.', sinMonedas: true, saldo: c.saldo });
+          saldo = c.saldo;
+        }
+      } catch { /* sin base: la partida sigue con las monedas del teléfono; el índice único evita dos doradas guardadas */ }
     }
   }
-  return res.status(200).json(emitirPartida(juego, modo, versionActual(juego), juegoPorId(juego).sinLimite ? 20 : 0));
+  return res.status(200).json({ ...emitirPartida(juego, modo, versionActual(juego), juegoPorId(juego).sinLimite ? 20 : 0), ...(saldo !== undefined ? { saldo } : {}) });
 }
