@@ -164,7 +164,7 @@ export function prepararPantalla(alCerrar) {
     if (ev.key === 'ArrowLeft') { ev.preventDefault(); ir(-1); }
     if (ev.key === 'Escape') cerrar(alCerrar);
   });
-  addEventListener('resize', () => { if (estado && !estado.pdf) { const p = vistas()[estado.vista]?.[0] ?? 0; estado.vista = vistaDePagina(p); pintar(0); } });
+  window.addEventListener('resize', () => { if (estado && !estado.pdf) { const p = vistas()[estado.vista]?.[0] ?? 0; estado.vista = vistaDePagina(p); pintar(0); } });
 }
 
 // Abre un libro. formato: 'epub' o 'pdf'. pagina: dónde ibas. alGuardar(pagina), alTerminar().
