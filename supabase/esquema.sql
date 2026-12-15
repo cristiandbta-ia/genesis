@@ -204,3 +204,27 @@ create policy libros_leer on libros for select using (publicado);
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('obras', 'obras', false, 52428800, array['application/pdf','image/png','image/jpeg','image/webp','application/zip','application/epub+zip'])
 on conflict (id) do nothing;
+
+-- Códigos promocionales (dic 2026): bienvenida, editorial, comunidad (redes) y premios canjeables.
+create table if not exists codigos (
+  codigo text primary key check (codigo = upper(codigo) and length(codigo) between 4 and 24),
+  tipo text not null check (tipo in ('bienvenida','editorial','comunidad','premio')),
+  descripcion text,
+  monedas int not null default 0 check (monedas between 0 and 500),
+  xp int not null default 0 check (xp between 0 and 2000),
+  doradas int not null default 0 check (doradas between 0 and 5),
+  usos_max int,
+  usos int not null default 0,
+  vence timestamptz,
+  activo boolean not null default true,
+  creado_por uuid references perfiles(id) on delete set null,
+  creado timestamptz default now()
+);
+create table if not exists canjes (
+  codigo text not null references codigos(codigo) on delete cascade,
+  usuario_id uuid not null references perfiles(id) on delete cascade,
+  creado timestamptz default now(),
+  primary key (codigo, usuario_id)
+);
+alter table codigos enable row level security;
+alter table canjes enable row level security;

@@ -7,6 +7,7 @@
 import { hayBaseDeDatos, usuarioDe, sb } from './_lib/supabase.js';
 import { semanaDe } from './_lib/juegos.js';
 import { cargar, guardar, respuesta, ahoraMexico, insigniasDeCierreDeMes, premiosDeSemana } from './_lib/progreso.js';
+import { sumarMonedas } from './_lib/monedas.js';
 import { nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA } from '../comun/progreso.js';
 
 export default async function handler(req, res) {
@@ -51,6 +52,24 @@ export default async function handler(req, res) {
     } else if (b.accion === 'unir' && b.invitado && typeof b.invitado === 'object') {
       if (s.cont.unido) return res.status(200).json({ activo: true, ...respuesta(s, { xp: 0, insignias: [], detalle: [] }, xp0) });
       s.cont.unido = fecha; r = unir(s, b.invitado, fecha);
+    } else if (b.accion === 'canjear') {
+      // Códigos promocionales: uno por cuenta, con límite de intentos fallidos al día.
+      const codigo = String(b.codigo || '').toUpperCase().replace(/\s+/g, '');
+      const intentos = s.cont.codigoFecha === fecha ? s.cont.codigoFallos || 0 : 0;
+      if (intentos >= 15) return res.status(429).json({ error: 'Demasiados intentos hoy. Vuelve a intentar mañana.' });
+      const fallo = async (msg) => { s.cont.codigoFecha = fecha; s.cont.codigoFallos = intentos + 1; await guardar(u, s); return res.status(400).json({ error: msg }); };
+      if (!/^[A-Z0-9-]{4,24}$/.test(codigo)) return fallo('Ese código no existe.');
+      const [c] = await sb(`codigos?select=*&codigo=eq.${encodeURIComponent(codigo)}`);
+      if (!c || !c.activo) return fallo('Ese código no existe.');
+      if (c.vence && new Date(c.vence) < new Date()) return res.status(400).json({ error: 'Ese código ya venció.' });
+      if (c.usos_max != null && c.usos >= c.usos_max) return res.status(400).json({ error: 'Ese código ya se agotó.' });
+      const nuevo = await sb('canjes?on_conflict=codigo,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ codigo, usuario_id: u.id }) });
+      if (!nuevo.length) return res.status(400).json({ error: 'Ya canjeaste este código.' });
+      await sb(`codigos?codigo=eq.${encodeURIComponent(codigo)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ usos: c.usos + 1 }) });
+      if (c.monedas || c.doradas) await sumarMonedas(u, { monedas: c.monedas, doradas: c.doradas });
+      s.xp += c.xp;
+      r = otorgar(s, ['codigo'], fecha); r.xp += c.xp;
+      r.detalle = [[`Código ${codigo}`, c.xp], ...(c.monedas ? [[`+${c.monedas} monedas`, 0]] : []), ...(c.doradas ? [[`+${c.doradas} ${c.doradas === 1 ? 'moneda dorada extra' : 'monedas doradas extra'}`, 0]] : [])];
     } else return res.status(400).json({ error: 'Acción desconocida.' });
     await guardar(u, s);
     return res.status(200).json({ activo: true, ...respuesta(s, r, xp0) });

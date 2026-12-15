@@ -120,7 +120,7 @@ export async function pintarCreadores() {
   if (!cuenta.actual()) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'CREADORES' }), el('p', { textContent: 'Entra a tu cuenta en Perfil › Cuenta para darte de alta como creador.' }))); return; }
   let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }
   if (!d || !d.activo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'Creadores no está disponible ahora.' }))); return; }
-  if (!d.creador) { c.append(formularioAlta(null)); return; }
+  if (!d.creador) { c.append(formularioAlta(null)); if (d.equipo) c.append(panelRevision(d.porRevisar), panelCodigos(d.codigos)); return; }
   // Panel del creador.
   const cr = d.creador;
   const panel = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: `CREADOR · ${cr.nombre.toUpperCase()}` }),
@@ -136,7 +136,7 @@ export async function pintarCreadores() {
   if (!d.obras.length) obras.append(el('p', { className: 'sub', textContent: 'Aún no postulas ninguna obra.' }));
   for (const o of d.obras) obras.append(el('div', { className: 'obra' }, el('p', {}, el('strong', { textContent: o.titulo }), ` · ${o.tipo}`), el('span', { className: `estado-obra ${o.estado}`, textContent: ESTADOS[o.estado] || o.estado }), o.nota ? el('p', { className: 'sub', textContent: `Nota del equipo: ${o.nota}` }) : null));
   c.append(obras);
-  if (d.equipo) c.append(panelRevision(d.porRevisar));
+  if (d.equipo) c.append(panelRevision(d.porRevisar), panelCodigos(d.codigos));
 }
 
 function formularioAlta(cr) {
@@ -231,6 +231,58 @@ function panelRevision(lista) {
       el('p', { className: 'sub', textContent: `${p.edad || 'Todo público'}${p.con_ia ? ' · hecho con ayuda de IA' : ''}${p.descripcion ? ` · ${p.descripcion}` : ''}` }),
       p.ver ? el('a', { href: p.ver, target: '_blank', rel: 'noopener', textContent: 'Ver el archivo' }) : p.enlace ? el('a', { href: p.enlace, target: '_blank', rel: 'noopener noreferrer', textContent: 'Abrir el enlace' }) : null,
       campo('Precio en monedas', precio), nota, el('div', { className: 'acciones' }, aprobar, rechazar), aviso));
+  }
+  return t;
+}
+
+// ---------- Códigos promocionales ----------
+export function prepararCanje() {
+  const f = $('f-codigo'); if (!f) return;
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const aviso = $('codigo-aviso');
+    if (!cuenta.actual()) { aviso.textContent = 'Entra a tu cuenta para canjear códigos.'; return; }
+    const boton = f.querySelector('button'); boton.disabled = true; aviso.textContent = 'Canjeando…';
+    try {
+      const r = await api('/api/progreso', { accion: 'canjear', codigo: new FormData(f).get('codigo') });
+      if (r.activo === false) throw new Error('Los códigos no están disponibles ahora.');
+      const partes = (r.detalle || []).map(([t]) => t).filter((t) => !t.startsWith('Código'));
+      aviso.textContent = `¡Listo! ${r.xp ? `+${r.xp} XP` : ''}${partes.length ? `${r.xp ? ' · ' : ''}${partes.join(' · ')}` : ''}`;
+      avisarProgreso(r); refrescarBarra(); f.reset();
+    } catch (err) { aviso.textContent = err.message; }
+    boton.disabled = false;
+  });
+}
+
+const TIPOS_CODIGO = [['bienvenida', 'Bienvenida'], ['editorial', 'Editorial'], ['comunidad', 'Comunidad (redes)'], ['premio', 'Premio canjeable']];
+function panelCodigos(lista) {
+  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'EQUIPO · CÓDIGOS PROMOCIONALES' }));
+  const f = el('form', { className: 'formulario' });
+  f.append(campo('Código (4 a 24 letras, números o guiones)', el('input', { name: 'codigo', required: true, minLength: 4, maxLength: 24, autocapitalize: 'characters', spellcheck: false })));
+  const tipo = el('select', { name: 'tipo' }); for (const [v, x] of TIPOS_CODIGO) tipo.append(el('option', { value: v, textContent: x }));
+  f.append(campo('Tipo', tipo));
+  f.append(campo('Para qué es (opcional)', el('input', { name: 'descripcion', maxLength: 120 })));
+  f.append(campo('Monedas', el('input', { name: 'monedas', type: 'number', min: 0, max: 500, value: 0 })));
+  f.append(campo('XP', el('input', { name: 'xp', type: 'number', min: 0, max: 2000, value: 0 })));
+  f.append(campo('Monedas doradas extra', el('input', { name: 'doradas', type: 'number', min: 0, max: 5, value: 0 })));
+  f.append(campo('Usos máximos (vacío = sin límite)', el('input', { name: 'usosMax', type: 'number', min: 1 })));
+  f.append(campo('Vence (opcional)', el('input', { name: 'vence', type: 'date' })));
+  const aviso = el('p', { className: 'sub', role: 'status' });
+  f.append(el('button', { className: 'boton', type: 'submit', textContent: 'Crear código' }), aviso);
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault(); const d = Object.fromEntries(new FormData(f)); aviso.textContent = 'Creando…';
+    try { await api('/api/creadores', { accion: 'codigo-crear', ...d }); pintarCreadores(); }
+    catch (err) { aviso.textContent = err.message; }
+  });
+  t.append(f);
+  for (const c of lista || []) {
+    const da = [c.monedas && `${c.monedas} monedas`, c.xp && `${c.xp} XP`, c.doradas && `${c.doradas} dorada`].filter(Boolean).join(' · ');
+    const alternar = el('button', { type: 'button', className: 'boton secundario', textContent: c.activo ? 'Pausar' : 'Activar' });
+    alternar.addEventListener('click', async () => { try { await api('/api/creadores', { accion: 'codigo-activo', codigo: c.codigo, activo: !c.activo }); pintarCreadores(); } catch (_) { /* sin cambio */ } });
+    t.append(el('div', { className: 'obra' },
+      el('p', {}, el('strong', { textContent: c.codigo }), ` · ${(TIPOS_CODIGO.find((x) => x[0] === c.tipo) || [c.tipo, c.tipo])[1]}${c.activo ? '' : ' · pausado'}`),
+      el('p', { className: 'sub', textContent: `${da} · ${c.usos}${c.usos_max ? ` de ${c.usos_max}` : ''} canjes${c.vence ? ` · vence ${new Date(c.vence).toLocaleDateString('es-MX')}` : ''}${c.descripcion ? ` · ${c.descripcion}` : ''}` }),
+      el('div', { className: 'acciones' }, alternar)));
   }
   return t;
 }

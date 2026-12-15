@@ -39,7 +39,8 @@ export default async function handler(req, res) {
         const nombres = porRevisar.length ? await sb(`creadores?select=usuario_id,nombre&usuario_id=in.(${[...new Set(porRevisar.map((p) => p.creador_id))].join(',')})`) : [];
         porRevisar = await Promise.all(porRevisar.map(async (p) => ({ ...p, creador: (nombres.find((n) => n.usuario_id === p.creador_id) || {}).nombre, archivo: undefined, ver: p.archivo ? await enlaceLectura('obras', p.archivo).catch(() => null) : null })));
       }
-      return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, porRevisar });
+      const codigos = equipo ? await sb('codigos?select=codigo,tipo,descripcion,monedas,xp,doradas,usos_max,usos,vence,activo&order=creado.desc&limit=50') : [];
+      return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, porRevisar, codigos });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     const b = req.body || {};
@@ -51,6 +52,24 @@ export default async function handler(req, res) {
       if (!creador && b.acepto !== true) return res.status(400).json({ error: 'Para darte de alta acepta las reglas de creadores.' });
       const fila = { usuario_id: u.id, nombre, tipos, descripcion: texto(b.descripcion, 280) || null, pais: texto(b.pais, 40) || null, portafolio: enlaceValido(b.portafolio) || null, ...(creador ? {} : { acepto_reglas: new Date().toISOString() }) };
       await sb('creadores?on_conflict=usuario_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(fila) });
+      return res.status(200).json({ activo: true, ok: true });
+    }
+    // Códigos promocionales: solo el equipo los crea o los pausa.
+    if (b.accion === 'codigo-crear' || b.accion === 'codigo-activo') {
+      if (!(await esEquipo(u))) return res.status(403).json({ error: 'Solo el equipo de Genesis maneja los códigos.' });
+      const codigo = String(b.codigo || '').toUpperCase().replace(/\s+/g, '');
+      if (!/^[A-Z0-9-]{4,24}$/.test(codigo)) return res.status(400).json({ error: 'El código va de 4 a 24 letras, números o guiones.' });
+      if (b.accion === 'codigo-activo') {
+        await sb(`codigos?codigo=eq.${encodeURIComponent(codigo)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ activo: Boolean(b.activo) }) });
+        return res.status(200).json({ activo: true, ok: true });
+      }
+      const tipo = ['bienvenida', 'editorial', 'comunidad', 'premio'].includes(b.tipo) ? b.tipo : null;
+      if (!tipo) return res.status(400).json({ error: 'Elige el tipo de código.' });
+      const entero = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
+      const fila = { codigo, tipo, descripcion: texto(b.descripcion, 120) || null, monedas: entero(b.monedas, 500), xp: entero(b.xp, 2000), doradas: entero(b.doradas, 5), usos_max: Number(b.usosMax) > 0 ? entero(b.usosMax, 1000000) : null, vence: /^\d{4}-\d{2}-\d{2}$/.test(b.vence || '') ? `${b.vence}T23:59:59-06:00` : null, creado_por: u.id };
+      if (!fila.monedas && !fila.xp && !fila.doradas) return res.status(400).json({ error: 'El código tiene que dar algo: monedas, XP o moneda dorada.' });
+      try { await sb('codigos', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(fila) }); }
+      catch (err) { if (err.estado === 409) return res.status(400).json({ error: 'Ese código ya existe.' }); throw err; }
       return res.status(200).json({ activo: true, ok: true });
     }
     if (!creador) return res.status(403).json({ error: 'Primero date de alta como creador.' });

@@ -1,7 +1,7 @@
 // Genesis · el salón: pestañas Salón, Gran Tabla, Repeticiones y Perfil (con su menú de servicios).
 import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, monedasDeCuenta } from './genesis.js';
 import { refrescarBarra } from './barra.js';
-import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector } from './mercado.js';
+import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, prepararCanje } from './mercado.js';
 import { banner } from './anuncios.js';
 import { COLECCIONABLES, GRUPOS, nivelDe } from './progreso.js';
 import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla } from './progreso-cliente.js';
@@ -280,6 +280,7 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
 
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
 prepararLector(() => { if (servicio === 'libros') pintarMisLibros(); });
+prepararCanje();
 document.querySelectorAll('[data-servicio]').forEach((a) => a.addEventListener('click', () => { servicio = a.dataset.servicio; }));
 pintarSalon();
 pintarPerfil((cuenta.actual() || {}).perfil || null);

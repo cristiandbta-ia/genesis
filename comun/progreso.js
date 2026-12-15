@@ -37,11 +37,11 @@ export const XP = {
 
 // Premios al cerrar la semana, por lugar en el top semanal de cada máquina arcade.
 export function premioDeLugar(lugar) {
-  if (lugar === 1) return { monedas: 20, xp: 150, doradas: 1 };
-  if (lugar === 2) return { monedas: 15, xp: 100, doradas: 0 };
-  if (lugar === 3) return { monedas: 10, xp: 75, doradas: 0 };
-  if (lugar <= 10) return { monedas: 5, xp: 40, doradas: 0 };
-  if (lugar <= 30) return { monedas: 0, xp: 20, doradas: 0 };
+  if (lugar === 1) return { monedas: 70, xp: 150, doradas: 1 };
+  if (lugar === 2) return { monedas: 50, xp: 100, doradas: 0 };
+  if (lugar === 3) return { monedas: 35, xp: 75, doradas: 0 };
+  if (lugar <= 10) return { monedas: 20, xp: 40, doradas: 0 };
+  if (lugar <= 30) return { monedas: 10, xp: 20, doradas: 0 };
   return null;
 }
 // Libros: lo que gana quien compra, quien lee y quien escribe.
@@ -92,6 +92,7 @@ export const COLECCIONABLES = [
   c('tv-vivo', 'En vivo', 'Ve una partida en vivo en Genesis TV.', 'jugar', 1, { pronto: true }),
   c('tv-30', 'Maratón de TV', 'Ve 30 minutos de Genesis TV.', 'jugar', 2, { pronto: true }),
   c('compartir', 'Compartido', 'Comparte una repetición.', 'jugar', 1),
+  c('codigo', 'Código secreto', 'Canjea tu primer código promocional.', 'jugar', 1),
   c('clips-5', 'Productor', 'Descarga 5 clips.', 'jugar', 2),
   c('comunidad', 'Vecino', 'Visita Comunidad.', 'jugar', 1),
   c('vitrina', 'Mi vitrina', 'Abre tus Coleccionables.', 'jugar', 1),

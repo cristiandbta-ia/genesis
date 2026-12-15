@@ -143,3 +143,6 @@ nav.menu a{font-size:12px}
 .estado-obra.revision,.estado-obra.subiendo{color:var(--a3)} .estado-obra.aprobada{color:var(--a2)} .estado-obra.rechazada{color:var(--a1)}
 .reglas{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--suave)}
 .parte{display:flex;flex-direction:column;gap:14px}
+.fila-codigo{flex-direction:row;align-items:flex-end;gap:8px}
+.fila-codigo label{flex:1}
+.fila-codigo input{text-transform:uppercase;letter-spacing:1px}
