@@ -4,8 +4,8 @@
 export const MULTI = [
   { id: 'tripulacion', nombre: 'Tripulación', tipo: 'equipo', min: 1, max: 4, genero: 'Nave en equipo', color: '--a2',
     ayuda: 'Una sola nave y cada quien con su puesto: piloto, artillero, escudo y mecánico. Rompan los meteoros antes de que lleguen.' },
-  { id: 'colores', nombre: 'Colores', tipo: 'equipo', min: 1, max: 4, genero: 'Atrapar en equipo', color: '--a1',
-    ayuda: 'Cada quien atrapa solo lo de su color. La estrella blanca necesita a dos jugadores juntos en el mismo carril. Esquiven las bombas.' },
+  { id: 'vitral', nombre: 'Vitral', tipo: 'equipo', min: 1, max: 4, genero: 'Armar en equipo', color: '--a1',
+    ayuda: 'Juntos arman un vitral. Atrapa con tu canasta los vidrios de tu color con las figuras que te faltan; lo que no sirve rebota y lo que se escapa no quita nada. Las doradas ayudan a quien más le falta. Son 5 vitrales: mientras más rápido, más puntos.' },
   { id: 'banda', nombre: 'Banda', tipo: 'equipo', min: 1, max: 4, genero: 'Ritmo en grupo', color: '--acento', practicaConBanda: true,
     ayuda: 'Cada quien con su pantalla de Ritmo y su instrumento: koto, flauta, tambores y bajo. Notas largas, monedas y la estrella ×2. Arriba va el top con puntos y rachas; aguanta hasta el final.' },
   { id: 'expedicion', nombre: 'Expedición', tipo: 'equipo', min: 1, max: 4, genero: 'Corredor en equipo', color: '--a3',

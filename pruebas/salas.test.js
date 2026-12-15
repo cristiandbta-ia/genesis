@@ -49,7 +49,7 @@ const vc = new VirtualConsole(); vc.on('jsdomError', (e) => errores.push(e.messa
 const ruta = rol === 'invitado' ? `/multi/${juego}/?sala=${codigo}` : `/multi/${juego}/`;
 const dom = new JSDOM(readFileSync(new URL(`multi/${juego}/index.html`, raiz), 'utf8'), { url: `https://genesis.prueba${ruta}`, runScripts: 'outside-only', virtualConsole: vc });
 const w = dom.window; w.scrollTo = () => {};
-const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (t[k] = () => ({}))), set: (t, k, v) => { t[k] = v; return true; } });
+const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (t[k] = () => ({ addColorStop() {} }))), set: (t, k, v) => { t[k] = v; return true; } });
 w.HTMLCanvasElement.prototype.getContext = () => ctx;
 let cuadros = []; w.requestAnimationFrame = (f) => { cuadros.push(f); return 1; };
 for (const k of ['window', 'document', 'localStorage', 'sessionStorage', 'location', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'HTMLElement', 'history']) Object.defineProperty(globalThis, k, { value: k === 'window' ? w : w[k], configurable: true, writable: true });

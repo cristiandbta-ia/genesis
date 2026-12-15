@@ -135,10 +135,10 @@ for (const j of JUEGOS) {
   console.log('repetición vieja de Fichas: se ve con sus reglas');
 }
 
-// Colores se juega tocando la pantalla: mitad izquierda y mitad derecha mueven tu canasta.
+// Vitral se juega tocando la pantalla: mitad izquierda y mitad derecha mueven tu canasta.
 {
-  const m = MULTI.find((x) => x.id === 'colores');
-  const { w, fotos } = await probarMaquina(m, '/multi/colores/', 'multi', 'multi');
+  const m = MULTI.find((x) => x.id === 'vitral');
+  const { w, fotos } = await probarMaquina(m, '/multi/vitral/', 'multi', 'multi');
   const d = w.document; const espiar = { at: () => JSON.parse(fotos.anfitrion.at(-1)).carriles[0] };
   d.getElementById('practicar').click(); await espera();
   const lienzo = d.getElementById('lienzo');
@@ -146,11 +146,11 @@ for (const j of JUEGOS) {
   const tocar = (x) => { const ev = new w.Event('pointerdown', { cancelable: true }); ev.clientX = x; ev.clientY = 300; lienzo.dispatchEvent(ev); lienzo.dispatchEvent(new w.Event('pointerup')); };
   await bombear(2); const antes = espiar.at();
   tocar(330); await bombear(2); tocar(330); await bombear(2);
-  if (espiar.at() !== Math.min(5, antes + 2)) throw new Error(`colores: tocar la pantalla no movió la canasta (${antes} → ${espiar.at()})`);
+  if (espiar.at() !== Math.min(5, antes + 2)) throw new Error(`vitral: tocar la pantalla no movió la canasta (${antes} → ${espiar.at()})`);
   tocar(20); await bombear(2);
-  if (espiar.at() !== Math.min(5, antes + 2) - 1) throw new Error('colores: tocar la izquierda no movió la canasta');
+  if (espiar.at() !== Math.min(5, antes + 2) - 1) throw new Error('vitral: tocar la izquierda no movió la canasta');
   await bombear(6000, () => visible(w, 'final'));
-  console.log('colores: se juega tocando la pantalla');
+  console.log('vitral: se juega tocando la pantalla');
 }
 
 // Juegos en línea: practicar solo (equipo) o contra la máquina (1 vs 1) sin red.

@@ -37,7 +37,7 @@ Salto y Torre duran 90 s como máximo; Carrera y Meteoros siguen mientras aguant
 | Juego | Tipo | Jugadores |
 |---|---|---|
 | Tripulación | En equipo: una nave, cada quien un puesto (piloto, artillero que mantiene FUEGO presionado, escudo, mecánico) | 1 a 4 |
-| Colores | En equipo: cada quien atrapa su color; la estrella necesita a dos juntos | 1 a 4 |
+| Vitral | En equipo: juntos arman 5 vitrales (Amanecer, Jardín, Mar, Constelación, Catedral). Cada quien atrapa los vidrios de su color con las figuras que le faltan; lo que no sirve rebota y lo que se escapa no quita nada. Las doradas llenan el vidrio de quien más le falta. Bono por rapidez y música que crece con el vitral. Reemplaza a Colores (/multi/colores lleva a /multi/vitral) | 1 a 4 |
 | Banda | En grupo: cada quien con su pantalla de Ritmo de 4 carriles y las mismas reglas (largas, monedas, ×2, energía). Top en vivo con puntos, rachas, ×2 y energía. Cada jugador es un instrumento: koto, flauta, tambores y bajo. Al practicar, la máquina toca los otros instrumentos | 1 a 4 |
 | Expedición | En equipo: Kai la exploradora corre por las ruinas; cada quien un movimiento (saltar, agacharse, disparar, escudo) contra el cactus, el tótem y el escarabajo | 1 a 4 |
 | Rebote | 1 vs 1: paletas, a 5 | 2 |

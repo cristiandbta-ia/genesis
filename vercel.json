@@ -34,6 +34,21 @@
       "source": "/juegos/fichas/:ruta+",
       "destination": "/juegos/carrera/:ruta+",
       "permanent": false
+    },
+    {
+      "source": "/multi/colores/",
+      "destination": "/multi/vitral/",
+      "permanent": false
+    },
+    {
+      "source": "/multi/colores",
+      "destination": "/multi/vitral/",
+      "permanent": false
+    },
+    {
+      "source": "/multi/colores/:ruta+",
+      "destination": "/multi/vitral/:ruta+",
+      "permanent": false
     }
   ]
 }
