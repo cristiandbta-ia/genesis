@@ -1,6 +1,7 @@
 // Genesis · el salón: pestañas Salón, Gran Tabla, Repeticiones y Perfil (con su menú de servicios).
 import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, monedasDeCuenta } from './genesis.js';
 import { refrescarBarra } from './barra.js';
+import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector } from './mercado.js';
 import { banner } from './anuncios.js';
 import { COLECCIONABLES, GRUPOS, nivelDe } from './progreso.js';
 import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla } from './progreso-cliente.js';
@@ -12,8 +13,8 @@ const el = (tag, props = {}, ...hijos) => { const n = document.createElement(tag
 const nombreDe = (id) => (juegoPorId(id) || MULTI.find((m) => m.id === id) || { nombre: id }).nombre;
 
 // ---------- Pestañas ----------
-const PESTANAS = ['salon', 'tabla', 'repeticiones', 'perfil'];
-const alAbrir = { tabla: () => { cargarTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarRepeticiones(); pintarVistas(); }, perfil: () => abrirServicio() };
+const PESTANAS = ['salon', 'tabla', 'repeticiones', 'mercado', 'perfil'];
+const alAbrir = { tabla: () => { cargarTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarRepeticiones(); pintarVistas(); }, mercado: () => abrirMercado(chips), perfil: () => abrirServicio() };
 function mostrar() {
   const p = PESTANAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'salon';
   for (const x of PESTANAS) $(x).classList.toggle('oculto', x !== p);
@@ -84,6 +85,7 @@ const MODOS_TABLA = [
   ['personal', 'Personal', 'TU MEJOR PUNTAJE', 'Tu mejor partida en cada juego. Toca «Ver» para verla de nuevo.'],
 ];
 let modoTabla = 'competitivo';
+let cualSemana = 'actual';
 function filasTabla(c, t, vacio) {
   c.textContent = '';
   if (!t || !t.activa) { c.append(el('p', { textContent: 'La Gran Tabla aún no está encendida.' })); return; }
@@ -95,6 +97,10 @@ function filasTabla(c, t, vacio) {
     const quien = t.tipo === 'personal' ? nombreDe(juego) : `${i === 0 ? '👑 ' : ''}${i + 1}. ${f.nombre_visible || 'Jugador'}`;
     tr.insertCell().textContent = `${quien}${(f.version || 1) < ((juegoPorId(juego) || {}).version || 1) ? ' · reglas anteriores' : ''}${fecha}`;
     tr.insertCell().textContent = f.puntos;
+    if (t.tipo === 'semana') {
+      const p = f.premio; const partes = p ? [p.monedas && `${p.monedas} monedas`, `${p.xp} XP`, p.doradas && `${p.doradas} dorada`].filter(Boolean) : [];
+      tr.insertCell().append(el('span', { className: 'premio-lugar', textContent: partes.join(' · ') }));
+    }
     const celda = tr.insertCell();
     if (f.id && (f.de || t.de)) {
       const ver = el('a', { href: `/juegos/${juego}/?modo=ver&de=${f.de || t.de}&id=${f.id}`, textContent: 'Ver', className: 'ver' });
@@ -129,9 +135,16 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
     filasTabla($('tabla-lista'), t, 'Aún no tienes puntajes en la Gran Tabla. ¡Juega una partida!');
     return;
   }
-  const t = await leerTabla(`juego=${juego}&tipo=${modo}`);
+  // Semanal: la semana actual o la pasada, con el premio de cada lugar al cerrar.
+  $('tabla-semanas').classList.toggle('oculto', modo !== 'semana');
+  if (modo === 'semana') {
+    chips($('tabla-semanas'), [['actual', 'Esta semana'], ['pasada', 'Semana pasada']], cualSemana, (v) => { cualSemana = v; cargarTabla(tablaElegida, 'semana'); });
+    $('tabla-titulo').textContent = `${cualSemana === 'pasada' ? 'SEMANA PASADA' : 'ESTA SEMANA'} · ${nombreDe(juego).toUpperCase()}`;
+    $('tabla-sub').textContent = cualSemana === 'pasada' ? 'Cómo cerró la semana pasada y el premio de cada lugar. Los premios llegan al entrar el lunes.' : 'Las 30 mejores cuentas desde el lunes. Al cerrar la semana, cada lugar recibe su premio.';
+  }
+  const t = await leerTabla(`juego=${juego}&tipo=${modo}${modo === 'semana' ? `&cual=${cualSemana}` : ''}`);
   if (tablaElegida !== juego || modoTabla !== modo) return;
-  const vacio = { competitivo: `Nadie ha usado su moneda dorada en ${nombreDe(juego)}. ¿Serás el primero?`, libre: `Aún no hay partidas en ${nombreDe(juego)}. ¿Serás el primero?`, semana: 'Nadie ha marcado puntos esta semana. ¿Serás el primero?' }[modo];
+  const vacio = { competitivo: `Nadie ha usado su moneda dorada en ${nombreDe(juego)}. ¿Serás el primero?`, libre: `Aún no hay partidas en ${nombreDe(juego)}. ¿Serás el primero?`, semana: cualSemana === 'pasada' ? 'Nadie jugó esta máquina la semana pasada.' : 'Nadie ha marcado puntos esta semana. ¿Serás el primero?' }[modo];
   filasTabla($('tabla-lista'), t, vacio);
 }
 
@@ -170,7 +183,7 @@ function pintarRepeticiones() {
 }
 
 // ---------- Perfil: menú de servicios ----------
-const SERVICIOS = [['cuenta', 'Cuenta'], ['libros', 'Libros'], ['tv', 'TV'], ['coleccionables', 'Coleccionables'], ['tienda', 'Tienda'], ['comunidad', 'Comunidad']];
+const SERVICIOS = [['cuenta', 'Cuenta'], ['libros', 'Libros'], ['tv', 'TV'], ['coleccionables', 'Coleccionables'], ['creadores', 'Creadores'], ['comunidad', 'Comunidad']];
 let servicio = 'cuenta';
 function abrirServicio(s = servicio) {
   servicio = s;
@@ -180,6 +193,8 @@ function abrirServicio(s = servicio) {
   if (s === 'tv') pintarMejoresDeHoy($('tv-cuerpo'));
   if (s === 'coleccionables') { pintarColeccion(); actividad('vitrina').catch(() => {}); }
   if (s === 'comunidad') actividad('comunidad').catch(() => {});
+  if (s === 'libros') pintarMisLibros();
+  if (s === 'creadores') pintarCreadores();
 }
 let grupoColeccion = 'jugar';
 async function pintarColeccion(grupo = grupoColeccion) {
@@ -264,6 +279,8 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
 }
 
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
+prepararLector(() => { if (servicio === 'libros') pintarMisLibros(); });
+document.querySelectorAll('[data-servicio]').forEach((a) => a.addEventListener('click', () => { servicio = a.dataset.servicio; }));
 pintarSalon();
 pintarPerfil((cuenta.actual() || {}).perfil || null);
 cuenta.perfil().then((p) => pintarPerfil(p)).catch(() => {});

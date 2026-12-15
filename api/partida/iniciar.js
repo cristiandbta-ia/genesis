@@ -1,4 +1,4 @@
-import { emitirPartida, hayServidorDeFirma } from '../_lib/firma.js';
+import { emitirPartida, hayServidorDeFirma, hoy } from '../_lib/firma.js';
 import { cobrarMoneda, usarDorada } from '../_lib/monedas.js';
 import { hayBaseDeDatos, sb, usuarioDe } from '../_lib/supabase.js';
 import { SIMS, juegoPorId, idActual, versionActual } from '../_lib/juegos.js';
@@ -21,6 +21,9 @@ export default async function handler(req, res) {
     if (u) {
       try {
         if (modo === 'reto') {
+          // Una moneda dorada por máquina al día (la extra del premio semanal se usa en otra máquina).
+          const ya = await sb(`retos?select=id&usuario_id=eq.${u.id}&fecha=eq.${hoy()}&juego=eq.${juego}&limit=1`);
+          if (ya.length) return res.status(409).json({ error: 'Hoy ya usaste una moneda dorada en esta máquina. Usa la extra en otra.', sinDorada: true });
           if (!(await usarDorada(u))) return res.status(409).json({ error: 'Ya usaste tu moneda dorada de hoy. Mañana tienes otra.', sinDorada: true });
         } else {
           const c = await cobrarMoneda(u);

@@ -1,3 +1,4 @@
+import { premioDeLugar } from '../comun/progreso.js';
 import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from './_lib/supabase.js';
 import { hoy } from './_lib/firma.js';
 import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
@@ -52,7 +53,8 @@ export default async function handler(req, res) {
   const j = juegoPorId(q.juego || '');
   const juego = j && j.rankeable ? j.id : RANKEABLES[0].id;
   const tipo = ['competitivo', 'libre', 'reto'].includes(q.tipo) ? q.tipo : 'semana';
-  const base = tipo === 'semana' ? { tipo, juego, semana: semanaDe(fecha) } : tipo === 'reto' ? { tipo, juego, fecha } : { tipo, juego };
+  const semanaPedida = (() => { const sm = semanaDe(fecha); if (q.cual !== 'pasada') return sm; const d = new Date(`${sm}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7); return d.toISOString().slice(0, 10); })();
+  const base = tipo === 'semana' ? { tipo, juego, semana: semanaPedida, cual: q.cual === 'pasada' ? 'pasada' : 'actual' } : tipo === 'reto' ? { tipo, juego, fecha } : { tipo, juego };
   if (!hayBaseDeDatos()) return res.status(200).json({ ...base, activa: false, filas: [] });
   const campos = 'id,puntos,nombre_visible,version,creado';
   try {
@@ -61,6 +63,7 @@ export default async function handler(req, res) {
     else if (tipo === 'reto') filas = await sbConVersion(`retos?select=${campos}&${filtroJuego(juego)}&fecha=eq.${fecha}&valido=eq.true&usuario_id=not.is.null&order=puntos.desc,creado.asc&limit=${LIMITES.reto}`);
     else if (tipo === 'libre') filas = sinRepeticion(unaPorCuenta(await sbConVersion(`marcas?select=${campos},usuario_id&${filtroJuego(juego)}&order=puntos.desc,creado.asc&limit=2000`), LIMITES.libre));
     else filas = sinRepeticion(await sbConVersion(`marcas?select=${campos}&${filtroJuego(juego)}&semana=eq.${base.semana}&order=puntos.desc,creado.asc&limit=${LIMITES.semana}`));
+    if (tipo === 'semana') filas = filas.map((f, i) => ({ ...f, premio: premioDeLugar(i + 1) }));
     const conRepeticion = tipo === 'competitivo' || tipo === 'reto';
     return res.status(200).json({ ...base, activa: true, repeticion: conRepeticion, de: conRepeticion ? 'retos' : null, filas });
   } catch {

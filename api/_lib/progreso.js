@@ -1,7 +1,8 @@
 // Progreso de una cuenta en la base de datos: lo lee, lo cambia con las reglas de comun/progreso.js y lo guarda.
 import { sb, filtroJuego } from './supabase.js';
 import { semanaDe } from './juegos.js';
-import { estadoVacio, nivelDe, otorgar, porId, corregirHistoricas, JUEGOS_ARCADE } from '../../comun/progreso.js';
+import { estadoVacio, nivelDe, otorgar, porId, corregirHistoricas, JUEGOS_ARCADE, premioDeLugar, registrarPremioSemana } from '../../comun/progreso.js';
+import { sumarMonedas } from './monedas.js';
 
 export function ahoraMexico() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
@@ -67,4 +68,43 @@ export async function insigniasDeCierreDeMes(u, s, fecha) {
     }
   } catch { /* sin tabla */ }
   return [...new Set(ids)].filter((id) => porId[id]);
+}
+
+// Cambia el progreso de otra cuenta (por ejemplo, el autor de un libro que alguien compró).
+export async function cambiarProgresoDe(usuarioId, cambiar) {
+  const u = { id: usuarioId }; const s = await cargar(u); const xp0 = s.xp;
+  const r = cambiar(s) || { xp: s.xp - xp0, insignias: [], detalle: [] };
+  await guardar(u, s); return r;
+}
+
+// Cierre de semana: tu lugar en el top semanal de cada máquina arcade de la semana pasada da monedas, XP y,
+// al 1er lugar, una moneda dorada extra. Se revisa una vez por semana, la primera vez que entras en la semana nueva.
+// Cada premio queda en «premios_semana» (uno por semana, máquina y cuenta), así nunca se paga dos veces.
+export async function premiosDeSemana(u, s, fecha) {
+  const semana = semanaDe(fecha);
+  const r = { xp: 0, insignias: [], detalle: [] };
+  if (!s.cont.semanaRevisada) { s.cont.semanaRevisada = semana; return r; } // empieza a contar desde la semana en que llegaste
+  if (s.cont.semanaRevisada >= semana) return r;
+  s.cont.semanaRevisada = semana;
+  const d = new Date(`${semana}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7); const pasada = d.toISOString().slice(0, 10);
+  let monedas = 0; let doradas = 0;
+  for (const juego of JUEGOS_ARCADE) {
+    try {
+      const top = await sb(`marcas?select=usuario_id&${filtroJuego(juego)}&semana=eq.${pasada}&order=puntos.desc,creado.asc&limit=200`);
+      const vistos = []; for (const f of top) if (!vistos.includes(f.usuario_id)) vistos.push(f.usuario_id);
+      const lugar = vistos.indexOf(u.id) + 1; const p = lugar > 0 ? premioDeLugar(lugar) : null;
+      if (!p) continue;
+      const nuevo = await sb('premios_semana?on_conflict=semana,juego,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ semana: pasada, juego, usuario_id: u.id, lugar, xp: p.xp }) });
+      if (!nuevo.length) continue;
+      const x = registrarPremioSemana(s, { juego, lugar, fecha });
+      r.xp += x.xp; r.insignias.push(...x.insignias); r.detalle.push(...x.detalle);
+      monedas += p.monedas; doradas += p.doradas;
+    } catch { /* sin tabla de esta máquina */ }
+  }
+  if (monedas || doradas) {
+    try { await sumarMonedas(u, { monedas, doradas }); } catch { /* las monedas no se pudieron sumar */ }
+    if (monedas) r.detalle.push([`+${monedas} monedas de premio`, 0]);
+    if (doradas) r.detalle.push([`+${doradas} moneda dorada extra`, 0]);
+  }
+  return r;
 }

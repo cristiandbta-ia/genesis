@@ -35,6 +35,20 @@ export const XP = {
   seguidas20: 60,        // 20 partidas seguidas del mismo juego
 };
 
+// Premios al cerrar la semana, por lugar en el top semanal de cada máquina arcade.
+export function premioDeLugar(lugar) {
+  if (lugar === 1) return { monedas: 20, xp: 150, doradas: 1 };
+  if (lugar === 2) return { monedas: 15, xp: 100, doradas: 0 };
+  if (lugar === 3) return { monedas: 10, xp: 75, doradas: 0 };
+  if (lugar <= 10) return { monedas: 5, xp: 40, doradas: 0 };
+  if (lugar <= 30) return { monedas: 0, xp: 20, doradas: 0 };
+  return null;
+}
+// Libros: lo que gana quien compra, quien lee y quien escribe.
+export const LIBROS = { regalia: 0.8, xpCompra: 30, xpPrimeraLectura: 10, xpAutorPorLector: 2, famaPorLector: 1 };
+// Al aprobar una obra: bono alto para el creador.
+export const PUBLICAR = { libro: { xp: 200, monedas: 20, doradas: 1, fama: 10 }, juego: { xp: 300, monedas: 30, doradas: 1, fama: 15 }, arte: { xp: 80, monedas: 10, doradas: 0, fama: 5 } };
+
 // ---------- Catálogo ----------
 // grupo: jugar (por jugar), desempeno, rol, coleccion. dificultad: 1 (muy fácil) a 6 (legendaria).
 // pronto: depende de una parte de Genesis que aún no existe (se ve bloqueada). otorga: 'equipo' = la da el equipo.
@@ -70,9 +84,9 @@ export const COLECCIONABLES = [
   ...[[5, 2, 'Cinco doradas'], [10, 2, 'Diez doradas'], [25, 3, 'Veinticinco doradas'], [50, 4, 'Cincuenta doradas']].map(([n, k, nombre]) => c(`doradas-${n}`, nombre, `Usa ${n} monedas doradas.`, 'jugar', k)),
   c('semana-dorada', 'Semana dorada', 'Usa tu moneda dorada 7 días seguidos.', 'jugar', 3),
   c('dorada-todas', 'En todas partes', 'Usa una moneda dorada en cada una de las 5 máquinas.', 'jugar', 2),
-  c('libro-abrir', 'Lector', 'Abre un libro de la Colección Genesis.', 'jugar', 1, { pronto: true }),
-  c('libro-terminar', 'Fin del cuento', 'Termina un libro.', 'jugar', 2, { pronto: true }),
-  c('libros-5', 'Biblioteca', 'Termina 5 libros.', 'jugar', 3, { pronto: true }),
+  c('libro-abrir', 'Lector', 'Abre un libro de la Biblioteca.', 'jugar', 1),
+  c('libro-terminar', 'Fin del cuento', 'Termina un libro.', 'jugar', 2),
+  c('libros-5', 'Biblioteca', 'Termina 5 libros.', 'jugar', 3),
   c('tienda', 'Primera compra', 'Compra algo en la Tienda.', 'jugar', 1, { pronto: true }),
   c('ver-10', 'Espectador', 'Ve 10 repeticiones.', 'jugar', 1),
   c('tv-vivo', 'En vivo', 'Ve una partida en vivo en Genesis TV.', 'jugar', 1, { pronto: true }),
@@ -113,6 +127,7 @@ export const COLECCIONABLES = [
   c('vitral-catedral', 'Catedral', 'Completa los 5 vitrales en Vitral.', 'desempeno', 4),
   c('duelo-perfecto', 'Imbatible', 'Gana un duelo 5 a 0.', 'desempeno', 4),
   c('podio', 'Podio', 'Queda en el top 3 semanal de una máquina (cuenta aunque la semana no haya terminado).', 'desempeno', 4),
+  c('top-semanal', 'Del top semanal', 'Cierra una semana dentro del top 30 de una máquina.', 'desempeno', 3),
   c('record-semana', 'Récord a vencer', 'Supera el puntaje máximo de la semana pasada en una máquina.', 'desempeno', 4),
   ...[[10, 3], [5, 4], [3, 5], [1, 6]].map(([n, k]) => c(`historico-${n}`, n === 1 ? 'Número 1 histórico' : `Top ${n} histórico`, `Estar en el top ${n === 1 ? 1 : n} de siempre (modo Libre) de una máquina cuando cierra el mes.`, 'desempeno', k, { top: n })),
   ...[[10, 4], [5, 5], [3, 5], [1, 6]].map(([n, k]) => c(`temporada-${n}`, n === 1 ? 'Campeón de temporada' : `Top ${n} de temporada`, `Queda en el top ${n} de la tabla Competitivo al cerrar la temporada. Se entregan cuando el equipo anuncie el cierre.`, 'desempeno', k, { temporada: n, pronto: true })),
@@ -125,7 +140,7 @@ export const COLECCIONABLES = [
   // ---- Roles ----
   c('rol-jugador', 'Jugador', 'Juega 100 partidas y alcanza una racha de 7 días.', 'rol', 4),
   c('rol-tester', 'Tester', 'Envía 3 reportes de errores o sugerencias desde Comunidad.', 'rol', 4, { otorga: 'equipo' }),
-  c('rol-lector', 'Lector', 'Termina 3 libros.', 'rol', 4, { pronto: true }),
+  c('rol-lector', 'Lector', 'Termina 3 libros.', 'rol', 4),
   c('rol-comprador', 'Comprador', 'Haz 3 compras en la Tienda.', 'rol', 4, { pronto: true }),
   c('rol-escritor', 'Escritor', 'Publica una historia o libro en Genesis.', 'rol', 5, { otorga: 'equipo' }),
   c('rol-desarrollador', 'Desarrollador', 'Aporta un juego, nivel o arte que entre a Genesis.', 'rol', 5, { otorga: 'equipo' }),
@@ -135,7 +150,7 @@ export const COLECCIONABLES = [
   c('rol-streamer', 'Streamer', 'Transmite Genesis en vivo.', 'rol', 5, { otorga: 'equipo' }),
   // ---- Coleccionistas y apoyo ----
   ...[[10, 2, 'Coleccionista'], [25, 3, 'Coleccionista de plata'], [50, 4, 'Coleccionista de oro'], [100, 5, 'Gran coleccionista'], [125, 6, 'Coleccionista legendario']].map(([n, k, nombre]) => c(`coleccion-${n}`, nombre, `Consigue ${n} insignias.`, 'coleccion', k, { cuenta: n })),
-  c('apoyo-libro', 'Mecenas lector', 'Compra un libro.', 'coleccion', 3, { pronto: true }),
+  c('apoyo-libro', 'Mecenas lector', 'Compra un libro.', 'coleccion', 3),
   c('apoyo-objeto', 'Mecenas de estilo', 'Compra un objeto o aspecto.', 'coleccion', 3, { pronto: true }),
   c('apoyo-juego', 'Mecenas del arcade', 'Compra un juego exclusivo.', 'coleccion', 3, { pronto: true }),
   c('apoyo-sprite', 'Mecenas artista', 'Compra un sprite.', 'coleccion', 3, { pronto: true }),
@@ -276,6 +291,26 @@ export function registrarActividad(s, que, fecha) {
 
 // Insignias que da el servidor o el equipo (Gran Tabla, roles). Devuelve lo nuevo.
 export function otorgar(s, ids, fecha) { const xp0 = s.xp; const nuevas = []; ganar(s, ids, fecha, nuevas); revisarGenerales(s, fecha, nuevas); return { xp: s.xp - xp0, insignias: nuevas, detalle: [] }; }
+
+// Libros: comprar, leer por primera vez y terminar (el servidor llama una sola vez por libro y cuenta).
+export function registrarLibro(s, que, fecha) {
+  const xp0 = s.xp; const nuevas = []; const detalle = []; const ids = [];
+  const l = s.cont.libros = s.cont.libros || { comprados: 0, terminados: 0 };
+  if (que === 'compra') { l.comprados += 1; s.xp += LIBROS.xpCompra; detalle.push(['Compraste un libro', LIBROS.xpCompra]); ids.push('apoyo-libro'); }
+  if (que === 'leer') { s.xp += LIBROS.xpPrimeraLectura; detalle.push(['Primera lectura', LIBROS.xpPrimeraLectura]); ids.push('libro-abrir'); }
+  if (que === 'terminar') { l.terminados += 1; ids.push('libro-terminar'); if (l.terminados >= 3) ids.push('rol-lector'); if (l.terminados >= 5) ids.push('libros-5'); }
+  ganar(s, ids, fecha, nuevas); revisarGenerales(s, fecha, nuevas);
+  return { xp: s.xp - xp0, insignias: nuevas, detalle };
+}
+// Premio de la semana cerrada por un lugar en una máquina.
+export function registrarPremioSemana(s, { juego, lugar, fecha }) {
+  const p = premioDeLugar(lugar); if (!p) return { xp: 0, insignias: [], detalle: [] };
+  const xp0 = s.xp; const nuevas = [];
+  const nombre = (ARCADE.find(([id]) => id === juego) || [juego, juego])[1];
+  s.xp += p.xp;
+  ganar(s, ['top-semanal'], fecha, nuevas); revisarGenerales(s, fecha, nuevas);
+  return { xp: s.xp - xp0, insignias: nuevas, detalle: [[`${lugar}º lugar de la semana en ${nombre}`, p.xp]] };
+}
 
 // Corrección de dic 2026: las insignias del top histórico se daban al entrar a la tabla; ahora se dan al cerrar el mes.
 // Quita las que se dieron antes (con su XP) y las de coleccionista que ya no alcanzan. Corre una sola vez por estado.

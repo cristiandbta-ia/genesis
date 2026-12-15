@@ -46,3 +46,17 @@ export async function usuarioDe(req) {
   try { return await pedir('/auth/v1/user', { method: 'GET' }, { apikey: clavePublica(), Authorization: `Bearer ${m[1]}` }); }
   catch { return null; }
 }
+
+// Almacén de archivos (Supabase Storage) con la llave del servidor.
+export const almacen = (ruta, opciones = {}) => pedir(`/storage/v1/${ruta}`, opciones, { apikey: clave(), Authorization: `Bearer ${clave()}` });
+export const urlAlmacen = (ruta) => `${url()}/storage/v1${ruta}`;
+// Enlace temporal para leer un archivo privado (1 hora).
+export async function enlaceLectura(bucket, ruta, segundos = 3600) {
+  const r = await almacen(`object/sign/${bucket}/${ruta}`, { method: 'POST', body: JSON.stringify({ expiresIn: segundos }) });
+  return urlAlmacen(r.signedURL || r.signedUrl);
+}
+// Enlace para que el teléfono suba un archivo directo al almacén (sin pasar por el servidor).
+export async function enlaceSubida(bucket, ruta) {
+  const r = await almacen(`object/upload/sign/${bucket}/${ruta}`, { method: 'POST', body: '{}' });
+  return urlAlmacen(r.url);
+}

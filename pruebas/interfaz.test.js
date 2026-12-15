@@ -186,14 +186,14 @@ for (const m of MULTI) {
   w.localStorage.removeItem('genesis.visita-dia');
   await import(`${new URL('comun/salon.js', raiz)}?c=${carga += 1}`);
   await espera(); await espera();
-  const vis = () => ['salon', 'tabla', 'repeticiones', 'perfil'].filter((x) => !d.getElementById(x).classList.contains('oculto'));
+  const vis = () => ['salon', 'tabla', 'repeticiones', 'mercado', 'perfil'].filter((x) => !d.getElementById(x).classList.contains('oculto'));
   if (vis().join() !== 'salon') throw new Error('salón no es la pestaña inicial: ' + vis());
   await import(`${new URL('comun/barra.js', raiz)}?c=${carga += 1}`); await espera(); await espera();
   if (!d.querySelector('header .marca-g') || !/^\d+$/.test(d.getElementById('hud-monedas').textContent) || !/^[01]$/.test(d.getElementById('hud-doradas').textContent) || !/^Nv \d+$/.test(d.getElementById('hud-nivel').textContent) || d.getElementById('hud-nombre').textContent !== 'Invitado') throw new Error('barra de arriba incompleta: ' + d.querySelector('header').textContent);
   if (d.querySelectorAll('#maquinas a.maquina').length !== JUEGOS.length) throw new Error('faltan máquinas en el salón');
   if (d.querySelectorAll('#reto-maquinas a[href*="modo=reto"]').length !== RANKEABLES.length) throw new Error('la moneda dorada no deja elegir máquina');
   if (d.querySelectorAll('#equipo a.maquina').length !== 4 || d.querySelectorAll('#duelos a.maquina').length !== 2) throw new Error('faltan juegos en línea en el salón');
-  for (const p of ['tabla', 'repeticiones', 'perfil', 'salon']) {
+  for (const p of ['tabla', 'repeticiones', 'mercado', 'perfil', 'salon']) {
     w.location.hash = `#${p}`; await new Promise((r) => setTimeout(r, 5)); await espera();
     if (vis().join() !== p) throw new Error(`pestaña ${p} no se mostró sola: ${vis()}`);
     if (d.querySelector('nav.menu a.activo').dataset.pestana !== p) throw new Error(`menú no marca ${p}`);
@@ -210,18 +210,23 @@ for (const m of MULTI) {
   d.querySelectorAll('#tabla-modos .chip')[3].click(); await espera(); await espera(); await espera();
   if (!/TU MEJOR PUNTAJE/.test(d.getElementById('tabla-titulo').textContent) || !d.getElementById('tabla-chips').classList.contains('oculto')) throw new Error('la sección personal no se abrió');
   d.querySelectorAll('#tabla-modos .chip')[0].click(); await espera();
+  // Mercado: 4 partes y la Biblioteca pide cuenta para comprar.
+  w.location.hash = '#mercado'; await new Promise((r) => setTimeout(r, 5)); await espera(); await espera();
+  if ([...d.querySelectorAll('#mercado-subs .chip')].map((b) => b.textContent).join() !== 'Biblioteca,Tienda,Bazar,Juegos') throw new Error('mercado sin sus 4 partes');
+  d.querySelectorAll('#mercado-subs .chip')[1].click(); await espera();
+  if (d.getElementById('m-tienda').classList.contains('oculto') || !d.getElementById('m-biblioteca').classList.contains('oculto')) throw new Error('la Tienda no se abrió sola');
   w.location.hash = '#perfil'; await new Promise((r) => setTimeout(r, 5));
   if (d.querySelectorAll('#numeros tr').length !== JUEGOS.length + 5) throw new Error('perfil sin números');
   const servicios = [...d.querySelectorAll('#servicios .chip')];
-  if (servicios.map((b) => b.textContent).join() !== 'Cuenta,Libros,TV,Coleccionables,Tienda,Comunidad') throw new Error('menú de servicios: ' + servicios.map((b) => b.textContent));
-  for (const [k, id] of [[1, 's-libros'], [2, 's-tv'], [3, 's-coleccionables'], [4, 's-tienda'], [5, 's-comunidad'], [0, 's-cuenta']]) {
+  if (servicios.map((b) => b.textContent).join() !== 'Cuenta,Libros,TV,Coleccionables,Creadores,Comunidad') throw new Error('menú de servicios: ' + servicios.map((b) => b.textContent));
+  for (const [k, id] of [[1, 's-libros'], [2, 's-tv'], [3, 's-coleccionables'], [4, 's-creadores'], [5, 's-comunidad'], [0, 's-cuenta']]) {
     d.querySelectorAll('#servicios .chip')[k].click(); await espera(); await espera();
     const vis = [...d.querySelectorAll('.servicio')].filter((x) => !x.classList.contains('oculto')).map((x) => x.id);
     if (vis.join() !== id) throw new Error(`servicio ${id} no se mostró solo: ${vis}`);
   }
   d.querySelectorAll('#servicios .chip')[3].click(); await espera();
   if (d.querySelectorAll('#coleccion .insignia').length < 10 || !d.querySelector('#coleccion .insignia:not(.bloqueada)')) throw new Error('coleccionables: no se ven o no se ganó ninguno jugando');
-  if (!/de 144/.test(d.getElementById('coleccion-cuenta').textContent)) throw new Error('coleccionables: no dice cuántos hay: ' + d.getElementById('coleccion-cuenta').textContent);
+  if (!/de 145/.test(d.getElementById('coleccion-cuenta').textContent)) throw new Error('coleccionables: no dice cuántos hay: ' + d.getElementById('coleccion-cuenta').textContent);
   if (!/^Nivel \d+$/.test(d.getElementById('nivel-numero').textContent)) throw new Error('perfil sin nivel');
   if (d.querySelectorAll('#coleccion-grupos .chip').length !== 4) throw new Error('coleccionables sin grupos');
   d.querySelectorAll('#coleccion-grupos .chip')[1].click(); await espera(); await espera();

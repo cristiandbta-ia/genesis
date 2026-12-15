@@ -42,6 +42,7 @@
 <h1 class="titulo-pestana" id="t-tabla">Gran Tabla</h1>
 <div class="chips" id="tabla-modos" role="tablist" aria-label="Qué tabla ver"></div>
 <div class="chips" id="tabla-chips" role="tablist" aria-label="Qué máquina ver"></div>
+<div class="chips oculto" id="tabla-semanas" role="tablist" aria-label="Qué semana ver"></div>
 <section class="tarjeta" id="tabla-tarjeta">
 <p class="etiqueta" id="tabla-titulo">GRAN TABLA</p>
 <p class="sub" id="tabla-sub"></p>
@@ -100,16 +101,9 @@
 
 <div class="servicio oculto" id="s-libros">
 <section class="tarjeta">
-<p class="etiqueta">COLECCIÓN GENESIS · LIBROS</p>
-<div class="libro">
-<svg width="72" height="96" viewBox="0 0 72 96" aria-hidden="true"><rect x="2" y="2" width="68" height="92" rx="4" fill="var(--panel)" stroke="var(--a1)" stroke-width="3"/><circle cx="36" cy="40" r="14" fill="var(--a2)"/><rect x="31" y="33" width="10" height="14" fill="var(--pantalla)"/><rect x="14" y="66" width="44" height="6" fill="var(--a1)"/><rect x="20" y="76" width="32" height="4" fill="var(--suave)"/></svg>
-<div><p><strong>Pixi y la ficha de Luna</strong></p><p class="sub">Libro 1 · Cuento ilustrado para niños de 6 a 8 años. Pixi, Luna y la primera ficha del salón.</p><p class="estado">EN PREPARACIÓN</p></div>
-</div>
-<div class="libro">
-<svg width="72" height="96" viewBox="0 0 72 96" aria-hidden="true"><rect x="2" y="2" width="68" height="92" rx="4" fill="var(--pantalla)" stroke="var(--linea)" stroke-width="3" stroke-dasharray="6 4"/><text x="36" y="56" text-anchor="middle" font-size="26" fill="var(--suave)">?</text></svg>
-<div><p><strong>Libro 2</strong></p><p class="sub">Lo primero que crea Luna y sus desafíos.</p><p class="estado">PRÓXIMAMENTE</p></div>
-</div>
-<p class="sub">Cada libro esconde fichas y retos que se juegan en el salón.</p>
+<p class="etiqueta">TUS LIBROS</p>
+<div id="mis-libros"><p class="sub">Cargando…</p></div>
+<p class="sub">Los libros se compran en <a href="#mercado">Mercado › Biblioteca</a> y aquí los lees.</p>
 </section>
 </div>
 
@@ -141,12 +135,8 @@
 </section>
 </div>
 
-<div class="servicio oculto" id="s-tienda">
-<section class="tarjeta">
-<p class="etiqueta">TIENDA · PRÓXIMAMENTE</p>
-<ul class="lista-pronto"><li>Aspectos para tu auto, tu nave y tus paletas.</li><li>Marcos y colores para tu nombre en la Gran Tabla.</li><li>Libros de la Colección Genesis.</li></ul>
-<p class="sub">Sin compras dentro de los juegos que den ventaja: en la Gran Tabla gana quien juega mejor.</p>
-</section>
+<div class="servicio oculto" id="s-creadores">
+<div id="creadores-cuerpo"><section class="tarjeta"><p class="sub">Cargando…</p></section></div>
 </div>
 
 <div class="servicio oculto" id="s-comunidad">
@@ -157,10 +147,47 @@
 </div>
 </section>
 
+<section class="pestana oculto" id="mercado" aria-labelledby="t-mercado">
+<h1 class="titulo-pestana" id="t-mercado">Mercado</h1>
+<div class="chips" id="mercado-subs" role="tablist" aria-label="Partes del Mercado"></div>
+<div class="parte" id="m-biblioteca">
+<section class="tarjeta">
+<p class="etiqueta">BIBLIOTECA</p>
+<p class="sub">Libros de los creadores de Genesis. Se pagan con tus monedas de la semana y el autor recibe el 80 %.</p>
+<div id="biblioteca-lista"><p class="sub">Cargando…</p></div>
+</section>
+</div>
+<div class="parte oculto" id="m-tienda">
+<section class="tarjeta">
+<p class="etiqueta">TIENDA · PRÓXIMAMENTE</p>
+<ul class="lista-pronto"><li>Protector de racha: guarda tu racha de días si un día no entras.</li><li>Aspectos para tu auto, tu nave y tus paletas.</li><li>Marcos y colores para tu nombre en la Gran Tabla.</li></ul>
+<p class="sub">Sin compras dentro de los juegos que den ventaja: en la Gran Tabla gana quien juega mejor.</p>
+</section>
+</div>
+<div class="parte oculto" id="m-bazar">
+<section class="tarjeta">
+<p class="etiqueta">BAZAR · PRÓXIMAMENTE</p>
+<ul class="lista-pronto"><li>Compra y vende objetos con otros jugadores.</li><li>Quien vende pone el precio.</li><li>Cada venta da 1 XP a quien vende y a quien compra.</li></ul>
+</section>
+</div>
+<div class="parte oculto" id="m-juegos">
+<section class="tarjeta">
+<p class="etiqueta">JUEGOS DE CREADORES · PRÓXIMAMENTE</p>
+<ul class="lista-pronto"><li>Juegos hechos por la comunidad, revisados por el equipo.</li><li>Su creador recibe el 80 % de las monedas que se gastan en su máquina.</li></ul>
+<p class="sub">¿Tienes un juego? Postúlalo en <a href="#perfil" data-servicio="creadores">Perfil › Creadores</a>.</p>
+</section>
+</div>
+</section>
+
 </main>
+<div class="lector oculto" id="lector" role="dialog" aria-modal="true" aria-labelledby="lector-titulo">
+<div class="lector-barra"><strong id="lector-titulo">Libro</strong><button class="boton secundario" type="button" id="lector-terminar">Terminé de leer</button><button class="boton" type="button" id="lector-cerrar" aria-label="Cerrar el libro">Cerrar</button></div>
+<iframe id="lector-marco" title="Libro" src="about:blank"></iframe>
+<p class="sub lector-ayuda"><a id="lector-abrir" href="#" target="_blank" rel="noopener">Abrir el libro en otra pestaña</a> si no se ve aquí.</p>
+</div>
 <div class="banner" id="banner" aria-label="Espacio de anuncio"></div>
 <nav class="menu" aria-label="Secciones">
-<a href="#salon" data-pestana="salon">Salón</a><a href="#tabla" data-pestana="tabla">Gran Tabla</a><a href="#repeticiones" data-pestana="repeticiones">Repeticiones</a><a href="#perfil" data-pestana="perfil">Perfil</a>
+<a href="#salon" data-pestana="salon">Salón</a><a href="#tabla" data-pestana="tabla">Gran Tabla</a><a href="#repeticiones" data-pestana="repeticiones">Repeticiones</a><a href="#mercado" data-pestana="mercado">Mercado</a><a href="#perfil" data-pestana="perfil">Perfil</a>
 </nav>
 <script type="module" src="/comun/salon.js"></script>
 <script type="module" src="/comun/barra.js"></script>

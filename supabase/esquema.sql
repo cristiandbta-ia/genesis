@@ -126,3 +126,81 @@ create table if not exists premios_semana (
   primary key (semana, juego, usuario_id)
 );
 alter table premios_semana enable row level security;
+-- Mercado, Biblioteca, Creadores y premios semanales (dic 2026).
+-- Equipo de Genesis: quienes revisan y aprueban lo que postulan los creadores.
+create table if not exists equipo (
+  usuario_id uuid primary key references perfiles(id) on delete cascade,
+  creado timestamptz default now()
+);
+-- Creadores: datos públicos de su perfil de creador. Sin datos sensibles (ni nombre legal, ni dirección, ni datos bancarios).
+create table if not exists creadores (
+  usuario_id uuid primary key references perfiles(id) on delete cascade,
+  nombre text not null,                       -- nombre público de creador
+  tipos text[] not null default '{}',          -- libros, juegos, arte
+  descripcion text,
+  pais text,
+  portafolio text,                             -- enlace opcional
+  acepto_reglas timestamptz not null,
+  regalias numeric(12,2) not null default 0,   -- monedas ganadas por ventas (80 %)
+  fama int not null default 0,
+  creado timestamptz default now()
+);
+-- Lo que un creador manda a revisión: libro, juego o arte.
+create table if not exists postulaciones (
+  id bigint generated always as identity primary key,
+  creador_id uuid not null references creadores(usuario_id) on delete cascade,
+  tipo text not null check (tipo in ('libro','juego','arte')),
+  titulo text not null,
+  descripcion text,
+  edad text,
+  precio_sugerido int check (precio_sugerido is null or precio_sugerido >= 0),
+  con_ia boolean not null default false,
+  archivo text,                                -- ruta en el almacén «obras»
+  portada text,
+  enlace text,
+  estado text not null default 'revision' check (estado in ('subiendo','revision','aprobada','rechazada')),
+  nota text,
+  creado timestamptz default now(),
+  revisado timestamptz
+);
+-- Libros publicados en la Biblioteca, ligados a la cuenta de su autor desde el inicio.
+create table if not exists libros (
+  id bigint generated always as identity primary key,
+  postulacion_id bigint references postulaciones(id) on delete set null,
+  autor_id uuid not null references perfiles(id) on delete cascade,
+  titulo text not null,
+  descripcion text,
+  edad text,
+  precio int not null check (precio >= 0),
+  archivo text not null,
+  portada text,
+  lectores int not null default 0,
+  publicado boolean not null default true,
+  creado timestamptz default now()
+);
+create table if not exists compras_libros (
+  usuario_id uuid not null references perfiles(id) on delete cascade,
+  libro_id bigint not null references libros(id) on delete cascade,
+  precio int not null,
+  creado timestamptz default now(),
+  leido timestamptz,
+  terminado timestamptz,
+  primary key (usuario_id, libro_id)
+);
+-- Monedas doradas extra (premio del 1er lugar semanal): se usan cuando ya usaste la del día.
+alter table monedas add column if not exists doradas_extra int not null default 0;
+drop index if exists retos_una_dorada_al_dia;
+create unique index if not exists retos_una_dorada_por_maquina on retos (usuario_id, fecha, juego) where usuario_id is not null;
+
+alter table equipo enable row level security;
+alter table creadores enable row level security;
+alter table postulaciones enable row level security;
+alter table libros enable row level security;
+alter table compras_libros enable row level security;
+drop policy if exists libros_leer on libros;
+create policy libros_leer on libros for select using (publicado);
+
+-- Almacén privado de obras (archivos de libros, arte y juegos). Solo el servidor da enlaces temporales.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('obras', 'obras', false, 52428800, array['application/pdf','image/png','image/jpeg','image/webp','application/zip','application/epub+zip'])
+on conflict (id) do nothing;

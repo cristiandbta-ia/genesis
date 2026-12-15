@@ -6,7 +6,7 @@
 //   POST { accion: 'unir', invitado }   → lo que ganaste sin cuenta en este teléfono pasa a tu cuenta
 import { hayBaseDeDatos, usuarioDe, sb } from './_lib/supabase.js';
 import { semanaDe } from './_lib/juegos.js';
-import { cargar, guardar, respuesta, ahoraMexico, insigniasDeCierreDeMes } from './_lib/progreso.js';
+import { cargar, guardar, respuesta, ahoraMexico, insigniasDeCierreDeMes, premiosDeSemana } from './_lib/progreso.js';
 import { nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA } from '../comun/progreso.js';
 
 export default async function handler(req, res) {
@@ -28,6 +28,9 @@ export default async function handler(req, res) {
       // Mes nuevo: insignias del top histórico según cómo cerró el mes pasado.
       const cierre = otorgar(s, await insigniasDeCierreDeMes(u, s, fecha), fecha);
       if (cierre.insignias.length) { r.xp += cierre.xp; r.insignias.push(...cierre.insignias); }
+      // Semana nueva: premios por tu lugar en el top semanal de la semana pasada.
+      const premios = await premiosDeSemana(u, s, fecha);
+      r.xp += premios.xp; r.insignias.push(...premios.insignias); r.detalle.push(...premios.detalle);
       // Las vistas de tus partidas de semanas pasadas se pagan ahora: 1 XP cada una.
       try {
         const semana = semanaDe(fecha);
