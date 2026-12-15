@@ -11,6 +11,11 @@ const id = document.body.dataset.juego;
 const info = multiPorId(id);
 const sim = await import(`../multi/${id}/sim.js`);
 const pantalla = await import(`../multi/${id}/dibujo.js`);
+// Sonido: el juego que trae música (como Banda) suena desde el primer toque en la página.
+let audio = null;
+const encenderSonido = () => { if (audio || !pantalla.sonar) return; try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { audio = null; } };
+document.addEventListener('pointerdown', encenderSonido, { capture: true });
+const sonar = (e) => { if (audio && pantalla.sonar) { try { if (audio.state === 'suspended') audio.resume(); pantalla.sonar(e, audio, yo); } catch (_) {} } };
 const espia = typeof window.__espiaGenesis === 'function' ? window.__espiaGenesis : null; // solo pruebas automáticas
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const C = { fondo: css('--pantalla'), carrilA: css('--carril-a'), carrilB: css('--carril-b'), linea: css('--linea'), a1: css('--a1'), a2: css('--a2'), a3: css('--a3'), acento: css('--acento'), tinta: css('--tinta'), suave: css('--suave') };
@@ -90,6 +95,8 @@ function practicar() {
   codigo = ''; anfitrion = true;
   jugadores = [{ id: miId, nombre: miNombre() }];
   if (duelo) jugadores.push({ id: 'maquina', nombre: 'Máquina', bot: true });
+  // En Banda la práctica trae a la banda completa (la máquina toca los otros instrumentos).
+  else if (info.practicaConBanda && sim.bot) for (let k = 1; k < info.max; k += 1) jugadores.push({ id: `maquina${k}`, nombre: `Máquina ${k}`, bot: true });
   empezar();
 }
 
@@ -155,7 +162,7 @@ function armarMandos() {
 let teclas = {};
 // Tocar la pantalla del juego también sirve: mitad izquierda = ◀, mitad derecha = ▶
 // (o lo que diga el juego con su propia función «toque», como los carriles de Banda).
-let tocado = null;
+const tocados = new Map(); // dedo → lo que tocó (para soltar las notas largas)
 lienzo.style.touchAction = 'none';
 lienzo.addEventListener('pointerdown', (ev) => {
   if (!jugando) return;
@@ -163,11 +170,11 @@ lienzo.addEventListener('pointerdown', (ev) => {
   const r = lienzo.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width; const y = (ev.clientY - r.top) / r.height;
   const lista = sim.controles(yo, jugadores.length);
   let c = null;
-  if (sim.toque) { const a = sim.toque(x, yo, jugadores.length, y); c = a ? (lista.find((b) => b.accion === a) || { accion: a }) : null; }
+  if (sim.toque) { const a = sim.toque(x, yo, jugadores.length, y); c = a ? (lista.find((b) => b.accion === a) || { accion: a, soltar: sim.soltarDe ? sim.soltarDe(a) : 0 }) : null; }
   else c = lista.find((b) => b.etiqueta === (x < 0.5 ? '◀' : '▶')) || null;
-  if (c) { tocar(c.accion); tocado = c; }
+  if (c) { tocar(c.accion); tocados.set(ev.pointerId, c); }
 });
-for (const t of ['pointerup', 'pointercancel', 'pointerleave']) lienzo.addEventListener(t, () => { if (tocado && tocado.soltar) tocar(tocado.soltar); tocado = null; });
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) lienzo.addEventListener(t, (ev) => { const c = tocados.get(ev.pointerId); if (c && c.soltar) tocar(c.soltar); tocados.delete(ev.pointerId); });
 document.addEventListener('keydown', (ev) => { const c = teclas[ev.key]; if (c && jugando) { ev.preventDefault(); if (!ev.repeat) tocar(c.accion); } });
 document.addEventListener('keyup', (ev) => { const c = teclas[ev.key]; if (c && c.soltar && jugando) tocar(c.soltar); });
 
@@ -197,7 +204,7 @@ function empezar(semillaRecibida) {
       for (const [j, a] of tics.entradas.get(e.paso) || []) acciones[j] = a;
       tics.entradas.delete(e.paso);
     }
-    sim.avanzar(e, acciones);
+    sim.avanzar(e, acciones); sonar(e);
     if (espia) espia(anfitrion ? 'anfitrion' : 'invitado', e);
     if (anfitrion && canal && (e.paso % CADA_TIC === 0 || e.fin)) { canal.enviar('tic', { n: seq++, h: e.paso, e: pendientes, c: e.paso % 60 === 0 || e.fin ? huella(e) : undefined, f: e.fin ? 1 : undefined }); pendientes = []; }
     if (!anfitrion && tics.controles.has(e.paso)) { if (tics.controles.get(e.paso) !== huella(e)) aviso('La partida se desincronizó. Vuelvan a la sala.'); tics.controles.delete(e.paso); }
@@ -228,7 +235,7 @@ function terminar(e) {
     texto = `${e.marcador[yo]} a ${e.marcador[1 - yo]} contra ${jugadores[1 - yo].nombre}.`;
     if (gane && humanos === 2) revisar(id, e, { duelo: true });
   } else {
-    titulo = 'FIN DE LA PARTIDA'; texto = e.resultado || `${e.puntos} puntos en equipo.`;
+    titulo = 'FIN DE LA PARTIDA'; texto = sim.resumen ? sim.resumen(e, jugadores.map((p) => p.nombre), yo) : e.resultado || `${e.puntos} puntos en equipo.`;
     estadisticas.sumar(id, e.puntos);
     if (humanos >= 2) revisar(id, e, { equipo: true });
   }

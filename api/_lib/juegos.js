@@ -8,10 +8,11 @@ import * as meteoros from '../../juegos/meteoros/sim.js';
 import * as meteoros1 from '../../juegos/meteoros/v1/sim.js';
 import * as ritmo from '../../juegos/ritmo/sim.js';
 import * as ritmo1 from '../../juegos/ritmo/v1/sim.js';
+import * as ritmo2 from '../../juegos/ritmo/v2/sim.js';
 import { juegoPorId, idActual } from '../../juegos/catalogo.js';
 export { JUEGOS, RANKEABLES, juegoPorId, idActual, semanaDe } from '../../juegos/catalogo.js';
 export const SIMS = { carrera, salto, torre, meteoros, ritmo };
-const VERSIONES = { carrera: { 1: carrera1, 2: carrera }, salto: { 1: salto }, torre: { 1: torre }, meteoros: { 1: meteoros1, 2: meteoros }, ritmo: { 1: ritmo1, 2: ritmo } };
+const VERSIONES = { carrera: { 1: carrera1, 2: carrera }, salto: { 1: salto }, torre: { 1: torre }, meteoros: { 1: meteoros1, 2: meteoros }, ritmo: { 1: ritmo1, 2: ritmo2, 3: ritmo } };
 export const versionActual = (juego) => (juegoPorId(juego) || {}).version || 1;
 export function simDe(juego, version) {
   const id = idActual(juego);

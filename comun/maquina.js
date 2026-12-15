@@ -47,6 +47,8 @@ function accion(a) { if (jugando && a && cola.length < 4) cola.push(a); }
 for (const c of info.controles) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'boton secundario'; b.textContent = c.etiqueta; b.setAttribute('aria-label', c.aria);
   b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); accion(c.accion); });
+  // Botones que se mantienen presionados (notas largas de Ritmo): al soltar avisan al juego.
+  if (c.soltar) for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => accion(c.soltar));
   $('mandos').appendChild(b);
 }
 // Toque en la pantalla del juego. 'tablero' (Ritmo): carril y franja de 40 px donde tocaste.
@@ -55,13 +57,21 @@ function toque(x, y) {
   if (info.toque === 'tablero') { const c = Math.min(2, Math.max(0, Math.floor(x * 3))); const f = Math.min(15, Math.max(0, Math.floor(y * 16))); return 1 + c + 3 * f; }
   return x < 0.5 ? -1 : 1;
 }
-lienzo.addEventListener('pointerdown', (ev) => { const r = lienzo.getBoundingClientRect(); accion(toque((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height)); });
+const sostenidos = new Map();
+lienzo.addEventListener('pointerdown', (ev) => {
+  const r = lienzo.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width;
+  accion(toque(x, (ev.clientY - r.top) / r.height));
+  const carril = Math.min(2, Math.max(0, Math.floor(x * 3)));
+  if (info.toque === 'tablero' && info.controles[carril]?.soltar) sostenidos.set(ev.pointerId, info.controles[carril].soltar);
+});
+for (const t of ['pointerup', 'pointercancel']) lienzo.addEventListener(t, (ev) => { const a = sostenidos.get(ev.pointerId); if (a) { sostenidos.delete(ev.pointerId); accion(a); } });
 const TECLAS = {
   mitades: { ArrowLeft: -1, ArrowRight: 1, a: -1, d: 1, ...(info.controles.some((c) => c.accion === 2) ? { ' ': 2, ArrowUp: 2, w: 2 } : {}) },
   uno: { ' ': 1, ArrowUp: 1, Enter: 1, w: 1 },
   tablero: Object.fromEntries(info.controles.flatMap((c, k) => [[['ArrowLeft', 'ArrowDown', 'ArrowRight'][k], c.accion], [['a', 's', 'd'][k], c.accion], [['j', 'k', 'l'][k], c.accion]])),
 };
 document.addEventListener('keydown', (ev) => { const a = TECLAS[info.toque][ev.key]; if (a !== undefined && jugando) { ev.preventDefault(); if (!ev.repeat) accion(a); } });
+document.addEventListener('keyup', (ev) => { const a = TECLAS[info.toque][ev.key]; const c = info.controles.find((x) => x.accion === a); if (c?.soltar && jugando) accion(c.soltar); });
 
 // ---------- Sonido (solo si la máquina lo trae; nace con un toque del jugador) ----------
 let audio = null;
@@ -199,7 +209,7 @@ function guardarPartida(semilla, entradas, e, reto) {
   repeticiones.agregar({ j: id, v: VERSION, s: semilla, e: entradas, puntos: e.puntos, pasos: e.paso, reto, fecha: fechaLocal() });
   const n = estadisticas.sumar(id, e.puntos);
   const nuevos = revisar(id, e, { reto });
-  if (nuevos.length) setTimeout(() => { $('aviso').textContent = `Coleccionable nuevo: ${nuevos.map((c) => c.nombre).join(', ')}. Míralo en Perfil.`; }, 2500);
+  if (nuevos.length) setTimeout(() => { const a = document.getElementById('aviso'); if (a) a.textContent = `Coleccionable nuevo: ${nuevos.map((c) => c.nombre).join(', ')}. Míralo en Perfil.`; }, 2500);
   $('clip').classList.remove('oculto'); $('bajar').classList.add('oculto');
   return n;
 }
@@ -207,7 +217,7 @@ function guardarPartida(semilla, entradas, e, reto) {
 function resumen(e) {
   if (id === 'carrera') return `${e.meta ? '¡Llegaste a la meta final! ' : ''}Nivel ${e.nivel} · ${e.fichas} fichas · `;
   if (id === 'meteoros') return `Oleada ${e.oleada} · `;
-  if (id === 'ritmo') return `Mejor racha ${e.mejorCombo} · `;
+  if (id === 'ritmo') return `${e.seccion !== undefined && e.energia !== undefined ? `Sección ${e.seccion + 1} · ` : ''}Mejor racha ${e.mejorCombo} · `;
   return '';
 }
 const saldo = () => { $('modo').textContent = `${bolsa().saldo} monedas`; };

@@ -74,32 +74,62 @@ function chips(contenedor, opciones, activo, alElegir) {
     contenedor.append(b);
   }
 }
+// Las secciones de la Gran Tabla. Solo Competitivo y Personal traen repetición.
+const MODOS_TABLA = [
+  ['competitivo', 'Competitivo', 'COMPETITIVO', 'Las 40 mejores cuentas con moneda dorada de siempre, con su mejor partida. Toca «Ver» para verla.'],
+  ['libre', 'Libre', 'MODO LIBRE', 'Las 50 mejores cuentas en modo libre de siempre, con su mejor puntaje.'],
+  ['semana', 'Semanal', 'ESTA SEMANA', 'Las 30 mejores cuentas desde el lunes, con su mejor puntaje.'],
+  ['personal', 'Personal', 'TU MEJOR PUNTAJE', 'Tu mejor partida en cada juego. Toca «Ver» para verla de nuevo.'],
+];
+let modoTabla = 'competitivo';
 function filasTabla(c, t, vacio) {
   c.textContent = '';
   if (!t || !t.activa) { c.append(el('p', { textContent: 'La Gran Tabla aún no está encendida.' })); return; }
   if (!t.filas.length) { c.append(el('p', { textContent: vacio })); return; }
   const tb = el('table', { className: 'tabla' });
   t.filas.forEach((f, i) => {
-    const tr = tb.insertRow();
-    tr.insertCell().textContent = `${i + 1}. ${f.nombre_visible || 'Jugador'}${(f.version || 1) < ((juegoPorId(t.juego) || {}).version || 1) ? ' · reglas anteriores' : ''}`;
+    const tr = tb.insertRow(); const juego = f.juego || t.juego;
+    const fecha = f.creado ? ` · ${new Date(f.creado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: '2-digit' })}` : '';
+    const quien = t.tipo === 'personal' ? nombreDe(juego) : `${i === 0 ? '👑 ' : ''}${i + 1}. ${f.nombre_visible || 'Jugador'}`;
+    tr.insertCell().textContent = `${quien}${(f.version || 1) < ((juegoPorId(juego) || {}).version || 1) ? ' · reglas anteriores' : ''}${fecha}`;
     tr.insertCell().textContent = f.puntos;
-    const ver = el('a', { href: `/juegos/${t.juego}/?modo=ver&de=${t.de}&id=${f.id}`, textContent: 'Ver', className: 'ver' });
-    ver.setAttribute('aria-label', `Ver la partida de ${f.nombre_visible || 'Jugador'}`);
-    tr.insertCell().append(ver);
+    const celda = tr.insertCell();
+    if (f.id && (f.de || t.de)) {
+      const ver = el('a', { href: `/juegos/${juego}/?modo=ver&de=${f.de || t.de}&id=${f.id}`, textContent: 'Ver', className: 'ver' });
+      ver.setAttribute('aria-label', `Ver la partida de ${t.tipo === 'personal' ? nombreDe(juego) : f.nombre_visible || 'Jugador'}`);
+      celda.append(ver);
+    }
   });
   c.append(tb);
 }
-async function cargarTabla(juego = tablaElegida) {
-  tablaElegida = juego;
-  chips($('tabla-chips'), RANKEABLES.map((j) => [j.id, j.nombre]), juego, (v) => cargarTabla(v));
-  const nombre = nombreDe(juego).toUpperCase();
-  $('tabla-titulo-reto').textContent = `MONEDA DORADA DE HOY · ${nombre}`;
-  $('tabla-titulo-semana').textContent = `MARCAS DE LA SEMANA · ${nombre}`;
-  $('tabla-reto').textContent = 'Cargando…'; $('tabla-semana').textContent = 'Cargando…';
-  const [r, w] = await Promise.all([leerTabla(`juego=${juego}&tipo=reto`), leerTabla(`juego=${juego}&tipo=semana`)]);
-  if (tablaElegida !== juego) return;
-  filasTabla($('tabla-reto'), r, `Nadie ha usado su moneda dorada en ${nombreDe(juego)} hoy. ¿Serás el primero?`);
-  filasTabla($('tabla-semana'), w, 'Nadie ha marcado puntos esta semana. ¿Serás el primero?');
+// Personal sin cuenta: lo que guarda este teléfono (sin repetición en la tabla).
+function personalLocal(c) {
+  const t = estadisticas.leer();
+  const filas = RANKEABLES.filter((j) => t[j.id] && t[j.id].mejor > 0).map((j) => ({ juego: j.id, puntos: t[j.id].mejor }));
+  if (!filas.length) { c.textContent = ''; c.append(el('p', { textContent: 'Aún no tienes puntajes. ¡Juega una partida!' })); }
+  else filasTabla(c, { activa: true, tipo: 'personal', filas }, '');
+  c.prepend(el('p', { className: 'sub', textContent: 'Entra a tu cuenta en Perfil para guardar tus récords en la Gran Tabla y volver a ver tus partidas.' }));
+}
+async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
+  tablaElegida = juego; modoTabla = modo;
+  const [, , titulo, sub] = MODOS_TABLA.find((m) => m[0] === modo);
+  chips($('tabla-modos'), MODOS_TABLA.map((m) => [m[0], m[1]]), modo, (v) => cargarTabla(tablaElegida, v));
+  $('tabla-chips').classList.toggle('oculto', modo === 'personal');
+  chips($('tabla-chips'), RANKEABLES.map((j) => [j.id, j.nombre]), juego, (v) => cargarTabla(v, modoTabla));
+  $('tabla-titulo').textContent = modo === 'personal' ? titulo : `${titulo} · ${nombreDe(juego).toUpperCase()}`;
+  $('tabla-sub').textContent = sub; $('tabla-lista').textContent = 'Cargando…';
+  if (modo === 'personal') {
+    let t = null;
+    try { t = await fetch('/api/tabla?tipo=personal', { headers: await cuenta.cabeceras() }).then((r) => r.json()); } catch (_) { t = null; }
+    if (modoTabla !== 'personal') return;
+    if (!t || !t.activa || t.sinCuenta) { personalLocal($('tabla-lista')); return; }
+    filasTabla($('tabla-lista'), t, 'Aún no tienes puntajes en la Gran Tabla. ¡Juega una partida!');
+    return;
+  }
+  const t = await leerTabla(`juego=${juego}&tipo=${modo}`);
+  if (tablaElegida !== juego || modoTabla !== modo) return;
+  const vacio = { competitivo: `Nadie ha usado su moneda dorada en ${nombreDe(juego)}. ¿Serás el primero?`, libre: `Aún no hay partidas en ${nombreDe(juego)}. ¿Serás el primero?`, semana: 'Nadie ha marcado puntos esta semana. ¿Serás el primero?' }[modo];
+  filasTabla($('tabla-lista'), t, vacio);
 }
 
 // ---------- Repeticiones ----------

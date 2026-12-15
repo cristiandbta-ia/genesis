@@ -195,9 +195,15 @@ for (const m of MULTI) {
   }
   w.location.hash = '#tabla'; await new Promise((r) => setTimeout(r, 5)); await espera(); await espera();
   if (d.querySelectorAll('#tabla-chips .chip').length !== RANKEABLES.length) throw new Error('faltan opciones en la Gran Tabla');
-  if (!/no está encendida/.test(d.getElementById('tabla-reto').textContent)) throw new Error('tabla sin base: ' + d.getElementById('tabla-reto').textContent);
+  if (d.querySelectorAll('#tabla-modos .chip').length !== 4) throw new Error('la Gran Tabla debería tener 4 secciones');
+  if (!/no está encendida/.test(d.getElementById('tabla-lista').textContent)) throw new Error('tabla sin base: ' + d.getElementById('tabla-lista').textContent);
   d.querySelectorAll('#tabla-chips .chip')[2].click(); await espera(); await espera();
-  if (!/TORRE/.test(d.getElementById('tabla-titulo-semana').textContent) || !/TORRE/.test(d.getElementById('tabla-titulo-reto').textContent)) throw new Error('chip de máquina no cambió la tabla');
+  if (!/COMPETITIVO · TORRE/.test(d.getElementById('tabla-titulo').textContent)) throw new Error('chip de máquina no cambió la tabla');
+  d.querySelectorAll('#tabla-modos .chip')[2].click(); await espera(); await espera();
+  if (!/ESTA SEMANA · TORRE/.test(d.getElementById('tabla-titulo').textContent)) throw new Error('chip de sección no cambió la tabla');
+  d.querySelectorAll('#tabla-modos .chip')[3].click(); await espera(); await espera(); await espera();
+  if (!/TU MEJOR PUNTAJE/.test(d.getElementById('tabla-titulo').textContent) || !d.getElementById('tabla-chips').classList.contains('oculto')) throw new Error('la sección personal no se abrió');
+  d.querySelectorAll('#tabla-modos .chip')[0].click(); await espera();
   w.location.hash = '#perfil'; await new Promise((r) => setTimeout(r, 5));
   if (d.querySelectorAll('#numeros tr').length !== JUEGOS.length + 5) throw new Error('perfil sin números');
   const servicios = [...d.querySelectorAll('#servicios .chip')];

@@ -25,9 +25,9 @@ export const JUEGOS = [
     toque: 'mitades', controles: [{ etiqueta: '◀', accion: -1, aria: 'Mover a la izquierda' }, { etiqueta: 'BOMBA', accion: 2, aria: 'Usar bomba' }, { etiqueta: '▶', accion: 1, aria: 'Mover a la derecha' }],
   },
   {
-    id: 'ritmo', nombre: 'Ritmo', genero: 'Ritmo', color: '--a1', version: 2, rankeable: true,
-    ayuda: 'Toca las notas cuando crucen la línea (exacto +3, bien +1) o tócalas directo mientras bajan (+1). Cada 10 seguidas sube el multiplicador (hasta ×4).',
-    toque: 'tablero', controles: [{ etiqueta: 'I', accion: 43, aria: 'Carril izquierdo' }, { etiqueta: 'C', accion: 44, aria: 'Carril del centro' }, { etiqueta: 'D', accion: 45, aria: 'Carril derecho' }],
+    id: 'ritmo', nombre: 'Ritmo', genero: 'Ritmo', color: '--a1', version: 3, rankeable: true, sinLimite: true,
+    ayuda: 'Toca las notas en la línea (exacto +3, bien +1) o directo mientras bajan (+1). Las largas: tócalas en la línea y mantén presionado. Monedas +5 y la estrella da ×2 por 10 s. La canción sigue y se acelera; si se te escapan notas baja tu energía.',
+    toque: 'tablero', controles: [{ etiqueta: 'I', accion: 43, soltar: 49, aria: 'Carril izquierdo' }, { etiqueta: 'C', accion: 44, soltar: 50, aria: 'Carril del centro' }, { etiqueta: 'D', accion: 45, soltar: 51, aria: 'Carril derecho' }],
   },
 ];
 

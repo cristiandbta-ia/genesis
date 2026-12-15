@@ -88,7 +88,7 @@ for (const { j, ruta, nombre, actual } of casos) {
 {
   const sim = await import('../juegos/ritmo/sim.js');
   const e = sim.crear(11);
-  const n = e.notas[3];
+  const n = e.notas.filter((x) => x.tipo === 'nota')[3];
   while (sim.yNota(n, e.paso) < 300) sim.avanzar(e, 0);
   sim.avanzar(e, sim.accion(n.c + 1, Math.floor(sim.yNota(n, e.paso) / sim.FRANJA)));
   if (n.j !== 4 || e.avisoC !== n.c) throw new Error('ritmo: tocar la nota en el tablero no la ganó');
@@ -97,6 +97,49 @@ for (const { j, ruta, nombre, actual } of casos) {
   const combo = e.combo; sim.avanzar(e, sim.accion(((m.c + 1) % 3) + 1, 2));
   if (e.combo !== combo) throw new Error('ritmo: tocar donde no hay nota rompió la racha');
   console.log('ritmo: se toca en el tablero, el aviso sale en su carril y tocar al aire no rompe la racha');
+}
+// Ritmo v3: notas largas que se mantienen, monedas, estrella ×2 y energía que termina la partida.
+{
+  const sim = await import('../juegos/ritmo/sim.js');
+  const linea = (c) => sim.accion(c + 1, sim.FRANJA_LINEA);
+  // Bot que toca todo exacto en la línea y suelta las largas al final.
+  const jugarBien = (semilla, hasta) => {
+    const e = sim.crear(semilla);
+    while (!e.fin && e.paso < hasta) {
+      let a = 0;
+      const n = e.notas.find((x) => x.j === 0 && Math.abs(x.p - e.paso) <= 3 && x.tipo !== 'moneda');
+      const s = e.sosten.findIndex((x) => x && e.paso >= x.p + x.dur - 2);
+      if (s >= 0) a = sim.soltar(s + 1); else if (n) a = linea(n.c);
+      sim.avanzar(e, a);
+    }
+    return e;
+  };
+  const e = jugarBien(21, 6000);
+  if (e.fin || e.largas < 1 || e.seccion < 2) throw new Error(`ritmo: el bot perfecto no avanzó (sección ${e.seccion}, largas ${e.largas})`);
+  // Soltar una larga antes de tiempo la corta y rompe la racha.
+  const f = sim.crear(21);
+  const larga = () => f.notas.find((x) => x.tipo === 'larga' && x.j === 0);
+  while (!larga() || larga().p !== f.paso) { f.energia = 100; sim.avanzar(f, 0); }
+  const l = larga(); f.combo = 7; sim.avanzar(f, linea(l.c));
+  if (l.j !== 5 || f.sosten[l.c] !== l) throw new Error('ritmo: la cabeza de la larga no se tomó');
+  sim.avanzar(f, sim.soltar(l.c + 1));
+  if (l.j !== 7 || f.combo !== 0) throw new Error('ritmo: soltar antes no cortó la larga');
+  // La estrella da ×2 y la moneda suma 5 (×2 si está activo).
+  const g = sim.crear(21);
+  const est = g.notas.find((x) => x.tipo === 'estrella');
+  while (g.paso < est.p) { g.energia = 100; sim.avanzar(g, 0); }
+  sim.avanzar(g, linea(est.c));
+  if (g.doble <= 0) throw new Error('ritmo: la estrella no activó ×2');
+  const mon = sim.crear(33); let moneda = null;
+  while (!(moneda = mon.notas.find((x) => x.tipo === 'moneda' && x.j === 0 && sim.yNota(x, mon.paso) < 150))) { mon.energia = 100; sim.avanzar(mon, 0); }
+  while (sim.yNota(moneda, mon.paso) < 200) { mon.energia = 100; sim.avanzar(mon, 0); }
+  const antes = mon.puntos; mon.energia = 100;
+  sim.avanzar(mon, sim.accion(moneda.c + 1, Math.floor(sim.yNota(moneda, mon.paso) / sim.FRANJA)));
+  if (moneda.j !== 1 || mon.puntos - antes !== 5 * (mon.doble > 0 ? 2 : 1)) throw new Error('ritmo: la moneda no sumó');
+  // Sin tocar nada, la energía se acaba y la partida termina sola.
+  const h = sim.crear(5); while (!h.fin) sim.avanzar(h, 0);
+  if (h.energia !== 0 || h.paso > 60 * 60) throw new Error('ritmo: sin tocar no se acabó la energía');
+  console.log(`ritmo v3: el bot perfecto llega a la sección ${e.seccion + 1} con ${e.puntos} puntos; largas, monedas, ×2 y energía funcionan`);
 }
 
 // Juegos en línea: con la misma semilla y los mismos toques, todos los teléfonos ven lo mismo.
@@ -119,19 +162,27 @@ for (const m of MULTI) {
   }
 }
 
-// Banda: igual que Ritmo, se toca la nota en el tablero y tocar al aire no rompe la racha.
+// Banda: cada quien con su propia pantalla de Ritmo de 4 carriles, mismas reglas, top en vivo.
 {
   const sim = await import('../multi/banda/sim.js');
-  const e = sim.crear(21, 2);
-  const n = e.notas.find((x) => x.c % 2 === 0 && x.p > 400);
-  while (sim.yNota(n, e.paso) < 300) sim.avanzar(e, [0, 0]);
-  sim.avanzar(e, [sim.accion(n.c + 1, Math.floor(sim.yNota(n, e.paso) / sim.FRANJA)), 0]);
-  if (n.j !== 4 || e.avisoC !== n.c) throw new Error('banda: tocar la nota en el tablero no la ganó');
-  const combo = e.combo; sim.avanzar(e, [0, sim.accion(2, 1)]);
-  if (e.combo !== combo) throw new Error('banda: tocar al aire rompió la racha');
-  const ajeno = sim.crear(21, 2); const m = ajeno.notas.find((x) => x.c === 1 && x.p > 400);
-  while (sim.yNota(m, ajeno.paso) < 300) sim.avanzar(ajeno, [0, 0]);
-  sim.avanzar(ajeno, [sim.accion(2, Math.floor(sim.yNota(m, ajeno.paso) / sim.FRANJA)), 0]);
-  if (m.j !== 0) throw new Error('banda: un jugador tocó una nota de otro carril');
-  console.log('banda: se toca en el tablero, el aviso sale en su carril y cada quien toca solo sus carriles');
+  const e = sim.crear(21, 3);
+  if (e.jug.length !== 3 || e.jug.some((p) => !p.notas.length)) throw new Error('banda: cada jugador debería tener su partitura');
+  if (sim.controles(0, 3).length !== 4 || sim.controles(2, 3).some((c) => !c.soltar)) throw new Error('banda: cada quien debería tener 4 carriles que se mantienen');
+  const p = e.jug[1]; const n = p.notas.find((x) => x.tipo === 'nota' && x.p > 300);
+  const vacio = () => [0, 0, 0].map((_, j) => { e.jug[j].energia = 100; return 0; });
+  while (sim.yNota(n, e.paso) < 300) sim.avanzar(e, vacio());
+  const otra = e.jug[0].notas.find((x) => x.j === 0 && x.c === n.c && Math.abs(sim.yNota(x, e.paso) - sim.yNota(n, e.paso)) < 1);
+  const acc = vacio(); acc[1] = sim.accion(n.c + 1, Math.floor(sim.yNota(n, e.paso) / sim.FRANJA)); sim.avanzar(e, acc);
+  if (n.j !== 4 || p.avisoC !== n.c || p.puntos < 1) throw new Error('banda: tocar tu nota en el tablero no la ganó');
+  if (otra && otra.j !== 0) throw new Error('banda: tu toque ganó la nota de otro jugador');
+  // Sin tocar, cada quien se queda sin energía y sale; la partida termina cuando ya nadie toca.
+  const f = sim.crear(5, 2); while (!f.fin) sim.avanzar(f, [0, 0]);
+  if (!f.jug.every((x) => x.fuera) || f.paso > 60 * 60) throw new Error('banda: sin tocar no terminó');
+  // El top ordena por puntos.
+  const t = sim.crear(9, 4); t.jug[2].puntos = 50; t.jug[0].puntos = 20;
+  if (sim.ranking(t).join() !== '2,0,1,3') throw new Error(`banda: top mal ordenado ${sim.ranking(t)}`);
+  // La banda de bots aguanta varias secciones y sube su racha.
+  const b = sim.crear(33, 4); while (!b.fin && b.paso < 6000) sim.avanzar(b, [0, 1, 2, 3].map((j) => sim.bot(b, j)));
+  if (b.seccion < 3 || Math.max(...b.jug.map((x) => x.mejorCombo)) < 10) throw new Error('banda: los bots no avanzaron');
+  console.log(`banda: pantalla propia de 4 carriles, top ordenado, energía por jugador; bots en sección ${b.seccion + 1}`);
 }

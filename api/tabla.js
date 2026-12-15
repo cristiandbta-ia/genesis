@@ -1,11 +1,24 @@
-import { hayBaseDeDatos, sb, sbConVersion, filtroJuego } from './_lib/supabase.js';
+import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from './_lib/supabase.js';
 import { hoy } from './_lib/firma.js';
 import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
 
-// Gran Tabla de una máquina rankeable.
-//   ?juego=carrera&tipo=reto   → moneda dorada de hoy en esa máquina
-//   ?juego=carrera&tipo=semana → marcas de la semana en esa máquina
-//   ?tipo=hoy                  → la mejor partida de moneda dorada de hoy en cada máquina
+// Gran Tabla. Las marcas y las monedas doradas se guardan para siempre en la base de datos.
+//   Un puntaje por cuenta en cada lista: el mejor de cada quien.
+//   ?juego=carrera&tipo=competitivo → las 40 mejores partidas con moneda dorada (con repetición)
+//   ?juego=carrera&tipo=libre       → las 50 mejores en modo libre (sin repetición)
+//   ?juego=carrera&tipo=semana      → las 30 mejores de esta semana (sin repetición)
+//   ?tipo=personal                  → tu mejor puntaje en cada máquina (con repetición; pide sesión)
+//   ?juego=carrera&tipo=reto        → moneda dorada de hoy en esa máquina
+//   ?tipo=hoy                       → la mejor partida de moneda dorada de hoy en cada máquina
+export const LIMITES = { competitivo: 40, libre: 50, semana: 30, reto: 10 };
+const sinRepeticion = (filas) => filas.map(({ id, ...f }) => f);
+// Un puntaje por cuenta: el mejor de cada quien (las filas ya vienen de mayor a menor).
+export function unaPorCuenta(filas, limite) {
+  const vistos = new Set(); const fuera = [];
+  for (const { usuario_id: u, ...f } of filas) { if (vistos.has(u)) continue; vistos.add(u); fuera.push(f); if (fuera.length === limite) break; }
+  return fuera;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=20');
   const q = req.query || {};
@@ -19,16 +32,37 @@ export default async function handler(req, res) {
       return res.status(200).json({ ...base, activa: true, de: 'retos', filas });
     } catch { return res.status(200).json({ ...base, activa: false, filas: [] }); }
   }
+  if (q.tipo === 'personal') {
+    res.setHeader('Cache-Control', 'no-store');
+    const base = { tipo: 'personal' };
+    if (!hayBaseDeDatos()) return res.status(200).json({ ...base, activa: false, filas: [] });
+    const u = await usuarioDe(req);
+    if (!u) return res.status(200).json({ ...base, activa: true, sinCuenta: true, filas: [] });
+    try {
+      const [m, r] = await Promise.all([
+        sbConVersion(`marcas?select=id,juego,puntos,version,creado&usuario_id=eq.${u.id}&order=puntos.desc&limit=500`),
+        sbConVersion(`retos?select=id,juego,puntos,version,creado&usuario_id=eq.${u.id}&valido=eq.true&order=puntos.desc&limit=500`),
+      ]);
+      const todas = [...m.map((f) => ({ ...f, de: 'marcas' })), ...r.map((f) => ({ ...f, de: 'retos' }))];
+      const filas = RANKEABLES.map((j) => todas.filter((f) => f.juego === j.id || (j.id === 'carrera' && f.juego === 'fichas'))
+        .sort((a, b) => b.puntos - a.puntos)[0]).filter(Boolean).map((f) => ({ ...f, juego: juegoPorId(f.juego).id }));
+      return res.status(200).json({ ...base, activa: true, filas });
+    } catch { return res.status(200).json({ ...base, activa: false, filas: [] }); }
+  }
   const j = juegoPorId(q.juego || '');
   const juego = j && j.rankeable ? j.id : RANKEABLES[0].id;
-  const tipo = q.tipo === 'reto' ? 'reto' : 'semana';
-  const base = tipo === 'semana' ? { tipo, juego, semana: semanaDe(fecha) } : { tipo, juego, fecha };
+  const tipo = ['competitivo', 'libre', 'reto'].includes(q.tipo) ? q.tipo : 'semana';
+  const base = tipo === 'semana' ? { tipo, juego, semana: semanaDe(fecha) } : tipo === 'reto' ? { tipo, juego, fecha } : { tipo, juego };
   if (!hayBaseDeDatos()) return res.status(200).json({ ...base, activa: false, filas: [] });
+  const campos = 'id,puntos,nombre_visible,version,creado';
   try {
-    const filas = tipo === 'semana'
-      ? await sbConVersion(`marcas?select=id,puntos,nombre_visible,version&${filtroJuego(juego)}&semana=eq.${base.semana}&order=puntos.desc,creado.asc&limit=10`)
-      : await sbConVersion(`retos?select=id,puntos,nombre_visible,version&${filtroJuego(juego)}&fecha=eq.${fecha}&valido=eq.true&usuario_id=not.is.null&order=puntos.desc,creado.asc&limit=10`);
-    return res.status(200).json({ ...base, activa: true, de: tipo === 'semana' ? 'marcas' : 'retos', filas });
+    let filas;
+    if (tipo === 'competitivo') filas = unaPorCuenta(await sbConVersion(`retos?select=${campos},usuario_id&${filtroJuego(juego)}&valido=eq.true&usuario_id=not.is.null&order=puntos.desc,creado.asc&limit=2000`), LIMITES.competitivo);
+    else if (tipo === 'reto') filas = await sbConVersion(`retos?select=${campos}&${filtroJuego(juego)}&fecha=eq.${fecha}&valido=eq.true&usuario_id=not.is.null&order=puntos.desc,creado.asc&limit=${LIMITES.reto}`);
+    else if (tipo === 'libre') filas = sinRepeticion(unaPorCuenta(await sbConVersion(`marcas?select=${campos},usuario_id&${filtroJuego(juego)}&order=puntos.desc,creado.asc&limit=2000`), LIMITES.libre));
+    else filas = sinRepeticion(await sbConVersion(`marcas?select=${campos}&${filtroJuego(juego)}&semana=eq.${base.semana}&order=puntos.desc,creado.asc&limit=${LIMITES.semana}`));
+    const conRepeticion = tipo === 'competitivo' || tipo === 'reto';
+    return res.status(200).json({ ...base, activa: true, repeticion: conRepeticion, de: conRepeticion ? 'retos' : null, filas });
   } catch {
     return res.status(200).json({ ...base, activa: false, filas: [] });
   }

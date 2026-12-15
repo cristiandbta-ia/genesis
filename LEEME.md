@@ -13,6 +13,7 @@ Salón arcade latino para celular y tableta: máquinas para la Gran Tabla, juego
 - `index.html` + `comun/salon.js`: el salón con cuatro pestañas (Salón, Gran Tabla, Repeticiones, Perfil), por ancla (#salon, #tabla, #repeticiones, #perfil). Perfil tiene su menú de servicios: Cuenta, Libros, TV, Coleccionables, Tienda y Comunidad.
 - `comun/coleccion.js`: coleccionables (insignias que se ganan jugando).
 - `multi/`: juegos en línea (`multi/catalogo.js`, `multi/<id>/sim.js` y `dibujo.js`); `comun/multi.js` (salas) y `comun/tiempo-real.js` (Supabase Realtime); `api/config` entrega la dirección y la clave pública.
+- `comun/musica.js`: motor de música sintetizada que viene del motor de sonido de Aldea Shinobi (koto Karplus-Strong, shakuhachi, taiko, shime, hyoshigi, campana, rin, salas de reverberación, compresor y limitador). Acompañamiento que sigue el pulso del juego y notas afinadas con la progresión Re · La · Si menor · Sol.
 - `comun/maquina.js` + `comun/maquina.css`: motor común de las máquinas (jugar, repetir, clip de reels, reto y Gran Tabla).
 - `juegos/catalogo.js`: lista de máquinas (versión de reglas, rankeable, sin límite) y semana de las marcas.
 - `juegos/motor.js`: simulación común (azar con semilla, validar entradas, simular).
@@ -28,7 +29,7 @@ Salón arcade latino para celular y tableta: máquinas para la Gran Tabla, juego
 | Salto | Corredor | un toque (doble salto en el aire) | obstáculo +1, moneda +3; un golpe y se acaba |
 | Torre | Apilar | un toque | piso +1, exacto +3; tres exactos ensanchan |
 | Meteoros (v2) | Disparos | izquierda / derecha / bomba | meteoro 1 / 3 / 5; bomba guardable (hasta 3); oleadas de 18 s de calma y 7 s de lluvia; triple disparo al empezar la lluvia; sin corte por tiempo; 3 escudos |
-| Ritmo (v2) | Ritmo | toca la nota en la línea o directo en el tablero | exacto +3, bien +1, tomada +1, por multiplicador hasta ×4; canción de 52 s |
+| Ritmo (v3) | Ritmo | toca la nota en la línea o directo en el tablero; notas largas que se mantienen | exacto +3, bien +1, tomada +1, monedas +5, estrella ×2 por 10 s; la canción sigue y se acelera por secciones; la energía baja con cada nota que se escapa y desde la sección 16 se gasta sola. Con música (koto y acompañamiento) |
 
 Salto y Torre duran 90 s como máximo; Carrera y Meteoros siguen mientras aguantes (tope de 20 min). Para agregar una: crear `juegos/<id>/sim.js` y `dibujo.js`, sumarla a `juegos/catalogo.js` y a `api/_lib/juegos.js`, y correr `node herramientas/paginas.mjs`. Si cambian las reglas de una máquina, guarda las anteriores en `juegos/<id>/v<n>/` y sube su `version`.
 
@@ -37,7 +38,7 @@ Salto y Torre duran 90 s como máximo; Carrera y Meteoros siguen mientras aguant
 |---|---|---|
 | Tripulación | En equipo: una nave, cada quien un puesto (piloto, artillero que mantiene FUEGO presionado, escudo, mecánico) | 1 a 4 |
 | Colores | En equipo: cada quien atrapa su color; la estrella necesita a dos juntos | 1 a 4 |
-| Banda | En equipo: ritmo con los carriles repartidos; como Ritmo, las notas se tocan en la línea o directo en el tablero | 1 a 4 |
+| Banda | En grupo: cada quien con su pantalla de Ritmo de 4 carriles y las mismas reglas (largas, monedas, ×2, energía). Top en vivo con puntos, rachas, ×2 y energía. Cada jugador es un instrumento: koto, flauta, tambores y bajo. Al practicar, la máquina toca los otros instrumentos | 1 a 4 |
 | Expedición | En equipo: Kai la exploradora corre por las ruinas; cada quien un movimiento (saltar, agacharse, disparar, escudo) contra el cactus, el tótem y el escarabajo | 1 a 4 |
 | Rebote | 1 vs 1: paletas, a 5 | 2 |
 | Frente a frente | 1 vs 1: naves cara a cara, a 5 | 2 |
@@ -65,4 +66,4 @@ Nunca subir claves ni archivos `.env`. Las claves de Supabase viven en las varia
 - Conectada desde el Marketplace de Vercel el 11 dic 2026 (plan gratis, región Washington iad1). Vista previa y versión oficial comparten la misma base.
 - Tablas: `perfiles`, `monedas`, `retos` (moneda dorada: una por cuenta al día, en la máquina que elija), `marcas` (mejor partida de la semana por cuenta y máquina), `anuncios_config`. `retos` y `marcas` guardan la `version` de las reglas. El esquema vive en `supabase/esquema.sql` y se puede volver a aplicar sin romper nada.
 - Cuentas: `api/cuenta` (crear, entrar, renovar, yo). La cuenta se crea confirmada, sin correo de verificación; antes de abrir al público conviene activar la verificación por correo.
-- La Gran Tabla solo muestra cuentas: por máquina, la moneda dorada de hoy y las marcas de la semana. Cada fila tiene su repetición.
+- La Gran Tabla solo muestra cuentas, un puntaje por cuenta, por máquina y en cuatro secciones: Competitivo (las 40 mejores con moneda dorada, con repetición), Libre (las 50 mejores, sin repetición), Semanal (las 30 mejores desde el lunes, sin repetición) y Personal (tu mejor puntaje en cada juego, con repetición). Las marcas y las monedas doradas se guardan para siempre.
