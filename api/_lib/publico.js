@@ -24,7 +24,8 @@ export async function perfilPublico(id, yo = null, admin = false) {
   const juegos = Object.entries(s.porJuego || {}).filter(([, v]) => v.partidas > 0).sort((a, b) => b[1].partidas - a[1].partidas).slice(0, 6)
     .map(([j, v]) => ({ id: j, juego: nombreJuego(j), partidas: v.partidas, mejor: v.mejor || 0, enLinea: MULTI.some((m) => m.id === j) }));
   // Jugando ahora: su último juego. Activo hoy si jugó o entró hoy (hora de México).
-  const ultimo = Array.isArray(s.ultimos) && s.ultimos[0] && [...JUEGOS, ...MULTI].some((j) => j.id === s.ultimos[0]) ? s.ultimos[0] : null;
+  // Si su progreso es de antes de que se guardaran los últimos juegos, sale el que más juega.
+  const ultimo = (Array.isArray(s.ultimos) ? s.ultimos : []).find((x) => [...JUEGOS, ...MULTI].some((j) => j.id === x)) || (juegos[0] ? juegos[0].id : null);
   const visto = [s.ultimoDiaJuego, s.ultimaVisita].filter(Boolean).sort().pop() || null;
   // Actividad reciente: sus últimas insignias, con fecha.
   const actividad = Object.entries(ins).filter(([k]) => COLECCIONABLES.some((x) => x.id === k)).sort((a, b) => String(b[1]).localeCompare(String(a[1]))).slice(0, 4)

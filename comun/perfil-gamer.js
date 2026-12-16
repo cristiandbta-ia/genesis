@@ -30,7 +30,6 @@ export function avatar(id) {
 <circle cx="60" cy="62" r="58" fill="url(#aura${h})"/>
 <path d="M22 140 Q24 98 60 94 Q96 98 98 140 Z" fill="${sud}"/>
 <path d="M44 96 Q60 110 76 96" stroke="${luz}" stroke-width="3" fill="none"/>
-<text x="60" y="128" text-anchor="middle" font-family="Silkscreen, monospace" font-size="16" fill="${luz}">G</text>
 <rect x="52" y="82" width="16" height="14" fill="${piel}"/>
 <ellipse cx="60" cy="58" rx="27" ry="29" fill="${piel}"/>
 <path d="M31 56 Q30 24 60 24 Q92 24 89 58 Q84 38 70 36 Q62 46 46 42 Q36 44 31 56 Z" fill="${pelo}"/>

@@ -402,8 +402,8 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .gamer-estado.activo{color:#7CFF4F}
 .gamer-estado.activo .punto{background:#7CFF4F;box-shadow:0 0 8px #7CFF4F}
 .gamer-centro{padding:14px 16px 16px}
-.gamer-banner{position:relative;overflow:hidden;border:2px solid var(--a2);border-radius:12px;padding:16px 12px 12px;margin-bottom:12px;text-align:center;background:linear-gradient(135deg,rgba(255,61,203,.25),rgba(46,230,230,.15));box-shadow:0 0 12px rgba(46,230,230,.3)}
-.gamer-ciudad{position:absolute;left:0;right:0;bottom:0;height:46px;display:block}
+.gamer-banner{position:relative;overflow:hidden;border:2px solid var(--a2);border-radius:12px;padding:14px 12px 40px;margin-bottom:12px;text-align:center;background:linear-gradient(135deg,rgba(255,61,203,.25),rgba(46,230,230,.15));box-shadow:0 0 12px rgba(46,230,230,.3)}
+.gamer-ciudad{position:absolute;left:0;right:0;bottom:0;height:34px;display:block}
 .gamer-ciudad svg{width:100%;height:100%}
 .gamer-banner-titulo{position:relative;margin:0;font-family:'Silkscreen',monospace;font-size:15px;color:var(--tinta);text-shadow:0 0 8px var(--a1)}
 .gamer-banner-sub{position:relative;margin:6px 0 0;font-size:13px;color:var(--suave)}
