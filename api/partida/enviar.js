@@ -3,6 +3,7 @@ import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from '../_li
 import { simDe, idActual, semanaDe } from '../_lib/juegos.js';
 import { simular, entradasValidas } from '../../juegos/motor.js';
 import { cargar, guardar, respuesta, insigniasDeTabla, ahoraMexico } from '../_lib/progreso.js';
+import { sumarMonedas } from '../_lib/monedas.js';
 import { registrarPartida, otorgar } from '../../comun/progreso.js';
 
 // Progreso de la cuenta con esta partida: XP de la moneda, insignias del juego y de la Gran Tabla.
@@ -16,6 +17,7 @@ async function progresoDe(u, t, e, sinMonedas) {
     const tabla = otorgar(s, await insigniasDeTabla(u, t.j, e.puntos, t.f), t.f);
     r.xp += tabla.xp; r.insignias.push(...tabla.insignias);
     await guardar(u, s);
+    if (r.monedas) { try { await sumarMonedas(u, { monedas: r.monedas }); } catch {} } // misiones del pase
     return respuesta(s, r, xp0);
   } catch { return null; }
 }

@@ -1,5 +1,5 @@
 // Niveles, experiencia e insignias (módulo puro que usan el teléfono y el servidor).
-import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, premioDeLugar, registrarPremioTemporada, XP, anotarUltimo, MAX_ULTIMOS, rolDe, personajeDe, sumarProyecto, registrarCompraBazar, puntosDeRoles, ROLES, PERSONAJES, TITULOS, etiquetaDe } from '../comun/progreso.js';
+import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, premioDeLugar, registrarPremioTemporada, XP, anotarUltimo, MAX_ULTIMOS, rolDe, personajeDe, sumarProyecto, registrarCompraBazar, puntosDeRoles, ROLES, PERSONAJES, TITULOS, etiquetaDe, PASES, puedeComprarPase, comprarPase, vistaPase } from '../comun/progreso.js';
 const ok = (c, m) => { if (!c) throw new Error(m); };
 // Curva: 1–7 fácil, 8–20 explorador, 21–42 coleccionista; cada nivel cuesta más que el anterior.
 ok(xpTotal(8) < 300 && xpTotal(21) < 2000 && xpTotal(42) > 10000, `curva fuera de rango ${xpTotal(8)} ${xpTotal(21)} ${xpTotal(42)}`);
@@ -9,7 +9,7 @@ ok(etapaDe(1) === 'Novato' && etapaDe(8) === 'Explorador' && etapaDe(21) === 'Co
 // Coleccionables: ids únicos, sin fechas del año, 60/30/10 aproximado.
 ok(new Set(COLECCIONABLES.map((b) => b.id)).size === COLECCIONABLES.length, 'ids repetidos');
 ok(!COLECCIONABLES.some((b) => /navidad|año nuevo|anio/i.test(`${b.id} ${b.nombre}`)), 'quedan insignias de fechas del año');
-ok(COLECCIONABLES.length === 148, `hay ${COLECCIONABLES.length} insignias`);
+ok(COLECCIONABLES.length === 154, `hay ${COLECCIONABLES.length} insignias`);
 // Una partida: moneda, primera partida, primera vez en el juego.
 const s = estadoVacio();
 let r = registrarPartida(s, { juego: 'salto', e: { puntos: 70 }, modo: 'libre', fecha: '2026-12-15', hora: 12 });
@@ -93,4 +93,21 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
   ok(rolDe({ ...estadoVacio(), cont: { 'ver-repeticion': 5 } }) === 'espectador', 'Espectador: repeticiones vistas');
   ok(Object.keys(TITULOS).length === 6 && TITULOS.pro === 'PRO' && !TITULOS.elite, 'títulos');
   ok(etiquetaDe('fundador', 'C') === 'Fundador · Élite C' && etiquetaDe(null, 'S') === 'Élite S' && etiquetaDe(null, null) === '', 'etiqueta de título y élite'); }
+// Pase de batalla común: 5 misiones, cada una paga poco; las 5 dan la insignia del pase.
+{
+  const s = estadoVacio(); const f = '2026-12-16';
+  ok(registrarPartida(s, { juego: 'salto', e: { puntos: 40 }, modo: 'libre', fecha: f }).monedas === 0 && !vistaPase(s), 'sin pase no hay misiones');
+  ok(!puedeComprarPase(s, 'comun') && puedeComprarPase(s, 'raro'), 'comprar el pase común sí, uno que no existe no');
+  const compra = comprarPase(s, 'comun', f); ok(compra.insignias.some((b) => b.id === 'tienda'), 'la primera compra en la Tienda da su insignia');
+  ok(puedeComprarPase(s, 'comun'), 'un pase a la vez');
+  let monedas = 0; const juega = (juego, e) => { monedas += registrarPartida(s, { juego, e, modo: 'libre', fecha: f }).monedas; };
+  juega('salto', { puntos: 29 }); ok(vistaPase(s).misiones.find((m) => m.id === 'arcade-3').avance === 1 && !vistaPase(s).misiones.find((m) => m.id === 'salto-30').hecha, 'avance de partidas y meta de Salto');
+  juega('salto', { puntos: 31 }); juega('meteoros', { puntos: 10, oleada: 3 });
+  ok(monedas === 2 * PASES.comun.misiones.length - 4, `tres misiones pagan monedas: ${monedas}`);
+  juega('ritmo', { puntos: 5, seccion: 3 }); ok(vistaPase(s).misiones.find((m) => m.id === 'ritmo-4').hecha, 'sección 4 de Ritmo');
+  const r = registrarEnLinea(s, { juego: 'galactica', personas: 1, fecha: f }); monedas += r.monedas;
+  ok(vistaPase(s).completo === f && s.insignias['pase-comun'] && r.insignias.some((b) => b.id === 'pase-comun') && monedas === 10, 'completar el pase da la insignia');
+  ok(!puedeComprarPase(s, 'comun'), 'con el pase completo puedes comprar otro');
+  ok(['poco-comun', 'rara', 'especial', 'unica', 'magnifica'].every((x) => porId[`pase-${x}`] && porId[`pase-${x}`].pronto), 'insignias de pase por rareza');
+}
 console.log(`progreso ok · nivel 8 = ${xpTotal(8)} XP, 21 = ${xpTotal(21)}, 42 = ${xpTotal(42)} · ${COLECCIONABLES.length} insignias`);

@@ -370,3 +370,14 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .tu-lugar.fuera{border-color:var(--linea)}
 .bq-enlace{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;border-color:#7CFF4F}
 .bq-enlace img{border-radius:50%}
+/* Pase de batalla: misiones con su avance (Tienda, Perfil y Salón). */
+.pase-misiones{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
+.pase-mision{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border:2px solid var(--linea);border-radius:10px;background:var(--panel);position:relative;overflow:hidden}
+.pase-check{width:20px;height:20px;border-radius:50%;border:2px solid var(--suave);display:grid;place-items:center;font-size:12px;color:var(--pantalla)}
+.pase-mision.hecha{border-color:var(--a2)}
+.pase-mision.hecha .pase-check{background:var(--a2);border-color:var(--a2)}
+.pase-cuenta{font-family:var(--pixel, monospace);font-size:12px;color:var(--suave)}
+.pase-mision.hecha .pase-cuenta{color:var(--a2)}
+.pase-barra{position:absolute;left:0;bottom:0;height:3px;width:var(--pct,0%);background:var(--a1);box-shadow:0 0 6px var(--a1)}
+.pase-mision.hecha .pase-barra{background:var(--a2);box-shadow:0 0 6px var(--a2)}
+#salon-pase{margin-top:14px}

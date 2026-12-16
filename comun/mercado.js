@@ -6,6 +6,7 @@ import { abrir as abrirLibro, prepararPantalla } from './lector.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 import { ROLES, PERSONAJES } from './progreso.js';
+import { pintarTiendaPase } from './pase.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...hijos) => {
@@ -34,6 +35,7 @@ export function abrirMercado(chips, p = parte) {
   for (const [x] of PARTES) $(`m-${x}`).classList.toggle('oculto', x !== p);
   if (p === 'biblioteca') pintarBiblioteca();
   if (p === 'bazar') pintarBazar();
+  if (p === 'tienda') pintarTiendaPase();
 }
 
 // ---------- Bazar ----------

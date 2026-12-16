@@ -57,6 +57,21 @@ export async function usarDorada(u) {
   return x.length > 0;
 }
 
+// Paga con una moneda dorada en la Tienda: primero una guardada (extra), para no quitarte la del día;
+// si no tienes guardadas, la del día. Devuelve 'extra', 'dia' o null si no queda ninguna.
+export async function pagarConDorada(u) {
+  for (let intento = 0; intento < 5; intento += 1) {
+    const m = await fila(u);
+    if (m.doradas_extra >= 1) {
+      const x = await sb(`monedas?usuario_id=eq.${u.id}&doradas_extra=eq.${m.doradas_extra}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ doradas_extra: r4(m.doradas_extra - 1) }) });
+      if (x.length) return 'extra'; continue;
+    }
+    const r = await sb(`monedas?usuario_id=eq.${u.id}&or=(ultima_dorada.is.null,ultima_dorada.neq.${hoy()})`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ultima_dorada: hoy() }) });
+    return r.length ? 'dia' : null;
+  }
+  return null;
+}
+
 // Bolsa interna de Genesis: suma comisiones y monedas gastadas en sus máquinas. Si falla, no detiene nada.
 export async function aLaBolsa(moneda, cantidad, motivo) {
   try { await sb('rpc/bolsa_sumar', { method: 'POST', body: JSON.stringify({ p_moneda: moneda, p_cantidad: r4(cantidad), p_motivo: motivo }) }); } catch (_) { /* sin bolsa */ }

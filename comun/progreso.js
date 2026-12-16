@@ -196,7 +196,7 @@ export const COLECCIONABLES = [
   c('libro-abrir', 'Lector', 'Abre un libro de la Biblioteca.', 'jugar', 1),
   c('libro-terminar', 'Fin del cuento', 'Termina un libro.', 'jugar', 2),
   c('libros-5', 'Biblioteca', 'Termina 5 libros.', 'jugar', 3),
-  c('tienda', 'Primera compra', 'Compra algo en la Tienda.', 'jugar', 1, { pronto: true }),
+  c('tienda', 'Primera compra', 'Compra algo en la Tienda.', 'jugar', 1),
   c('ver-10', 'Espectador', 'Ve 10 repeticiones.', 'jugar', 1),
   c('tv-vivo', 'En vivo', 'Ve una partida en vivo en Genesis TV.', 'jugar', 1, { pronto: true }),
   c('tv-30', 'Maratón de TV', 'Ve 30 minutos de Genesis TV.', 'jugar', 2, { pronto: true }),
@@ -265,7 +265,67 @@ export const COLECCIONABLES = [
   c('apoyo-juego', 'Mecenas del arcade', 'Compra un juego exclusivo.', 'coleccion', 3, { pronto: true }),
   c('apoyo-sprite', 'Mecenas artista', 'Compra un sprite.', 'coleccion', 3, { pronto: true }),
   c('apoyo-temporada', 'Mecenas de temporada', 'Compra un objeto de temporada.', 'coleccion', 3, { pronto: true }),
+  // Pases de batalla: una insignia por rareza de pase (por ahora solo existe el común).
+  ...[['comun', 'Común', 2], ['poco-comun', 'Poco común', 3], ['rara', 'Raro', 4], ['especial', 'Especial', 5], ['unica', 'Único', 6], ['magnifica', 'Magnífico', 6]].map(([id, nombre, k]) => c(`pase-${id}`, `Pase ${nombre.toLowerCase()}`, `Completa las 5 misiones de un pase de batalla ${nombre.toLowerCase()}.`, 'coleccion', k, id === 'comun' ? {} : { pronto: true })),
 ];
+
+// ---------- Pases de batalla ----------
+// Se compran en la Tienda con 1 moneda dorada. Cada pase trae 5 misiones de juegos: cada misión paga poco
+// (monedas que van al banco y XP) y al completar las 5 se gana la insignia del pase.
+// Por ahora solo existe el Pase de batalla común. Montos propuestos, Cristian los puede cambiar.
+export const PASE_PREMIO = { monedas: 2, xp: 10 };
+export const PASES = {
+  comun: {
+    nombre: 'Pase de batalla común', rareza: 'comun', precio: 1, insignia: 'pase-comun',
+    misiones: [
+      { id: 'arcade-3', texto: 'Juega 3 partidas en las máquinas', meta: 3, tipo: 'arcade' },
+      { id: 'salto-30', texto: 'Haz 30 puntos en Salto', meta: 1, juego: 'salto', mide: 'puntos', valor: 30 },
+      { id: 'meteoros-3', texto: 'Llega a la oleada 3 en Meteoros', meta: 1, juego: 'meteoros', mide: 'oleada', valor: 3 },
+      { id: 'ritmo-4', texto: 'Llega a la sección 4 en Ritmo', meta: 1, juego: 'ritmo', mide: 'seccion', valor: 4 },
+      { id: 'linea-1', texto: 'Juega una partida de equipo o 1 vs 1', meta: 1, tipo: 'enlinea' },
+    ],
+  },
+};
+export const RAREZAS_PASE = [['comun', 'Común'], ['poco-comun', 'Poco común'], ['rara', 'Raro'], ['especial', 'Especial'], ['unica', 'Único'], ['magnifica', 'Magnífico']];
+// ¿Se puede comprar un pase? Uno a la vez: el siguiente cuando terminas el que tienes.
+export function puedeComprarPase(s, tipo) {
+  if (!PASES[tipo]) return 'Ese pase todavía no existe.';
+  if (s.pase && !s.pase.completo) return 'Ya tienes un pase en curso. Termina sus misiones para comprar otro.';
+  return null;
+}
+export function comprarPase(s, tipo, fecha) {
+  s.pase = { tipo, comprado: fecha, avance: {}, hechas: [], completo: null };
+  s.cont.pases = (s.cont.pases || 0) + 1;
+  return otorgar(s, ['tienda'], fecha);
+}
+// Lo que se muestra del pase en la Tienda, el Perfil y el Salón.
+export function vistaPase(s) {
+  if (!s.pase || !PASES[s.pase.tipo]) return null;
+  const P = PASES[s.pase.tipo];
+  return {
+    tipo: s.pase.tipo, nombre: P.nombre, comprado: s.pase.comprado, completo: s.pase.completo, premio: PASE_PREMIO,
+    misiones: P.misiones.map((m) => ({ id: m.id, texto: m.texto, meta: m.meta, avance: Math.min(m.meta, s.pase.avance[m.id] || 0), hecha: s.pase.hechas.includes(m.id) })),
+  };
+}
+// Una partida que cuenta para las misiones del pase. Devuelve las monedas ganadas (el servidor las suma al banco).
+function avanzarPase(s, { tipo, juego, e }, fecha, nuevas, detalle) {
+  const pase = s.pase; if (!pase || pase.completo || !PASES[pase.tipo]) return 0;
+  const P = PASES[pase.tipo]; let monedas = 0;
+  for (const m of P.misiones) {
+    if (pase.hechas.includes(m.id)) continue;
+    let suma = 0;
+    if (m.tipo && m.tipo === tipo) suma = 1;
+    if (m.juego && m.juego === juego && e && (e[m.mide] || 0) + (m.mide === 'seccion' ? 1 : 0) >= m.valor) suma = 1;
+    if (!suma) continue;
+    pase.avance[m.id] = Math.min(m.meta, (pase.avance[m.id] || 0) + suma);
+    if (pase.avance[m.id] >= m.meta) {
+      pase.hechas.push(m.id); s.xp += PASE_PREMIO.xp; monedas += PASE_PREMIO.monedas;
+      detalle.push([`Misión del pase: ${m.texto}`, PASE_PREMIO.xp], [`+${PASE_PREMIO.monedas} monedas del pase`, 0]);
+    }
+  }
+  if (pase.hechas.length === P.misiones.length) { pase.completo = fecha; ganar(s, [P.insignia], fecha, nuevas); detalle.push([`¡Completaste el ${P.nombre}!`, 0]); }
+  return monedas;
+}
 export const GRUPOS = [['jugar', 'Por jugar'], ['desempeno', 'Desempeño'], ['rol', 'Roles'], ['coleccion', 'Coleccionistas y apoyo']];
 export const porId = Object.fromEntries(COLECCIONABLES.map((x) => [x.id, x]));
 // Insignias de actividad que el teléfono puede avisar (valen poco; el resto lo decide el servidor con la partida).
@@ -362,9 +422,10 @@ export function registrarPartida(s, { juego, e, modo, fecha, hora, sinMonedas })
   if (juego === 'carrera' && (e.fichas || 0) >= 60) ids.push('carrera-fichas');
   if (juego === 'torre' && (e.exactos || 0) >= 15) ids.push('torre-exactos');
   ganar(s, ids, fecha, nuevas);
+  const monedas = avanzarPase(s, { tipo: 'arcade', juego, e }, fecha, nuevas, detalle);
   tocarDia(s, fecha, hora, juego, nuevas);
   revisarGenerales(s, fecha, nuevas);
-  return { xp: s.xp - xp0, insignias: nuevas, detalle };
+  return { xp: s.xp - xp0, insignias: nuevas, detalle, monedas };
 }
 
 // Partida en línea (equipo o 1 vs 1). datos: { juego, personas, anfitrion, codigo, revancha, gane, marcador, e }.
@@ -382,9 +443,10 @@ export function registrarEnLinea(s, { juego, personas, anfitrion, invitado, reva
     for (const l of logros) if (['banda-primero', 'galactica-reparar', 'galactica-10', 'vitral-catedral', 'vitral-rapido', 'banda-10', 'expedicion-1000'].includes(l)) ids.push(l);
   }
   ganar(s, ids.filter(Boolean), fecha, nuevas);
+  const monedas = avanzarPase(s, { tipo: 'enlinea', juego }, fecha, nuevas, detalle);
   tocarDia(s, fecha, hora, juego, nuevas);
   revisarGenerales(s, fecha, nuevas);
-  return { xp: s.xp - xp0, insignias: nuevas, detalle };
+  return { xp: s.xp - xp0, insignias: nuevas, detalle, monedas };
 }
 
 // Entrar a Genesis en el día: XP mínima que se multiplica por los días de racha.

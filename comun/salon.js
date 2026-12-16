@@ -2,6 +2,7 @@
 import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, monedasDeCuenta } from './genesis.js';
 import { refrescarBarra } from './barra.js';
 import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, prepararCanje, esDelEquipo, pintarEquipo } from './mercado.js';
+import { pintarPaseComprado } from './pase.js';
 import { banner } from './anuncios.js';
 import { abrirIncubadora, pintarApoyos, irAProyecto } from './incubadora.js';
 import { avisarProgreso } from './avisos.js';
@@ -74,6 +75,7 @@ async function pintarSalon() {
   $('equipo').textContent = ''; $('duelos').textContent = '';
   for (const j of MULTI.filter((x) => !x.prueba)) $(j.tipo === 'duelo' ? 'duelos' : 'equipo').append(maquina(j, true));
   pintarUltimos();
+  pintarPaseComprado('salon-pase');
 }
 // Últimos juegos jugados: arriba del Salón para volver a ellos rápido (de tu cuenta o de este teléfono).
 async function pintarUltimos() {
@@ -289,7 +291,7 @@ function abrirServicio(s = servicio) {
   chips($('servicios'), lista, s, (v) => abrirServicio(v));
   for (const [x] of [...SERVICIOS, ['equipo']]) $(`s-${x}`).classList.toggle('oculto', x !== s);
   if (s === 'equipo') pintarEquipo();
-  if (s === 'cuenta') pintarNumeros();
+  if (s === 'cuenta') { pintarNumeros(); pintarPaseComprado('perfil-pase'); }
   if (s === 'tv') pintarMejoresDeHoy($('tv-cuerpo'));
   if (s === 'coleccionables') { pintarColeccion(); actividad('vitrina').catch(() => {}); }
   if (s === 'comunidad') actividad('comunidad').catch(() => {});

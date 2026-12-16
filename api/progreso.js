@@ -7,13 +7,13 @@
 import { hayBaseDeDatos, usuarioDe, sb } from './_lib/supabase.js';
 import { semanaDe } from './_lib/juegos.js';
 import { cargar, guardar, respuesta, ahoraMexico, insigniasDeCierreDeMes, premiosDeSemana, cambiarProgresoDe } from './_lib/progreso.js';
-import { sumarMonedas } from './_lib/monedas.js';
+import { sumarMonedas, pagarConDorada, aLaBolsa } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 const LUGARES_REPORTE = [...JUEGOS.map((j) => j.id), ...MULTI.map((m) => m.id), 'salon', 'tabla', 'tv', 'mercado', 'perfil', 'otro'];
-import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, INTERESES } from '../comun/progreso.js';
+import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, INTERESES, PASES, puedeComprarPase, comprarPase, vistaPase } from '../comun/progreso.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -76,7 +76,7 @@ export default async function handler(req, res) {
       const n = nivelDe(s.xp);
       // Título: el que dio el equipo. Élite: el nivel que ganó jugando (C, B, A o S).
       const permisos = await permisosDe(u);
-      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador });
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     const b = req.body || {}; const { fecha, hora } = ahoraMexico(); const xp0 = s.xp;
@@ -108,6 +108,20 @@ export default async function handler(req, res) {
       s.cont.enLineaDia = s.cont.enLineaFecha === fecha ? (s.cont.enLineaDia || 0) + 1 : 1; s.cont.enLineaFecha = fecha;
       if (s.cont.enLineaDia > 40) return res.status(200).json({ activo: true, ...respuesta(s, { xp: 0, insignias: [], detalle: [] }, xp0) });
       r = registrarEnLinea(s, { juego: d.juego, personas: Math.max(1, Math.min(4, Number(d.personas) || 1)), anfitrion: Boolean(d.anfitrion), invitado: Boolean(d.invitado), revancha: Boolean(d.revancha), gane: d.gane === undefined ? undefined : Boolean(d.gane), perfecto: Boolean(d.perfecto), logros: Array.isArray(d.logros) ? d.logros.slice(0, 8) : [], fecha, hora });
+      if (r.monedas) await sumarMonedas(u, { monedas: r.monedas });
+    } else if (b.accion === 'pase-comprar') {
+      // Pase de batalla en la Tienda: 1 moneda dorada (primero una guardada, si no la del día). Niños no compran.
+      const tipo = String(b.tipo || 'comun');
+      const [yo] = await sb(`perfiles?select=tipo&id=eq.${u.id}`);
+      if (yo && yo.tipo === 'nino') return res.status(403).json({ error: 'Las cuentas de niño no compran en la Tienda.' });
+      const no = puedeComprarPase(s, tipo); if (no) return res.status(400).json({ error: no });
+      const pago = await pagarConDorada(u);
+      if (!pago) return res.status(400).json({ error: `Necesitas ${PASES[tipo].precio} moneda dorada. La de hoy ya la usaste y no tienes guardadas.` });
+      await aLaBolsa('dorada', PASES[tipo].precio, 'pase de batalla');
+      r = comprarPase(s, tipo, fecha);
+      r.detalle.push([`${PASES[tipo].nombre}: 5 misiones listas`, 0]);
+      await guardar(u, s);
+      return res.status(200).json({ activo: true, pagoCon: pago, pase: vistaPase(s), ...respuesta(s, r, xp0) });
     } else if (b.accion === 'unir' && b.invitado && typeof b.invitado === 'object') {
       if (s.cont.unido) return res.status(200).json({ activo: true, ...respuesta(s, { xp: 0, insignias: [], detalle: [] }, xp0) });
       s.cont.unido = fecha; r = unir(s, b.invitado, fecha);
