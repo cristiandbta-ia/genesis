@@ -67,3 +67,77 @@ export function abrirEditorAvatar(actual, id, alGuardar = () => {}) {
   document.body.append(capa);
   guardar.focus({ preventScroll: true }); capa.querySelector('.avatar-panel').scrollTop = 0;
 }
+
+// Editor de la vitrina del perfil: la repisa (6 lugares para objetos decorativos) o el arma.
+// Lee tus objetos de /api/progreso y guarda con { accion: 'vitrina' }. Solo se pueden poner objetos que tienes.
+export async function abrirEditorVitrina(tipo, alGuardar = () => {}) {
+  if (document.querySelector('.avatar-editor')) return;
+  const repisa = tipo === 'repisa';
+  const cuerpo = el('div', { className: 'vitrina-cuerpo' }, el('p', { className: 'sub', textContent: 'Cargando tus objetos…' }));
+  const aviso = el('p', { className: 'sub', role: 'status' });
+  const cancelar = el('button', { type: 'button', className: 'boton secundario', textContent: 'Cancelar' });
+  const guardar = el('button', { type: 'button', className: 'boton', textContent: 'Guardar', disabled: true });
+  const capa = el('div', { className: 'avatar-editor', role: 'dialog', 'aria-modal': 'true', 'aria-label': repisa ? 'Editar repisa' : 'Editar arma' },
+    el('div', { className: 'avatar-panel tarjeta' },
+      el('p', { className: 'etiqueta', textContent: repisa ? 'TU REPISA' : 'TU ARMA' }), cuerpo,
+      el('div', { className: 'acciones' }, cancelar, guardar), aviso));
+  const cerrar = () => capa.remove();
+  cancelar.addEventListener('click', cerrar);
+  capa.addEventListener('click', (ev) => { if (ev.target === capa) cerrar(); });
+  document.body.append(capa);
+
+  let datos;
+  try {
+    const r = await fetch('/api/progreso', { headers: await cuenta.cabeceras() });
+    datos = await r.json();
+    if (!r.ok || !datos.vitrina) throw new Error();
+  } catch (_) { cuerpo.textContent = ''; cuerpo.append(el('p', { className: 'sub', textContent: 'No se pudieron cargar tus objetos. Inténtalo de nuevo.' })); return; }
+  const mios = repisa ? datos.inventario.decorativos : datos.inventario.armas;
+  let deco = datos.vitrina.decoracion.map((o) => (o ? o.id : null));
+  let arma = datos.vitrina.arma ? datos.vitrina.arma.id : null;
+  let lugar = 0;
+  const porId = (id) => mios.find((o) => o.id === id);
+  const pintar = () => {
+    cuerpo.textContent = '';
+    if (repisa) {
+      cuerpo.append(el('div', { className: 'vitrina-huecos' }, ...deco.map((id, k) => {
+        const o = porId(id);
+        const b = el('button', { type: 'button', className: `vitrina-hueco${k === lugar ? ' elegido' : ''}`, 'aria-label': o ? `Lugar ${k + 1}: ${o.nombre}` : `Lugar ${k + 1}: vacío`, textContent: o ? o.icono : '' });
+        b.addEventListener('click', () => { lugar = k; pintar(); });
+        return b;
+      })));
+      const quitar = el('button', { type: 'button', className: 'boton secundario chico', textContent: 'Vaciar este lugar', disabled: !deco[lugar] });
+      quitar.addEventListener('click', () => { deco[lugar] = null; pintar(); });
+      cuerpo.append(quitar);
+    } else {
+      const o = porId(arma);
+      cuerpo.append(el('p', { className: 'vitrina-actual', textContent: o ? `${o.icono} ${o.nombre}` : 'Sin arma' }));
+      if (arma) { const q = el('button', { type: 'button', className: 'boton secundario chico', textContent: 'Quitar arma' }); q.addEventListener('click', () => { arma = null; pintar(); }); cuerpo.append(q); }
+    }
+    cuerpo.append(el('p', { className: 'etiqueta', textContent: repisa ? 'TUS OBJETOS DECORATIVOS' : 'TUS ARMAS' }));
+    if (!mios.length) {
+      cuerpo.append(el('p', { className: 'sub', textContent: repisa ? 'Aún no tienes objetos decorativos. Podrás conseguirlos más adelante en los juegos y en el Bazar.' : 'Aún no tienes armas. Cuando consigas una, aquí podrás ponerla junto a tu avatar.' }));
+      return;
+    }
+    cuerpo.append(el('div', { className: 'vitrina-objetos' }, ...mios.map((o) => {
+      const puesto = repisa ? deco.includes(o.id) : arma === o.id;
+      const b = el('button', { type: 'button', className: `vitrina-objeto${puesto ? ' elegido' : ''}`, textContent: `${o.icono} ${o.nombre}` });
+      b.addEventListener('click', () => {
+        if (repisa) { deco = deco.map((x) => (x === o.id ? null : x)); deco[lugar] = o.id; lugar = Math.min(5, lugar + 1); } else arma = o.id;
+        guardar.disabled = false; pintar();
+      });
+      return b;
+    })));
+  };
+  cuerpo.addEventListener('click', () => { guardar.disabled = !mios.length; });
+  pintar();
+  guardar.addEventListener('click', async () => {
+    guardar.disabled = true; aviso.textContent = 'Guardando…';
+    try {
+      const r = await fetch('/api/progreso', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ accion: 'vitrina', decoracion: deco, arma }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo guardar. Inténtalo de nuevo.');
+      alGuardar(j.vitrina); cerrar();
+    } catch (err) { aviso.textContent = err.message; guardar.disabled = false; }
+  });
+}

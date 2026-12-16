@@ -6,7 +6,7 @@ import { etiquetaDe, ROLES, PERSONAJES, INTERESES, etapaDe } from './progreso.js
 import { COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { portadaJuego } from './arte.js';
 import { avatarSVG } from './avatar.js';
-import { abrirEditorAvatar } from './avatar-editor.js';
+import { abrirEditorAvatar, abrirEditorVitrina } from './avatar-editor.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 
@@ -20,7 +20,10 @@ const svg = (html, clase) => { const s = el('span', { className: clase }); s.inn
 
 // Repisa de 6 lugares (objetos decorativos) a la izquierda y el lugar del arma a la derecha. Aún no hay objetos ni armas: van vacíos.
 const ESPADA = '<svg viewBox="0 0 40 150" aria-hidden="true"><path d="M20 2 L25 12 L25 100 L15 100 L15 12 Z" /><path d="M4 100 H36 Q38 104 36 108 H4 Q2 104 4 100 Z" /><rect x="17" y="108" width="6" height="26" rx="2" /><circle cx="20" cy="140" r="6" /></svg>';
-const vitrina = (p) => {
+// Íconos chicos para editar (solo en tu propio perfil).
+const BOLSA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none"/></svg>';
+const ESPADA_ICONO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3l2 0 0 2-10 10-2-2L19 3Z"/><path d="M6 13l5 5M8 16l-4 4M3 19l2 2" fill="none"/></svg>';
+const vitrina = (p, editable = false) => {
   const objetos = Array.isArray(p.decoracion) ? p.decoracion.slice(0, 6) : [];
   const repisa = el('div', { className: 'gamer-repisa', title: 'Repisa: aquí van tus objetos decorativos' },
     ...Array.from({ length: 6 }, (_, k) => {
@@ -31,7 +34,18 @@ const vitrina = (p) => {
     ? el('div', { className: 'gamer-arma lleno', title: p.arma.nombre || 'Arma' })
     : svg(ESPADA, 'gamer-arma');
   if (!p.arma) arma.title = 'Aquí irá tu arma cuando consigas una';
-  return el('div', { className: 'gamer-vitrina' }, repisa, svg(avatarSVG(p.avatar, p.id), 'gamer-avatar'), arma);
+  const lado = (cosa, icono, etiqueta, tipo) => {
+    if (!editable) return cosa;
+    const b = el('button', { type: 'button', className: 'gamer-icono', 'aria-label': etiqueta, title: etiqueta });
+    b.innerHTML = icono;
+    b.addEventListener('click', () => abrirEditorVitrina(tipo, (v) => {
+      p.decoracion = v.decoracion; p.arma = v.arma;
+      const vieja = document.querySelector('.gamer-vitrina'); if (vieja) vieja.replaceWith(vitrina(p, editable));
+    }));
+    return el('div', { className: 'gamer-columna' }, cosa, b);
+  };
+  return el('div', { className: 'gamer-vitrina' },
+    lado(repisa, BOLSA, 'Editar repisa', 'repisa'), svg(avatarSVG(p.avatar, p.id), 'gamer-avatar'), lado(arma, ESPADA_ICONO, 'Editar arma', 'arma'));
 };
 const fechaCorta = (f) => new Date(`${f}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 
@@ -55,7 +69,7 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
     el('p', { className: 'gamer-rol', textContent: `${p.personaje || PERSONAJES[p.rol] || 'Ninja'} · ${ROLES[p.rol] || 'Jugador'}` }),
     p.bio ? el('p', { className: 'gamer-frase', textContent: `«${p.bio}»` }) : null,
     stats,
-    vitrina(p),
+    vitrina(p, Boolean(propio || p.mio)),
     propio || p.mio ? (() => {
       const bt = el('button', { type: 'button', className: 'boton secundario gamer-cambiar', textContent: 'Cambiar avatar' });
       bt.addEventListener('click', () => abrirEditorAvatar(p.avatar, p.id, (nuevo) => {

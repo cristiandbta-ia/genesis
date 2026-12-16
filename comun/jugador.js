@@ -113,7 +113,10 @@ function botonEditar(p) {
       av.textContent = 'Guardando…';
       try { await api({ accion: 'perfil-editar', intereses: elegidos, ...(p.nino ? {} : { bio: bio.value }) }); await cargar(); } catch (err) { av.textContent = err.message; }
     });
-    b.closest('section').append(f);
+    // Justo debajo de los botones, a la vista (antes quedaba al final de la tarjeta y no se veía).
+    (b.parentElement || b).after(f);
+    f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    (p.nino ? cajas[0][0] : bio).focus({ preventScroll: true });
   });
   return b;
 }
@@ -129,7 +132,9 @@ function botonReportar(p, aviso) {
       ev.preventDefault(); aviso.textContent = 'Enviando…';
       try { await api({ accion: 'reportar', juego: 'conducta', sobre: p.id, texto: texto.value }); f.remove(); aviso.textContent = 'Gracias. El equipo lo va a revisar.'; } catch (err) { aviso.textContent = err.message; }
     });
-    b.closest('section').append(f);
+    (b.parentElement || b).after(f);
+    f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    texto.focus({ preventScroll: true });
   });
   return b;
 }

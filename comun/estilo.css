@@ -402,6 +402,17 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .gamer-hueco{display:flex;align-items:flex-end;justify-content:center;font-size:20px;line-height:1;border-bottom:3px solid #7A55B5;background:rgba(255,255,255,.04);border-radius:3px 3px 0 0}
 .gamer-arma{display:block;width:30px;height:112px;margin-bottom:6px;flex:none;opacity:.55}
 .gamer-arma svg{width:100%;height:100%;fill:#1A1230;stroke:rgba(255,255,255,.18);stroke-width:1.5;stroke-dasharray:3 3}
+.gamer-columna{display:flex;flex-direction:column;align-items:center;gap:4px}
+.gamer-columna .gamer-repisa,.gamer-columna .gamer-arma{margin-bottom:0}
+.gamer-icono{width:28px;height:28px;padding:5px;border-radius:50%;border:2px solid var(--linea);background:rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.gamer-icono svg{width:100%;height:100%;fill:none;stroke:#F3EAFF;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vitrina-huecos{display:grid;grid-template-columns:repeat(3,52px);gap:8px;justify-content:center;margin:6px 0 8px}
+.vitrina-hueco{height:52px;border:2px solid var(--linea);border-bottom-width:4px;border-radius:6px;background:rgba(0,0,0,.25);font-size:26px;cursor:pointer}
+.vitrina-hueco.elegido,.vitrina-objeto.elegido{border-color:#fff;box-shadow:0 0 0 2px var(--a1)}
+.vitrina-objetos{display:flex;flex-wrap:wrap;gap:6px}
+.vitrina-objeto{border:2px solid var(--linea);border-radius:999px;background:rgba(0,0,0,.25);color:inherit;padding:6px 10px;cursor:pointer}
+.vitrina-actual{text-align:center;font-size:18px;margin:6px 0}
+.boton.chico{font-size:13px;padding:5px 10px;display:block;margin:0 auto 8px}
 .gamer-avatar svg{width:100%;height:100%}
 .gamer-ahora{margin-top:8px;padding:10px;border:2px solid var(--linea);border-radius:12px;background:rgba(0,0,0,.25);text-align:left}
 .gamer-ahora .etiqueta{margin:0 0 4px}
