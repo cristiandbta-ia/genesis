@@ -191,6 +191,7 @@
 </main>
 <div class="lector oculto" id="lector" role="dialog" aria-modal="true" aria-labelledby="lector-titulo">
 <div class="lector-hojas" id="lector-hojas"></div>
+<div class="lector-flujo-caja oculto" id="lector-flujo-caja"><iframe id="lector-flujo" sandbox="allow-same-origin" title="Libro" tabindex="-1"></iframe></div>
 <div class="lector-tactil" id="lector-tactil" aria-hidden="true"></div>
 <p class="lector-cargando oculto" id="lector-cargando">Abriendo el libro…</p>
 <div class="lector-menu oculto" id="lector-menu">
@@ -198,6 +199,10 @@
 <div class="lector-abajo">
 <div class="lector-datos"><span id="lector-pagina"></span><span id="lector-porcentaje"></span></div>
 <input type="range" id="lector-avance" min="0" max="0" value="0" aria-label="Ir a una página">
+<div class="lector-ajustes oculto" id="lector-ajustes">
+<button class="boton secundario" type="button" id="lector-menos" aria-label="Letra más chica">A−</button><span id="lector-tamano">100 %</span><button class="boton secundario" type="button" id="lector-mas" aria-label="Letra más grande">A+</button>
+<button class="tema-boton tema-claro" type="button" data-tema="claro" aria-pressed="true">Claro</button><button class="tema-boton tema-sepia" type="button" data-tema="sepia" aria-pressed="false">Sepia</button><button class="tema-boton tema-oscuro" type="button" data-tema="oscuro" aria-pressed="false">Oscuro</button>
+</div>
 <button class="boton secundario oculto" type="button" id="lector-terminar">Terminé de leer</button>
 <p class="sub">Toca los lados o desliza para pasar página. Dos dedos o doble toque para acercar.</p>
 </div>

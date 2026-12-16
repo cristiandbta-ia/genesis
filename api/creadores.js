@@ -15,7 +15,7 @@ import { filtroJuego } from './_lib/supabase.js';
 const TIPOS = ['libros', 'juegos', 'arte'];
 const EDADES = ['Todo público', '6 a 8 años', '9 a 12 años', '13 años o más'];
 const ARCHIVOS = {
-  libro: { 'application/epub+zip': 'epub', 'application/pdf': 'pdf' },
+  libro: { 'application/epub+zip': 'epub' },
   arte: { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' },
   juego: { 'application/zip': 'zip' },
 };
@@ -113,7 +113,7 @@ export default async function handler(req, res) {
       if (titulo.length < 3) return res.status(400).json({ error: 'El título necesita al menos 3 letras.' });
       const a = b.archivo && typeof b.archivo === 'object' ? b.archivo : null;
       const ext = a ? ARCHIVOS[tipo][a.tipo] : null;
-      if (a && !ext) return res.status(400).json({ error: { libro: 'El libro va en EPUB (diseño fijo, como para Kindle) o en PDF.', arte: 'El arte va en PNG, JPG o WEBP.', juego: 'El juego va en un ZIP.' }[tipo] });
+      if (a && !ext) return res.status(400).json({ error: { libro: 'El libro va en EPUB, el formato de Kindle: de diseño fijo si es ilustrado o de texto si es una novela.', arte: 'El arte va en PNG, JPG o WEBP.', juego: 'El juego va en un ZIP.' }[tipo] });
       if (a && !(a.tamano > 0 && a.tamano <= MAX_ARCHIVO)) return res.status(400).json({ error: 'El archivo puede pesar hasta 50 MB.' });
       const enlace = enlaceValido(b.enlace);
       if (!a && !(tipo === 'juego' && enlace)) return res.status(400).json({ error: tipo === 'juego' ? 'Sube el ZIP del juego o pon un enlace https.' : 'Sube el archivo de tu obra.' });

@@ -62,3 +62,44 @@ console.log('lector ok · EPUB de diseño fijo: 3 páginas de 1200×1600 con im�
   ok($('lector').classList.contains('oculto'), 'no cerró');
   console.log('lector ok · pantalla: sigue donde ibas, lados para pasar, centro para el menú, guarda la página y dos páginas en tableta');
 }
+
+// EPUB de texto (como una novela): el texto se acomoda, se pasa de capítulo, se guarda dónde ibas y se ajusta la letra.
+{
+  const cap = (n) => `<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>C${n}</title></head><body><h1>Capítulo ${n}</h1><p>Había una vez ${n}.</p><script>alert(1)</script></body></html>`;
+  const novela = zipSync({
+    mimetype: strToU8('application/epub+zip'),
+    'META-INF/container.xml': strToU8('<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0"><rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'),
+    'content.opf': strToU8('<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Novela</dc:title></metadata><manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="b" href="b.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>'),
+    'a.xhtml': strToU8(cap(1)), 'b.xhtml': strToU8(cap(2)),
+  }, { level: 0 });
+  const { cargarEpub: cargar } = await import('../comun/lector.js?texto=1');
+  const t = await cargar(novela.buffer);
+  ok(!t.fijo && t.capitulos.length === 2 && !/<script/i.test(t.capitulos[0].html), 'no detectó el EPUB de texto');
+  const { readFileSync } = await import('node:fs');
+  const d = new JSDOM(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), { pretendToBeVisual: true, url: 'https://genesis.test/' }).window;
+  for (const k of ['DOMParser', 'XMLSerializer', 'document', 'window', 'requestAnimationFrame', 'localStorage']) globalThis[k] = k === 'window' ? d : typeof d[k] === 'function' ? d[k].bind(d) : d[k];
+  globalThis.innerWidth = 390; globalThis.innerHeight = 800; globalThis.matchMedia = () => ({ matches: true });
+  globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => novela.buffer });
+  const L = await import('../comun/lector.js?pantalla=2');
+  L.prepararPantalla(() => {});
+  const guardadas = []; let terminado = 0;
+  // jsdom no dibuja el iframe: se simula que el capítulo cargó.
+  const marco = d.document.getElementById('lector-flujo');
+  Object.defineProperty(marco, 'srcdoc', { set(v) { this._s = v; const doc = new JSDOM(v).window.document; Object.defineProperty(this, 'contentDocument', { value: doc, configurable: true }); setTimeout(() => this.onload && this.onload(), 0); }, get() { return this._s || ''; }, configurable: true });
+  await L.abrir({ titulo: 'Novela', url: 'x', formato: 'epub', pagina: 1000, alGuardar: (p) => guardadas.push(p), alTerminar: () => { terminado += 1; } });
+  const $ = (id) => d.document.getElementById(id);
+  ok(/Capítulo 2 de 2/.test($('lector-pagina').textContent), 'no siguió en el capítulo donde ibas: ' + $('lector-pagina').textContent);
+  ok(terminado === 1, 'la última página no marcó el libro como terminado');
+  ok(!$('lector-ajustes').classList.contains('oculto'), 'no hay ajustes de letra en libros de texto');
+  const tocar = (x) => { const c = $('lector-tactil'); for (const tp of ['pointerdown', 'pointerup']) { const e = new d.Event(tp, { bubbles: true }); Object.assign(e, { pointerId: 1, clientX: x, clientY: 400 }); c.dispatchEvent(e); } };
+  tocar(10); await new Promise((r) => setTimeout(r, 400));
+  ok(/Capítulo 1 de 2/.test($('lector-pagina').textContent), 'tocar a la izquierda no regresó de capítulo: ' + $('lector-pagina').textContent);
+  $('lector-mas').click(); await new Promise((r) => setTimeout(r, 50));
+  ok($('lector-tamano').textContent === '110 %' && /font-size:110%/.test(marco.contentDocument.getElementById('genesis-lectura').textContent), 'no cambió el tamaño de letra');
+  d.document.querySelector('[data-tema="sepia"]').click(); await new Promise((r) => setTimeout(r, 50));
+  ok(/#f4ecd8/.test(marco.contentDocument.getElementById('genesis-lectura').textContent), 'no cambió a sepia');
+  await new Promise((r) => setTimeout(r, 1300));
+  ok(guardadas.at(-1) === 0, 'no guardó dónde ibas: ' + guardadas);
+  L.cerrar();
+  console.log('lector ok · EPUB de texto: capítulos, letra, sepia, sigue donde ibas y marca el final');
+}

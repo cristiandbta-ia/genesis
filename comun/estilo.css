@@ -150,7 +150,16 @@ body.leyendo{overflow:hidden}
 .lector-abajo{flex-direction:column}
 .lector-datos{display:flex;justify-content:space-between;font-size:14px}
 #lector-avance{width:100%;accent-color:var(--a1)}
-@media (prefers-reduced-motion:reduce){.lector-par{transition:none}}
+.lector-flujo-caja{position:absolute;inset:0;transition:transform .17s ease,opacity .17s ease}
+.lector-flujo-caja iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
+.lector-flujo-caja.sale-izq{transform:translateX(-12%);opacity:0}.lector-flujo-caja.sale-der{transform:translateX(12%);opacity:0}
+.lector-flujo-caja.entra-der{transform:translateX(12%);opacity:0;transition:none}.lector-flujo-caja.entra-izq{transform:translateX(-12%);opacity:0;transition:none}
+.lector-ajustes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lector-ajustes .boton{min-height:40px;padding:0 12px}
+.tema-boton{min-height:40px;padding:0 12px;border-radius:8px;border:2px solid #555;font:600 14px var(--texto);cursor:pointer}
+.tema-boton[aria-pressed="true"]{border-color:var(--a1)}
+.tema-claro{background:#fff;color:#1b1b1f}.tema-sepia{background:#f4ecd8;color:#4a3b2a}.tema-oscuro{background:#141418;color:#dcdce2}
+@media (prefers-reduced-motion:reduce){.lector-par,.lector-flujo-caja{transition:none}}
 .formulario .casillas{display:flex;gap:12px;flex-wrap:wrap}
 .formulario .casillas label{flex-direction:row;align-items:center;gap:6px;font-weight:400}
 .obra{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-bottom:1px solid var(--linea)}

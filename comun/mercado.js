@@ -169,14 +169,14 @@ const tipoDe = (a) => EXTENSIONES[(a.name.split('.').pop() || '').toLowerCase()]
 function formularioObra() {
   const f = el('form', { className: 'tarjeta formulario' });
   f.append(el('p', { className: 'etiqueta', textContent: 'POSTULAR UNA OBRA' }));
-  const tipo = el('select', { name: 'tipo' }); for (const [v, t] of [['libro', 'Libro (EPUB de diseño fijo o PDF)'], ['juego', 'Juego (ZIP o enlace)'], ['arte', 'Arte (PNG, JPG o WEBP)']]) tipo.append(el('option', { value: v, textContent: t }));
+  const tipo = el('select', { name: 'tipo' }); for (const [v, t] of [['libro', 'Libro (EPUB, el formato de Kindle)'], ['juego', 'Juego (ZIP o enlace)'], ['arte', 'Arte (PNG, JPG o WEBP)']]) tipo.append(el('option', { value: v, textContent: t }));
   f.append(campo('Qué es', tipo));
   f.append(campo('Título', el('input', { name: 'titulo', required: true, minLength: 3, maxLength: 80 })));
   f.append(campo('De qué trata (600 letras)', el('textarea', { name: 'descripcion', maxLength: 600, rows: 3 })));
   const edad = el('select', { name: 'edad' }); for (const e of EDADES) edad.append(el('option', { value: e, textContent: e }));
   f.append(campo('Para quién', edad));
   f.append(campo('Precio sugerido en monedas (0 a 50)', el('input', { name: 'precio', type: 'number', min: 0, max: 50, value: 2 })));
-  const archivo = el('input', { name: 'archivo', type: 'file', accept: '.epub,application/epub+zip,application/pdf,image/png,image/jpeg,image/webp,application/zip,.zip' });
+  const archivo = el('input', { name: 'archivo', type: 'file', accept: '.epub,application/epub+zip,image/png,image/jpeg,image/webp,application/zip,.zip' });
   f.append(campo('Archivo (hasta 50 MB)', archivo));
   const enlace = el('input', { name: 'enlace', type: 'url', placeholder: 'https://' });
   const filaEnlace = campo('Enlace del juego (si no subes ZIP)', enlace); filaEnlace.classList.add('oculto');

@@ -73,7 +73,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ activo: true, url: await enlaceLectura('obras', libro.archivo), formato: libro.archivo.endsWith('.epub') ? 'epub' : 'pdf', titulo: libro.titulo, pagina, progreso });
     }
     if (b.accion === 'pagina') {
-      const pagina = Math.max(0, Math.min(2000, Math.round(Number(b.pagina) || 0)));
+      const pagina = Math.max(0, Math.min(1000000, Math.round(Number(b.pagina) || 0)));
       const s = await cargar(u); s.cont.paginas = { ...(s.cont.paginas || {}), [id]: pagina }; await guardar(u, s);
       return res.status(200).json({ activo: true });
     }

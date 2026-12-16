@@ -36,7 +36,10 @@ export async function cargarEpub(datos) {
     return (cache[ruta] = `data:${TIPOS[ext] || 'application/octet-stream'};base64,${base64(b)}`);
   };
   const css = (t, desde) => t.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (_, q, u) => `url("${dataUrl(unir(desde, u)) || u}")`);
-  const paginas = [];
+  // Diseño fijo (libros ilustrados, una página armada a la vez) o texto que se acomoda a la pantalla.
+  const fijo = [...opf.getElementsByTagNameNS('*', 'meta')].some((m) => m.getAttribute('property') === 'rendition:layout' && /pre-paginated/.test(m.textContent))
+    || /rendition:layout-pre-paginated/.test(opf.querySelector('spine')?.innerHTML || '');
+  const paginas = []; const capitulos = [];
   for (const ref of opf.querySelectorAll('spine > itemref')) {
     const it = manifiesto[ref.getAttribute('idref')]; if (!it) continue;
     const doc = xml(texto(it.ruta) || '', 'application/xhtml+xml');
@@ -53,35 +56,59 @@ export async function cargarEpub(datos) {
       const h = el.getAttribute('href') || el.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
       if (h) { const d = dataUrl(unir(it.ruta, h)); el.setAttribute('href', d); el.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', d); }
     }
+    if (!fijo) {
+      const html = `<!doctype html>${new XMLSerializer().serializeToString(doc.documentElement)}`;
+      capitulos.push({ html, peso: Math.max(1, (doc.body?.textContent || '').length + 400 * doc.querySelectorAll('img, svg').length) });
+      continue;
+    }
     const vp = (doc.querySelector('meta[name="viewport"]')?.getAttribute('content') || '').match(/width\s*=\s*(\d+).*height\s*=\s*(\d+)/);
     const ancho = vp ? Number(vp[1]) : 1200; const alto = vp ? Number(vp[2]) : 1600;
     const html = `<!doctype html>${new XMLSerializer().serializeToString(doc.documentElement)}`;
     paginas.push({ html: html.replace('<head>', `<head><style>html,body{margin:0;overflow:hidden;width:${ancho}px;height:${alto}px}</style>`), ancho, alto });
   }
-  if (!paginas.length) throw new Error('El EPUB no tiene páginas.');
-  return { titulo, paginas };
+  if (!paginas.length && !capitulos.length) throw new Error('El EPUB no tiene páginas.');
+  return fijo ? { titulo, fijo: true, paginas } : { titulo, fijo: false, capitulos };
 }
 
 // ---------- Pantalla del lector ----------
+// Tres modos: 'fijo' (EPUB ilustrado, páginas armadas), 'flujo' (EPUB de texto que se acomoda) y 'pdf' (archivos viejos).
+// Libros interactivos (más adelante): irán como EPUB con piezas de Genesis que este lector dibuja por su cuenta;
+// las páginas nunca ejecutan scripts del archivo.
 const $ = (id) => document.getElementById(id);
-let estado = null; // { libro, paginas, vista, zoom, x, y, pdf, alGuardar, alTerminar }
+let estado = null;
+const AJUSTES = 'genesis.lectura';
+const TEMAS = { claro: ['#ffffff', '#1b1b1f'], sepia: ['#f4ecd8', '#4a3b2a'], oscuro: ['#141418', '#dcdce2'] };
+const ajustes = () => { try { return { tamano: 100, tema: 'claro', ...JSON.parse(localStorage.getItem(AJUSTES) || '{}') }; } catch (_) { return { tamano: 100, tema: 'claro' }; } };
+const guardarAjustes = (a) => { try { localStorage.setItem(AJUSTES, JSON.stringify(a)); } catch (_) { /* sin guardar */ } };
 
 const enTableta = () => innerWidth > innerHeight && innerWidth >= 900;
-// Vistas: en teléfono una página; en tableta horizontal la portada sola y luego de dos en dos.
-function vistas() {
+const menu = (mostrar) => $('lector-menu').classList.toggle('oculto', mostrar === undefined ? !$('lector-menu').classList.contains('oculto') : !mostrar);
+
+// Vuelta de página: la hoja actual sale hacia un lado y la nueva entra del otro.
+function animar(contenedor, direccion, cambiar) {
+  if (!direccion || matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) { cambiar(); return; }
+  contenedor.classList.add(direccion > 0 ? 'sale-izq' : 'sale-der');
+  setTimeout(() => {
+    if (!estado) return;
+    cambiar();
+    contenedor.classList.remove('sale-izq', 'sale-der'); contenedor.classList.add(direccion > 0 ? 'entra-der' : 'entra-izq');
+    requestAnimationFrame(() => requestAnimationFrame(() => contenedor.classList.remove('entra-der', 'entra-izq')));
+  }, 170);
+}
+
+// ----- Diseño fijo -----
+function vistasFijas() {
   const n = estado.paginas.length;
   if (!enTableta()) return Array.from({ length: n }, (_, i) => [i]);
   const v = [[0]]; for (let i = 1; i < n; i += 2) v.push(i + 1 < n ? [i, i + 1] : [i]);
   return v;
 }
-const vistaDePagina = (p) => Math.max(0, vistas().findIndex((v) => v.includes(p)));
-
-function pintar(direccion = 0) {
-  const escena = $('lector-hojas'); const v = vistas()[estado.vista] || [0];
+const vistaDePagina = (p) => Math.max(0, vistasFijas().findIndex((v) => v.includes(p)));
+function pintarFijo(direccion = 0) {
+  const escena = $('lector-hojas'); const v = vistasFijas()[estado.vista] || [0];
   const nuevas = document.createElement('div'); nuevas.className = 'lector-par';
-  const disponible = { w: innerWidth - 16, h: innerHeight - 16 };
   const anchoTotal = v.reduce((t, i) => t + estado.paginas[i].ancho, 0); const altoMax = Math.max(...v.map((i) => estado.paginas[i].alto));
-  const escala = Math.min(disponible.w / anchoTotal, disponible.h / altoMax);
+  const escala = Math.min((innerWidth - 16) / anchoTotal, (innerHeight - 16) / altoMax);
   for (const i of v) {
     const p = estado.paginas[i];
     const caja = document.createElement('div'); caja.className = 'lector-hoja';
@@ -102,32 +129,101 @@ function pintar(direccion = 0) {
   aplicarZoom(1, 0, 0);
   const ultima = v[v.length - 1]; const total = estado.paginas.length;
   $('lector-pagina').textContent = v.length > 1 ? `Páginas ${v[0] + 1} y ${v[1] + 1} de ${total}` : `Página ${v[0] + 1} de ${total}`;
-  $('lector-avance').max = String(vistas().length - 1); $('lector-avance').value = String(estado.vista);
+  $('lector-avance').max = String(vistasFijas().length - 1); $('lector-avance').value = String(estado.vista);
   $('lector-porcentaje').textContent = `${Math.round((100 * (ultima + 1)) / total)} %`;
   estado.alGuardar(v[0]);
   if (ultima === total - 1) estado.alTerminar();
 }
+
+// ----- Texto que se acomoda (como Kindle): columnas del ancho de la pantalla, una por página -----
+function estiloLectura() {
+  const a = ajustes(); const [fondo, tinta] = TEMAS[a.tema] || TEMAS.claro;
+  const m = Math.max(20, Math.round(innerWidth * 0.06)); const dos = enTableta();
+  const col = dos ? innerWidth / 2 - 2 * m : innerWidth - 2 * m;
+  return { m, paso: innerWidth, fondo, css: `html{height:100%;margin:0;padding:0;overflow:hidden;background:${fondo}}
+body{box-sizing:border-box;height:${innerHeight - 2 * m}px;margin:${m}px ${m}px;padding:0;column-width:${col}px;column-gap:${2 * m}px;column-fill:auto;
+background:${fondo};color:${tinta};font-size:${a.tamano}%;line-height:1.55;-webkit-text-size-adjust:none;text-align:left;hyphens:auto;overflow-wrap:break-word}
+img,svg,video{max-width:100%;max-height:${innerHeight - 2 * m - 10}px;object-fit:contain;break-inside:avoid}
+a{color:inherit} p{orphans:2;widows:2}` };
+}
+function cargarCapitulo(c, fraccion, alListo) {
+  const e = estiloLectura(); estado.estilo = e;
+  const marco = $('lector-flujo');
+  $('lector-hojas').style.background = e.fondo; $('lector').style.background = e.fondo;
+  marco.onload = () => {
+    const doc = marco.contentDocument; if (!doc || !estado || estado.modo !== 'flujo') return;
+    let st = doc.getElementById('genesis-lectura');
+    if (!st) { st = doc.createElement('style'); st.id = 'genesis-lectura'; (doc.head || doc.documentElement).append(st); }
+    st.textContent = e.css;
+    requestAnimationFrame(() => {
+      if (!estado || estado.modo !== 'flujo') return;
+      const ancho = doc.documentElement.scrollWidth || e.paso;
+      estado.paginasCap = Math.max(1, Math.ceil((ancho - 1) / e.paso));
+      estado.pagina = fraccion === 'final' ? estado.paginasCap - 1 : Math.min(estado.paginasCap - 1, Math.round((fraccion || 0) * (estado.paginasCap - 1)));
+      mostrarPaginaFlujo(); if (alListo) alListo();
+    });
+  };
+  estado.capitulo = c; marco.srcdoc = estado.capitulos[c].html;
+}
+function mostrarPaginaFlujo() {
+  const doc = $('lector-flujo').contentDocument;
+  if (doc && doc.scrollingElement) doc.scrollingElement.scrollLeft = estado.pagina * estado.estilo.paso;
+  const caps = estado.capitulos; const total = caps.reduce((t, x) => t + x.peso, 0);
+  const antes = caps.slice(0, estado.capitulo).reduce((t, x) => t + x.peso, 0);
+  const avance = (antes + caps[estado.capitulo].peso * ((estado.pagina + 1) / estado.paginasCap)) / total;
+  $('lector-pagina').textContent = `Capítulo ${estado.capitulo + 1} de ${caps.length} · página ${estado.pagina + 1} de ${estado.paginasCap}`;
+  $('lector-porcentaje').textContent = `${Math.round(avance * 100)} %`;
+  $('lector-avance').max = '1000'; $('lector-avance').value = String(Math.round(avance * 1000));
+  const fr = estado.paginasCap > 1 ? estado.pagina / (estado.paginasCap - 1) : 0;
+  estado.alGuardar(estado.capitulo * 1000 + Math.round(fr * 999));
+  if (estado.capitulo === caps.length - 1 && estado.pagina === estado.paginasCap - 1) estado.alTerminar();
+}
+function irFlujo(delta) {
+  const caja = $('lector-flujo-caja');
+  if (estado.pagina + delta >= 0 && estado.pagina + delta < estado.paginasCap) { animar(caja, delta, () => { estado.pagina += delta; mostrarPaginaFlujo(); }); return; }
+  const c = estado.capitulo + delta; if (c < 0 || c >= estado.capitulos.length) return;
+  animar(caja, delta, () => cargarCapitulo(c, delta > 0 ? 0 : 'final'));
+}
+// Saltar a un punto del libro con la barra de avance (por el peso de cada capítulo).
+function saltarFlujo(milesimas) {
+  const caps = estado.capitulos; const total = caps.reduce((t, x) => t + x.peso, 0); let meta = (milesimas / 1000) * total;
+  for (let c = 0; c < caps.length; c += 1) { if (meta <= caps[c].peso || c === caps.length - 1) { cargarCapitulo(c, Math.min(1, meta / caps[c].peso)); return; } meta -= caps[c].peso; }
+}
+function cambiarAjuste(cambio) {
+  const a = { ...ajustes(), ...cambio }; a.tamano = Math.max(70, Math.min(220, a.tamano)); guardarAjustes(a);
+  if (estado && estado.modo === 'flujo') { const fr = estado.paginasCap > 1 ? estado.pagina / (estado.paginasCap - 1) : 0; cargarCapitulo(estado.capitulo, fr); }
+  pintarAjustes();
+}
+function pintarAjustes() {
+  const a = ajustes();
+  for (const b of document.querySelectorAll('[data-tema]')) b.setAttribute('aria-pressed', String(b.dataset.tema === a.tema));
+  $('lector-tamano').textContent = `${a.tamano} %`;
+}
+
+// ----- Común -----
 function ir(delta) {
-  if (!estado || estado.pdf) return;
-  const n = vistas().length; const v = Math.max(0, Math.min(n - 1, estado.vista + delta));
+  if (!estado || estado.modo === 'pdf') return;
+  if (estado.modo === 'flujo') { irFlujo(delta); return; }
+  const n = vistasFijas().length; const v = Math.max(0, Math.min(n - 1, estado.vista + delta));
   if (v === estado.vista) return;
-  estado.vista = v; pintar(delta);
+  estado.vista = v; pintarFijo(delta);
 }
 function aplicarZoom(z, x, y) {
   if (!estado) return;
   estado.zoom = Math.max(1, Math.min(4, z)); if (estado.zoom === 1) { x = 0; y = 0; }
   estado.x = x; estado.y = y;
-  const par = $('lector-hojas').lastElementChild; if (par) par.style.transform = `translate(${x}px, ${y}px) scale(${estado.zoom})`;
+  const blanco = estado.modo === 'flujo' ? $('lector-flujo-caja') : $('lector-hojas').lastElementChild;
+  if (blanco) blanco.style.transform = estado.zoom === 1 ? '' : `translate(${x}px, ${y}px) scale(${estado.zoom})`;
 }
-const menu = (mostrar) => $('lector-menu').classList.toggle('oculto', mostrar === undefined ? !$('lector-menu').classList.contains('oculto') : !mostrar);
 
 // Toques: lados para pasar, centro para el menú, deslizar, dos dedos para zoom, doble toque para acercar.
 function prepararToques() {
   const capa = $('lector-tactil'); const puntos = new Map(); let inicio = null; let pinza = null; let ultimoToque = 0;
   capa.addEventListener('pointerdown', (ev) => {
-    capa.setPointerCapture(ev.pointerId); puntos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (capa.setPointerCapture) try { capa.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ }
+    puntos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (puntos.size === 1) inicio = { x: ev.clientX, y: ev.clientY, t: Date.now(), zx: estado.x, zy: estado.y };
-    if (puntos.size === 2) { const [a, b] = [...puntos.values()]; pinza = { d: Math.hypot(a.x - b.x, a.y - b.y), z: estado.zoom }; inicio = null; }
+    if (puntos.size === 2) { const [a, b] = [...puntos.values()]; pinza = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: estado.zoom }; inicio = null; }
   });
   capa.addEventListener('pointermove', (ev) => {
     if (!puntos.has(ev.pointerId)) return; puntos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
@@ -137,7 +233,7 @@ function prepararToques() {
   const soltar = (ev) => {
     puntos.delete(ev.pointerId);
     if (pinza) { if (!puntos.size) pinza = null; return; }
-    if (!inicio) return;
+    if (!inicio || !estado) return;
     const dx = ev.clientX - inicio.x; const dy = ev.clientY - inicio.y; const dt = Date.now() - inicio.t; inicio = null;
     if (estado.zoom > 1) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && Date.now() - ultimoToque < 300) aplicarZoom(1, 0, 0); ultimoToque = Date.now(); return; }
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) && dt < 800) { ir(dx < 0 ? 1 : -1); return; }
@@ -145,10 +241,10 @@ function prepararToques() {
     if (Date.now() - ultimoToque < 300) { aplicarZoom(2, 0, 0); ultimoToque = 0; return; }
     ultimoToque = Date.now();
     const x = ev.clientX / innerWidth;
-    setTimeout(() => { if (ultimoToque === 0 || estado.zoom > 1) return; if (x < 0.3) ir(-1); else if (x > 0.7) ir(1); else menu(); }, 260);
+    setTimeout(() => { if (ultimoToque === 0 || !estado || estado.zoom > 1) return; if (x < 0.3) ir(-1); else if (x > 0.7) ir(1); else menu(); }, 260);
   };
   capa.addEventListener('pointerup', soltar); capa.addEventListener('pointercancel', (ev) => { puntos.delete(ev.pointerId); inicio = null; pinza = null; });
-  capa.addEventListener('wheel', (ev) => { if (ev.ctrlKey) { ev.preventDefault(); aplicarZoom(estado.zoom * (ev.deltaY < 0 ? 1.1 : 0.9), estado.x, estado.y); } }, { passive: false });
+  capa.addEventListener('wheel', (ev) => { if (ev.ctrlKey && estado) { ev.preventDefault(); aplicarZoom(estado.zoom * (ev.deltaY < 0 ? 1.1 : 0.9), estado.x, estado.y); } }, { passive: false });
 }
 
 let listo = false;
@@ -157,44 +253,70 @@ export function prepararPantalla(alCerrar) {
   prepararToques();
   $('lector-salir').addEventListener('click', () => cerrar(alCerrar));
   $('lector-terminar').addEventListener('click', () => { if (estado) { estado.alTerminar(); $('lector-terminar').classList.add('oculto'); } });
-  $('lector-avance').addEventListener('input', (ev) => { const v = Number(ev.target.value); if (estado && v !== estado.vista) { const d = v > estado.vista ? 1 : -1; estado.vista = v; pintar(d); } });
+  $('lector-avance').addEventListener('change', (ev) => {
+    if (!estado) return; const v = Number(ev.target.value);
+    if (estado.modo === 'flujo') saltarFlujo(v);
+    else if (estado.modo === 'fijo' && v !== estado.vista) { const d = v > estado.vista ? 1 : -1; estado.vista = v; pintarFijo(d); }
+  });
+  $('lector-menos').addEventListener('click', () => cambiarAjuste({ tamano: ajustes().tamano - 10 }));
+  $('lector-mas').addEventListener('click', () => cambiarAjuste({ tamano: ajustes().tamano + 10 }));
+  for (const b of document.querySelectorAll('[data-tema]')) b.addEventListener('click', () => cambiarAjuste({ tema: b.dataset.tema }));
   document.addEventListener('keydown', (ev) => {
     if (!estado) return;
     if (ev.key === 'ArrowRight' || ev.key === ' ') { ev.preventDefault(); ir(1); }
     if (ev.key === 'ArrowLeft') { ev.preventDefault(); ir(-1); }
     if (ev.key === 'Escape') cerrar(alCerrar);
   });
-  window.addEventListener('resize', () => { if (estado && !estado.pdf) { const p = vistas()[estado.vista]?.[0] ?? 0; estado.vista = vistaDePagina(p); pintar(0); } });
+  window.addEventListener('resize', () => {
+    if (!estado) return;
+    if (estado.modo === 'fijo') { const p = vistasFijas()[estado.vista]?.[0] ?? 0; estado.vista = vistaDePagina(p); pintarFijo(0); }
+    if (estado.modo === 'flujo') { const fr = estado.paginasCap > 1 ? estado.pagina / (estado.paginasCap - 1) : 0; cargarCapitulo(estado.capitulo, fr); }
+  });
 }
 
-// Abre un libro. formato: 'epub' o 'pdf'. pagina: dónde ibas. alGuardar(pagina), alTerminar().
+// Abre un libro. formato: 'epub' o 'pdf'. pagina: dónde ibas (en libros de texto: capítulo × 1000 + avance en el capítulo).
 export async function abrir({ titulo, url, formato, pagina = 0, alGuardar = () => {}, alTerminar = () => {} }) {
   $('lector').classList.remove('oculto'); document.body.classList.add('leyendo');
+  $('lector').style.background = ''; $('lector-hojas').style.background = '';
   $('lector-titulo').textContent = titulo; $('lector-hojas').textContent = ''; $('lector-cargando').classList.remove('oculto');
+  $('lector-flujo-caja').classList.add('oculto'); $('lector-flujo').srcdoc = '';
   menu(false);
   let terminado = false; let temporizador = null;
   const guardar = (p) => { clearTimeout(temporizador); temporizador = setTimeout(() => alGuardar(p), 1200); };
   const terminar = () => { if (!terminado) { terminado = true; alTerminar(); } };
+  const ver = (modo) => {
+    $('lector-tactil').classList.toggle('oculto', modo === 'pdf');
+    $('lector-avance').classList.toggle('oculto', modo === 'pdf');
+    $('lector-terminar').classList.toggle('oculto', modo !== 'pdf');
+    $('lector-ajustes').classList.toggle('oculto', modo !== 'flujo');
+    $('lector-flujo-caja').classList.toggle('oculto', modo !== 'flujo');
+  };
   try {
     if (formato === 'pdf') {
-      estado = { pdf: true, zoom: 1, x: 0, y: 0, alGuardar: guardar, alTerminar: terminar };
+      estado = { modo: 'pdf', zoom: 1, x: 0, y: 0, alGuardar: guardar, alTerminar: terminar }; ver('pdf');
       const marco = document.createElement('iframe'); marco.className = 'lector-pdf'; marco.src = url; marco.title = titulo;
-      $('lector-hojas').append(marco); $('lector-tactil').classList.add('oculto');
-      $('lector-pagina').textContent = 'PDF'; $('lector-porcentaje').textContent = ''; $('lector-avance').classList.add('oculto'); $('lector-terminar').classList.remove('oculto');
+      $('lector-hojas').append(marco);
+      $('lector-pagina').textContent = 'PDF'; $('lector-porcentaje').textContent = '';
       menu(true);
     } else {
       const r = await fetch(url); if (!r.ok) throw new Error('No se pudo descargar el libro.');
       const libro = await cargarEpub(await r.arrayBuffer());
-      estado = { pdf: false, paginas: libro.paginas, vista: 0, zoom: 1, x: 0, y: 0, alGuardar: guardar, alTerminar: terminar };
-      estado.vista = vistaDePagina(Math.min(pagina, libro.paginas.length - 1));
-      $('lector-tactil').classList.remove('oculto'); $('lector-avance').classList.remove('oculto'); $('lector-terminar').classList.add('oculto');
-      pintar(0);
+      if (libro.fijo) {
+        estado = { modo: 'fijo', paginas: libro.paginas, vista: 0, zoom: 1, x: 0, y: 0, alGuardar: guardar, alTerminar: terminar }; ver('fijo');
+        estado.vista = vistaDePagina(Math.min(pagina, libro.paginas.length - 1));
+        pintarFijo(0);
+      } else {
+        estado = { modo: 'flujo', capitulos: libro.capitulos, capitulo: 0, pagina: 0, paginasCap: 1, zoom: 1, x: 0, y: 0, alGuardar: guardar, alTerminar: terminar }; ver('flujo');
+        pintarAjustes();
+        const c = Math.min(libro.capitulos.length - 1, Math.floor(pagina / 1000));
+        await new Promise((listoCap) => cargarCapitulo(c, (pagina % 1000) / 999, listoCap));
+      }
     }
   } catch (err) { $('lector-titulo').textContent = err.message || 'No se pudo abrir el libro.'; menu(true); }
   $('lector-cargando').classList.add('oculto');
 }
 export function cerrar(alCerrar = () => {}) {
   $('lector').classList.add('oculto'); document.body.classList.remove('leyendo');
-  $('lector-hojas').textContent = ''; estado = null; alCerrar();
+  $('lector-hojas').textContent = ''; $('lector-flujo').srcdoc = ''; estado = null; alCerrar();
 }
 export const leyendo = () => Boolean(estado);
