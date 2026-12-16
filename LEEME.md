@@ -11,7 +11,7 @@ Salón arcade latino para celular y tableta: máquinas para la Gran Tabla, juego
 
 ## Estructura (fase 1)
 - `index.html` + `comun/salon.js`: el salón con cuatro pestañas (Salón, Gran Tabla, Repeticiones, Perfil), por ancla (#salon, #tabla, #repeticiones, #perfil). Perfil tiene su menú de servicios: Cuenta, Libros, TV, Coleccionables, Tienda y Comunidad.
-- `comun/progreso.js`: niveles, experiencia (XP) y las 144 insignias (por jugar, desempeño, roles y coleccionistas). Lo usan el teléfono y el servidor. Curva: cada nivel cuesta 25 + 30×(1.10^(n−1) − 1) XP; nivel 8 ≈ 250 XP, 21 ≈ 1 600, 42 ≈ 14 400.
+- `comun/progreso.js`: niveles, experiencia (XP) y las 148 insignias (por jugar, desempeño, roles y coleccionistas). Lo usan el teléfono y el servidor. Curva: cada nivel cuesta 25 + 30×(1.10^(n−1) − 1) XP; nivel 8 ≈ 250 XP, 21 ≈ 1 600, 42 ≈ 14 400.
 - `comun/progreso-cliente.js`: progreso en el teléfono (sin cuenta) o en la cuenta, y la pantalla de premios al terminar cada partida.
 - `comun/barra.js`: la barra de arriba en todas las páginas (G, monedas, moneda dorada, nivel y nombre). `comun/avisos.js`: avisos pequeños de XP, insignias y subida de nivel.
 - `api/monedas.js` + `api/_lib/monedas.js`: con cuenta, las monedas de la semana (70 cada lunes) y la moneda dorada viven en la cuenta y se cobran en el servidor al pedir la partida.
@@ -49,6 +49,7 @@ Salto y Torre duran 90 s como máximo; Carrera y Meteoros siguen mientras aguant
 | Juego | Tipo | Jugadores |
 |---|---|---|
 | Galactica | En equipo: cada quien con su nave (dispara sola; te mueves y usas tu escudo). Juntos en un carril hacen un rayo doble para los meteoros grandes; protegen a la nave nodriza Galactica y reparan a quien queda averiado poniéndose en su carril. Lluvia de meteoros cada 25 s. Al practicar, la máquina pilotea las otras naves. Reemplaza a Tripulación (/multi/tripulacion lleva a /multi/galactica) | 1 a 4 |
+| Tripulación 2 | En equipo: todos en la misma nave, vista de frente desde la cabina. Cada artillero mueve su mira arrastrando el dedo (o con el ratón), mantiene DISPARAR (arma común) y lanza MISILES (3, se recargan solos; buscan el meteoro más cercano a la mira y revientan lo de alrededor). Los meteoros se mueven de lado y crecen al acercarse; los grandes se parten en 3 medianos y los medianos en 2 chicos más rápidos. Cada uno que llega le quita casco a la nave. |
 | Vitral | En equipo: juntos arman 5 vitrales (Amanecer, Jardín, Mar, Constelación, Catedral). Cada quien atrapa los vidrios de su color con las figuras que le faltan; lo que no sirve rebota y lo que se escapa no quita nada. Las doradas llenan el vidrio de quien más le falta. Bono por rapidez y música que crece con el vitral. Reemplaza a Colores (/multi/colores lleva a /multi/vitral) | 1 a 4 |
 | Banda | En grupo: cada quien con su pantalla de Ritmo de 4 carriles y las mismas reglas (largas, monedas, ×2, energía). Top en vivo con puntos, rachas, ×2 y energía. Cada jugador es un instrumento: koto, flauta, tambores y bajo. Al practicar, la máquina toca los otros instrumentos | 1 a 4 |
 | Expedición | En equipo: Kai la exploradora corre por las ruinas; cada quien un movimiento (saltar, agacharse, disparar, escudo) contra el cactus, el tótem y el escarabajo | 1 a 4 |

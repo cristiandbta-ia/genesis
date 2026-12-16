@@ -155,6 +155,32 @@ for (const j of JUEGOS) {
   console.log('vitral: se juega tocando la pantalla');
 }
 
+// Tripulación 2: arrastrar el dedo por la pantalla mueve tu mira; DISPARAR y MISIL van en una fila.
+{
+  const m = MULTI.find((x) => x.id === 'tripulacion2');
+  const { w, fotos } = await probarMaquina(m, '/multi/tripulacion2/', 'multi', 'multi');
+  const d = w.document; const mia = () => JSON.parse(fotos.anfitrion.at(-1)).jug[0];
+  d.getElementById('practicar').click(); await espera();
+  const filas = [...d.querySelectorAll('#mandos .fila-mandos')].map((f) => [...f.querySelectorAll('button')].map((b) => b.textContent).join(' '));
+  if (filas.join(' | ') !== 'DISPARAR MISIL') throw new Error('tripulacion2: botones mal acomodados: ' + filas.join(' | '));
+  const lienzo = d.getElementById('lienzo');
+  lienzo.getBoundingClientRect = () => ({ left: 0, top: 0, width: 360, height: 640 });
+  const ev = (tipo, x, y) => { const e = new w.Event(tipo, { cancelable: true }); e.clientX = x; e.clientY = y; e.pointerId = 1; e.pointerType = 'touch'; lienzo.dispatchEvent(e); };
+  ev('pointerdown', 40, 60); await bombear(10);
+  if (Math.abs(mia().mx - 45) > 1 || Math.abs(mia().my - 65) > 1) throw new Error(`tripulacion2: tocar no movió la mira (${mia().mx}, ${mia().my})`);
+  ev('pointermove', 300, 400); await new Promise((r) => setTimeout(r, 130)); await bombear(10); ev('pointerup', 300, 400);
+  if (Math.abs(mia().mx - 305) > 1 || Math.abs(mia().my - 405) > 1) throw new Error(`tripulacion2: arrastrar no movió la mira (${mia().mx}, ${mia().my})`);
+  ev('pointermove', 100, 100); await new Promise((r) => setTimeout(r, 130)); await bombear(6);
+  if (Math.abs(mia().mx - 305) > 1) throw new Error('tripulacion2: la mira se movió sin el dedo');
+  const disparar = d.querySelector('#mandos button');
+  disparar.dispatchEvent(new w.Event('pointerdown', { cancelable: true })); await bombear(2);
+  if (!mia().fuego) throw new Error('tripulacion2: mantener DISPARAR no disparó');
+  disparar.dispatchEvent(new w.Event('pointerup')); await bombear(2);
+  if (mia().fuego) throw new Error('tripulacion2: soltar DISPARAR no dejó de disparar');
+  await bombear(6000, () => visible(w, 'final'));
+  console.log('tripulacion2: la mira se mueve arrastrando y DISPARAR se mantiene');
+}
+
 // Juegos en línea: practicar solo (equipo) o contra la máquina (1 vs 1) sin red.
 for (const m of MULTI) {
   const { w, fotos } = await probarMaquina(m, `/multi/${m.id}/`, 'multi', 'multi');
@@ -192,7 +218,7 @@ for (const m of MULTI) {
   if (!d.querySelector('header .marca-g') || !/^\d+$/.test(d.getElementById('hud-monedas').textContent) || !/^[01]$/.test(d.getElementById('hud-doradas').textContent) || !/^Nv \d+$/.test(d.getElementById('hud-nivel').textContent) || d.getElementById('hud-nombre').textContent !== 'Invitado') throw new Error('barra de arriba incompleta: ' + d.querySelector('header').textContent);
   if (d.querySelectorAll('#maquinas a.maquina').length !== JUEGOS.length) throw new Error('faltan máquinas en el salón');
   if (d.querySelectorAll('#reto-maquinas a[href*="modo=reto"]').length !== RANKEABLES.length) throw new Error('la moneda dorada no deja elegir máquina');
-  if (d.querySelectorAll('#equipo a.maquina').length !== 4 || d.querySelectorAll('#duelos a.maquina').length !== 2) throw new Error('faltan juegos en línea en el salón');
+  if (d.querySelectorAll('#equipo a.maquina').length !== 5 || d.querySelectorAll('#duelos a.maquina').length !== 2) throw new Error('faltan juegos en línea en el salón');
   for (const p of ['genesis', 'tabla', 'repeticiones', 'mercado', 'perfil', 'salon']) {
     w.location.hash = `#${p}`; await new Promise((r) => setTimeout(r, 5)); await espera();
     if (vis().join() !== p) throw new Error(`pestaña ${p} no se mostró sola: ${vis()}`);
@@ -223,7 +249,7 @@ for (const m of MULTI) {
   d.querySelectorAll('#mercado-subs .chip')[1].click(); await espera();
   if (d.getElementById('m-tienda').classList.contains('oculto') || !d.getElementById('m-biblioteca').classList.contains('oculto')) throw new Error('la Tienda no se abrió sola');
   w.location.hash = '#perfil'; await new Promise((r) => setTimeout(r, 5));
-  if (d.querySelectorAll('#numeros tr').length !== JUEGOS.length + 5) throw new Error('perfil sin números');
+  if (d.querySelectorAll('#numeros tr').length !== JUEGOS.length + 6) throw new Error('perfil sin números');
   const servicios = [...d.querySelectorAll('#servicios .chip')];
   if (servicios.map((b) => b.textContent).join() !== 'Cuenta,Libros,TV,Coleccionables,Creadores,Apoyos,Comunidad') throw new Error('menú de servicios: ' + servicios.map((b) => b.textContent));
   for (const [k, id] of [[1, 's-libros'], [2, 's-tv'], [3, 's-coleccionables'], [4, 's-creadores'], [5, 's-apoyos'], [6, 's-comunidad'], [0, 's-cuenta']]) {
@@ -233,7 +259,7 @@ for (const m of MULTI) {
   }
   d.querySelectorAll('#servicios .chip')[3].click(); await espera();
   if (d.querySelectorAll('#coleccion .insignia').length < 10 || !d.querySelector('#coleccion .insignia:not(.bloqueada)')) throw new Error('coleccionables: no se ven o no se ganó ninguno jugando');
-  if (!/de 147/.test(d.getElementById('coleccion-cuenta').textContent)) throw new Error('coleccionables: no dice cuántos hay: ' + d.getElementById('coleccion-cuenta').textContent);
+  if (!/de 148/.test(d.getElementById('coleccion-cuenta').textContent)) throw new Error('coleccionables: no dice cuántos hay: ' + d.getElementById('coleccion-cuenta').textContent);
   if (!/^Nivel \d+$/.test(d.getElementById('nivel-numero').textContent)) throw new Error('perfil sin nivel');
   if (d.querySelectorAll('#coleccion-grupo option').length !== 5 || d.querySelectorAll('#coleccion-orden option').length !== 5) throw new Error('coleccionables sin listas de grupo u orden');
   if (/Ganada el/.test(d.getElementById('coleccion').textContent) || !d.querySelector('#coleccion .insignia.alcanzada .logro') || /^✓/.test(d.querySelector('#coleccion .insignia.alcanzada .logro').textContent)) throw new Error('las insignias ganadas deben mostrar lo que piden, iluminadas');

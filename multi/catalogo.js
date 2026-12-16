@@ -1,9 +1,11 @@
-// Genesis · juegos en línea: 4 en equipo (cooperativos) y 2 de 1 vs 1.
+// Genesis · juegos en línea: 5 en equipo (cooperativos) y 2 de 1 vs 1.
 // Se juegan en salas: quien crea la sala es el anfitrión, comparte el código y los demás entran desde su teléfono.
 // Todos corren la misma simulación con la misma semilla; el anfitrión ordena los toques de cada jugador.
 export const MULTI = [
   { id: 'galactica', nombre: 'Galactica', tipo: 'equipo', min: 1, max: 4, genero: 'Naves en equipo', color: '--a2', practicaConBanda: true,
     ayuda: 'Cada quien con su nave: dispara sola y tú te mueves y activas tu escudo. Juntos en un carril hacen un rayo doble para los meteoros grandes. Protejan a la Galactica y reparen a quien quede averiado poniéndose en su carril.' },
+  { id: 'tripulacion2', nombre: 'Tripulación 2', tipo: 'equipo', min: 1, max: 4, genero: 'Artilleros en equipo', color: '--a3', practicaConBanda: true,
+    ayuda: 'Todos en la misma nave, vista de frente. Arrastra el dedo para mover tu mira, mantén DISPARAR y guarda los misiles para los grandes. Los meteoros se parten en pedazos más chicos: no dejen que lleguen.' },
   { id: 'vitral', nombre: 'Vitral', tipo: 'equipo', min: 1, max: 4, genero: 'Armar en equipo', color: '--a1',
     ayuda: 'Juntos arman un vitral. Atrapa con tu canasta los vidrios de tu color con las figuras que te faltan; lo que no sirve rebota y lo que se escapa no quita nada. Las doradas ayudan a quien más le falta. Son 5 vitrales: mientras más rápido, más puntos.' },
   { id: 'banda', nombre: 'Banda', tipo: 'equipo', min: 1, max: 4, genero: 'Ritmo en grupo', color: '--acento', practicaConBanda: true,

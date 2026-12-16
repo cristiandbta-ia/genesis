@@ -111,10 +111,10 @@ export function etiquetaDe(titulo, elite) { return [TITULOS[titulo], elite && `�
 // grupo: jugar (por jugar), desempeno, rol, coleccion. dificultad: 1 (muy fácil) a 6 (legendaria).
 // pronto: depende de una parte de Genesis que aún no existe (se ve bloqueada). otorga: 'equipo' = la da el equipo.
 const ARCADE = [['carrera', 'Carrera'], ['salto', 'Salto'], ['torre', 'Torre'], ['meteoros', 'Meteoros'], ['ritmo', 'Ritmo']];
-const EN_LINEA = [['galactica', 'Galactica'], ['vitral', 'Vitral'], ['banda', 'Banda'], ['expedicion', 'Expedición'], ['rebote', 'Rebote'], ['frente', 'Frente a frente']];
+const EN_LINEA = [['galactica', 'Galactica'], ['tripulacion2', 'Tripulación 2'], ['vitral', 'Vitral'], ['banda', 'Banda'], ['expedicion', 'Expedición'], ['rebote', 'Rebote'], ['frente', 'Frente a frente']];
 export const JUEGOS_ARCADE = ARCADE.map(([id]) => id);
 export const JUEGOS_EN_LINEA = EN_LINEA.map(([id]) => id);
-const PRIMERA = { carrera: 'Piloto novato', salto: 'Primer salto', torre: 'Primer bloque', meteoros: 'Primer disparo', ritmo: 'Primer compás', galactica: 'Despegue', vitral: 'Primer vidrio', banda: 'Primer ensayo', expedicion: 'Primer paso', rebote: 'Primer saque', frente: 'Primer duelo' };
+const PRIMERA = { carrera: 'Piloto novato', salto: 'Primer salto', torre: 'Primer bloque', meteoros: 'Primer disparo', ritmo: 'Primer compás', galactica: 'Despegue', tripulacion2: 'Primer artillero', vitral: 'Primer vidrio', banda: 'Primer ensayo', expedicion: 'Primer paso', rebote: 'Primer saque', frente: 'Primer duelo' };
 // Metas de puntaje: [bronce, plata, oro] y qué se mide.
 export const METAS = {
   carrera: { mide: 'nivel', texto: 'nivel', valores: [5, 10, 15] },
@@ -156,8 +156,8 @@ export const COLECCIONABLES = [
   c('vitrina', 'Mi vitrina', 'Abre tus Coleccionables.', 'jugar', 1),
   c('personal', 'Récord personal', 'Mira tu sección Personal en la Gran Tabla.', 'jugar', 1),
   c('arcade-todo', 'Arcade completo', 'Juega las 5 máquinas al menos una vez.', 'jugar', 2),
-  c('linea-todo', 'En línea completo', 'Juega los 6 juegos en línea.', 'jugar', 3),
-  c('todo-genesis', 'Todo Genesis', 'Juega los 11 juegos.', 'jugar', 3),
+  c('linea-todo', 'En línea completo', 'Juega los 7 juegos en línea.', 'jugar', 3),
+  c('todo-genesis', 'Todo Genesis', 'Juega los 12 juegos.', 'jugar', 3),
   c('equipo', 'Trabajo en equipo', 'Juega una partida en equipo con otras personas.', 'jugar', 1),
   c('cuarteto', 'Cuarteto', 'Juega en equipo con 4 personas.', 'jugar', 2),
   c('anfitrion', 'Anfitrión', 'Crea una sala y empieza la partida con alguien más.', 'jugar', 1),

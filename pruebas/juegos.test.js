@@ -162,6 +162,41 @@ for (const m of MULTI) {
   }
 }
 
+// Tripulación 2: la mira se mueve, el arma común rompe, los grandes se parten y los misiles revientan.
+{
+  const sim = await import('../multi/tripulacion2/sim.js');
+  const e = sim.crear(3, 2); e.rocas = []; e.paso = 1;
+  const cero = () => [0, 0];
+  sim.avanzar(e, [sim.apuntar(0.5, 250 / 640), 0]);
+  for (let k = 0; k < 20; k += 1) sim.avanzar(e, cero());
+  if (Math.abs(e.jug[0].mx - 185) > 1 || Math.abs(e.jug[0].my - 255) > 1) throw new Error('tripulacion2: la mira no llegó a donde apuntó');
+  // Un meteoro grande justo enfrente: el arma común lo rompe y deja 3 medianos.
+  e.rocas.push({ id: 999, tam: 3, x: 0.0333, y: 0.0333, z: 0.6, dx: 0, dy: 0, dz: 0, rad: 0.07, hp: 6, max: 6, golpe: 0, forma: 1 });
+  sim.avanzar(e, [sim.FUEGO, 0]);
+  let k = 0; while (e.rocas.some((m) => m.id === 999) && k < 200) { sim.avanzar(e, cero()); k += 1; }
+  if (e.rocas.some((m) => m.id === 999)) throw new Error('tripulacion2: el arma común no rompió el meteoro');
+  const medianos = e.rocas.filter((m) => m.tam === 2);
+  if (medianos.length !== 3 || e.jug[0].rotas < 1) throw new Error(`tripulacion2: el grande debía partirse en 3 (${medianos.length})`);
+  sim.avanzar(e, [sim.ALTO_FUEGO, 0]);
+  // Un misil del jugador 2 busca el meteoro más cercano a su mira y revienta lo de alrededor.
+  e.rocas = []; e.rayos = [];
+  e.rocas.push({ id: 1000, tam: 2, x: 0.1, y: -0.05, z: 0.5, dx: 0.0004, dy: 0, dz: 0, rad: 0.045, hp: 3, max: 3, golpe: 0, forma: 2 });
+  e.rocas.push({ id: 1001, tam: 1, x: 0.11, y: -0.04, z: 0.5, dx: 0, dy: 0, dz: 0, rad: 0.028, hp: 1, max: 1, golpe: 0, forma: 3 });
+  const p = sim.proyectar(e.rocas[0]); e.jug[1].mx = p.x; e.jug[1].my = p.y; e.jug[1].meta = [p.x, p.y];
+  sim.avanzar(e, [0, sim.MISIL]);
+  if (e.jug[1].misiles !== sim.MISILES - 1 || e.misiles.length !== 1) throw new Error('tripulacion2: no salió el misil');
+  for (let t = 0; t < sim.VUELO + 2; t += 1) sim.avanzar(e, cero());
+  if (e.rocas.some((m) => m.id === 1000 || m.id === 1001)) throw new Error('tripulacion2: el misil no reventó los meteoros');
+  if (e.rocas.filter((m) => m.tam === 1 && m.z < 0.6).length !== 2) throw new Error('tripulacion2: el mediano debía partirse en 2 chicos');
+  for (let t = 0; t < sim.RECARGA + 2; t += 1) sim.avanzar(e, cero());
+  if (e.jug[1].misiles !== sim.MISILES) throw new Error('tripulacion2: el misil no se recargó');
+  // Sin defenderse, la nave cae; con los bots aguanta mucho más.
+  const a = sim.crear(5, 2); while (!a.fin) sim.avanzar(a, cero());
+  const b = sim.crear(5, 2); while (!b.fin) sim.avanzar(b, [sim.bot(b, 0), sim.bot(b, 1)]);
+  if (b.paso < a.paso * 3) throw new Error('tripulacion2: los bots no defienden la nave');
+  console.log(`tripulacion2: mira, arma común, meteoros que se parten y misiles funcionan; sin defenderse ${Math.round(a.paso / 60)} s, con bots ${Math.round(b.paso / 60)} s`);
+}
+
 // Banda: cada quien con su propia pantalla de Ritmo de 4 carriles, mismas reglas, top en vivo.
 {
   const sim = await import('../multi/banda/sim.js');

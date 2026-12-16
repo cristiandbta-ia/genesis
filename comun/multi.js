@@ -167,9 +167,27 @@ let teclas = {};
 // (o lo que diga el juego con su propia función «toque», como los carriles de Banda).
 const tocados = new Map(); // dedo → lo que tocó (para soltar las notas largas)
 lienzo.style.touchAction = 'none';
+// Juegos con mira (como Tripulación 2): arrastrar el dedo, o mover el ratón, mueve tu mira. Se manda
+// como mucho una vez cada 90 ms y solo si cambió de celda, para no llenar la sala de mensajes.
+let ultimaMira = 0; let miraEnviada = 0; let miraPendiente = 0; let miraTimer = null;
+function moverMira(ev) {
+  const r = lienzo.getBoundingClientRect(); if (!r.width || !r.height) return;
+  const a = sim.apuntar((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height);
+  if (!a || a === miraEnviada) return;
+  const ahora = performance.now();
+  if (ahora - ultimaMira >= 90) { ultimaMira = ahora; miraEnviada = a; tocar(a); return; }
+  miraPendiente = a;
+  if (!miraTimer) miraTimer = setTimeout(() => { miraTimer = null; if (miraPendiente && miraPendiente !== miraEnviada) { ultimaMira = performance.now(); miraEnviada = miraPendiente; tocar(miraPendiente); } miraPendiente = 0; }, 90 - (ahora - ultimaMira));
+}
+const apuntando = new Set();
+if (sim.apuntar) {
+  lienzo.addEventListener('pointermove', (ev) => { if (jugando && (apuntando.has(ev.pointerId) || ev.pointerType === 'mouse')) { ev.preventDefault(); moverMira(ev); } });
+  for (const t of ['pointerup', 'pointercancel']) lienzo.addEventListener(t, (ev) => apuntando.delete(ev.pointerId));
+}
 lienzo.addEventListener('pointerdown', (ev) => {
   if (!jugando) return;
   ev.preventDefault();
+  if (sim.apuntar) { apuntando.add(ev.pointerId); miraEnviada = 0; moverMira(ev); return; }
   const r = lienzo.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width; const y = (ev.clientY - r.top) / r.height;
   const lista = sim.controles(yo, jugadores.length);
   let c = null;
