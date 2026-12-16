@@ -49,12 +49,12 @@ function pintar(p) {
   if (p.mio) acciones.append(botonEditar(p));
   else if (conCuenta) {
     if (!p.nino) {
-      const seguir = el('button', { type: 'button', className: p.sigo ? 'boton secundario' : 'boton', textContent: p.sigo ? 'Dejar de seguir' : 'Seguir' });
+      const seguir = el('button', { type: 'button', className: p.sigo ? 'boton secundario' : 'boton', textContent: p.sigo ? 'Dejar de ser fan' : 'Hacerme fan' });
       seguir.addEventListener('click', async () => { seguir.disabled = true; try { await api({ accion: 'seguir', id: p.id, seguir: !p.sigo }); await cargar(); } catch (err) { aviso.textContent = err.message; seguir.disabled = false; } });
       acciones.append(seguir);
     }
     acciones.append(botonReportar(p, aviso));
-  } else acciones.append(el('a', { className: 'boton secundario', href: '/#perfil', textContent: 'Entra para seguir' }));
+  } else acciones.append(el('a', { className: 'boton secundario', href: '/#perfil', textContent: 'Entra para hacerte fan' }));
   c.append(tarjetaGamer(p, { acciones: el('div', {}, acciones, aviso), propio: p.mio }));
   // ---- Logros destacados ----
   if (p.logros.length) {
@@ -99,11 +99,11 @@ function botonEditar(p) {
   const b = el('button', { type: 'button', className: 'boton secundario', textContent: 'Editar mi perfil' });
   b.addEventListener('click', () => {
     if (document.querySelector('.perfil-editar')) return;
-    const bio = el('input', { maxLength: 160, value: p.bio || '', placeholder: 'Una frase sobre ti' });
+    const bio = el('input', { maxLength: 160, value: p.bio || '', placeholder: 'Tu frase favorita' });
     const cajas = INTERESES.map(([k, x]) => { const i = el('input', { type: 'checkbox', value: k, checked: p.intereses.includes(k) }); return [i, el('label', { className: 'casilla' }, i, ` ${x}`)]; });
     const av = el('p', { className: 'sub', role: 'status' });
     const f = el('form', { className: 'formulario perfil-editar' },
-      p.nino ? null : el('label', {}, 'Tu frase', bio),
+      p.nino ? null : el('label', {}, 'Tu frase favorita', bio),
       el('p', { className: 'sub', textContent: 'Tus intereses (hasta 6)' }), el('div', { className: 'perfil-casillas' }, ...cajas.map(([, l]) => l)),
       el('button', { type: 'submit', className: 'boton', textContent: 'Guardar' }), av);
     f.addEventListener('submit', async (ev) => {

@@ -55,13 +55,15 @@ const enlaceJuego = (id) => (MULTI.some((m) => m.id === id) ? `/multi/${id}/` : 
 export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   const etiqueta = etiquetaDe(p.titulo, p.elite);
   const stats = el('div', { className: 'gamer-stats' },
-    ...[[p.nivel, 'Nivel'], ...(p.nino ? [[p.insignias, 'Insignias']] : [[p.fans, p.fans === 1 ? 'Fan' : 'Fans'], [p.siguiendo, 'Siguiendo']])].map(([n, t]) => el('div', {}, el('b', { textContent: Number(n || 0).toLocaleString('es-MX') }), el('span', { textContent: t }))));
+    ...[[p.nivel, 'Nivel'], [p.insignias, 'Insignias'], [p.mejorRacha, p.mejorRacha === 1 ? 'Día de racha' : 'Días de racha'], ...(p.nino ? [] : [[p.fans, p.fans === 1 ? 'Fan' : 'Fans'], [p.siguiendo, 'Siguiendo']])].map(([n, t]) => el('div', {}, el('b', { textContent: Number(n || 0).toLocaleString('es-MX') }), el('span', { textContent: t }))));
   const jugando = p.jugando && juegoDe(p.jugando.id);
   const estado = p.activoHoy ? el('p', { className: 'gamer-estado activo' }, el('span', { className: 'punto', 'aria-hidden': 'true' }), 'Activo hoy')
     : el('p', { className: 'gamer-estado' }, el('span', { className: 'punto', 'aria-hidden': 'true' }), p.visto ? `Visto el ${fechaCorta(p.visto)}` : 'Sin actividad');
   const lado = el('div', { className: 'gamer-lado' },
     etiqueta ? el('p', { className: 'gamer-titulo', textContent: etiqueta }) : null,
     el('h1', { className: 'gamer-nombre', textContent: p.nombre }),
+    el('p', { className: 'gamer-rol', textContent: `${p.personaje || PERSONAJES[p.rol] || 'Ninja'} · ${ROLES[p.rol] || 'Jugador'}` }),
+    p.bio ? el('p', { className: 'gamer-frase', textContent: `«${p.bio}»` }) : null,
     stats,
     svg(avatar(p.id), 'gamer-avatar'),
     el('div', { className: 'gamer-ahora' },
@@ -71,7 +73,7 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   const centro = el('div', { className: 'gamer-centro' },
     el('div', { className: 'gamer-banner' }, svg(CIUDAD, 'gamer-ciudad'),
       el('p', { className: 'gamer-banner-titulo', textContent: `EL SALÓN DE ${p.nombre.toUpperCase()}` }),
-      el('p', { className: 'gamer-banner-sub', textContent: `${p.personaje || PERSONAJES[p.rol] || 'Ninja'} · ${ROLES[p.rol] || 'Jugador'} · ${etapaDe(p.nivel)}` })),
+      el('p', { className: 'gamer-banner-sub', textContent: `Etapa: ${etapaDe(p.nivel)}` })),
     acciones);
   // Juegos más jugados, con la pantalla de su máquina como portada.
   const juegos = (p.juegos || []).filter((x) => juegoDe(x.id || ''));
@@ -92,9 +94,9 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
     })));
   } else actividad.append(el('p', { className: 'sub', textContent: 'Todavía nada por aquí.' }));
   const sobre = el('div', { className: 'gamer-caja' }, el('p', { className: 'etiqueta', textContent: 'SOBRE MÍ' }),
-    p.bio ? el('p', { textContent: p.bio }) : el('p', { className: 'sub', textContent: p.nino ? 'Cuenta de niño: solo se ve su juego.' : propio ? 'Escribe una frase sobre ti con «Editar mi perfil».' : 'Sin frase todavía.' }),
+    p.nino ? el('p', { className: 'sub', textContent: 'Cuenta de niño: solo se ve su juego.' }) : !p.bio ? el('p', { className: 'sub', textContent: propio ? 'Escribe tu frase favorita con «Editar mi perfil».' : 'Sin frase todavía.' }) : null,
     (p.intereses || []).length ? el('div', { className: 'perfil-intereses' }, ...p.intereses.map((x) => el('span', { className: 'chip', textContent: (INTERESES.find(([k]) => k === x) || [x, x])[1] }))) : null,
-    el('p', { className: 'sub', textContent: `${p.partidas} partidas · ${p.insignias} insignias · racha de ${p.mejorRacha} días · en Genesis desde ${new Date(p.desde).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}` }));
+    el('p', { className: 'sub', textContent: `${p.partidas} ${p.partidas === 1 ? 'partida' : 'partidas'} · en Genesis desde ${new Date(p.desde).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}` }));
   centro.append(el('div', { className: 'gamer-dos' }, actividad, sobre));
   centro.append(el('div', { className: 'gamer-botones' },
     (p.proyectos || []).length ? el('a', { className: 'boton', href: propio ? `/jugador/?u=${p.id}#proyectos` : '#proyectos', textContent: propio ? 'Mis juegos' : 'Sus juegos' }) : el('a', { className: 'boton', href: '/#salon', textContent: 'Juegos' }),

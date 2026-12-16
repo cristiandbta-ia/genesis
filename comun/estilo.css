@@ -387,7 +387,11 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .gamer-lado{padding:16px;text-align:center;background:linear-gradient(180deg,rgba(155,107,255,.28),rgba(46,230,230,.08));border-bottom:2px solid var(--linea)}
 .gamer-titulo{margin:0 0 4px;font-family:'Silkscreen',monospace;font-size:11px;color:var(--a3);letter-spacing:.08em}
 .gamer-nombre{margin:0;font-family:'Silkscreen',monospace;font-size:26px;color:var(--a1);text-shadow:0 0 10px var(--a1);word-break:break-word}
-.gamer-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));margin:10px 0 4px}
+.gamer-rol{margin:4px 0 0;font-size:14px;color:var(--a2);font-weight:600}
+.gamer-frase{margin:6px auto 0;max-width:30ch;font-style:italic;color:var(--tinta);font-size:15px}
+.gamer-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));row-gap:8px;margin:10px 0 4px}
+.gamer-stats b{line-height:1.1}
+.gamer-stats span{text-align:center;line-height:1.2}
 .gamer-stats div{display:flex;flex-direction:column;align-items:center;border-left:1px solid var(--linea)}
 .gamer-stats div:first-child{border-left:0}
 .gamer-stats b{font-size:20px;color:var(--tinta)}

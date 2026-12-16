@@ -48,12 +48,12 @@ globalThis.fetch = async (url, op = {}) => {
   w.localStorage.setItem('genesis.sesion', JSON.stringify({ access_token: 't', expira: Date.now() / 1000 + 3600, perfil: { id: 'otro', nombre: 'PLAYER2' } }));
   await import(`../comun/jugador.js?a=1`); await espera(); await espera();
   const t = w.document.getElementById('jugador').textContent;
-  for (const x of ['PLAYER1', 'Nivel', 'PRO · Élite B', 'JUGANDO AHORA', 'Activo hoy', 'JUEGOS MÁS JUGADOS', '120 partidas', 'ACTIVIDAD RECIENTE', 'Logro: «Leyenda de Torre»', 'SOBRE MÍ', 'EL SALÓN DE PLAYER1', 'Sus juegos', 'Repeticiones', 'Hago juegos de plataformas', 'Hacer juegos', 'LOGROS DESTACADOS', 'Leyenda de Torre', 'EN VENTA', '5% de Luna Run', 'Luna Run', 'Ya casi sale la demo', '12', 'PLAYER2']) ok(t.includes(x), `perfil público sin «${x}»`);
+  for (const x of ['PLAYER1', 'Nivel', 'Días de racha', 'Insignias', '«Hago juegos de plataformas»', 'PRO · Élite B', 'JUGANDO AHORA', 'Activo hoy', 'JUEGOS MÁS JUGADOS', '120 partidas', 'ACTIVIDAD RECIENTE', 'Logro: «Leyenda de Torre»', 'SOBRE MÍ', 'EL SALÓN DE PLAYER1', 'Sus juegos', 'Repeticiones', 'Hago juegos de plataformas', 'Hacer juegos', 'LOGROS DESTACADOS', 'Leyenda de Torre', 'EN VENTA', '5% de Luna Run', 'Luna Run', 'Ya casi sale la demo', '12', 'PLAYER2']) ok(t.includes(x), `perfil público sin «${x}»`);
   ok(!/Publicar/.test(t), 'en un perfil ajeno no se publica');
   const boton = (txt) => [...w.document.querySelectorAll('#jugador button')].find((b) => b.textContent === txt);
-  ok(boton('Seguir') && boton('Reportar conducta'), 'faltan Seguir o Reportar conducta');
-  boton('Seguir').click(); await espera(); await espera();
-  ok(llamadas.some(([, b]) => b && b.accion === 'seguir' && b.id === ID && b.seguir === true), 'Seguir no llamó a la API');
+  ok(boton('Hacerme fan') && boton('Reportar conducta'), 'faltan Hacerme fan o Reportar conducta');
+  boton('Hacerme fan').click(); await espera(); await espera();
+  ok(llamadas.some(([, b]) => b && b.accion === 'seguir' && b.id === ID && b.seguir === true), 'Hacerme fan no llamó a la API');
   boton('Reportar conducta').click(); await espera();
   w.document.querySelector('.perfil-reporte textarea').value = 'Insultó a otros en una sala';
   w.document.querySelector('.perfil-reporte').dispatchEvent(new w.Event('submit', { cancelable: true })); await espera(); await espera();
@@ -80,7 +80,7 @@ globalThis.fetch = async (url, op = {}) => {
   const w2 = new JSDOM(html, { url: `https://genesis.test/jugador/?u=${ID}`, pretendToBeVisual: true }).window; poner(w2);
   await import(`../comun/jugador.js?a=3`); await espera(); await espera();
   const t2 = w2.document.getElementById('jugador').textContent;
-  ok(/Cuenta de niño/.test(t2) && !/PUBLICACIONES/.test(t2) && !/Seguir/.test(t2) && /JUEGOS MÁS JUGADOS/.test(t2), 'el perfil de niño debe mostrar solo su juego');
+  ok(/Cuenta de niño/.test(t2) && !/PUBLICACIONES/.test(t2) && !/Hacerme fan/.test(t2) && /JUEGOS MÁS JUGADOS/.test(t2), 'el perfil de niño debe mostrar solo su juego');
   console.log('perfil propio ok · editar intereses y frase, publicar; cuenta de niño solo muestra su juego');
 }
 
