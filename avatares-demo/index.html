@@ -1,0 +1,13 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="stylesheet" href="/comun/estilo.css"><title>Avatares</title></head>
+<body><main id="m" style="padding:10px"></main><button id="ed" class="boton">Abrir editor</button>
+<script type="module">
+import { avatarSVG, avatarInicial, CABELLOS, SOMBREROS, CARAS, CUELLOS, ROPAS } from '/comun/avatar.js';
+import { abrirEditorAvatar } from '/comun/avatar-editor.js';
+const m = document.getElementById('m'); const b = avatarInicial('z');
+const fila = (t, n, f) => { const d = document.createElement('div'); d.innerHTML = `<p class="etiqueta">${t}</p>` + Array.from({ length: n }, (_, k) => `<span style="display:inline-block;width:96px;height:112px">${avatarSVG(f(k), 'z' + k)}</span>`).join(''); m.append(d); };
+fila('CABELLO', CABELLOS.length, (k) => ({ ...b, sombrero: 0, cabello: k, cabelloColor: k }));
+fila('SOMBRERO', SOMBREROS.length, (k) => ({ ...b, sombrero: k, sombreroColor: k }));
+fila('CARA', CARAS.length, (k) => ({ ...b, sombrero: 0, cara: k, piel: k % 8 }));
+fila('CUELLO Y ROPA', 6, (k) => ({ ...b, sombrero: 0, cuello: k, cuelloColor: (k + 4) % 10, ropa: k, ropaColor: k }));
+document.getElementById('ed').onclick = () => abrirEditorAvatar(null, 'z', () => {});
+</script></body></html>
