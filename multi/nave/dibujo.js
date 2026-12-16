@@ -7,6 +7,8 @@ import { musica } from '../../comun/musica.js';
 const COLOR = ['#FF3DCB', '#2EE6E6', '#7CFF4F', '#FF8A1F'];
 const ESTRELLAS = Array.from({ length: 90 }, (_, k) => ({ x: (k * 97) % ANCHO, y: (k * 53) % ALTO, v: 0.6 + (k % 3) * 0.9 }));
 const QUE = { piloto: 'Avanza ×2 y esquiva', radar: 'Ve los meteoros a tiempo', comedor: 'Recupera tu aguante', electrico: 'Recarga la energía', trajes: 'Tapa las fugas', artilleria: 'Las torretas disparan', mecanico: 'Enfría el reactor' };
+// Lo que dice dentro de cada cuarto (corto, para que quepa en el teléfono).
+const CORTO = { radar: 'VE METEOROS', comedor: 'DESCANSA', electrico: 'DA ENERGÍA', trajes: 'TAPA FUGAS', mecanico: 'ENFRÍA EL REACTOR' };
 const TITULO = { piloto: 'PUENTE', radar: 'RADAR', comedor: 'COMEDOR', electrico: 'ELÉCTRICO', trajes: 'TRAJES', artilleria: 'ARTILLERÍA', mecanico: 'REACTOR' };
 // Puerta de cada cuarto hacia el pasillo (los demás cuartos los cruza el pasillo).
 const PUERTA = { radar: 'der', electrico: 'der', comedor: 'izq', trajes: 'izq' };
@@ -134,7 +136,7 @@ export function dibujar(g, e, C, f, yo = 0, nombres = []) {
       }
       g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(c.x + 8, c.y + c.h - 5, c.w - 16, 4); g.fillStyle = '#7CFF4F'; g.fillRect(c.x + 8, c.y + c.h - 5, ((c.w - 16) * (90 - fuego)) / 90, 4);
       texto(g, C, f, '¡FUEGO! MANTÉN USAR', c.x + c.w / 2, c.y + 22, '#FFD84A', 9);
-    } else if (c.h >= 80) texto(g, C, f, QUE[k], c.x + c.w / 2, c.y + c.h - 14, 'rgba(243,234,255,.6)', 9);
+    } else if (CORTO[k]) texto(g, C, f, CORTO[k], c.x + c.w / 2, c.y + c.h - 14, 'rgba(243,234,255,.6)', 9);
   }
   // Fuga de oxígeno: chorro de aire que sale por el casco.
   if (e.fuga > 0 && e.fugaEn) {
@@ -209,23 +211,22 @@ export function dibujar(g, e, C, f, yo = 0, nombres = []) {
   texto(g, C, f, `NIVEL ${e.nivel}`, ANCHO - 10, 34, C.a2, 12, 'right');
   const aviso = e.lluvia > 0 ? '¡LLUVIA DE METEOROS!' : e.fuga > 0 ? '¡FUGA! · A TRAJES' : e.gravedad > 0 ? 'SIN GRAVEDAD · más lentos' : e.calor > 85 ? '¡REACTOR CALIENTE!' : e.energia <= 0 ? 'SIN ENERGÍA' : e.casco < 30 ? '¡CASCO CRÍTICO!' : '';
   if (aviso) texto(g, C, f, aviso, ANCHO / 2, 34, (t >> 3) % 2 ? '#FF5A3D' : '#FFD84A', 12);
+  // Primera partida: tutorial de 3 pasos en la barra de abajo; después, solo un recordatorio al inicio.
+  const paso = yoP && t > 0 && !e.fin ? tutorial(e, yoP) : null;
+  if (paso) {
+    g.fillStyle = 'rgba(5,3,13,.94)'; g.fillRect(0, ALTO - 48, ANCHO, 48); g.fillStyle = C.a2; g.fillRect(0, ALTO - 48, ANCHO, 2);
+    texto(g, C, f, paso[0], ANCHO / 2, ALTO - 41, C.a2, 11); texto(g, C, f, paso[1], ANCHO / 2, ALTO - 24, '#FFFFFF', 10);
+  } else if (t > 0 && t < 300) {
+    texto(g, C, f, 'Camina y mantén USAR en cada cuarto', ANCHO / 2, 60, '#FFFFFF', 10);
+  }
   // Tu tripulante abajo: dónde estás y qué hace ese cuarto.
-  if (yoP) {
+  if (yoP && !paso) {
     g.fillStyle = 'rgba(5,3,13,.88)'; g.fillRect(0, ALTO - 48, ANCHO, 48);
     barra(g, C, f, 10, ALTO - 42, 100, 'TU AGUANTE', yoP.aguante, '#C59BFF', yoP.aguante < 20, t);
     const c = CUARTOS[yoP.cuarto];
     const accion = c ? (e.fuegos[yoP.cuarto] ? (yoP.usar ? 'apagando' : 'mantén USAR') : yoP.usar ? 'operando' : 'mantén USAR') : '';
     texto(g, C, f, c ? `${TITULO[yoP.cuarto]} · ${accion}` : 'PASILLO', 122, ALTO - 42, c ? c.color : C.suave, 11, 'left');
     texto(g, C, f, c ? (e.fuegos[yoP.cuarto] ? 'Apaga el fuego para que funcione' : QUE[yoP.cuarto]) : meta ? `Ve a ${TITULO[meta]}: sigue la flecha` : 'Toca un cuarto o usa el control', 122, ALTO - 25, C.tinta, 10, 'left');
-  }
-  // Primera partida: tutorial de 3 pasos; después, solo un recordatorio al inicio.
-  const paso = yoP && t > 0 && !e.fin ? tutorial(e, yoP) : null;
-  if (paso) {
-    g.fillStyle = 'rgba(5,3,13,.92)'; g.fillRect(20, 60, ANCHO - 40, 40); g.strokeStyle = C.a2; g.lineWidth = 1.5; g.strokeRect(20, 60, ANCHO - 40, 40);
-    texto(g, C, f, paso[0], ANCHO / 2, 66, C.a2, 11); texto(g, C, f, paso[1], ANCHO / 2, 82, '#FFFFFF', 10);
-  } else if (t > 0 && t < 300) {
-    texto(g, C, f, 'Camina y mantén USAR en cada cuarto', ANCHO / 2, 64, '#FFFFFF', 11);
-    texto(g, C, f, 'La flecha te lleva a lo que más urge', ANCHO / 2, 80, C.a2, 10);
   }
   // Fin: la nave se apaga.
   if (e.fin) {
