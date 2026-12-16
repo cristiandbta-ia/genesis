@@ -224,3 +224,10 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 #incubadora-modo{margin-bottom:8px}#incubadora-modo .chip{flex:1}
 .mi-proyecto .proyecto-titulo{font-size:16px}
 .pendiente{font-weight:700;color:var(--a3);margin:4px 0}
+/* Filtros en listas desplegables */
+.filtros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.filtros label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--suave);min-width:0}
+.filtros select{appearance:none;-webkit-appearance:none;width:100%;min-height:40px;padding:0 26px 0 10px;border:2px solid var(--linea);border-radius:10px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b9a8d9' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 9px center;color:var(--tinta);font:600 13px var(--texto);text-transform:none;letter-spacing:0;text-overflow:ellipsis}
+.filtros select:focus{outline:none;border-color:var(--a1);box-shadow:0 0 8px color-mix(in srgb,var(--a1) 45%,transparent)}
+@media (max-width:360px){.filtros{grid-template-columns:1fr 1fr}.filtros label:first-child{grid-column:1/-1}}
+.insignia .logro{color:var(--tinta);font-size:12px;line-height:1.3}

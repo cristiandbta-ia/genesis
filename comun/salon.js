@@ -221,7 +221,9 @@ function abrirServicio(s = servicio) {
   if (s === 'creadores') pintarCreadores();
   if (s === 'apoyos') pintarApoyos();
 }
-let grupoColeccion = 'jugar';
+// Coleccionables: filtros en listas desplegables (grupo, cuáles mostrar y orden).
+let grupoColeccion = 'todas'; let mostrarColeccion = 'todas'; let ordenColeccion = 'ganadas';
+const DIFICULTAD = { 1: 'Muy fácil', 2: 'Fácil', 3: 'Media', 4: 'Difícil', 5: 'Muy difícil', 6: 'Legendaria' };
 async function pintarColeccion(grupo = grupoColeccion) {
   grupoColeccion = grupo;
   const p = await leerProgreso(); const ganados = p.insignias || {};
@@ -232,19 +234,43 @@ async function pintarColeccion(grupo = grupoColeccion) {
   $('nivel-numero').textContent = `Nivel ${n.nivel}`; $('nivel-xp').textContent = `${p.xp} XP`;
   $('nivel-relleno').style.width = `${Math.round((100 * n.dentro) / n.paraSubir)}%`;
   $('nivel-sub').textContent = `Te faltan ${n.falta} XP para el nivel ${n.nivel + 1}.${p.racha > 1 ? ` Racha de ${p.racha} días.` : ''}`;
-  // Insignias por grupo.
   const total = COLECCIONABLES.filter((x) => ganados[x.id]).length;
   $('coleccion-cuenta').textContent = `Tienes ${total} de ${COLECCIONABLES.length}.`;
-  chips($('coleccion-grupos'), GRUPOS.map(([g, t]) => [g, `${t} ${COLECCIONABLES.filter((x) => x.grupo === g && ganados[x.id]).length}/${COLECCIONABLES.filter((x) => x.grupo === g).length}`]), grupo, (v) => pintarColeccion(v));
+  // Listas desplegables.
+  const sel = $('coleccion-grupo');
+  if (sel) {
+    sel.textContent = '';
+    const cuenta = (l) => `${l.filter((x) => ganados[x.id]).length}/${l.length}`;
+    sel.append(el('option', { value: 'todas', textContent: `Todas (${cuenta(COLECCIONABLES)})` }));
+    for (const [g, t] of GRUPOS) sel.append(el('option', { value: g, textContent: `${t} (${cuenta(COLECCIONABLES.filter((x) => x.grupo === g))})` }));
+    sel.value = grupo; $('coleccion-mostrar').value = mostrarColeccion; $('coleccion-orden').value = ordenColeccion;
+  }
   const c = $('coleccion'); c.textContent = '';
-  const lista = COLECCIONABLES.filter((x) => x.grupo === grupo).sort((a, b) => Boolean(ganados[b.id]) - Boolean(ganados[a.id]));
+  // «Últimos logros»: el orden en que se ganaron (la fecha guardada; si no hay, el orden en que llegaron).
+  const orden = Object.keys(ganados);
+  const cuando = (x) => { const v = ganados[x.id]; return /^\d{4}-\d{2}-\d{2}/.test(v || '') ? v : ''; };
+  const comparar = {
+    ganadas: (a, b) => Boolean(ganados[b.id]) - Boolean(ganados[a.id]) || a.dificultad - b.dificultad,
+    recientes: (a, b) => Boolean(ganados[b.id]) - Boolean(ganados[a.id]) || cuando(b).localeCompare(cuando(a)) || orden.indexOf(b.id) - orden.indexOf(a.id),
+    dificil: (a, b) => b.dificultad - a.dificultad || Boolean(ganados[b.id]) - Boolean(ganados[a.id]),
+    facil: (a, b) => a.dificultad - b.dificultad || Boolean(ganados[b.id]) - Boolean(ganados[a.id]),
+    xp: (a, b) => b.xp - a.xp,
+  }[ordenColeccion];
+  const lista = COLECCIONABLES.filter((x) => (grupo === 'todas' || x.grupo === grupo) && (mostrarColeccion === 'todas' || (mostrarColeccion === 'ganadas') === Boolean(ganados[x.id]))).sort(comparar);
+  if (!lista.length) c.append(el('p', { className: 'sub', textContent: mostrarColeccion === 'ganadas' ? 'Aún no ganas insignias aquí.' : '¡Ya tienes todas!' }));
   for (const x of lista) {
     const tiene = Boolean(ganados[x.id]);
     const d = el('div', { className: `insignia${tiene ? '' : ' bloqueada'}` });
-    d.append(medalla(x, tiene), el('strong', { textContent: x.nombre }), el('span', { className: 'vacia', textContent: tiene ? `Ganada el ${ganados[x.id]}` : x.pronto ? `Próximamente · ${x.como}` : x.otorga ? `La otorga el equipo · ${x.como}` : x.como }), el('span', { className: 'insignia-xp', textContent: `+${x.xp} XP` }));
+    // Ganada: muestra el logro alcanzado. Por ganar: cómo se consigue.
+    d.append(medalla(x, tiene), el('strong', { textContent: x.nombre }),
+      el('span', { className: tiene ? 'logro' : 'vacia', textContent: tiene ? `✓ ${x.como}` : x.pronto ? `Próximamente · ${x.como}` : x.otorga ? `La otorga el equipo · ${x.como}` : x.como }),
+      el('span', { className: 'insignia-xp', textContent: `${DIFICULTAD[x.dificultad] || ''} · +${x.xp} XP` }));
     c.append(d);
   }
   $('coleccion-donde').textContent = p.deCuenta ? '' : 'Entra a tu cuenta para guardarlas.';
+}
+for (const [id, poner] of [['coleccion-grupo', (v) => { grupoColeccion = v; }], ['coleccion-mostrar', (v) => { mostrarColeccion = v; }], ['coleccion-orden', (v) => { ordenColeccion = v; }]]) {
+  const s = $(id); if (s) s.addEventListener('change', () => { poner(s.value); pintarColeccion(); });
 }
 async function pintarVistas() {
   const c = $('vistas-cuerpo'); c.textContent = '';

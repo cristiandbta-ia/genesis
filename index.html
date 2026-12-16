@@ -168,7 +168,11 @@
 <section class="tarjeta">
 <p class="etiqueta">COLECCIONABLES</p>
 <p class="sub" id="coleccion-cuenta"></p>
-<div class="chips" id="coleccion-grupos" role="tablist" aria-label="Qué grupo de insignias ver"></div>
+<div class="filtros" id="coleccion-filtros">
+<label>Grupo<select id="coleccion-grupo"></select></label>
+<label>Mostrar<select id="coleccion-mostrar"><option value="todas">Todas</option><option value="ganadas">Ganadas</option><option value="faltan">Por ganar</option></select></label>
+<label>Ordenar<select id="coleccion-orden"><option value="ganadas">Ganadas primero</option><option value="recientes">Últimos logros</option><option value="dificil">Más difíciles</option><option value="facil">Más fáciles</option><option value="xp">Más XP</option></select></label>
+</div>
 <div class="coleccion" id="coleccion"></div>
 <p class="sub" id="coleccion-donde"></p>
 </section>
