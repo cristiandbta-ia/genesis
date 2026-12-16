@@ -92,6 +92,13 @@ async function leerTabla(consulta) {
   if (!cache.has(consulta)) cache.set(consulta, fetch(`/api/tabla?${consulta}`).then((r) => r.json()).catch(() => null));
   return cache.get(consulta);
 }
+// Un selector compacto (temporada, semana) en lugar de otra fila de botones.
+function selector(contenedor, etiqueta, opciones, activo, alElegir) {
+  contenedor.textContent = '';
+  const sel = el('select', { className: 'selector', 'aria-label': etiqueta }, ...opciones.map(([v, t]) => el('option', { value: v, textContent: t })));
+  sel.value = activo; sel.addEventListener('change', () => alElegir(sel.value));
+  contenedor.append(el('label', { className: 'selector-caja' }, el('span', { textContent: etiqueta }), sel));
+}
 function chips(contenedor, opciones, activo, alElegir) {
   contenedor.textContent = '';
   for (const [valor, texto] of opciones) {
@@ -111,29 +118,81 @@ const MODOS_TABLA = [
 let modoTabla = 'competitivo';
 let cualSemana = 'actual';
 let temporadaElegida = '';
+// Una tabla se ve como podio (los 3 primeros) y una lista; tu lugar queda fijo abajo.
+const inicial = (n) => (String(n || 'J').trim()[0] || 'J').toUpperCase();
+function tono(n) { let h = 0; for (const ch of String(n || '')) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; }
+function avatar(nombre, juego) {
+  const a = el('span', { className: 'avatar', textContent: juego ? '' : inicial(nombre) });
+  if (juego) { const j = juegoPorId(juego); a.classList.add('avatar-maquina'); a.style.background = `var(${(j || {}).color || '--a1'})`; }
+  else a.style.background = `hsl(${tono(nombre)} 70% 45%)`;
+  a.setAttribute('aria-hidden', 'true'); return a;
+}
+function premioTexto(p) {
+  if (!p) return '';
+  const n = (x) => x.toLocaleString('es-MX');
+  return [p.monedas && `${n(p.monedas)} monedas`, `${n(p.xp)} XP`, p.doradas && `${p.doradas} ${p.doradas === 1 ? 'dorada' : 'doradas'}`].filter(Boolean).join(' · ');
+}
+function verPartida(t, f, juego) {
+  if (!(f.id && (f.de || t.de))) return null;
+  const ver = el('a', { href: `/juegos/${juego}/?modo=ver&de=${f.de || t.de}&id=${f.id}`, textContent: 'Ver', className: 'ver' });
+  ver.setAttribute('aria-label', `Ver la partida de ${t.tipo === 'personal' ? nombreDe(juego) : f.nombre_visible || 'Jugador'}`);
+  return ver;
+}
+function miNombre() { const s = cuenta.actual(); return (s && s.perfil && s.perfil.nombre) || null; }
 function filasTabla(c, t, vacio) {
   c.textContent = '';
-  if (!t || !t.activa) { c.append(el('p', { textContent: 'La Gran Tabla aún no está encendida.' })); return; }
-  if (!t.filas.length) { c.append(el('p', { textContent: vacio })); return; }
-  const tb = el('table', { className: 'tabla' });
+  const juegoTabla = t && t.juego;
+  if (!t || !t.activa) { c.append(el('p', { className: 'tabla-vacia', textContent: 'La Gran Tabla aún no está encendida.' })); return; }
+  if (!t.filas.length) {
+    const v = el('div', { className: 'tabla-vacia' }, el('span', { className: 'trofeo', textContent: '🏆' }), el('p', { textContent: vacio }));
+    if (t.tipo !== 'personal' && juegoTabla && juegoPorId(juegoTabla)) v.append(el('a', { className: 'boton', href: `/juegos/${juegoTabla}/`, textContent: t.tipo === 'competitivo' ? 'Jugar con moneda dorada' : 'Jugar' }));
+    c.append(v); return;
+  }
+  const personal = t.tipo === 'personal'; const yo = personal ? null : miNombre();
+  const meta = (f, juego) => {
+    const partes = [];
+    if (!personal && etiquetaDe(f.titulo, f.elite)) partes.push(etiquetaDe(f.titulo, f.elite));
+    if (f.creado) partes.push(new Date(f.creado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: '2-digit' }));
+    if ((f.version || 1) < ((juegoPorId(juego) || {}).version || 1)) partes.push('reglas anteriores');
+    return partes.join(' · ');
+  };
+  const nombre = (f, juego) => (personal ? nombreDe(juego) : f.nombre_visible || 'Jugador');
+  let mio = null;
+  // Podio: 1º al centro, 2º a la izquierda, 3º a la derecha.
+  if (!personal) {
+    const podio = el('div', { className: 'podio' });
+    t.filas.slice(0, 3).forEach((f, i) => {
+      const juego = f.juego || t.juego; const esMio = yo && f.nombre_visible === yo; if (esMio) mio = { pos: i + 1, f };
+      const lugar = el('div', { className: `podio-lugar lugar-${i + 1}${esMio ? ' mia' : ''}` },
+        el('span', { className: 'medalla', textContent: `${i + 1}º` }), avatar(nombre(f, juego)),
+        el('strong', { className: 'podio-nombre', textContent: nombre(f, juego) }),
+        el('span', { className: 'podio-puntos', textContent: Number(f.puntos).toLocaleString('es-MX') }));
+      if (meta(f, juego)) lugar.append(el('span', { className: 'podio-meta', textContent: meta(f, juego) }));
+      if (premioTexto(f.premio)) lugar.append(el('span', { className: 'premio-lugar', textContent: premioTexto(f.premio) }));
+      const ver = verPartida(t, f, juego); if (ver) lugar.append(ver);
+      podio.append(lugar);
+    });
+    c.append(podio);
+  }
+  const lista = el('ol', { className: 'ranking' });
   t.filas.forEach((f, i) => {
-    const tr = tb.insertRow(); const juego = f.juego || t.juego;
-    const fecha = f.creado ? ` · ${new Date(f.creado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: '2-digit' })}` : '';
-    const quien = t.tipo === 'personal' ? nombreDe(juego) : `${i === 0 ? '👑 ' : ''}${i + 1}. ${etiquetaDe(f.titulo, f.elite) ? `${etiquetaDe(f.titulo, f.elite)} · ` : ''}${f.nombre_visible || 'Jugador'}`;
-    tr.insertCell().textContent = `${quien}${(f.version || 1) < ((juegoPorId(juego) || {}).version || 1) ? ' · reglas anteriores' : ''}${fecha}`;
-    tr.insertCell().textContent = f.puntos;
-    if (t.tipo === 'semana' || t.tipo === 'competitivo') {
-      const p = f.premio; const n = (x) => x.toLocaleString('es-MX'); const partes = p ? [p.monedas && `${n(p.monedas)} monedas`, `${n(p.xp)} XP`, p.doradas && `${p.doradas} ${p.doradas === 1 ? 'dorada' : 'doradas'}`].filter(Boolean) : [];
-      tr.insertCell().append(el('span', { className: 'premio-lugar', textContent: partes.join(' · ') }));
-    }
-    const celda = tr.insertCell();
-    if (f.id && (f.de || t.de)) {
-      const ver = el('a', { href: `/juegos/${juego}/?modo=ver&de=${f.de || t.de}&id=${f.id}`, textContent: 'Ver', className: 'ver' });
-      ver.setAttribute('aria-label', `Ver la partida de ${t.tipo === 'personal' ? nombreDe(juego) : f.nombre_visible || 'Jugador'}`);
-      celda.append(ver);
-    }
+    if (!personal && i < 3) return;
+    const juego = f.juego || t.juego; const esMio = yo && f.nombre_visible === yo; if (esMio && !mio) mio = { pos: i + 1, f };
+    const li = el('li', { className: `rank-fila${esMio ? ' mia' : ''}` },
+      el('span', { className: 'rank-pos', textContent: personal ? '' : String(i + 1) }), avatar(nombre(f, juego), personal ? juego : null),
+      el('span', { className: 'rank-quien' }, el('strong', { textContent: nombre(f, juego) }), meta(f, juego) || premioTexto(f.premio) ? el('small', { textContent: [meta(f, juego), premioTexto(f.premio)].filter(Boolean).join(' · ') }) : ''),
+      el('span', { className: 'rank-puntos', textContent: Number(f.puntos).toLocaleString('es-MX') }));
+    const ver = verPartida(t, f, juego); li.append(ver || el('span', { className: 'ver vacio' }));
+    lista.append(li);
   });
-  c.append(tb);
+  if (lista.children.length) c.append(lista);
+  // Tu lugar, fijo abajo mientras ves la tabla.
+  if (!personal && yo) {
+    c.append(el('div', { className: `tu-lugar${mio ? '' : ' fuera'}` }, mio
+      ? el('span', {}, el('strong', { textContent: `Tú: ${mio.pos}º` }), ` · ${Number(mio.f.puntos).toLocaleString('es-MX')} puntos`)
+      : el('span', { textContent: 'Aún no estás en esta tabla.' }),
+      !mio && juegoTabla && juegoPorId(juegoTabla) ? el('a', { className: 'boton secundario', href: `/juegos/${juegoTabla}/`, textContent: 'Jugar' }) : ''));
+  }
 }
 // Personal sin cuenta: lo que guarda este teléfono (sin repetición en la tabla).
 function personalLocal(c) {
@@ -149,6 +208,8 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
   chips($('tabla-modos'), MODOS_TABLA.map((m) => [m[0], m[1]]), modo, (v) => cargarTabla(tablaElegida, v));
   $('tabla-chips').classList.toggle('oculto', modo === 'personal');
   chips($('tabla-chips'), RANKEABLES.map((j) => [j.id, j.nombre]), juego, (v) => cargarTabla(v, modoTabla));
+  for (const b of $('tabla-chips').children) { const j = RANKEABLES.find((x) => x.nombre === b.textContent); if (j) { const ico = el('span', { className: 'chip-ico' }); ico.style.background = `var(${j.color})`; ico.setAttribute('aria-hidden', 'true'); b.prepend(ico); } }
+  const activa = $('tabla-chips').querySelector('.activo'); if (activa && activa.scrollIntoView && !$('tabla-chips').classList.contains('oculto')) try { activa.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (_) { /* sin desplazamiento */ }
   $('tabla-titulo').textContent = modo === 'personal' ? titulo : `${titulo} · ${nombreDe(juego).toUpperCase()}`;
   $('tabla-sub').textContent = sub; $('tabla-lista').textContent = 'Cargando…';
   if (modo === 'personal') {
@@ -163,7 +224,7 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
   // Semanal: la semana actual o la pasada, con el premio de cada lugar al cerrar.
   $('tabla-semanas').classList.toggle('oculto', modo !== 'semana');
   if (modo === 'semana') {
-    chips($('tabla-semanas'), [['actual', 'Esta semana'], ['pasada', 'Semana pasada']], cualSemana, (v) => { cualSemana = v; cargarTabla(tablaElegida, 'semana'); });
+    selector($('tabla-semanas'), 'Semana', [['actual', 'Esta semana'], ['pasada', 'Semana pasada']], cualSemana, (v) => { cualSemana = v; cargarTabla(tablaElegida, 'semana'); });
     $('tabla-titulo').textContent = `${cualSemana === 'pasada' ? 'SEMANA PASADA' : 'ESTA SEMANA'} · ${nombreDe(juego).toUpperCase()}`;
     $('tabla-sub').textContent = cualSemana === 'pasada' ? 'Así cerró la semana pasada.' : 'Top 30 de la semana.';
   }
@@ -172,7 +233,7 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
   // Competitivo: elegir temporada (la actual o una pasada).
   $('tabla-temporadas').classList.toggle('oculto', modo !== 'competitivo' || !t || !(t.temporadas || []).length);
   if (modo === 'competitivo' && t && t.temporada) {
-    chips($('tabla-temporadas'), t.temporadas.map((x) => [String(x.id), `${x.nombre}${x.cerrada ? '' : ' (actual)'}`]), String(t.temporada.id), (v) => { temporadaElegida = v; cargarTabla(tablaElegida, 'competitivo'); });
+    selector($('tabla-temporadas'), 'Temporada', t.temporadas.map((x) => [String(x.id), `${x.nombre}${x.cerrada ? '' : ' (actual)'}`]), String(t.temporada.id), (v) => { temporadaElegida = v; cargarTabla(tablaElegida, 'competitivo'); });
     $('tabla-titulo').textContent = `${t.temporada.nombre.toUpperCase()} · ${nombreDe(juego).toUpperCase()}`;
     $('tabla-sub').textContent = t.temporada.cerrada ? `Cerró el ${t.temporada.fin}.` : `Top 100 desde el ${t.temporada.inicio}.`;
   }
