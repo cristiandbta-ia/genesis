@@ -82,7 +82,7 @@ const ajustes = () => { try { return { tamano: 100, tema: 'claro', ...JSON.parse
 const guardarAjustes = (a) => { try { localStorage.setItem(AJUSTES, JSON.stringify(a)); } catch (_) { /* sin guardar */ } };
 
 const enTableta = () => innerWidth > innerHeight && innerWidth >= 900;
-const menu = (mostrar) => $('lector-menu').classList.toggle('oculto', mostrar === undefined ? !$('lector-menu').classList.contains('oculto') : !mostrar);
+const menu = (mostrar) => { const abierto = !$('lector-menu').classList.toggle('oculto', mostrar === undefined ? !$('lector-menu').classList.contains('oculto') : !mostrar); $('lector').classList.toggle('menu-abierto', abierto); return abierto; };
 
 // Vuelta de página: la hoja actual sale hacia un lado y la nueva entra del otro.
 function animar(contenedor, direccion, cambiar) {
@@ -130,7 +130,12 @@ function actualizarDatos() {
   $('lector-avance').max = String(vistasFijas().length - 1); $('lector-avance').value = String(estado.vista);
   $('lector-porcentaje').textContent = `${Math.round((100 * (ultima + 1)) / total)} %`;
   estado.alGuardar(v[0]);
-  if (ultima === total - 1) estado.alTerminar();
+  marcarFin(ultima === total - 1);
+}
+// En la última página aparece «Salir del libro» sin abrir el menú.
+function marcarFin(alFinal) {
+  if (alFinal) estado.alTerminar();
+  const b = $('lector-fin'); if (b) b.classList.toggle('oculto', !alFinal);
 }
 function pintarFijo() {
   giro = null;
@@ -153,7 +158,8 @@ function empezarGiro(dir) {
   if (dir > 0) { escena.insertBefore(nuevas, viejas); hoja = viejas; } else { escena.append(nuevas); hoja = nuevas; }
   hoja.classList.add('girando');
   hoja.style.transformOrigin = hoja.dataset.paginas === '2' ? 'center center' : 'left center';
-  giro = { dir, destino, viejas, nuevas, hoja, p: 0 };
+  const ancho = escena.getBoundingClientRect().width || innerWidth;
+  giro = { dir, destino, viejas, nuevas, hoja, p: 0, ancho: hoja.dataset.paginas === '2' ? ancho * 0.5 : ancho * 0.9 };
   ponerGiro(0, false);
   return giro;
 }
@@ -231,7 +237,7 @@ function mostrarPaginaFlujo() {
   $('lector-avance').max = '1000'; $('lector-avance').value = String(Math.round(avance * 1000));
   const fr = estado.paginasCap > 1 ? estado.pagina / (estado.paginasCap - 1) : 0;
   estado.alGuardar(estado.capitulo * 1000 + Math.round(fr * 999));
-  if (estado.capitulo === caps.length - 1 && estado.pagina === estado.paginasCap - 1) estado.alTerminar();
+  marcarFin(estado.capitulo === caps.length - 1 && estado.pagina === estado.paginasCap - 1);
 }
 function irFlujo(delta) {
   const caja = $('lector-flujo-caja');
@@ -287,8 +293,8 @@ function prepararToques() {
       const dx = ev.clientX - inicio.x; const dy = ev.clientY - inicio.y;
       if (!inicio.giro && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) inicio.giro = empezarGiro(dx < 0 ? 1 : -1) || 'no';
       if (inicio.giro && inicio.giro !== 'no' && giro === inicio.giro) {
-        const ancho = giro.hoja.getBoundingClientRect().width || innerWidth;
-        ponerGiro((giro.dir > 0 ? -dx : dx) / (ancho * (giro.hoja.dataset.paginas === '2' ? 0.5 : 0.9)), false);
+        // El ancho se midió al empezar: medirlo aquí cambia con el giro y hace temblar la hoja a la mitad.
+        ponerGiro((giro.dir > 0 ? -dx : dx) / giro.ancho, false);
       }
     }
   });
@@ -316,6 +322,9 @@ export function prepararPantalla(alCerrar) {
   if (listo) return; listo = true;
   prepararToques();
   $('lector-salir').addEventListener('click', () => cerrar(alCerrar));
+  if ($('lector-fin')) $('lector-fin').addEventListener('click', () => cerrar(alCerrar));
+  // El botón de atrás del teléfono o del navegador cierra el libro (abrir deja una entrada en el historial).
+  window.addEventListener('popstate', () => { if (estado) cerrar(alCerrar, true); });
   $('lector-terminar').addEventListener('click', () => { if (estado) { estado.alTerminar(); $('lector-terminar').classList.add('oculto'); } });
   $('lector-avance').addEventListener('change', (ev) => {
     if (!estado) return; const v = Number(ev.target.value);
@@ -341,6 +350,8 @@ export function prepararPantalla(alCerrar) {
 // Abre un libro. formato: 'epub' o 'pdf'. pagina: dónde ibas (en libros de texto: capítulo × 1000 + avance en el capítulo).
 export async function abrir({ titulo, url, formato, pagina = 0, alGuardar = () => {}, alTerminar = () => {} }) {
   $('lector').classList.remove('oculto'); document.body.classList.add('leyendo');
+  if ($('lector-fin')) $('lector-fin').classList.add('oculto');
+  try { if (!(history.state && history.state.lector)) history.pushState({ ...(history.state || {}), lector: true }, ''); } catch (_) { /* sin historial */ }
   $('lector').style.background = ''; $('lector-hojas').style.background = '';
   $('lector-titulo').textContent = titulo; $('lector-hojas').textContent = ''; $('lector-cargando').classList.remove('oculto');
   $('lector-flujo-caja').classList.add('oculto'); $('lector-flujo').srcdoc = '';
@@ -379,7 +390,9 @@ export async function abrir({ titulo, url, formato, pagina = 0, alGuardar = () =
   } catch (err) { $('lector-titulo').textContent = err.message || 'No se pudo abrir el libro.'; menu(true); }
   $('lector-cargando').classList.add('oculto');
 }
-export function cerrar(alCerrar = () => {}) {
+export function cerrar(alCerrar = () => {}, desdeAtras = false) {
+  if (!desdeAtras) { try { if (history.state && history.state.lector) history.back(); } catch (_) { /* sin historial */ } }
+  giro = null;
   $('lector').classList.add('oculto'); document.body.classList.remove('leyendo');
   $('lector-hojas').textContent = ''; $('lector-flujo').srcdoc = ''; estado = null; alCerrar();
 }

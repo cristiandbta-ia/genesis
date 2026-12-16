@@ -34,9 +34,11 @@ console.log('lector ok · EPUB de diseño fijo: 3 páginas de 1200×1600 con im�
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const d = new JSDOM(html, { pretendToBeVisual: true }).window;
-  for (const k of ['DOMParser', 'XMLSerializer', 'document', 'window', 'requestAnimationFrame', 'addEventListener']) globalThis[k] = k === 'window' ? d : typeof d[k] === 'function' ? d[k].bind(d) : d[k];
+  for (const k of ['DOMParser', 'XMLSerializer', 'document', 'window', 'requestAnimationFrame', 'addEventListener', 'history']) globalThis[k] = k === 'window' ? d : typeof d[k] === 'function' ? d[k].bind(d) : d[k];
   globalThis.innerWidth = 390; globalThis.innerHeight = 800;
   globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => epub.buffer });
+  // Como en un teléfono: una hoja girada se ve más angosta (coseno del ángulo).
+  d.Element.prototype.getBoundingClientRect = function () { const m = /rotateY\((-?[\d.]+)deg\)/.exec(this.style.transform || ''); const w = 390 * (m ? Math.abs(Math.cos((Number(m[1]) * Math.PI) / 180)) : 1); return { width: w, height: 800, left: 0, top: 0, right: w, bottom: 800, x: 0, y: 0 }; };
   const L = await import(`../comun/lector.js?pantalla=1`);
   const guardadas = []; let terminado = 0;
   L.prepararPantalla(() => {});
@@ -48,8 +50,19 @@ console.log('lector ok · EPUB de diseño fijo: 3 páginas de 1200×1600 con im�
   tocar(370); await new Promise((r) => setTimeout(r, 900));
   ok(/Página 3 de 3/.test($('lector-pagina').textContent), 'tocar el lado derecho no pasó la página');
   ok(terminado === 1, 'llegar a la última página no marcó el libro como terminado');
+  ok(!$('lector-fin').classList.contains('oculto'), 'en la última página falta el botón Salir del libro');
   tocar(10); await new Promise((r) => setTimeout(r, 900));
   ok(/Página 2 de 3/.test($('lector-pagina').textContent), 'tocar el lado izquierdo no regresó');
+  ok($('lector-fin').classList.contains('oculto'), 'Salir del libro solo va en la última página');
+  // Pasar la hoja despacio: el ángulo sigue al dedo sin saltos aunque a la mitad la hoja se vea angosta.
+  { const c = $('lector-tactil'); const ev = (t, x) => { const e = new d.Event(t, { bubbles: true }); Object.assign(e, { pointerId: 3, clientX: x, clientY: 400 }); c.dispatchEvent(e); };
+    ev('pointerdown', 380); const angulos = [];
+    for (let x = 376; x >= 40; x -= 4) { ev('pointermove', x); const h = d.document.querySelector('.lector-par.girando'); if (h) angulos.push(Number(/rotateY\((-?[\d.]+)deg/.exec(h.style.transform)[1])); }
+    const saltos = angulos.slice(1).filter((a, i) => a > angulos[i] + 0.001 || angulos[i] - a > 6);
+    ok(angulos.length > 50 && !saltos.length, 'la hoja tiembla al pasarla despacio: ' + saltos.length + ' saltos');
+    ev('pointerup', 40); await new Promise((r) => setTimeout(r, 700));
+    ok(/Página 3 de 3/.test($('lector-pagina').textContent), 'el giro lento no pasó la hoja');
+    tocar(10); await new Promise((r) => setTimeout(r, 900)); }
   // Arrastrar con el dedo: la hoja gira sobre su lomo siguiendo el dedo y, al soltar, pasa.
   { const c = $('lector-tactil'); const ev = (t, x) => { const e = new d.Event(t, { bubbles: true }); Object.assign(e, { pointerId: 2, clientX: x, clientY: 400 }); c.dispatchEvent(e); };
     ev('pointerdown', 350); ev('pointermove', 330); ev('pointermove', 250); ev('pointermove', 150);
@@ -70,6 +83,16 @@ console.log('lector ok · EPUB de diseño fijo: 3 páginas de 1200×1600 con im�
   ok(/Páginas 2 y 3 de 3/.test($('lector-pagina').textContent) && doc.querySelectorAll('.lector-par:last-child .lector-hoja').length === 2, 'no mostró dos páginas en tableta');
   L.cerrar();
   ok($('lector').classList.contains('oculto'), 'no cerró');
+  // El botón de atrás del teléfono saca del libro.
+  await L.abrir({ titulo: 'Pixi', url: 'x', formato: 'epub', pagina: 0 });
+  ok(d.history.state && d.history.state.lector, 'abrir el libro no dejó una entrada para el botón de atrás');
+  d.history.back(); await new Promise((r) => setTimeout(r, 200));
+  ok($('lector').classList.contains('oculto') && !L.leyendo(), 'el botón de atrás no sacó del libro');
+  // Y el botón del final también.
+  await L.abrir({ titulo: 'Pixi', url: 'x', formato: 'epub', pagina: 2 });
+  ok(!$('lector-fin').classList.contains('oculto'), 'abrir en la última página debe mostrar Salir del libro');
+  $('lector-fin').click(); await new Promise((r) => setTimeout(r, 200));
+  ok($('lector').classList.contains('oculto') && !(d.history.state && d.history.state.lector), 'Salir del libro no cerró o dejó la entrada de atrás');
   console.log('lector ok · pantalla: sigue donde ibas, lados para pasar, centro para el menú, guarda la página y dos páginas en tableta');
 }
 
