@@ -13,10 +13,13 @@ const el = (tag, props = {}, ...hijos) => { const n = document.createElement(tag
 const nombreDe = (id) => (juegoPorId(id) || MULTI.find((m) => m.id === id) || { nombre: id }).nombre;
 
 // ---------- Pestañas ----------
-const PESTANAS = ['salon', 'tabla', 'repeticiones', 'mercado', 'perfil'];
+const PESTANAS = ['genesis', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'];
 const alAbrir = { tabla: () => { cargarTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarRepeticiones(); pintarVistas(); }, mercado: () => abrirMercado(chips), perfil: () => abrirServicio() };
+// #perfil-libros abre el Perfil en ese servicio (los enlaces del mapa de la G).
 function mostrar() {
-  const p = PESTANAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'salon';
+  const h = location.hash.slice(1); const sub = h.startsWith('perfil-') ? h.slice(7) : null;
+  if (sub) servicio = sub === 'equipo' || SERVICIOS.some(([x]) => x === sub) ? sub : 'cuenta';
+  const p = sub ? 'perfil' : PESTANAS.includes(h) ? h : 'salon';
   for (const x of PESTANAS) $(x).classList.toggle('oculto', x !== p);
   document.querySelectorAll('nav.menu a').forEach((a) => { const activo = a.dataset.pestana === p; a.classList.toggle('activo', activo); if (activo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   window.scrollTo(0, 0);
@@ -301,4 +304,8 @@ pintarSalon();
 pintarPerfil((cuenta.actual() || {}).perfil || null);
 cuenta.perfil().then((p) => pintarPerfil(p)).catch(() => {});
 banner($('banner'));
+// Mapa de la G: los nombres de los juegos salen del catálogo.
+{ const nombres = (l) => { const n = l.map((x) => x.nombre); return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : n.join(''); };
+  const poner = (id, l) => { const e = $(id); if (e && l.length) e.textContent = nombres(l); };
+  poner('mapa-arcade', JUEGOS); poner('mapa-equipo', MULTI.filter((m) => m.tipo === 'equipo')); poner('mapa-duelos', MULTI.filter((m) => m.tipo === 'duelo')); }
 mostrar();

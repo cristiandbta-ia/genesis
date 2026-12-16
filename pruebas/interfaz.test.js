@@ -186,18 +186,25 @@ for (const m of MULTI) {
   w.localStorage.removeItem('genesis.visita-dia');
   await import(`${new URL('comun/salon.js', raiz)}?c=${carga += 1}`);
   await espera(); await espera();
-  const vis = () => ['salon', 'tabla', 'repeticiones', 'mercado', 'perfil'].filter((x) => !d.getElementById(x).classList.contains('oculto'));
+  const vis = () => ['genesis', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'].filter((x) => !d.getElementById(x).classList.contains('oculto'));
   if (vis().join() !== 'salon') throw new Error('salón no es la pestaña inicial: ' + vis());
   await import(`${new URL('comun/barra.js', raiz)}?c=${carga += 1}`); await espera(); await espera();
   if (!d.querySelector('header .marca-g') || !/^\d+$/.test(d.getElementById('hud-monedas').textContent) || !/^[01]$/.test(d.getElementById('hud-doradas').textContent) || !/^Nv \d+$/.test(d.getElementById('hud-nivel').textContent) || d.getElementById('hud-nombre').textContent !== 'Invitado') throw new Error('barra de arriba incompleta: ' + d.querySelector('header').textContent);
   if (d.querySelectorAll('#maquinas a.maquina').length !== JUEGOS.length) throw new Error('faltan máquinas en el salón');
   if (d.querySelectorAll('#reto-maquinas a[href*="modo=reto"]').length !== RANKEABLES.length) throw new Error('la moneda dorada no deja elegir máquina');
   if (d.querySelectorAll('#equipo a.maquina').length !== 4 || d.querySelectorAll('#duelos a.maquina').length !== 2) throw new Error('faltan juegos en línea en el salón');
-  for (const p of ['tabla', 'repeticiones', 'mercado', 'perfil', 'salon']) {
+  for (const p of ['genesis', 'tabla', 'repeticiones', 'mercado', 'perfil', 'salon']) {
     w.location.hash = `#${p}`; await new Promise((r) => setTimeout(r, 5)); await espera();
     if (vis().join() !== p) throw new Error(`pestaña ${p} no se mostró sola: ${vis()}`);
-    if (d.querySelector('nav.menu a.activo').dataset.pestana !== p) throw new Error(`menú no marca ${p}`);
+    const activo = d.querySelector('nav.menu a.activo');
+    if (['genesis', 'perfil'].includes(p) ? activo : !activo || activo.dataset.pestana !== p) throw new Error(`menú no marca ${p}`);
   }
+  if (d.querySelector('nav.menu a[data-pestana="perfil"]') || d.querySelectorAll('nav.menu a').length !== 4) throw new Error('el menú de abajo debe tener 4 íconos, sin Perfil');
+  if (d.querySelector('header .marca-g').getAttribute('href') !== '/#genesis' || d.getElementById('hud-nombre').getAttribute('href') !== '/#perfil') throw new Error('la G o el nombre no llevan a donde deben');
+  if (d.querySelectorAll('#genesis .mapa-lista li').length < 15 || !/Galactica/.test(d.getElementById('mapa-equipo').textContent)) throw new Error('el mapa de la G está incompleto');
+  w.location.hash = '#perfil-libros'; await new Promise((r) => setTimeout(r, 5)); await espera();
+  if (vis().join() !== 'perfil' || d.getElementById('s-libros').classList.contains('oculto')) throw new Error('el mapa no abre Perfil › Libros');
+  w.location.hash = '#salon'; await new Promise((r) => setTimeout(r, 5)); await espera();
   w.location.hash = '#tabla'; await new Promise((r) => setTimeout(r, 5)); await espera(); await espera();
   if (d.querySelectorAll('#tabla-chips .chip').length !== RANKEABLES.length) throw new Error('faltan opciones en la Gran Tabla');
   if (!d.querySelector('.avisos .aviso-insignia') || !d.querySelector('.avisos .aviso-xp')) throw new Error('abrir la Gran Tabla no avisó la insignia ni la experiencia');

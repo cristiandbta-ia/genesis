@@ -180,3 +180,16 @@ body.leyendo{overflow:hidden}
 nav.menu a{flex-direction:column;gap:2px;font-size:10px;font-weight:700;letter-spacing:.02em}
 nav.menu .ico-menu{width:24px;height:24px}
 nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
+/* Mapa de la G: todo Genesis por secciones */
+.titulo-mapa{font-family:var(--pixel);font-size:22px;color:var(--a1);margin:4px 0 2px;text-shadow:0 0 10px var(--a1)}
+.mapa-lista{list-style:none;margin:0;padding:0}
+.mapa-lista li{border-bottom:1px solid var(--linea)}
+.mapa-lista li:last-child{border-bottom:0}
+.mapa-lista li>a,.mapa-lista li>strong{display:block}
+.mapa-lista li>a,.mapa-lista li:not(:has(a)){padding:10px 2px;color:var(--tinta);text-decoration:none;line-height:1.35}
+.mapa-lista li>a::after{content:'›';float:right;color:var(--suave);font-size:20px;margin-top:-26px}
+.estado{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;vertical-align:2px;border:1.5px solid currentColor}
+.estado.listo{color:#5BE37D}.estado.obra{color:var(--a3)}.estado.pronto{color:var(--suave)}.estado.prueba{color:var(--a2)}.estado.equipo{color:var(--a1)}
+/* Secciones del Perfil: todas a la vista en el teléfono (cuadrícula, sin deslizar) */
+.chips.servicios{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;overflow:visible}
+.servicios .chip{padding:0 6px;font-size:12.5px;text-align:center}
