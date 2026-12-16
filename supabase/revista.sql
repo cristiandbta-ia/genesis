@@ -1,4 +1,4 @@
--- Revista de Genesis (dic 2026): artículos de la redacción con revisión del equipo.
+-- Revista de Genesis (dic 2026): artículos de la redacción con revisión del equipo y postulaciones de «Promociona tu juego».
 -- PENDIENTE DE APLICAR: se aplica solo con el sí de Cristian. Se puede volver a correr sin romper nada.
 -- Escriben fundadores, administradores y creadores; publica el equipo. Solo el servidor lee y escribe (sin reglas públicas).
 create table if not exists articulos (
@@ -23,3 +23,25 @@ create table if not exists articulos (
 create index if not exists articulos_publicados on articulos (estado, publicado desc);
 create index if not exists articulos_autor on articulos (autor_id, actualizado desc);
 alter table articulos enable row level security;
+
+-- «Promociona tu juego» (dic 2026): un colega postula su videojuego externo; el equipo lo acepta y le da fechas
+-- (4 semanas). Solo enlaces https que da el colega. Solo el servidor lee y escribe.
+create table if not exists promociones (
+  id bigint generated always as identity primary key,
+  usuario_id uuid not null references perfiles(id) on delete cascade,
+  juego text not null check (char_length(juego) between 2 and 80),
+  estudio text not null check (char_length(estudio) between 2 and 80),
+  tienda text not null check (tienda like 'https://%'),
+  datos jsonb not null default '{}',        -- país, género, plataformas, etapa, precio, tráiler, kit de prensa, descripción, edad, copia, permisos
+  estado text not null default 'revision' check (estado in ('revision','aceptada','rechazada','terminada')),
+  nota text,
+  inicio date,
+  fin date,
+  resena text,                              -- dirección de su reseña en la revista, si ya hay
+  revisado_por uuid references perfiles(id) on delete set null,
+  creado timestamptz default now(),
+  actualizado timestamptz default now()
+);
+create index if not exists promociones_activas on promociones (estado, inicio, fin);
+create index if not exists promociones_usuario on promociones (usuario_id, creado desc);
+alter table promociones enable row level security;

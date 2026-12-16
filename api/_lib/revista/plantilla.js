@@ -1,5 +1,5 @@
 // Revista · páginas armadas en el servidor (HTML completo, legible para buscadores y sin depender de JavaScript).
-import { NOMBRE, LEMA, BASE, SECCIONES, seccionPorId, selloDe, CRITERIOS, ESCALA, FORMATOS, ESPACIOS } from './config.js';
+import { NOMBRE, LEMA, BASE, SECCIONES, seccionPorId, selloDe, CRITERIOS, ESCALA, FORMATOS, ESPACIOS, PROMO, EDADES } from './config.js';
 import { esc, bloques, enLinea, enlaceSeguro, textoPlano, minutosDeLectura, fechaLarga } from './texto.js';
 
 export const urlDe = (a) => `${BASE}/${a.seccion}/${a.slug}`;
@@ -12,11 +12,12 @@ function anuncio(espacio) {
 
 function navegacion(activa) {
   const enlaces = [['', 'Portada'], ...SECCIONES.map((s) => [s.id, s.corto])]
-    .map(([id, n]) => `<a href="${BASE}${id ? `/${id}` : ''}"${activa === id ? ' aria-current="page" class="activo"' : ''}>${esc(n)}</a>`).join('');
+    .map(([id, n]) => `<a href="${BASE}${id ? `/${id}` : ''}"${activa === id ? ' aria-current="page" class="activo"' : ''}>${esc(n)}</a>`).join('')
+    + `<a class="rv-nav-cta${activa === 'promociona' ? ' activo' : ''}" href="${BASE}/promociona">Promociona tu juego</a>`;
   return `<nav class="rv-nav" aria-label="Secciones de la revista">${enlaces}</nav>`;
 }
 
-export function pagina({ titulo, descripcion, ruta, origen, cuerpo, jsonld, activa = null, tipoOg = 'website' }) {
+export function pagina({ titulo, descripcion, ruta, origen, cuerpo, jsonld, activa = null, tipoOg = 'website', scripts = [] }) {
   const canonica = `${origen}${ruta}`;
   const tituloCompleto = titulo ? `${titulo} · ${NOMBRE}` : `${NOMBRE} · ${LEMA}`;
   return `<!doctype html>
@@ -58,10 +59,11 @@ ${navegacion(activa)}
 ${cuerpo}
 </main>
 <footer class="rv-pie">
-<p><a href="${BASE}/sobre">Sobre la revista</a> · <a href="${BASE}/anunciate">Anúnciate</a> · <a href="/mesa/">Tienda de juegos de mesa</a> · <a href="${BASE}/rss.xml">RSS</a></p>
+<p><a href="${BASE}/promociona"><strong>Promociona tu juego</strong></a> · <a href="${BASE}/promocionados">Juegos promocionados</a> · <a href="${BASE}/sobre">Sobre la revista</a> · <a href="${BASE}/anunciate">Anúnciate</a> · <a href="/mesa/">Tienda de juegos de mesa</a> · <a href="${BASE}/rss.xml">RSS</a></p>
 <p class="sub">${esc(NOMBRE)} es parte de Genesis. Las reseñas no se venden: ningún anunciante ve ni cambia una calificación.</p>
 </footer>
 <script type="module" src="/comun/revista.js"></script>
+${scripts.map((x) => `<script type="module" src="${esc(x)}"></script>`).join('')}
 <script type="module" src="/comun/barra.js"></script>
 </body>
 </html>`;
@@ -76,6 +78,7 @@ function avisos(a) {
   if (a.muestra) x.push('Pieza de muestra');
   if (a.casa) x.push('Habla de un juego de Genesis');
   if (a.patrocinado) x.push('Contenido patrocinado');
+  if (a.ficha && a.ficha.promocion) x.push('Juego promocionado: la calificación es independiente');
   if (a.conIA) x.push('Escrito con ayuda de IA');
   return x.length ? `<p class="rv-avisos">${x.map((t) => `<span>${esc(t)}</span>`).join('')}</p>` : '';
 }
@@ -104,7 +107,8 @@ ${lista.length ? `<div class="rv-lista">${lista.map((a) => tarjeta(a)).join('')}
 </section>`;
   });
   porSeccion.splice(2, 0, anuncio('portada-medio'));
-  const cuerpo = `${anuncio('portada-arriba')}
+  const cuerpo = `${ctaPromo()}
+${anuncio('portada-arriba')}
 ${primero ? `<section aria-label="Lo más nuevo">${tarjeta(primero, true)}</section>` : '<p class="sub">Muy pronto, las primeras piezas.</p>'}
 ${resto.length ? `<section class="rv-bloque" aria-labelledby="b-ultimo"><div class="rv-bloque-cabeza"><h2 id="b-ultimo">Lo último</h2></div><div class="rv-lista">${resto.slice(0, 4).map((a) => tarjeta(a)).join('')}</div></section>` : ''}
 ${porSeccion.join('\n')}`;
@@ -154,6 +158,7 @@ ${criterios ? `<ul class="rv-criterios">${criterios}</ul>` : ''}
 <div class="rv-pros"><h3>Lo mejor</h3><ul>${lista(f.lo_mejor)}</ul></div>
 <div class="rv-contras"><h3>Lo que falla</h3><ul>${lista(f.lo_que_falla)}</ul></div>
 ${f.si_te_gusto ? `<p class="rv-sugerencia"><b>Si te gustó…</b> ${esc(f.si_te_gusto)}</p>` : ''}
+${enlaceSeguro(f.tienda) ? `<p class="rv-sugerencia"><a class="boton" href="${esc(enlaceSeguro(f.tienda))}" rel="noopener ${f.promocion ? 'sponsored' : 'nofollow'}" target="_blank">Apóyalo en su tienda</a></p>` : ''}
 </section>`,
     };
   }
@@ -221,6 +226,7 @@ export function paginaSobre(origen) {
 <li>Las entrevistas se publican cuando la persona entrevistada aprueba el texto.</li>
 <li>Si usamos IA para escribir, lo decimos. Una persona de la redacción revisa cada pieza antes de publicarla.</li>
 <li>El contenido patrocinado se marca como tal. Las reseñas nunca son patrocinadas.</li>
+<li>Los juegos de colegas en <a href="${BASE}/promociona">Promociona tu juego</a> se marcan como promocionados, y su reseña se escribe igual que cualquier otra.</li>
 <li>Las cuentas de niño no ven publicidad.</li>
 </ul></section>
 <section class="rv-bloque"><h2>Escribe para la revista</h2><p>Si tienes cuenta de creador en Genesis, puedes proponer una pieza desde la <a href="${BASE}/redaccion/">Redacción</a>. El equipo la revisa antes de publicarla.</p></section>`;
@@ -241,7 +247,7 @@ export function noEncontrada(origen) {
 
 const xml = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export function sitemap(articulos, origen) {
-  const urls = [BASE, `${BASE}/sobre`, `${BASE}/anunciate`, ...SECCIONES.map((s) => `${BASE}/${s.id}`)].map((u) => `<url><loc>${xml(origen + u)}</loc></url>`)
+  const urls = [BASE, `${BASE}/sobre`, `${BASE}/anunciate`, `${BASE}/promociona`, `${BASE}/promocionados`, ...SECCIONES.map((s) => `${BASE}/${s.id}`)].map((u) => `<url><loc>${xml(origen + u)}</loc></url>`)
     .concat(articulos.map((a) => `<url><loc>${xml(origen + urlDe(a))}</loc><lastmod>${xml(a.actualizado || a.fecha)}</lastmod></url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`;
 }
@@ -250,3 +256,66 @@ export function rss(articulos, origen) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>${xml(NOMBRE)}</title><link>${xml(origen + BASE)}</link><description>${xml(LEMA)}</description><language>es</language>${items}</channel></rss>`;
 }
 export { enLinea };
+
+// ---------- Promociona tu juego ----------
+export function ctaPromo() {
+  return `<section class="rv-cta" aria-label="Promociona tu juego"><p class="rv-cta-etq">¿Hiciste un videojuego?</p><p class="rv-cta-titulo">Promociónalo en Genesis</p><p>Publicidad en el salón, reseña honesta y videos que invitan a comprarlo o apoyarlo en su tienda.</p><a class="boton" href="${BASE}/promociona">Postula tu juego</a></section>`;
+}
+const opciones = (lista) => lista.map((o) => `<option>${esc(o)}</option>`).join('');
+export function paginaPromociona(origen) {
+  const cuerpo = `<section class="rv-intro"><h1>Promociona tu juego</h1><p>Si hiciste un videojuego que vive fuera de Genesis (en Steam, itch.io, Epic, consolas o celular), postúlalo. Lo mostramos a la comunidad e invitamos a comprarlo o apoyarlo en tu tienda.</p><p class="rv-propuesta">Propuesta: estas reglas esperan la confirmación del equipo de Genesis.</p><p><a class="boton" href="#postular">Postular mi juego</a></p></section>
+<section class="rv-bloque"><h2>Qué recibe tu juego</h2><ol class="rv-paso">${PROMO.paquete.map(([t, d]) => `<li><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></li>`).join('')}</ol><p class="sub">Dura ${PROMO.semanas} semanas. Promocionamos hasta ${PROMO.cupos} juegos al mismo tiempo; si hay fila, te damos fecha.</p></section>
+<section class="rv-bloque"><h2>Cómo funciona</h2><ol class="rv-paso">
+<li><b>Postulas</b> con tu cuenta de Genesis y el enlace a tu tienda.</li>
+<li><b>El equipo revisa</b> en hasta ${PROMO.diasRevision} días y te avisa en Genesis si entra y en qué fechas.</li>
+<li><b>Jugamos y preparamos</b> la reseña y los videos con tu clave, tu demo o tu material.</li>
+<li><b>Promoción de ${PROMO.semanas} semanas</b>: vitrina, anuncios, reseña y videos.</li>
+<li><b>Te contamos cómo fue</b>: cuántas personas vieron tu ficha y fueron a tu tienda.</li>
+</ol></section>
+<section class="rv-bloque"><h2>Reglas</h2><ul class="rv-reglas">${PROMO.reglas.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></section>
+<section class="tarjeta" id="postular" aria-labelledby="t-postular">
+<p class="etiqueta" id="t-postular">POSTULA TU JUEGO</p>
+<p class="sub" id="promo-sesion">Necesitas una cuenta de Genesis para postular.</p>
+<form class="formulario" id="f-promo" autocomplete="off">
+<label>Nombre del juego *<input name="juego" required maxlength="80"></label>
+<label>Estudio o desarrollador *<input name="estudio" required maxlength="80"></label>
+<label>País<input name="pais" maxlength="40"></label>
+<label>Género<input name="genero" maxlength="60"></label>
+<label>Plataformas *<input name="plataformas" required maxlength="120" placeholder="PC (Steam), Switch, celular…"></label>
+<label>Etapa *<select name="etapa" required><option value="">Elige…</option>${opciones(PROMO.etapas)}</select></label>
+<label>Fecha de lanzamiento<input name="lanzamiento" maxlength="40"></label>
+<label>Precio<input name="precio" maxlength="40"></label>
+<label>Enlace a tu tienda o página para apoyarlo *<input name="tienda" type="url" required placeholder="https://"></label>
+<label>Tráiler (YouTube u otro)<input name="trailer" type="url" placeholder="https://"></label>
+<label>Kit de prensa o material para usar<input name="prensa" type="url" placeholder="https://"></label>
+<label>Cuéntanos tu juego en pocas líneas *<textarea name="descripcion" required minlength="40" maxlength="400" rows="4"></textarea></label>
+<label>Para quién es *<select name="edad" required><option value="">Elige…</option>${opciones(EDADES)}</select></label>
+<label>Copia para la reseña *<select name="copia" required><option value="">Elige…</option>${opciones(PROMO.copias)}</select></label>
+<fieldset class="rv-pide"><legend>Qué te interesa</legend>${PROMO.pide.map((x) => `<label class="rd-casilla"><input type="checkbox" name="pide" value="${esc(x)}" checked> ${esc(x)}</label>`).join('')}</fieldset>
+<label class="rd-casilla"><input type="checkbox" name="derechos" required> El juego es mío o tengo permiso del estudio para postularlo.</label>
+<label class="rd-casilla"><input type="checkbox" name="material" required> Autorizo usar el tráiler, las capturas y los textos de mi página y mi kit de prensa, con crédito.</label>
+<label class="rd-casilla"><input type="checkbox" name="honesta" required> Entiendo que la reseña es honesta y puede no ser favorable.</label>
+<button class="boton" type="submit">Enviar postulación</button>
+<p class="rd-aviso oculto" id="promo-aviso" role="status"></p>
+</form>
+</section>`;
+  return pagina({ titulo: 'Promociona tu juego', descripcion: 'Postula tu videojuego: publicidad en Genesis, reseña honesta y videos que invitan a comprarlo o apoyarlo.', ruta: `${BASE}/promociona`, origen, cuerpo, activa: 'promociona', scripts: ['/comun/promocion.js'] });
+}
+
+export function paginaPromocionados(promos, origen) {
+  const tarjetas = promos.map((p) => {
+    const d = p.datos || {}; const tienda = enlaceSeguro(p.tienda); const trailer = enlaceSeguro(d.trailer);
+    return `<article class="rv-promo" id="promo-${esc(p.id)}">
+<p class="rv-avisos"><span>Promocionado</span></p>
+<h2 class="rv-titular">${esc(p.juego)}</h2>
+<p class="rv-meta">${esc([p.estudio, d.pais, d.genero].filter(Boolean).join(' · '))}</p>
+<p>${esc(d.descripcion || '')}</p>
+<p class="rv-meta">${esc([d.plataformas, d.etapa, d.lanzamiento, d.precio].filter(Boolean).join(' · '))}${d.edad ? ` · ${esc(d.edad)}` : ''}</p>
+<p class="rd-botones">${tienda ? `<a class="boton" href="${esc(tienda)}" rel="sponsored noopener" target="_blank">Ver en su tienda</a>` : ''}${trailer ? `<a class="boton secundario" href="${esc(trailer)}" rel="sponsored noopener" target="_blank">Ver tráiler</a>` : ''}${p.resena ? `<a class="boton secundario" href="${esc(p.resena)}">Leer la reseña</a>` : ''}</p>
+</article>`;
+  }).join('');
+  const cuerpo = `<section class="rv-intro"><h1>Juegos promocionados</h1><p>Juegos de colegas que vale la pena conocer. Si te gusta alguno, apóyalo en su tienda.</p></section>
+${tarjetas || '<p class="sub">Muy pronto, los primeros juegos.</p>'}
+${ctaPromo()}`;
+  return pagina({ titulo: 'Juegos promocionados', descripcion: 'Videojuegos de colegas promocionados en Genesis.', ruta: `${BASE}/promocionados`, origen, cuerpo, activa: 'promocionados' });
+}

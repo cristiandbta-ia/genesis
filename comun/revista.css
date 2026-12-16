@@ -113,3 +113,16 @@ body.rv{max-width:760px}
 .rd-ficha{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .rd-aviso{padding:10px 12px;border-radius:8px;border:2px solid var(--a3);color:var(--a3)}
 .rd-botones{display:flex;flex-wrap:wrap;gap:8px}
+/* Promociona tu juego */
+.rv-nav a.rv-nav-cta{border-color:var(--acento);color:var(--acento);box-shadow:0 0 10px color-mix(in srgb,var(--acento) 35%,transparent)}
+.rv-nav a.rv-nav-cta.activo{background:var(--acento);color:var(--a1tinta)}
+.rv-cta{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:16px;border-radius:12px;border:2px solid var(--acento);background:linear-gradient(135deg,color-mix(in srgb,var(--acento) 14%,var(--fondo)),color-mix(in srgb,var(--a2) 10%,var(--fondo)));box-shadow:0 0 18px color-mix(in srgb,var(--acento) 25%,transparent)}
+.rv-cta-etq{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--acento)}
+.rv-cta-titulo{margin:0;font-family:var(--pixel);font-size:20px;color:var(--tinta)}
+.rv-cta .boton{background:var(--acento);box-shadow:0 0 14px color-mix(in srgb,var(--acento) 45%,transparent)}
+.rv-paso{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;line-height:1.5}
+.rv-pide{border:2px solid var(--linea);border-radius:8px;padding:8px 12px;display:flex;flex-direction:column;gap:6px;color:var(--suave);font-size:14px}
+.rv-pide legend{padding:0 4px}
+.rv-promo{display:flex;flex-direction:column;gap:8px;padding:14px;border:2px solid var(--acento);border-radius:12px;background:color-mix(in srgb,var(--panel) 30%,var(--fondo))}
+.rv-promo .rv-avisos span{border-color:var(--acento);color:var(--acento)}
+.rv-promo:target{box-shadow:0 0 20px color-mix(in srgb,var(--acento) 45%,transparent)}

@@ -4,7 +4,7 @@ import handler from '../api/biblioteca.js';
 import { ARTICULOS } from '../api/_lib/revista/contenido.js';
 import { SECCIONES } from '../api/_lib/revista/config.js';
 import { bloques, enLinea } from '../api/_lib/revista/texto.js';
-import { faltantes } from '../api/_lib/revista/index.js';
+import { faltantes, faltaEnPromo } from '../api/_lib/revista/index.js';
 
 function pedir(revista) {
   return new Promise((listo) => {
@@ -46,6 +46,13 @@ for (const a of ARTICULOS) {
   if (a.seccion === 'resenas') assert.ok(p.cuerpo.includes('rv-veredicto') && p.cuerpo.includes('de 10'), 'reseña sin calificación');
   if (a.fuentes.length) assert.ok(p.cuerpo.includes('rv-fuentes'), `${a.slug} sin fuentes`);
 }
+const promo = await pedir('promociona');
+assert.equal(promo.estado, 200); assert.ok(promo.cuerpo.includes('id="f-promo"') && promo.cuerpo.includes('/comun/promocion.js'), 'promociona sin formulario');
+assert.ok(portada.cuerpo.includes('/revista/promociona'), 'portada sin botón de Promociona tu juego');
+assert.equal((await pedir('promocionados')).estado, 200);
+assert.deepEqual((await pedir('_promos')).json, { promos: [] });
+assert.ok(faltaEnPromo({ juego: '', estudio: '', tienda: '', datos: { descripcion: '' } }).length >= 5);
+assert.deepEqual(faltaEnPromo({ juego: 'Mi juego', estudio: 'Estudio', tienda: 'https://store.steampowered.com/app/1', datos: { plataformas: 'PC', etapa: 'Lanzado', descripcion: 'x'.repeat(40), edad: 'Todo público', copia: 'Por ahora no', derechos: true, material: true, honesta: true } }), []);
 for (const r of ['sobre', 'anunciate']) assert.equal((await pedir(r)).estado, 200, r);
 const mapa = await pedir('sitemap.xml'); assert.ok(mapa.cuerpo.includes('<urlset') && mapa.cuerpo.includes('https://prueba.genesis/revista/noticias/'));
 const feed = await pedir('rss.xml'); assert.ok(feed.cuerpo.includes('<rss') && feed.cuerpo.includes('<item>'));

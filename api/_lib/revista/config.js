@@ -61,6 +61,8 @@ export const FORMATOS = {
     { id: 'lo_mejor', nombre: 'Lo mejor', tipo: 'lineas', max: 4, obligatorio: true },
     { id: 'lo_que_falla', nombre: 'Lo que falla', tipo: 'lineas', max: 4, obligatorio: true },
     { id: 'si_te_gusto', nombre: 'Si te gustó…', tipo: 'texto', max: 120 },
+    { id: 'tienda', nombre: 'Dónde comprarlo o apoyarlo', tipo: 'enlace' },
+    { id: 'promocion', nombre: 'Juego del programa «Promociona tu juego»', tipo: 'casilla' },
   ],
   entrevistas: [
     { id: 'entrevistado', nombre: 'Persona entrevistada', tipo: 'texto', max: 80, obligatorio: true },
@@ -107,3 +109,30 @@ export const ESPACIOS = {
 
 // Límites de los artículos.
 export const LIMITES = { titulo: [8, 110], entrada: [20, 280], cuerpo: [200, 30000], fuentes: 12 };
+
+// «Promociona tu juego» (PROPUESTA): un colega postula su videojuego externo (Steam, itch.io, consolas, celular) y Genesis
+// le da publicidad interna, reseña honesta y videos con el material que el estudio autoriza, invitando a comprarlo o apoyarlo.
+export const PROMO = {
+  semanas: 4,
+  cupos: 2, // juegos promocionados al mismo tiempo
+  diasRevision: 7,
+  estados: { revision: 'En revisión', aceptada: 'Aceptada', rechazada: 'No aceptada', terminada: 'Terminada' },
+  etapas: ['Lanzado', 'Acceso anticipado', 'Demo disponible', 'Próximamente'],
+  copias: ['Enviaré una clave para la reseña', 'Hay demo o versión gratis pública', 'Por ahora no'],
+  pide: ['Reseña', 'Video corto', 'Video de gameplay', 'Publicidad en Genesis', 'Noticia de lanzamiento'],
+  paquete: [
+    ['Ficha en la vitrina', 'Tu juego en «Juegos promocionados» con botón directo a tu tienda (Steam, itch.io, Epic, consolas o celular).'],
+    ['Publicidad en Genesis', 'Tu juego rota en los espacios de anuncios de la revista y en la pausa entre partidas del salón, marcado «Promocionado».'],
+    ['Reseña honesta', 'Con el formato de la revista y calificación independiente. Si solo hay demo, «Primeras impresiones» sin calificación.'],
+    ['Videos', 'Un video corto vertical y uno de gameplay con tu tráiler, tus capturas o lo que jugamos, siempre con crédito y enlace a tu tienda.'],
+    ['Noticia', 'Si lanzas, sales en acceso anticipado o abres demo durante la promoción, lo contamos en Noticias.'],
+  ],
+  reglas: [
+    'La promoción no compra la calificación: la reseña es honesta y puede no ser favorable.',
+    'Todo lo promocionado se marca como «Promocionado».',
+    'Solo usamos los enlaces y el material que nos das o que tu estudio publica, con crédito. No inventamos reseñas ni opiniones de jugadores.',
+    'Puedes corregir datos de la ficha (fecha, precio, plataformas) antes de publicar; la opinión es de la redacción.',
+    'No aceptamos juegos con apuestas, contenido sexual explícito ni material que no sea tuyo. Juegos para mayores no se muestran a cuentas de niño.',
+    'Por ahora el programa no tiene costo y no aceptamos pagos.',
+  ],
+};

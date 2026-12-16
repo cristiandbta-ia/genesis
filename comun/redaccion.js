@@ -23,8 +23,9 @@ async function cargar() {
 
 function pestanas() {
   const p = $('rd-pestanas'); p.textContent = '';
-  const lista = [['mias', 'Mis piezas'], ...(datos.equipo ? [['revisar', `Por revisar${datos.porRevisar ? ` (${datos.porRevisar.filter((x) => x.estado === 'revision').length})` : ''}`]] : [])];
+  const lista = [['mias', 'Mis piezas'], ...(datos.equipo ? [['revisar', `Por revisar${datos.porRevisar ? ` (${datos.porRevisar.filter((x) => x.estado === 'revision').length})` : ''}`], ['promos', `Promociones (${(datos.promos || []).filter((x) => x.estado === 'revision').length})`]] : [])];
   p.classList.toggle('oculto', lista.length < 2);
+  p.style.gridTemplateColumns = `repeat(${lista.length},minmax(0,1fr))`;
   for (const [id, n] of lista) {
     const b = el('button', { className: `chip${vista === id ? ' activo' : ''}`, type: 'button', textContent: n });
     b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(vista === id));
@@ -36,11 +37,12 @@ function pestanas() {
 function pintar() {
   const c = $('rd-cuerpo'); c.textContent = '';
   if (!datos.conCuenta) { c.append(el('section', { className: 'tarjeta' }, el('p', { textContent: 'Entra a tu cuenta para escribir en la revista.' }), el('a', { className: 'boton', href: '/#perfil', textContent: 'Ir a Perfil' }))); return; }
-  if (!datos.puede) { c.append(el('section', { className: 'tarjeta' }, el('p', { textContent: 'Para escribir en la revista, date de alta como creador.' }), el('a', { className: 'boton', href: '/#perfil-creadores', textContent: 'Ir a Creadores' }))); return; }
+  if (!datos.puede) { c.append(el('section', { className: 'tarjeta' }, el('p', { textContent: 'Para escribir en la revista, date de alta como creador.' }), el('a', { className: 'boton', href: '/#perfil-creadores', textContent: 'Ir a Creadores' }))); misPromos(c); return; }
   pestanas();
   if (!datos.activa) aviso('La redacción se activa con un cambio en la base de datos que falta aplicar. Puedes ver los formatos, pero aún no guardar.');
   if (editando) return editor(c);
   if (vista === 'revisar') return revisar(c);
+  if (vista === 'promos') return promos(c);
   c.append(el('button', { className: 'boton', type: 'button', textContent: 'Escribir una pieza', disabled: !datos.activa, onclick: () => { editando = { seccion: 'noticias', ficha: {}, fuentes: [] }; pintar(); } }));
   const lista = el('div', { className: 'rd-lista' });
   if (!datos.mios.length) lista.append(el('p', { className: 'sub', textContent: 'Aún no tienes piezas.' }));
@@ -54,6 +56,42 @@ function pintar() {
     lista.append(fila);
   }
   c.append(lista);
+  misPromos(c);
+}
+
+const ESTADO_PROMO = { revision: 'En revisión', aceptada: 'Aceptada', rechazada: 'No aceptada', terminada: 'Terminada' };
+function misPromos(c) {
+  const l = datos.misPromos || [];
+  c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'TUS JUEGOS POSTULADOS' }),
+    ...(l.length ? l.map((p) => el('div', { className: 'rd-fila' }, el('div', {}, el('strong', { textContent: p.juego }), el('br'), el('span', { className: 'sub', textContent: [p.inicio && `${p.inicio} a ${p.fin}`, p.nota && `Equipo: ${p.nota}`].filter(Boolean).join(' · ') })), el('span', { className: `estado rd-estado-${p.estado === 'aceptada' ? 'publicado' : p.estado === 'rechazada' ? 'retirado' : p.estado}`, textContent: ESTADO_PROMO[p.estado] || p.estado })))
+      : [el('p', { className: 'sub', textContent: 'Aún no postulas ningún juego.' })]),
+    el('a', { className: 'boton secundario', href: '/revista/promociona', textContent: 'Promociona tu juego' })));
+}
+
+function promos(c) {
+  const lista = datos.promos || [];
+  if (!lista.length) { c.append(el('p', { className: 'sub', textContent: 'No hay juegos postulados ni en promoción.' })); return; }
+  const accion = async (cuerpo) => { try { await api(cuerpo); aviso('Listo.'); await cargar(); } catch (e) { aviso(e.message); } };
+  for (const p of lista) {
+    const d = p.datos || {};
+    const nota = el('textarea', { rows: 2, placeholder: 'Nota para el estudio (obligatoria para no aceptar)' });
+    const inicio = el('input', { type: 'date', value: new Date().toISOString().slice(0, 10) });
+    const resena = el('input', { type: 'text', placeholder: '/revista/resenas/…', value: p.resena || '' });
+    const enlace = (u, t) => (u ? el('a', { href: u, target: '_blank', rel: 'noopener nofollow', textContent: t }) : null);
+    c.append(el('details', { className: 'tarjeta' },
+      el('summary', { textContent: `${p.juego} · ${p.estudio} · ${ESTADO_PROMO[p.estado]}${p.inicio ? ` · ${p.inicio} a ${p.fin}` : ''}` }),
+      el('p', { textContent: d.descripcion || '' }),
+      el('p', { className: 'sub', textContent: [d.pais, d.genero, d.plataformas, d.etapa, d.lanzamiento, d.precio, d.edad, d.copia].filter(Boolean).join(' · ') }),
+      el('p', { className: 'sub', textContent: `Quiere: ${(d.pide || []).join(', ') || 'todo'}` }),
+      el('p', { className: 'rd-botones' }, enlace(p.tienda, 'Tienda'), enlace(d.trailer, 'Tráiler'), enlace(d.prensa, 'Kit de prensa')),
+      ...(p.estado === 'revision'
+        ? [el('label', {}, 'Empieza el', inicio), nota, el('div', { className: 'rd-botones' },
+          el('button', { className: 'boton', type: 'button', textContent: 'Aceptar', onclick: () => accion({ accion: 'rev-promo-revisar', id: p.id, decision: 'aceptar', inicio: inicio.value, nota: nota.value }) }),
+          el('button', { className: 'boton secundario', type: 'button', textContent: 'No aceptar', onclick: () => accion({ accion: 'rev-promo-revisar', id: p.id, decision: 'rechazar', nota: nota.value }) }))]
+        : [el('label', {}, 'Reseña en la revista', resena), el('div', { className: 'rd-botones' },
+          el('button', { className: 'boton secundario', type: 'button', textContent: 'Guardar reseña', onclick: () => accion({ accion: 'rev-promo-resena', id: p.id, resena: resena.value }) }),
+          el('button', { className: 'boton secundario', type: 'button', textContent: 'Terminar promoción', onclick: () => confirm(`¿Terminar la promoción de ${p.juego}?`) && accion({ accion: 'rev-promo-terminar', id: p.id }) }))])));
+  }
 }
 
 function campoFicha(def, valor) {
