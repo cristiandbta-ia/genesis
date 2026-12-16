@@ -146,6 +146,11 @@ function tocar(a) {
 // Una palanca circular abajo a la izquierda mueve la mira (más lejos del centro = más rápido) y los botones van
 // abajo a la derecha. Todo translúcido y debajo de la pantalla: el dedo no tapa los meteoros ni la cabina.
 let estadoActual = null; let palancaVuelta = 0;
+// Mira propia al instante: se dibuja donde la pone tu dedo, sin esperar a que la partida (o la red) la mueva.
+// Solo cambia el dibujo; la partida sigue igual para todos.
+let miraVista = null; let miraVistaHasta = 0;
+function verMiraPropia(x, y) { miraVista = [x * ANCHO_LIENZO(), y * ALTO_LIENZO()]; miraVistaHasta = performance.now() + 1500; }
+const ANCHO_LIENZO = () => lienzo.width; const ALTO_LIENZO = () => lienzo.height;
 function armarPalanca() {
   const caja = $('mandos'); let capa = document.getElementById('palanca-capa'); if (capa) capa.remove();
   if (!sim.palanca) return false;
@@ -169,20 +174,20 @@ function armarPalanca() {
     let dx = ev.clientX - (r.left + radio); let dy = ev.clientY - (r.top + radio);
     const d = Math.hypot(dx, dy); if (d > radio) { dx = (dx / d) * radio; dy = (dy / d) * radio; }
     perilla.style.transform = `translate(${dx}px, ${dy}px)`;
-    const f = Math.min(1, d / radio); const curva = f < 0.12 ? 0 : f ** 1.6; // zona muerta y más precisión cerca del centro
+    const f = Math.min(1, d / radio); const curva = f < 0.1 ? 0 : f ** 1.3; // zona muerta y algo más de precisión cerca del centro
     vx = d ? (dx / Math.max(d, 1e-6)) * curva : 0; vy = d ? (dy / Math.max(d, 1e-6)) * curva : 0;
   };
   const soltar = () => { dedo = null; vx = 0; vy = 0; perilla.style.transform = ''; base.classList.remove('activa'); };
   base.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (base.setPointerCapture) try { base.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } dedo = ev.pointerId; base.classList.add('activa'); desdeEstado(); mover(ev); });
   base.addEventListener('pointermove', (ev) => { if (ev.pointerId === dedo) { ev.preventDefault(); mover(ev); } });
   for (const t of ['pointerup', 'pointercancel']) base.addEventListener(t, (ev) => { if (ev.pointerId === dedo) soltar(); });
-  const vuelta = ++palancaVuelta; const VEL = sim.palanca.vel || 0.9; // pantallas por segundo con la palanca al tope
+  const vuelta = ++palancaVuelta; const VEL = sim.palanca.vel || 1.4; // pantallas por segundo con la palanca al tope
   const cuadro = (ahora) => {
     if (vuelta !== palancaVuelta || !document.getElementById('palanca-capa')) return;
     const dt = previo ? Math.min(0.05, (ahora - previo) / 1000) : 0; previo = ahora;
     if (jugando && (vx || vy)) {
       ax = Math.max(0, Math.min(1, ax + vx * VEL * dt)); ay = Math.max(0, Math.min(1 - sim.palanca.alto, ay + vy * VEL * dt * 0.5625));
-      enviarMira(sim.apuntar(ax, ay));
+      verMiraPropia(ax, ay); enviarMira(sim.apuntar(ax, ay));
     }
     requestAnimationFrame(cuadro);
   };
@@ -219,18 +224,19 @@ let teclas = {};
 const tocados = new Map(); // dedo → lo que tocó (para soltar las notas largas)
 lienzo.style.touchAction = 'none';
 // Juegos con mira (como Tripulación 2): arrastrar el dedo, o mover el ratón, mueve tu mira. Se manda
-// como mucho una vez cada 90 ms y solo si cambió de celda, para no llenar la sala de mensajes.
+// como mucho una vez cada 50 ms y solo si cambió de celda, para no llenar la sala de mensajes.
 let ultimaMira = 0; let miraEnviada = 0; let miraPendiente = 0; let miraTimer = null;
 function moverMira(ev) {
   const r = lienzo.getBoundingClientRect(); if (!r.width || !r.height) return;
-  enviarMira(sim.apuntar((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height));
+  const x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)); const y = Math.max(0, Math.min(1 - ((sim.palanca && sim.palanca.alto) || 0), (ev.clientY - r.top) / r.height));
+  verMiraPropia(x, y); enviarMira(sim.apuntar(x, y));
 }
 function enviarMira(a) {
   if (!a || a === miraEnviada) return;
   const ahora = performance.now();
-  if (ahora - ultimaMira >= 90) { ultimaMira = ahora; miraEnviada = a; tocar(a); return; }
+  if (ahora - ultimaMira >= 50) { ultimaMira = ahora; miraEnviada = a; tocar(a); return; }
   miraPendiente = a;
-  if (!miraTimer) miraTimer = setTimeout(() => { miraTimer = null; if (miraPendiente && miraPendiente !== miraEnviada) { ultimaMira = performance.now(); miraEnviada = miraPendiente; tocar(miraPendiente); } miraPendiente = 0; }, 90 - (ahora - ultimaMira));
+  if (!miraTimer) miraTimer = setTimeout(() => { miraTimer = null; if (miraPendiente && miraPendiente !== miraEnviada) { ultimaMira = performance.now(); miraEnviada = miraPendiente; tocar(miraPendiente); } miraPendiente = 0; }, 50 - (ahora - ultimaMira));
 }
 const apuntando = new Set();
 if (sim.apuntar) {
@@ -262,7 +268,7 @@ function empezar(semillaRecibida) {
   yo = Math.max(0, jugadores.findIndex((p) => p.id === miId));
   const semilla = semillaRecibida || 1 + Math.floor(Math.random() * 2147483646);
   if (anfitrion && canal) canal.enviar('empieza', { semilla, jugadores });
-  const e = sim.crear(semilla, n); estadoActual = e;
+  const e = sim.crear(semilla, n); estadoActual = e; miraVista = null;
   colas = jugadores.map(() => []); tics = { paso: 0, entradas: new Map(), controles: new Map(), ultimo: performance.now(), n: -1 };
   enJuego = true; jugando = true; armarMandos();
   ver(['pantalla']); $('mandos').classList.remove('oculto'); aviso(anfitrion && !canal ? '' : 'Partida en línea.');
@@ -293,7 +299,12 @@ function empezar(semillaRecibida) {
       for (; k > 0 && !e.fin && e.paso < meta; k -= 1) paso();
       if (performance.now() - tics.ultimo > 4000 && !e.fin) aviso('Esperando al anfitrión…');
     }
-    pantalla.dibujar(g, e, C, fuente, yo, jugadores.map((p) => p.nombre));
+    // Tu mira se dibuja donde está tu dedo (la de la partida la alcanza en unos pasos).
+    const p = e.jug && e.jug[yo]; const prevista = p && miraVista && typeof p.mx === 'number' && performance.now() < miraVistaHasta && !e.fin;
+    const real = prevista ? [p.mx, p.my] : null;
+    if (prevista) { p.mx = miraVista[0]; p.my = miraVista[1]; }
+    pantalla.dibujar(g, e, C, fuente, yo, jugadores.map((p2) => p2.nombre));
+    if (real) { p.mx = real[0]; p.my = real[1]; }
     if (e.fin && (anfitrion || e.paso >= tics.paso)) terminar(e); else requestAnimationFrame(cuadro);
   };
   requestAnimationFrame(cuadro);
