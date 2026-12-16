@@ -1,5 +1,5 @@
 -- Revista de Genesis (dic 2026): artículos de la redacción con revisión del equipo y postulaciones de «Promociona tu juego».
--- PENDIENTE DE APLICAR: se aplica solo con el sí de Cristian. Se puede volver a correr sin romper nada.
+-- Aplicada el 16 dic 2026 con el sí de Cristian (migración revista_articulos_y_promociones). Se puede volver a correr sin romper nada.
 -- Escriben fundadores, administradores y creadores; publica el equipo. Solo el servidor lee y escribe (sin reglas públicas).
 create table if not exists articulos (
   id bigint generated always as identity primary key,
