@@ -381,3 +381,52 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .pase-barra{position:absolute;left:0;bottom:0;height:3px;width:var(--pct,0%);background:var(--a1);box-shadow:0 0 6px var(--a1)}
 .pase-mision.hecha .pase-barra{background:var(--a2);box-shadow:0 0 6px var(--a2)}
 #salon-pase{margin-top:14px}
+/* Perfil gamer: tarjeta grande con avatar, jugando ahora, más jugados, actividad y sobre mí (neón violeta). */
+.tarjeta.gamer{padding:0;overflow:hidden;border-color:var(--a2);box-shadow:0 0 18px rgba(46,230,230,.25),inset 0 0 0 1px rgba(255,61,203,.25)}
+.gamer-hero{display:grid;grid-template-columns:1fr;gap:0}
+.gamer-lado{padding:16px;text-align:center;background:linear-gradient(180deg,rgba(155,107,255,.28),rgba(46,230,230,.08));border-bottom:2px solid var(--linea)}
+.gamer-titulo{margin:0 0 4px;font-family:'Silkscreen',monospace;font-size:11px;color:var(--a3);letter-spacing:.08em}
+.gamer-nombre{margin:0;font-family:'Silkscreen',monospace;font-size:26px;color:var(--a1);text-shadow:0 0 10px var(--a1);word-break:break-word}
+.gamer-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));margin:10px 0 4px}
+.gamer-stats div{display:flex;flex-direction:column;align-items:center;border-left:1px solid var(--linea)}
+.gamer-stats div:first-child{border-left:0}
+.gamer-stats b{font-size:20px;color:var(--tinta)}
+.gamer-stats span{font-size:12px;color:var(--suave)}
+.gamer-avatar{display:block;width:150px;height:175px;margin:6px auto 0}
+.gamer-avatar svg{width:100%;height:100%}
+.gamer-ahora{margin-top:8px;padding:10px;border:2px solid var(--linea);border-radius:12px;background:rgba(0,0,0,.25);text-align:left}
+.gamer-ahora .etiqueta{margin:0 0 4px}
+.gamer-ahora a{font-weight:700;color:var(--a2)}
+.gamer-estado{margin:6px 0 0;font-size:13px;color:var(--suave);display:flex;align-items:center;gap:6px}
+.gamer-estado .punto{width:9px;height:9px;border-radius:50%;background:var(--suave)}
+.gamer-estado.activo{color:#7CFF4F}
+.gamer-estado.activo .punto{background:#7CFF4F;box-shadow:0 0 8px #7CFF4F}
+.gamer-centro{padding:14px 16px 16px}
+.gamer-banner{position:relative;overflow:hidden;border:2px solid var(--a2);border-radius:12px;padding:16px 12px 12px;margin-bottom:12px;text-align:center;background:linear-gradient(135deg,rgba(255,61,203,.25),rgba(46,230,230,.15));box-shadow:0 0 12px rgba(46,230,230,.3)}
+.gamer-ciudad{position:absolute;left:0;right:0;bottom:0;height:46px;display:block}
+.gamer-ciudad svg{width:100%;height:100%}
+.gamer-banner-titulo{position:relative;margin:0;font-family:'Silkscreen',monospace;font-size:15px;color:var(--tinta);text-shadow:0 0 8px var(--a1)}
+.gamer-banner-sub{position:relative;margin:6px 0 0;font-size:13px;color:var(--suave)}
+.gamer-juegos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 14px}
+.gamer-juego{display:flex;flex-direction:column;gap:2px;text-decoration:none;color:var(--tinta);font-size:12px}
+.gamer-juego strong{font-size:13px}
+.gamer-juego span{color:var(--suave)}
+.gamer-portada{display:block;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:2px solid var(--linea);box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.gamer-portada svg{width:100%;height:100%;display:block}
+.gamer-juego:hover .gamer-portada{border-color:var(--a1)}
+.gamer-dos{display:grid;grid-template-columns:1fr;gap:10px}
+.gamer-caja{border:2px solid var(--linea);border-radius:12px;padding:10px;background:rgba(0,0,0,.2)}
+.gamer-caja .etiqueta{margin-top:0}
+.gamer-actividad{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.gamer-actividad li{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:start}
+.gamer-actividad .gamer-ico{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:var(--color);color:var(--pantalla);font-size:13px}
+.gamer-actividad strong{display:block;font-size:13px}
+.gamer-actividad small{color:var(--suave);font-size:12px}
+.gamer-botones{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.gamer-botones .boton{text-align:center}
+#perfil-gamer{margin-bottom:14px}
+@media (min-width:700px){
+  .gamer-hero{grid-template-columns:minmax(220px,34%) 1fr}
+  .gamer-lado{border-bottom:0;border-right:2px solid var(--linea)}
+  .gamer-dos{grid-template-columns:1fr 1fr}
+}

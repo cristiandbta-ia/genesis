@@ -2,6 +2,7 @@
 // sus publicaciones y sus fans. Solo datos públicos. Las cuentas de niño muestran solo lo de juego.
 import { sb } from './supabase.js';
 import { titulosDe } from './permisos.js';
+import { ahoraMexico } from './progreso.js';
 import { COLECCIONABLES, INTERESES, nivelDe, rolDe, personajeDe } from '../../comun/progreso.js';
 import { JUEGOS } from '../../juegos/catalogo.js';
 import { MULTI } from '../../multi/catalogo.js';
@@ -20,11 +21,18 @@ export async function perfilPublico(id, yo = null, admin = false) {
   // Logros destacados: los más difíciles primero; a igual dificultad, los más recientes.
   const logros = COLECCIONABLES.filter((x) => ins[x.id]).sort((a, b) => b.dificultad - a.dificultad || String(ins[b.id]).localeCompare(String(ins[a.id]))).slice(0, 6)
     .map((x) => ({ id: x.id, nombre: x.nombre, como: x.como, dificultad: x.dificultad }));
-  const juegos = Object.entries(s.porJuego || {}).filter(([, v]) => v.partidas > 0).sort((a, b) => b[1].partidas - a[1].partidas).slice(0, 3)
-    .map(([j, v]) => ({ juego: nombreJuego(j), partidas: v.partidas, mejor: v.mejor || 0 }));
+  const juegos = Object.entries(s.porJuego || {}).filter(([, v]) => v.partidas > 0).sort((a, b) => b[1].partidas - a[1].partidas).slice(0, 6)
+    .map(([j, v]) => ({ id: j, juego: nombreJuego(j), partidas: v.partidas, mejor: v.mejor || 0, enLinea: MULTI.some((m) => m.id === j) }));
+  // Jugando ahora: su último juego. Activo hoy si jugó o entró hoy (hora de México).
+  const ultimo = Array.isArray(s.ultimos) && s.ultimos[0] && [...JUEGOS, ...MULTI].some((j) => j.id === s.ultimos[0]) ? s.ultimos[0] : null;
+  const visto = [s.ultimoDiaJuego, s.ultimaVisita].filter(Boolean).sort().pop() || null;
+  // Actividad reciente: sus últimas insignias, con fecha.
+  const actividad = Object.entries(ins).filter(([k]) => COLECCIONABLES.some((x) => x.id === k)).sort((a, b) => String(b[1]).localeCompare(String(a[1]))).slice(0, 4)
+    .map(([k, f]) => { const x = COLECCIONABLES.find((y) => y.id === k); return { tipo: 'insignia', texto: x.nombre, como: x.como, dificultad: x.dificultad, fecha: f }; });
   const base = {
     id, nombre: p.nombre_visible, nino, desde: p.creado, nivel: nivelDe(xp).nivel, rol: rolDe({ insignias: {}, cont: {}, ...s }), personaje: personajeDe(rolDe({ insignias: {}, cont: {}, ...s }), { insignias: {}, cont: {}, ...s }), titulo: t.titulo || null, elite: t.elite || null,
     partidas: s.partidas || 0, insignias: Object.keys(ins).length, mejorRacha: s.mejorRachaVisita || 0, logros, juegos, mio: yo === id, admin,
+    jugando: ultimo ? { id: ultimo, nombre: nombreJuego(ultimo), enLinea: MULTI.some((m) => m.id === ultimo) } : null, visto, activoHoy: visto === ahoraMexico().fecha, actividad,
   };
   if (nino) return { ...base, intereses: [], bio: null, productos: [], proyectos: [], publicaciones: [], fans: 0, siguiendo: 0, fansNombres: [], sigo: false };
   const [libros, ordenes, proyectos, pubs, fans, siguiendo] = await Promise.all([

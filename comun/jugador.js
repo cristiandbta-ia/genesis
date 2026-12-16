@@ -4,6 +4,7 @@
 import { cuenta } from './genesis.js';
 import { etiquetaDe, ROLES, PERSONAJES, INTERESES, etapaDe } from './progreso.js';
 import { COLOR_DIFICULTAD, medalla } from './progreso-cliente.js';
+import { tarjetaGamer } from './perfil-gamer.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...hijos) => {
@@ -43,16 +44,7 @@ function pintar(p) {
   const c = $('jugador'); c.textContent = '';
   document.title = `${p.nombre} · Genesis`;
   const conCuenta = Boolean(cuenta.actual());
-  // ---- Cabecera ----
-  const etiqueta = etiquetaDe(p.titulo, p.elite);
-  const cab = el('section', { className: 'tarjeta perfil-publico' },
-    etiqueta ? el('p', { className: 'perfil-titulo', textContent: etiqueta }) : null,
-    el('h1', { className: 'perfil-nombre', textContent: p.nombre }),
-    el('p', { className: 'perfil-nivel' }, el('b', { textContent: `Nivel ${p.nivel}` }), ` · ${p.personaje || PERSONAJES[p.rol] || 'Ninja'} (${ROLES[p.rol] || 'Jugador'}) · ${etapaDe(p.nivel)}`),
-    p.bio ? el('p', { className: 'perfil-bio', textContent: p.bio }) : null);
-  if (p.intereses.length) cab.append(el('div', { className: 'perfil-intereses' }, ...p.intereses.map((x) => el('span', { className: 'chip', textContent: (INTERESES.find(([k]) => k === x) || [x, x])[1] }))));
-  if (!p.nino) cab.append(el('p', { className: 'perfil-fans' }, el('b', { textContent: String(p.fans) }), p.fans === 1 ? ' fan · ' : ' fans · ', el('b', { textContent: String(p.siguiendo) }), ' siguiendo'));
-  else cab.append(el('p', { className: 'sub', textContent: 'Cuenta de niño: solo se ve su juego.' }));
+  // ---- Tarjeta gamer: avatar, nivel, fans, jugando ahora, más jugados, actividad y sobre mí ----
   const acciones = el('div', { className: 'acciones' }); const aviso = el('p', { className: 'sub', role: 'status' });
   if (p.mio) acciones.append(botonEditar(p));
   else if (conCuenta) {
@@ -63,8 +55,7 @@ function pintar(p) {
     }
     acciones.append(botonReportar(p, aviso));
   } else acciones.append(el('a', { className: 'boton secundario', href: '/#perfil', textContent: 'Entra para seguir' }));
-  cab.append(acciones, aviso);
-  c.append(cab);
+  c.append(tarjetaGamer(p, { acciones: el('div', {}, acciones, aviso), propio: p.mio }));
   // ---- Logros destacados ----
   if (p.logros.length) {
     const g = el('div', { className: 'coleccion' });
@@ -75,15 +66,10 @@ function pintar(p) {
     }
     c.append(tarjeta('LOGROS DESTACADOS', g));
   }
-  // ---- Juego ----
-  const juego = el('div', { className: 'perfil-numeros' },
-    ...[[p.partidas, 'partidas'], [p.insignias, 'insignias'], [p.mejorRacha, 'días de racha']].map(([n, t]) => el('div', {}, el('b', { textContent: Number(n).toLocaleString('es-MX') }), el('span', { textContent: t }))));
-  const favoritos = p.juegos.length ? el('ul', { className: 'perfil-lista' }, ...p.juegos.map((j) => el('li', {}, el('strong', { textContent: j.juego }), ` · ${j.partidas} partidas${j.mejor ? ` · mejor ${j.mejor}` : ''}`))) : null;
-  c.append(tarjeta('SU JUEGO', juego, favoritos, el('p', { className: 'sub', textContent: `En Genesis desde ${new Date(p.desde).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}` })));
   if (p.nino) return;
   // ---- En venta ----
   if (p.productos.length) c.append(tarjeta('EN VENTA', el('ul', { className: 'perfil-lista' }, ...p.productos.map((x) => el('li', {}, el('a', { href: x.enlace, textContent: x.nombre }), ` · ${TIPO_PRODUCTO[x.tipo]} · `, moneda(x.precio))))));
-  if (p.proyectos.length) c.append(tarjeta('PROYECTOS EN LA INCUBADORA', el('ul', { className: 'perfil-lista' }, ...p.proyectos.map((x) => el('li', {}, el('a', { href: `/#incubadora-${x.id}`, textContent: x.titulo }), ` · ${ETAPAS_INC[x.etapa] || x.etapa}`)))));
+  if (p.proyectos.length) c.append(Object.assign(tarjeta('PROYECTOS EN LA INCUBADORA', el('ul', { className: 'perfil-lista' }, ...p.proyectos.map((x) => el('li', {}, el('a', { href: `/#incubadora-${x.id}`, textContent: x.titulo }), ` · ${ETAPAS_INC[x.etapa] || x.etapa}`)))), { id: 'proyectos' }));
   // ---- Publicaciones ----
   const pubs = tarjeta('PUBLICACIONES');
   if (p.mio) {
