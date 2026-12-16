@@ -45,16 +45,28 @@ export function premioDeLugar(lugar) {
   return null;
 }
 // Premios al cerrar una temporada de la moneda dorada, por lugar en el top 100 de cada máquina.
-// El 3º lugar vale unas 50 veces el 3º semanal (35 monedas y 75 XP → 1750 y 3750).
+// 14 escalones. Monedas: al menos 70 veces la primera tabla. Doradas: 10 o más para todo el top 100.
+// XP: baja poco a poco (cerca de 15 % por escalón), no a la mitad.
+export const ESCALERA_TEMPORADA = [
+  // [hasta el lugar, monedas, xp, doradas]
+  [1, 250000, 7500, 60],
+  [2, 180000, 6400, 50],
+  [3, 130000, 5500, 42],
+  [4, 100000, 4800, 36],
+  [5, 85000, 4200, 32],
+  [10, 70000, 3600, 28],
+  [15, 50000, 3100, 24],
+  [20, 42000, 2700, 21],
+  [25, 35000, 2300, 18],
+  [35, 25000, 2000, 16],
+  [50, 17500, 1700, 14],
+  [65, 12000, 1450, 12],
+  [80, 9000, 1250, 11],
+  [100, 7000, 1000, 10],
+];
 export function premioDeTemporada(lugar) {
-  if (lugar === 1) return { monedas: 3500, xp: 7500, doradas: 10 };
-  if (lugar === 2) return { monedas: 2500, xp: 5000, doradas: 6 };
-  if (lugar === 3) return { monedas: 1750, xp: 3750, doradas: 4 };
-  if (lugar <= 10) return { monedas: 1000, xp: 2000, doradas: 2 };
-  if (lugar <= 25) return { monedas: 500, xp: 1000, doradas: 1 };
-  if (lugar <= 50) return { monedas: 250, xp: 500, doradas: 0 };
-  if (lugar <= 100) return { monedas: 100, xp: 200, doradas: 0 };
-  return null;
+  const e = ESCALERA_TEMPORADA.find(([hasta]) => lugar >= 1 && lugar <= hasta);
+  return e ? { monedas: e[1], xp: e[2], doradas: e[3] } : null;
 }
 // Libros: lo que gana quien compra, quien lee y quien escribe.
 export const LIBROS = { regalia: 0.8, xpCompra: 30, xpPrimeraLectura: 10, xpAutorPorLector: 2, famaPorLector: 1 };

@@ -99,7 +99,7 @@ function filasTabla(c, t, vacio) {
     tr.insertCell().textContent = `${quien}${(f.version || 1) < ((juegoPorId(juego) || {}).version || 1) ? ' · reglas anteriores' : ''}${fecha}`;
     tr.insertCell().textContent = f.puntos;
     if (t.tipo === 'semana' || t.tipo === 'competitivo') {
-      const p = f.premio; const partes = p ? [p.monedas && `${p.monedas} monedas`, `${p.xp} XP`, p.doradas && `${p.doradas} ${p.doradas === 1 ? 'dorada' : 'doradas'}`].filter(Boolean) : [];
+      const p = f.premio; const n = (x) => x.toLocaleString('es-MX'); const partes = p ? [p.monedas && `${n(p.monedas)} monedas`, `${n(p.xp)} XP`, p.doradas && `${p.doradas} ${p.doradas === 1 ? 'dorada' : 'doradas'}`].filter(Boolean) : [];
       tr.insertCell().append(el('span', { className: 'premio-lugar', textContent: partes.join(' · ') }));
     }
     const celda = tr.insertCell();

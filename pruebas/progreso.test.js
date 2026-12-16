@@ -1,5 +1,5 @@
 // Niveles, experiencia e insignias (módulo puro que usan el teléfono y el servidor).
-import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, premioDeLugar, registrarPremioTemporada, XP } from '../comun/progreso.js';
+import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, registrarPremioTemporada, XP } from '../comun/progreso.js';
 const ok = (c, m) => { if (!c) throw new Error(m); };
 // Curva: 1–7 fácil, 8–20 explorador, 21–42 coleccionista; cada nivel cuesta más que el anterior.
 ok(xpTotal(8) < 300 && xpTotal(21) < 2000 && xpTotal(42) > 10000, `curva fuera de rango ${xpTotal(8)} ${xpTotal(21)} ${xpTotal(42)}`);
@@ -38,7 +38,11 @@ const cuenta = estadoVacio(); const u = unir(cuenta, { insignias: { primera: 'x'
 ok(cuenta.insignias.primera && !cuenta.insignias['salto-oro'] && !cuenta.insignias['historico-1'] && u.xp > 0, 'unir pasó insignias que no debía');
 ok(porId.primera.grupo === 'jugar', 'grupo');
 // Temporada: el 3º vale unas 50 veces el 3º semanal, y el 1º se lleva las 5 insignias de temporada.
-ok(premioDeTemporada(3).monedas === 50 * premioDeLugar(3).monedas && premioDeTemporada(3).xp === 50 * premioDeLugar(3).xp && premioDeTemporada(100) && !premioDeTemporada(101), 'premios de temporada');
+// Temporada: monedas al menos 70 veces la primera tabla, 10 doradas o más para todo el top 100, XP que baja suave.
+{ const antes = (l) => (l === 1 ? 3500 : l === 2 ? 2500 : l === 3 ? 1750 : l <= 10 ? 1000 : l <= 25 ? 500 : l <= 50 ? 250 : 100);
+  for (let l = 1; l <= 100; l += 1) { const p = premioDeTemporada(l); ok(p && p.monedas >= 70 * antes(l) && p.doradas >= 10, `premio del lugar ${l}`); }
+  ok(!premioDeTemporada(101), 'premio fuera del top 100');
+  for (let l = 2; l <= 100; l += 1) { const a = premioDeTemporada(l - 1).xp; const b = premioDeTemporada(l).xp; ok(b <= a && (b === a || b >= 0.8 * a), `la XP baja de golpe en el lugar ${l}`); } }
 { const x = estadoVacio(); const r = registrarPremioTemporada(x, { juego: 'torre', lugar: 1, nombreTemporada: 'Temporada 1', fecha: '2026-12-15' });
   ok(['temporada-100', 'temporada-10', 'temporada-5', 'temporada-3', 'temporada-1'].every((id) => x.insignias[id]) && r.xp >= 7500, 'premio de temporada del 1º'); }
 // Corrección: las del top histórico que se dieron al entrar a la tabla se quitan con su XP (una sola vez).
