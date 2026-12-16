@@ -202,7 +202,7 @@ export async function esDelEquipo() {
   try { const d = await api('/api/creadores'); return Boolean(d.activo && d.equipo); } catch (_) { return false; }
 }
 export async function pintarEquipo() {
-  const c = $('equipo-cuerpo'); c.textContent = '';
+  const c = $('equipo-cuerpo'); if (!c) return; c.textContent = '';
   let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }
   if (!d || !d.activo || !d.equipo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'Esta parte es solo para el equipo de Genesis.' }))); return; }
   const permisos = d.permisos || {};
@@ -524,21 +524,42 @@ function panelCodigos(lista) {
 }
 
 // ---------- Temporada (equipo) ----------
+// Cerrar va en dos pasos: confirmar y programar; se cierra sola a la semana y se puede revertir mientras tanto.
+const faltaPara = (iso) => { const ms = new Date(iso).getTime() - Date.now(); if (ms <= 0) return 'en cualquier momento'; const d = Math.floor(ms / 86400000); const h = Math.floor((ms % 86400000) / 3600000); return d ? `en ${d} ${d === 1 ? 'día' : 'días'} y ${h} h` : `en ${h} h`; };
 function panelTemporada(t) {
   const caja = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'EQUIPO · TEMPORADA DE LA MONEDA DORADA' }));
   if (!t) { caja.append(el('p', { className: 'sub', textContent: 'No hay una temporada abierta.' })); return caja; }
-  caja.append(el('p', { textContent: `${t.nombre}, abierta desde el ${t.inicio}.` }),
-    el('p', { className: 'sub', textContent: 'Al cerrarla se entregan los premios del top 100 de cada máquina y empieza la siguiente mañana. No se puede deshacer.' }));
-  const nombre = el('input', { maxLength: 40, placeholder: 'Nombre de la siguiente (opcional)', 'aria-label': 'Nombre de la siguiente temporada' });
   const aviso = el('p', { className: 'sub', role: 'status' });
+  if (t.cierre_oficial) {
+    const cuando = new Date(t.cierre_oficial).toLocaleString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    caja.append(el('p', {}, el('strong', { textContent: `${t.nombre} se cierra ${faltaPara(t.cierre_oficial)}` }), ` (${cuando}).`),
+      el('p', { className: 'sub', textContent: `Cuentan las partidas hasta el ${t.cierre_corte}. Al cerrarse se entregan los premios del top 100 de cada máquina y empieza ${t.cierre_nombre || 'la siguiente'}. Hasta entonces lo puedes revertir.` }));
+    const revertir = el('button', { type: 'button', className: 'boton', textContent: 'Revertir el cierre' });
+    revertir.addEventListener('click', async () => {
+      revertir.disabled = true; aviso.textContent = 'Revirtiendo…';
+      try { await api('/api/creadores', { accion: 'temporada-revertir' }); aviso.textContent = `Listo: ${t.nombre} sigue abierta.`; setTimeout(pintarEquipo, 1500); }
+      catch (err) { aviso.textContent = err.message; revertir.disabled = false; }
+    });
+    caja.append(el('div', { className: 'acciones' }, revertir), aviso);
+    return caja;
+  }
+  caja.append(el('p', { textContent: `${t.nombre}, abierta desde el ${t.inicio}.` }),
+    el('p', { className: 'sub', textContent: 'Al cerrarla queda programada: se cierra sola en 7 días y durante esa semana la puedes revertir. Cuentan las partidas hasta hoy.' }));
+  const nombre = el('input', { maxLength: 40, placeholder: 'Nombre de la siguiente (opcional)', 'aria-label': 'Nombre de la siguiente temporada' });
   const cerrar = el('button', { type: 'button', className: 'boton secundario', textContent: `Cerrar ${t.nombre}` });
-  let seguro = false;
-  cerrar.addEventListener('click', async () => {
-    if (!seguro) { seguro = true; cerrar.textContent = `Sí, cerrar ${t.nombre} y entregar premios`; aviso.textContent = 'Toca otra vez para confirmar.'; return; }
-    cerrar.disabled = true; aviso.textContent = 'Entregando premios…';
-    try { const r = await api('/api/creadores', { accion: 'temporada-cerrar', nombre: nombre.value }); aviso.textContent = `${r.cerrada} cerrada: ${r.entregados} premios entregados. Empieza ${r.siguiente}.`; setTimeout(pintarEquipo, 2500); }
-    catch (err) { aviso.textContent = `${err.message} Puedes volver a tocar: nadie cobra dos veces.`; cerrar.disabled = false; }
+  const confirmar = el('div', { className: 'confirmar oculto' },
+    el('p', {}, el('strong', { textContent: `¿Programar el cierre de ${t.nombre}?` })),
+    el('p', { className: 'sub', textContent: 'Se cierra sola en 7 días y entonces se entregan los premios. Puedes revertirlo durante esa semana.' }));
+  const si = el('button', { type: 'button', className: 'boton', textContent: 'Sí, programar el cierre' });
+  const no = el('button', { type: 'button', className: 'boton secundario', textContent: 'Cancelar' });
+  confirmar.append(el('div', { className: 'acciones' }, si, no));
+  cerrar.addEventListener('click', () => { confirmar.classList.remove('oculto'); cerrar.classList.add('oculto'); });
+  no.addEventListener('click', () => { confirmar.classList.add('oculto'); cerrar.classList.remove('oculto'); });
+  si.addEventListener('click', async () => {
+    si.disabled = true; no.disabled = true; aviso.textContent = 'Programando…';
+    try { const r = await api('/api/creadores', { accion: 'temporada-cerrar', nombre: nombre.value }); aviso.textContent = `${r.programada} se cierra ${faltaPara(r.oficial)}.`; setTimeout(pintarEquipo, 1500); }
+    catch (err) { aviso.textContent = err.message; si.disabled = false; no.disabled = false; }
   });
-  caja.append(nombre, el('div', { className: 'acciones' }, cerrar), aviso);
+  caja.append(nombre, el('div', { className: 'acciones' }, cerrar), confirmar, aviso);
   return caja;
 }

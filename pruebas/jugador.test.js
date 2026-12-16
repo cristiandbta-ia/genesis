@@ -36,7 +36,8 @@ globalThis.fetch = async (url, op = {}) => {
         { id: 2, moneda: 'comun', precio: 30, vendedor: 'PLAYER1', vendedorId: ID, mia: false, objeto: { id: 'nave-x', juego: 'galactica', nombre: 'Nave X', rareza: 'magnifica' } }],
       bolsaDeObjetos: [{ id: 9, origen: 'crafteo', objeto: { id: 'salto-capa', juego: 'salto', nombre: 'Capa', rareza: 'comun' }, venta: null }] };
   } else if (u.startsWith('/api/biblioteca') && cuerpo) json = { activo: true, ok: true };
-  else if (u.startsWith('/api/creadores') && !cuerpo) json = { activo: true, equipo: true, permisos: { admin: true, fundador: true }, porRevisar: [], codigos: [], temporada: null };
+  else if (u.startsWith('/api/creadores') && !cuerpo) json = { activo: true, equipo: true, permisos: { admin: true, fundador: true }, porRevisar: [], codigos: [], temporada: globalThis.temporadaPrueba || null };
+  else if (u.startsWith('/api/creadores') && cuerpo && /^temporada-/.test(cuerpo.accion)) json = cuerpo.accion === 'temporada-cerrar' ? { activo: true, programada: 'Temporada 1', oficial: new Date(Date.now() + 7 * 864e5).toISOString() } : { activo: true, revertida: 'Temporada 1' };
   return { ok: true, status: 200, json: async () => json, text: async () => JSON.stringify(json) };
 };
 
@@ -107,6 +108,30 @@ globalThis.fetch = async (url, op = {}) => {
   ok(d.querySelectorAll('.cuenta-fila').length === 1 && /Lectora/.test(d.querySelector('.cuenta-fila').textContent), 'el filtro de escritores no filtró');
   ok(llamadas.some(([, b]) => b && b.accion === 'usuarios' && b.filtro === 'escritores'), 'el filtro no llegó a la API');
   console.log('equipo ok · una línea por cuenta (nombre, nivel, rol, título), Ver más y filtros');
+}
+// ---- Equipo › Temporada: cerrar pide confirmar, queda programado 7 días y se puede revertir ----
+{
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const w = new JSDOM(html, { url: 'https://genesis.test/#perfil-equipo', pretendToBeVisual: true }).window; poner(w);
+  w.localStorage.setItem('genesis.sesion', JSON.stringify({ access_token: 't', expira: Date.now() / 1000 + 3600, perfil: { id: 'otro', nombre: 'PLAYER2' } }));
+  globalThis.temporadaPrueba = { id: 1, nombre: 'Temporada 1', inicio: '2026-12-01' };
+  const M = await import('../comun/mercado.js?t=1');
+  await M.pintarEquipo(); await espera();
+  const d = w.document; const boton = (re) => [...d.querySelectorAll('#equipo-cuerpo button')].find((b) => re.test(b.textContent));
+  boton(/^Temporada$/).click(); await espera();
+  ok(/7 días/.test(d.getElementById('equipo-cuerpo').textContent), 'la temporada debe decir que se cierra en 7 días');
+  const antes = llamadas.length;
+  boton(/^Cerrar Temporada 1/).click(); await espera();
+  ok(llamadas.length === antes && !d.querySelector('.confirmar').classList.contains('oculto'), 'cerrar debe pedir confirmación antes de llamar');
+  boton(/Sí, programar/).click(); await espera(); await espera();
+  ok(llamadas.some(([, b]) => b && b.accion === 'temporada-cerrar'), 'confirmar no programó el cierre');
+  globalThis.temporadaPrueba = { id: 1, nombre: 'Temporada 1', inicio: '2026-12-01', cierre_oficial: new Date(Date.now() + 6.5 * 864e5).toISOString(), cierre_corte: '2026-12-16' };
+  await M.pintarEquipo(); await espera(); boton(/^Temporada$/).click(); await espera();
+  ok(/se cierra en 6 días/.test(d.getElementById('equipo-cuerpo').textContent) && boton(/Revertir/), 'falta la cuenta regresiva o Revertir: ' + d.getElementById('equipo-cuerpo').textContent.slice(0, 200));
+  boton(/Revertir/).click(); await espera(); await espera();
+  ok(llamadas.some(([, b]) => b && b.accion === 'temporada-revertir'), 'Revertir no llamó a la API');
+  globalThis.temporadaPrueba = null;
+  console.log('temporada ok · cerrar pide confirmar, queda programado 7 días con cuenta regresiva y se puede revertir');
 }
 
 // ---- Mercado › Bazar: objetos de los juegos con filtros por juego, rareza y moneda; vender lo de tu bolsa ----

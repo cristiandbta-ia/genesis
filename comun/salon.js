@@ -237,7 +237,7 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
   if (modo === 'competitivo' && t && t.temporada) {
     selector($('tabla-temporadas'), 'Temporada', t.temporadas.map((x) => [String(x.id), `${x.nombre}${x.cerrada ? '' : ' (actual)'}`]), String(t.temporada.id), (v) => { temporadaElegida = v; cargarTabla(tablaElegida, 'competitivo'); });
     $('tabla-titulo').textContent = `${t.temporada.nombre.toUpperCase()} · ${nombreDe(juego).toUpperCase()}`;
-    $('tabla-sub').textContent = t.temporada.cerrada ? `Cerró el ${t.temporada.fin}.` : `Top 100 desde el ${t.temporada.inicio}.`;
+    $('tabla-sub').textContent = t.temporada.cerrada ? `Cerró el ${t.temporada.fin}.` : t.temporada.cierre_oficial ? `Top 100 del ${t.temporada.inicio} al ${t.temporada.cierre_corte}. Premios el ${new Date(t.temporada.cierre_oficial).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}.` : `Top 100 desde el ${t.temporada.inicio}.`;
   }
   const vacio = { competitivo: `Nadie ha usado su moneda dorada en ${nombreDe(juego)}. ¿Serás el primero?`, libre: `Aún no hay partidas en ${nombreDe(juego)}. ¿Serás el primero?`, semana: cualSemana === 'pasada' ? 'Nadie jugó esta máquina la semana pasada.' : 'Nadie ha marcado puntos esta semana. ¿Serás el primero?' }[modo];
   filasTabla($('tabla-lista'), t, vacio);

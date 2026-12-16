@@ -68,9 +68,12 @@ export default async function handler(req, res) {
     let temporadas = null; let temporada = null;
     if (tipo === 'competitivo') {
       // Competitivo: el top 100 de la temporada (la actual o una pasada), todas con repetición.
-      try { temporadas = await sb('temporadas?select=id,nombre,inicio,fin,cerrada&order=id.desc&limit=20'); } catch { temporadas = []; }
+      try { temporadas = await sb('temporadas?select=id,nombre,inicio,fin,cerrada,cierre_corte,cierre_oficial&order=id.desc&limit=20'); }
+      catch { try { temporadas = await sb('temporadas?select=id,nombre,inicio,fin,cerrada&order=id.desc&limit=20'); } catch { temporadas = []; } }
       temporada = temporadas.find((x) => String(x.id) === String(q.temporada)) || temporadas.find((x) => !x.cerrada) || temporadas[0] || null;
-      const rango = temporada ? `&fecha=gte.${temporada.inicio}${temporada.fin ? `&fecha=lte.${temporada.fin}` : ''}` : '';
+      // Con el cierre programado, la tabla cuenta hasta el día del corte (lo que se juega después va a la siguiente).
+      const hasta = temporada && (temporada.fin || temporada.cierre_corte);
+      const rango = temporada ? `&fecha=gte.${temporada.inicio}${hasta ? `&fecha=lte.${hasta}` : ''}` : '';
       filas = unaPorCuenta(await sbConVersion(`retos?select=${campos},usuario_id&${filtroJuego(juego)}&valido=eq.true&usuario_id=not.is.null${rango}&order=puntos.desc,creado.asc&limit=5000`), LIMITES.competitivo)
         .map((f, i) => ({ ...f, premio: premioDeTemporada(i + 1) }));
     }

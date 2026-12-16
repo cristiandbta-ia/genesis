@@ -25,9 +25,47 @@ const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const enlaceValido = (v) => { try { const x = new URL(v); return x.protocol === 'https:' ? x.toString().slice(0, 200) : ''; } catch { return ''; } };
 const esEquipo = async (u) => (await permisosDe(u)).admin;
 
+export const DIAS_PARA_CERRAR = 7;
+// Cierra de verdad las temporadas cuyo cierre programado ya se cumplió: entrega los premios del top 100 de cada
+// máquina (partidas hasta el corte) y abre la siguiente. Si se corta a la mitad, se vuelve a correr: nadie cobra dos veces.
+export async function cerrarVencidas() {
+  let vencidas = [];
+  try { vencidas = await sb(`temporadas?select=id,nombre,inicio,cierre_corte,cierre_nombre&cerrada=eq.false&cierre_oficial=lte.${new Date().toISOString()}&order=id.asc`); } catch { return []; }
+  const hechas = [];
+  for (const t of vencidas) {
+    const fecha = t.cierre_corte; let entregados = 0;
+    for (const juego of JUEGOS_ARCADE) {
+      const filas = unaPorCuenta((await sb(`retos?select=usuario_id,puntos&${filtroJuego(juego)}&valido=eq.true&usuario_id=not.is.null&fecha=gte.${t.inicio}&fecha=lte.${fecha}&order=puntos.desc,creado.asc&limit=5000`)).map((f) => ({ ...f, quien: f.usuario_id })), 100);
+      for (const [i, f] of filas.entries()) {
+        const lugar = i + 1; const p = premioDeTemporada(lugar);
+        if (lugar <= 10) await subirElite(f.quien, 'S'); // Élite S: top 10 de la moneda dorada al cerrar la temporada
+        const nuevo = await sb('premios_temporada?on_conflict=temporada,juego,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ temporada: t.id, juego, usuario_id: f.quien, lugar, monedas: p.monedas, xp: p.xp, doradas: p.doradas }) });
+        if (!nuevo.length) continue;
+        await sumarMonedas({ id: f.quien }, { monedas: p.monedas, doradas: p.doradas });
+        await cambiarProgresoDe(f.quien, (s) => {
+          const r = registrarPremioTemporada(s, { juego, lugar, nombreTemporada: t.nombre, fecha });
+          // Se le avisa la próxima vez que entre.
+          s.cont.pendientes = [...(s.cont.pendientes || []), ...r.detalle.map(([x, n]) => [`${x}: +${n} XP`, 0]), [`+${p.monedas} monedas guardadas${p.doradas ? ` y ${p.doradas} doradas extra` : ''}`, 0], ...r.insignias.map((x) => [`Insignia: ${x.nombre}`, 0])].slice(-30);
+          return r;
+        });
+        entregados += 1;
+      }
+    }
+    const cerro = await sb(`temporadas?id=eq.${t.id}&cerrada=eq.false`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ cerrada: true, fin: fecha }) });
+    if (cerro.length) {
+      const d = new Date(`${fecha}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1);
+      await sb('temporadas', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ nombre: t.cierre_nombre || `Temporada ${t.id + 1}`, inicio: d.toISOString().slice(0, 10) }) });
+    }
+    hechas.push({ temporada: t.nombre, entregados });
+  }
+  return hechas;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (!hayBaseDeDatos()) return res.status(200).json({ activo: false });
+  // Cierre programado vencido: lo corre el cron diario de Vercel y también cualquier visita al panel.
+  if (req.method === 'GET' && req.query && req.query.cron === 'temporadas') return res.status(200).json({ activo: true, cerradas: await cerrarVencidas() });
   const u = await usuarioDe(req);
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
   try {
@@ -42,7 +80,8 @@ export default async function handler(req, res) {
         const nombres = porRevisar.length ? await sb(`creadores?select=usuario_id,nombre&usuario_id=in.(${[...new Set(porRevisar.map((p) => p.creador_id))].join(',')})`) : [];
         porRevisar = await Promise.all(porRevisar.map(async (p) => ({ ...p, creador: (nombres.find((n) => n.usuario_id === p.creador_id) || {}).nombre, archivo: undefined, ver: p.archivo ? await enlaceLectura('obras', p.archivo).catch(() => null) : null })));
       }
-      const temporada = permisos.fundador ? (await sb('temporadas?select=id,nombre,inicio&cerrada=eq.false&order=id.desc&limit=1'))[0] || null : null;
+      if (permisos.fundador) await cerrarVencidas();
+      const temporada = permisos.fundador ? (await sb('temporadas?select=id,nombre,inicio,cierre_pedido,cierre_oficial,cierre_corte,cierre_nombre&cerrada=eq.false&order=id.desc&limit=1'))[0] || null : null;
       const codigos = equipo ? await sb('codigos?select=codigo,tipo,descripcion,monedas,xp,doradas,diamantes,usos_max,usos,vence,activo&order=creado.desc&limit=50') : [];
       return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, permisos, porRevisar, codigos, temporada });
     }
@@ -166,35 +205,23 @@ export default async function handler(req, res) {
       catch (err) { if (err.estado === 409) return res.status(400).json({ error: 'Ese código ya existe.' }); throw err; }
       return res.status(200).json({ activo: true, ok: true });
     }
-    // Cerrar la temporada de la moneda dorada: solo el equipo. Entrega los premios del top 100 de cada máquina
-    // y abre la temporada siguiente. Si se corta a la mitad, se puede volver a tocar: nadie cobra dos veces.
-    if (b.accion === 'temporada-cerrar') {
+    // Cerrar la temporada de la moneda dorada en dos pasos, para evitar errores: un fundador la programa (con
+    // confirmación) y se cierra sola una semana después; durante esa semana se puede revertir. Los premios del
+    // top 100 cuentan las partidas hasta el día en que se programó y la siguiente empieza al día siguiente.
+    if (b.accion === 'temporada-cerrar' || b.accion === 'temporada-revertir') {
       if (!(await permisosDe(u)).fundador) return res.status(403).json({ error: 'Solo los fundadores cierran temporadas.' });
-      const [t] = await sb('temporadas?select=id,nombre,inicio&cerrada=eq.false&order=id.desc&limit=1');
+      const [t] = await sb('temporadas?select=id,nombre,inicio,cierre_oficial&cerrada=eq.false&order=id.desc&limit=1');
       if (!t) return res.status(400).json({ error: 'No hay una temporada abierta.' });
-      const { fecha } = ahoraMexico(); let entregados = 0;
-      for (const juego of JUEGOS_ARCADE) {
-        const filas = unaPorCuenta((await sb(`retos?select=usuario_id,puntos&${filtroJuego(juego)}&valido=eq.true&usuario_id=not.is.null&fecha=gte.${t.inicio}&fecha=lte.${fecha}&order=puntos.desc,creado.asc&limit=5000`)).map((f) => ({ ...f, quien: f.usuario_id })), 100);
-        for (const [i, f] of filas.entries()) {
-          const lugar = i + 1; const p = premioDeTemporada(lugar);
-          if (lugar <= 10) await subirElite(f.quien, 'S'); // Élite S: top 10 de la moneda dorada al cerrar la temporada
-          const nuevo = await sb('premios_temporada?on_conflict=temporada,juego,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ temporada: t.id, juego, usuario_id: f.quien, lugar, monedas: p.monedas, xp: p.xp, doradas: p.doradas }) });
-          if (!nuevo.length) continue;
-          await sumarMonedas({ id: f.quien }, { monedas: p.monedas, doradas: p.doradas });
-          await cambiarProgresoDe(f.quien, (s) => {
-            const r = registrarPremioTemporada(s, { juego, lugar, nombreTemporada: t.nombre, fecha });
-            // Se le avisa la próxima vez que entre.
-            s.cont.pendientes = [...(s.cont.pendientes || []), ...r.detalle.map(([x, n]) => [`${x}: +${n} XP`, 0]), [`+${p.monedas} monedas guardadas${p.doradas ? ` y ${p.doradas} doradas extra` : ''}`, 0], ...r.insignias.map((x) => [`Insignia: ${x.nombre}`, 0])].slice(-30);
-            return r;
-          });
-          entregados += 1;
-        }
+      if (b.accion === 'temporada-revertir') {
+        if (!t.cierre_oficial) return res.status(400).json({ error: 'Esa temporada no tiene un cierre programado.' });
+        await sb(`temporadas?id=eq.${t.id}&cerrada=eq.false`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cierre_pedido: null, cierre_oficial: null, cierre_corte: null, cierre_nombre: null, cierre_por: null }) });
+        return res.status(200).json({ activo: true, revertida: t.nombre });
       }
-      await sb(`temporadas?id=eq.${t.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cerrada: true, fin: fecha }) });
-      const d = new Date(`${fecha}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1);
-      const siguiente = texto(b.nombre, 40) || `Temporada ${t.id + 1}`;
-      await sb('temporadas', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ nombre: siguiente, inicio: d.toISOString().slice(0, 10) }) });
-      return res.status(200).json({ activo: true, cerrada: t.nombre, entregados, siguiente });
+      if (t.cierre_oficial) return res.status(400).json({ error: `El cierre de ${t.nombre} ya está programado.` });
+      const { fecha } = ahoraMexico();
+      const oficial = new Date(Date.now() + DIAS_PARA_CERRAR * 24 * 3600 * 1000).toISOString();
+      await sb(`temporadas?id=eq.${t.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cierre_pedido: new Date().toISOString(), cierre_oficial: oficial, cierre_corte: fecha, cierre_nombre: texto(b.nombre, 40) || null, cierre_por: u.id }) });
+      return res.status(200).json({ activo: true, programada: t.nombre, oficial, corte: fecha });
     }
     if (!creador) return res.status(403).json({ error: 'Primero date de alta como creador.' });
 

@@ -65,5 +65,11 @@
       "destination": "/multi/galactica/:ruta+",
       "permanent": false
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/creadores?cron=temporadas",
+      "schedule": "0 12 * * *"
+    }
   ]
 }
