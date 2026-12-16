@@ -113,7 +113,7 @@ export async function pintarEquipo() {
 }
 
 // ---------- Usuarios (administradores) y títulos (fundadores) ----------
-const TITULOS_EQUIPO = [['', 'Sin título'], ['fundador', 'Fundador'], ['asociado', 'Asociado'], ['interno', 'Interno'], ['elite', 'Élite'], ['colega', 'Colega'], ['administrador', 'Administrador']];
+const TITULOS_EQUIPO = [['', 'Sin título'], ['fundador', 'Fundador'], ['asociado', 'Asociado'], ['interno', 'Interno'], ['pro', 'PRO'], ['colega', 'Colega'], ['administrador', 'Administrador']];
 const ROLES_EQUIPO = { jugador: 'Jugador', lector: 'Lector', creador: 'Creador', mecenas: 'Mecenas', coleccionista: 'Coleccionista', espectador: 'Espectador' };
 function panelUsuarios(permisos) {
   const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: permisos.fundador ? 'EQUIPO · CUENTAS Y TÍTULOS' : 'EQUIPO · CUENTAS' }));
@@ -136,7 +136,7 @@ function filaUsuario(u, esFundador, recargar) {
   const n = (x) => Number(x || 0).toLocaleString('es-MX');
   const nombreTitulo = (TITULOS_EQUIPO.find((x) => x[0] === (u.titulo || '')) || ['', ''])[1];
   const caja = el('div', { className: 'obra' },
-    el('p', {}, el('strong', { textContent: u.nombre }), `${u.titulo ? ` · ${nombreTitulo}` : ''}${u.admin ? ' · administra' : ''}${u.tipo === 'nino' ? ' · cuenta de niño' : ''}`),
+    el('p', {}, el('strong', { textContent: u.nombre }), `${u.titulo ? ` · ${nombreTitulo}` : ''}${u.elite ? ` · Élite ${u.elite}` : ''}${u.admin ? ' · administra' : ''}${u.tipo === 'nino' ? ' · cuenta de niño' : ''}`),
     el('p', { className: 'sub', textContent: `Nivel ${u.nivel} · ${n(u.xp)} XP · ${ROLES_EQUIPO[u.rol] || 'Jugador'} · ${n(u.partidas)} partidas · ${u.insignias} insignias` }),
     el('p', { className: 'sub', textContent: `${n(u.monedas)} monedas · ${u.doradasExtra} doradas guardadas · ${u.premiosSemana} premios semanales · ${u.premiosTemporada} de temporada · ${u.canjes.length} códigos canjeados` }));
   if (u.alertas.length) caja.append(el('p', { className: 'alerta-cuenta', textContent: `Revisar: ${u.alertas.join(' · ')}` }));

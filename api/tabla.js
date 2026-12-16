@@ -14,10 +14,10 @@ import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
 //   ?tipo=hoy                       → la mejor partida de moneda dorada de hoy en cada máquina
 export const LIMITES = { competitivo: 100, libre: 50, semana: 30, reto: 10 };
 const sinRepeticion = (filas) => filas.map(({ id, ...f }) => f);
-// Quita la cuenta de cada fila y deja su título (Fundador, Élite…) para mostrarlo junto al nombre.
+// Quita la cuenta de cada fila y deja su título y su Élite para mostrarlo junto al nombre.
 async function conTitulos(filas) {
   const t = await titulosDe(filas.map((f) => f._u || f.usuario_id));
-  return filas.map(({ _u, usuario_id: x, ...f }) => ({ ...f, ...(t[_u || x] ? { titulo: t[_u || x] } : {}) }));
+  return filas.map(({ _u, usuario_id: x, ...f }) => ({ ...f, ...(t[_u || x] || {}) }));
 }
 // Un puntaje por cuenta: el mejor de cada quien (las filas ya vienen de mayor a menor).
 export function unaPorCuenta(filas, limite) {

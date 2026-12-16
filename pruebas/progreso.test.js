@@ -1,5 +1,5 @@
 // Niveles, experiencia e insignias (módulo puro que usan el teléfono y el servidor).
-import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, premioDeLugar, registrarPremioTemporada, XP, rolDe, TITULOS } from '../comun/progreso.js';
+import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, premioDeLugar, registrarPremioTemporada, XP, rolDe, TITULOS, etiquetaDe } from '../comun/progreso.js';
 const ok = (c, m) => { if (!c) throw new Error(m); };
 // Curva: 1–7 fácil, 8–20 explorador, 21–42 coleccionista; cada nivel cuesta más que el anterior.
 ok(xpTotal(8) < 300 && xpTotal(21) < 2000 && xpTotal(42) > 10000, `curva fuera de rango ${xpTotal(8)} ${xpTotal(21)} ${xpTotal(42)}`);
@@ -60,5 +60,6 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
 { ok(rolDe(estadoVacio()) === 'jugador', 'rol de una cuenta nueva');
   ok(rolDe({ ...estadoVacio(), partidas: 10, cont: { libros: { terminados: 3, comprados: 3 } } }) === 'lector', 'rol de quien lee');
   ok(rolDe({ ...estadoVacio(), partidas: 40, cont: { publicadas: 1 } }) === 'creador', 'rol de quien publica');
-  ok(Object.keys(TITULOS).length === 6 && TITULOS.elite === 'Élite', 'títulos'); }
+  ok(Object.keys(TITULOS).length === 6 && TITULOS.pro === 'PRO' && !TITULOS.elite, 'títulos');
+  ok(etiquetaDe('fundador', 'C') === 'Fundador · Élite C' && etiquetaDe(null, 'S') === 'Élite S' && etiquetaDe(null, null) === '', 'etiqueta de título y élite'); }
 console.log(`progreso ok · nivel 8 = ${xpTotal(8)} XP, 21 = ${xpTotal(21)}, 42 = ${xpTotal(42)} · ${COLECCIONABLES.length} insignias`);

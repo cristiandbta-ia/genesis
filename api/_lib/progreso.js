@@ -3,6 +3,8 @@ import { sb, filtroJuego } from './supabase.js';
 import { semanaDe } from './juegos.js';
 import { estadoVacio, nivelDe, otorgar, porId, corregirHistoricas, JUEGOS_ARCADE, premioDeLugar, registrarPremioSemana } from '../../comun/progreso.js';
 import { sumarMonedas } from './monedas.js';
+import { subirElite } from './permisos.js';
+const TOP_HISTORICO = 50; // el top de siempre que se ve en la Gran Tabla (Libre)
 
 export function ahoraMexico() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
@@ -58,15 +60,17 @@ export async function insigniasDeCierreDeMes(u, s, fecha) {
   if (s.cont.mesRevisado >= mes) return [];
   s.cont.mesRevisado = mes;
   const corte = `${mes}-01T06:00:00Z`; // 00:00 del día 1 en Ciudad de México
-  const ids = [];
+  const ids = []; let enTop = false;
   try {
     for (const juego of JUEGOS_ARCADE) {
       const todas = await sb(`marcas?select=usuario_id&${filtroJuego(juego)}&creado=lt.${corte}&order=puntos.desc,creado.asc&limit=2000`);
       const vistos = []; for (const f of todas) if (!vistos.includes(f.usuario_id)) vistos.push(f.usuario_id);
       const lugar = vistos.indexOf(u.id) + 1;
       if (lugar > 0) for (const n of [10, 5, 3, 1]) if (lugar <= n) ids.push(`historico-${n}`);
+      if (lugar > 0 && lugar <= TOP_HISTORICO) enTop = true;
     }
   } catch { /* sin tabla */ }
+  if (enTop) await subirElite(u.id, 'B');
   return [...new Set(ids)].filter((id) => porId[id]);
 }
 
@@ -87,13 +91,14 @@ export async function premiosDeSemana(u, s, fecha) {
   if (s.cont.semanaRevisada >= semana) return r;
   s.cont.semanaRevisada = semana;
   const d = new Date(`${semana}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7); const pasada = d.toISOString().slice(0, 10);
-  let monedas = 0; let doradas = 0;
+  let monedas = 0; let doradas = 0; let enTopSemanal = 0; let enTop10 = 0;
   for (const juego of JUEGOS_ARCADE) {
     try {
       const top = await sb(`marcas?select=usuario_id&${filtroJuego(juego)}&semana=eq.${pasada}&order=puntos.desc,creado.asc&limit=200`);
       const vistos = []; for (const f of top) if (!vistos.includes(f.usuario_id)) vistos.push(f.usuario_id);
       const lugar = vistos.indexOf(u.id) + 1; const p = lugar > 0 ? premioDeLugar(lugar) : null;
       if (!p) continue;
+      enTopSemanal += 1; if (lugar <= 10) enTop10 += 1;
       const nuevo = await sb('premios_semana?on_conflict=semana,juego,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ semana: pasada, juego, usuario_id: u.id, lugar, xp: p.xp }) });
       if (!nuevo.length) continue;
       const x = registrarPremioSemana(s, { juego, lugar, fecha });
@@ -101,6 +106,9 @@ export async function premiosDeSemana(u, s, fecha) {
       monedas += p.monedas; doradas += p.doradas;
     } catch { /* sin tabla de esta máquina */ }
   }
+  // Élite C: quedaste en el top semanal de alguna máquina. Élite A: top 10 de todas la misma semana.
+  if (enTop10 === JUEGOS_ARCADE.length) await subirElite(u.id, 'A');
+  else if (enTopSemanal) await subirElite(u.id, 'C');
   if (monedas || doradas) {
     try { await sumarMonedas(u, { monedas, doradas }); } catch { /* las monedas no se pudieron sumar */ }
     if (monedas) r.detalle.push([`+${monedas} monedas de premio`, 0]);

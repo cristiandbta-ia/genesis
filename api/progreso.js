@@ -20,16 +20,9 @@ export default async function handler(req, res) {
     const s = await cargar(u);
     if (req.method === 'GET') {
       const n = nivelDe(s.xp);
-      // Título: el que dio el equipo; si no tiene, Élite cuando está en el 0.1 % con más XP (con 1000 cuentas o más).
-      const permisos = await permisosDe(u); let titulo = permisos.titulo;
-      if (!titulo) {
-        try {
-          const todos = await sb('progreso?select=xp&order=xp.desc&limit=50000');
-          const k = Math.floor(todos.length * 0.001);
-          if (k >= 1 && s.xp >= todos[k - 1].xp) titulo = 'elite';
-        } catch { /* sin élite */ }
-      }
-      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, rol: rolDe(s), titulo, admin: permisos.admin, fundador: permisos.fundador });
+      // Título: el que dio el equipo. Élite: el nivel que ganó jugando (C, B, A o S).
+      const permisos = await permisosDe(u);
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, rol: rolDe(s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     const b = req.body || {}; const { fecha, hora } = ahoraMexico(); const xp0 = s.xp;

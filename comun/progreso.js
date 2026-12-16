@@ -101,8 +101,10 @@ export function rolDe(s) {
   };
   return Object.entries(puntos).reduce((a, b) => (b[1] > a[1] ? b : a), ['jugador', 0])[0];
 }
-// Títulos que da el equipo (élite también llega solo: el 0.1 % con más XP, cuando haya 1000 cuentas o más).
-export const TITULOS = { fundador: 'Fundador', asociado: 'Asociado', interno: 'Interno', elite: 'Élite', colega: 'Colega', administrador: 'Administrador' };
+// Títulos que da un fundador.
+export const TITULOS = { fundador: 'Fundador', asociado: 'Asociado', interno: 'Interno', pro: 'PRO', colega: 'Colega', administrador: 'Administrador' };
+// Élite (C, B, A, S) llega sola jugando y se muestra junto al título.
+export function etiquetaDe(titulo, elite) { return [TITULOS[titulo], elite && `Élite ${elite}`].filter(Boolean).join(' · '); }
 
 // ---------- Catálogo ----------
 // grupo: jugar (por jugar), desempeno, rol, coleccion. dificultad: 1 (muy fácil) a 6 (legendaria).

@@ -8,7 +8,7 @@
 import { hayBaseDeDatos, sb, usuarioDe, enlaceSubida, enlaceLectura } from './_lib/supabase.js';
 import { ahoraMexico, cambiarProgresoDe } from './_lib/progreso.js';
 import { sumarMonedas } from './_lib/monedas.js';
-import { permisosDe, TITULOS } from './_lib/permisos.js';
+import { permisosDe, TITULOS, subirElite } from './_lib/permisos.js';
 import { otorgar, PUBLICAR, registrarPremioTemporada, premioDeTemporada, JUEGOS_ARCADE, nivelDe, rolDe } from '../comun/progreso.js';
 import { unaPorCuenta } from './tabla.js';
 import { filtroJuego } from './_lib/supabase.js';
@@ -66,7 +66,7 @@ export default async function handler(req, res) {
       const ids = perfiles.map((x) => x.id); const lista = ids.join(',');
       const [prog, mon, tit, sem, temp, can] = ids.length ? await Promise.all([
         sb(`progreso?select=usuario_id,xp,estado&usuario_id=in.(${lista})`), sb(`monedas?select=usuario_id,saldo,banco,doradas_extra&usuario_id=in.(${lista})`),
-        sb(`titulos?select=usuario_id,titulo,admin&usuario_id=in.(${lista})`), sb(`premios_semana?select=usuario_id,xp&usuario_id=in.(${lista})`),
+        sb(`titulos?select=usuario_id,titulo,admin,elite&usuario_id=in.(${lista})`), sb(`premios_semana?select=usuario_id,xp&usuario_id=in.(${lista})`),
         sb(`premios_temporada?select=usuario_id,monedas,xp,doradas&usuario_id=in.(${lista})`), sb(`canjes?select=usuario_id,codigo&usuario_id=in.(${lista})`),
       ]) : [[], [], [], [], [], []];
       const usuarios = perfiles.map((x) => {
@@ -78,7 +78,7 @@ export default async function handler(req, res) {
         if ((s.partidas || 0) < 5 && (p ? p.xp : 0) > 3000) alertas.push('mucha XP con pocas partidas');
         if ((m.banco || 0) > 50000 && !premiosTemp.length) alertas.push('muchas monedas guardadas sin premios de temporada');
         return {
-          id: x.id, nombre: x.nombre_visible, tipo: x.tipo, desde: x.creado, titulo: t.titulo || null, admin: Boolean(t.admin),
+          id: x.id, nombre: x.nombre_visible, tipo: x.tipo, desde: x.creado, titulo: t.titulo || null, elite: t.elite || null, admin: Boolean(t.admin),
           nivel: nivelDe(p ? p.xp : 0).nivel, xp: p ? p.xp : 0, rol: rolDe({ insignias: {}, cont: {}, ...s }), partidas: s.partidas || 0, insignias: Object.keys(s.insignias || {}).length,
           monedas: (m.saldo || 0) + (m.banco || 0), doradasExtra: m.doradas_extra || 0,
           premiosSemana: premiosSemana.length, premiosTemporada: premiosTemp.length, canjes: canjes.map((y) => y.codigo), alertas,
@@ -126,6 +126,7 @@ export default async function handler(req, res) {
         const filas = unaPorCuenta((await sb(`retos?select=usuario_id,puntos&${filtroJuego(juego)}&valido=eq.true&usuario_id=not.is.null&fecha=gte.${t.inicio}&fecha=lte.${fecha}&order=puntos.desc,creado.asc&limit=5000`)).map((f) => ({ ...f, quien: f.usuario_id })), 100);
         for (const [i, f] of filas.entries()) {
           const lugar = i + 1; const p = premioDeTemporada(lugar);
+          if (lugar <= 10) await subirElite(f.quien, 'S'); // Élite S: top 10 de la moneda dorada al cerrar la temporada
           const nuevo = await sb('premios_temporada?on_conflict=temporada,juego,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ temporada: t.id, juego, usuario_id: f.quien, lugar, monedas: p.monedas, xp: p.xp, doradas: p.doradas }) });
           if (!nuevo.length) continue;
           await sumarMonedas({ id: f.quien }, { monedas: p.monedas, doradas: p.doradas });
