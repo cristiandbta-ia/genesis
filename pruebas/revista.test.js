@@ -1,0 +1,55 @@
+// Revista: cada página se arma en el servidor, sin errores, con lo escrito escapado y los formatos completos.
+import assert from 'node:assert/strict';
+import handler from '../api/biblioteca.js';
+import { ARTICULOS } from '../api/_lib/revista/contenido.js';
+import { SECCIONES } from '../api/_lib/revista/config.js';
+import { bloques, enLinea } from '../api/_lib/revista/texto.js';
+import { faltantes } from '../api/_lib/revista/index.js';
+
+function pedir(revista) {
+  return new Promise((listo) => {
+    const res = { h: {}, estado: 0, setHeader(k, v) { this.h[k.toLowerCase()] = v; }, status(e) { this.estado = e; return this; },
+      send(c) { listo({ estado: this.estado, tipo: this.h['content-type'], cuerpo: c }); }, json(c) { listo({ estado: this.estado, json: c }); } };
+    handler({ method: 'GET', query: { revista }, headers: { host: 'prueba.genesis', 'x-forwarded-proto': 'https' } }, res);
+  });
+}
+
+// Texto seguro: nada de etiquetas ni enlaces que no sean https.
+assert.equal(enLinea('<script>x</script>'), '&lt;script&gt;x&lt;/script&gt;');
+assert.ok(!enLinea('[mal](javascript:alert(1))').includes('href'));
+assert.ok(enLinea('[bien](https://ejemplo.com)').includes('href="https://ejemplo.com/"'));
+assert.ok(enLinea('**negrita** y *cursiva*').includes('<strong>negrita</strong>') && enLinea('*cursiva*').includes('<em>cursiva</em>'));
+const b = bloques('## T\n\nUno\n\n- a\n- b\n\n```prompt\n<hola>\n```\n\n> cita');
+assert.deepEqual(b.map((x) => x.tipo), ['h2', 'p', 'lista', 'prompt', 'cita']);
+assert.ok(b[3].html.includes('&lt;hola&gt;'));
+
+// Las piezas del repositorio cumplen su formato fijo.
+for (const a of ARTICULOS) {
+  assert.deepEqual(faltantes(a), [], `${a.slug}: ${faltantes(a).join(', ')}`);
+  assert.ok(SECCIONES.some((s) => s.id === a.seccion), a.slug);
+  for (const f of a.fuentes) assert.ok(f.url.startsWith('https://'), f.url);
+}
+assert.equal(new Set(ARTICULOS.map((a) => a.slug)).size, ARTICULOS.length, 'slugs repetidos');
+
+const portada = await pedir('portada');
+assert.equal(portada.estado, 200); assert.ok(portada.tipo.startsWith('text/html'));
+for (const a of ARTICULOS) assert.ok(portada.cuerpo.includes(`/revista/${a.seccion}/${a.slug}`), `portada sin ${a.slug}`);
+assert.ok(portada.cuerpo.includes('rv-anuncio'), 'portada sin espacio de anuncio');
+for (const s of SECCIONES) {
+  const p = await pedir(s.id); assert.equal(p.estado, 200, s.id);
+}
+for (const a of ARTICULOS) {
+  const p = await pedir(`${a.seccion}/${a.slug}`);
+  assert.equal(p.estado, 200, a.slug);
+  assert.ok(p.cuerpo.includes('application/ld+json') && p.cuerpo.includes('rel="canonical"'), `${a.slug} sin datos para buscadores`);
+  assert.ok(!/<script>(?!.*ld\+json)/.test(p.cuerpo.replace(/<script type="application\/ld\+json">.*?<\/script>/g, '')), `${a.slug} con script suelto`);
+  if (a.seccion === 'resenas') assert.ok(p.cuerpo.includes('rv-veredicto') && p.cuerpo.includes('de 10'), 'reseña sin calificación');
+  if (a.fuentes.length) assert.ok(p.cuerpo.includes('rv-fuentes'), `${a.slug} sin fuentes`);
+}
+for (const r of ['sobre', 'anunciate']) assert.equal((await pedir(r)).estado, 200, r);
+const mapa = await pedir('sitemap.xml'); assert.ok(mapa.cuerpo.includes('<urlset') && mapa.cuerpo.includes('https://prueba.genesis/revista/noticias/'));
+const feed = await pedir('rss.xml'); assert.ok(feed.cuerpo.includes('<rss') && feed.cuerpo.includes('<item>'));
+assert.equal((await pedir('noticias/no-existe')).estado, 404);
+assert.equal((await pedir('nada/de/nada')).estado, 404);
+const red = await pedir('_redaccion'); assert.equal(red.estado, 200); assert.equal(red.json.conCuenta, false); assert.ok(red.json.formatos.resenas.length);
+console.log('Revista: ok', ARTICULOS.length, 'artículos,', SECCIONES.length, 'secciones');

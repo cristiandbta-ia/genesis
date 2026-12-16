@@ -12,11 +12,17 @@ import { catalogo } from './_lib/catalogo.js';
 import { bitquest } from './_lib/bitquest.js';
 import { registrarLibro, LIBROS } from '../comun/progreso.js';
 import { permisosDe } from './_lib/permisos.js';
+import { revista, esDeRevista } from './_lib/revista/index.js';
 
 const esEquipo = async (u) => (await permisosDe(u)).admin;
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  // La revista también vive aquí: sus páginas (GET ?revista=…) no necesitan cuenta ni base de datos.
+  if (esDeRevista(req)) {
+    try { return await revista(req, res, req.method === 'GET' && req.query.revista !== '_redaccion' ? null : await usuarioDe(req)); }
+    catch { return res.status(502).json({ error: 'La revista no respondió. Intenta otra vez.' }); }
+  }
   if (!hayBaseDeDatos()) return res.status(200).json({ activo: false, libros: [] });
   const u = await usuarioDe(req);
   try {

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Redacción · Revista Genesis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/comun/estilo.css">
+<link rel="stylesheet" href="/comun/revista.css">
+</head>
+<body class="rv">
+<header class="barra">
+<a class="marca-g" href="/#genesis" aria-label="Genesis: ver todo lo que hay">G</a>
+<div class="hud">
+<span class="hud-item" title="Monedas de la semana"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">70</b><span class="oculto"> monedas</span></span>
+<span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
+<span class="hud-nivel" id="hud-nivel">Nv 1</span>
+<a class="hud-nombre" id="hud-nombre" href="/#perfil" aria-label="Tu perfil">Invitado</a>
+</div>
+</header>
+<div class="rv-cabeza"><a class="rv-marca" href="/revista">Revista</a><span class="rv-lema">Redacción</span></div>
+<main class="rv-main">
+<h1 class="titulo-pestana">Redacción</h1>
+<div class="segmentos" id="rd-pestanas" role="tablist" aria-label="Partes de la redacción" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+<p class="rd-aviso oculto" id="rd-aviso" role="status"></p>
+<div id="rd-cuerpo"><p class="sub">Cargando…</p></div>
+</main>
+<script type="module" src="/comun/redaccion.js"></script>
+<script type="module" src="/comun/barra.js"></script>
+</body>
+</html>

@@ -71,5 +71,15 @@
       "path": "/api/creadores?cron=temporadas",
       "schedule": "0 12 * * *"
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/revista",
+      "destination": "/api/biblioteca?revista=portada"
+    },
+    {
+      "source": "/revista/:ruta*",
+      "destination": "/api/biblioteca?revista=:ruta*"
+    }
   ]
 }
