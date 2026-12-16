@@ -61,9 +61,12 @@ function toque(x, y) {
 const sostenidos = new Map();
 lienzo.addEventListener('pointerdown', (ev) => {
   const r = lienzo.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width;
-  accion(toque(x, (ev.clientY - r.top) / r.height));
+  const a = toque(x, (ev.clientY - r.top) / r.height); accion(a);
   const carril = Math.min(2, Math.max(0, Math.floor(x * 3)));
   if (info.toque === 'tablero' && info.controles[carril]?.soltar) sostenidos.set(ev.pointerId, info.controles[carril].soltar);
+  // En mitades, si el control de ese lado se mantiene (lleva «soltar»), al levantar el dedo también se avisa.
+  const lado = info.toque === 'mitades' && info.controles.find((c) => c.accion === a);
+  if (lado?.soltar) sostenidos.set(ev.pointerId, lado.soltar);
 });
 for (const t of ['pointerup', 'pointercancel']) lienzo.addEventListener(t, (ev) => { const a = sostenidos.get(ev.pointerId); if (a) { sostenidos.delete(ev.pointerId); accion(a); } });
 const TECLAS = {
@@ -75,8 +78,10 @@ document.addEventListener('keydown', (ev) => { const a = TECLAS[info.toque][ev.k
 document.addEventListener('keyup', (ev) => { const a = TECLAS[info.toque][ev.key]; const c = info.controles.find((x) => x.accion === a); if (c?.soltar && jugando) accion(c.soltar); });
 
 // ---------- Palanca sobre la pantalla (opcional: «palanca» en el catálogo) ----------
-// Thumbstick translúcido abajo al centro de la pantalla: empujarlo a un lado manda -1 o 1, y si lo mantienes repite
-// (por ejemplo, cambiar de carril). Los controles con «palanca: true» van como botones translúcidos abajo a la derecha.
+// Thumbstick translúcido abajo al centro de la pantalla. Dos maneras:
+// - con «niveles» y «centro» (volante): manda centro + posición (de -niveles a +niveles) cada vez que cambia; al soltar, centro.
+// - sin ellos: empujarla a un lado manda -1 o 1, y si la mantienes repite (por ejemplo, cambiar de carril).
+// Los controles con «palanca: true» van como botones translúcidos abajo a la derecha.
 // El juego deja libre esa franja en su dibujo. Solo se ve mientras se juega; los botones de abajo siguen igual.
 function armarPalanca() {
   const capa = document.createElement('div'); capa.className = 'palanca-capa sobre-pantalla oculto';
@@ -91,6 +96,11 @@ function armarPalanca() {
   }
   capa.append(base, botones); lienzo.parentElement.append(capa);
   const PRIMERA = info.palanca.primera || 380, REPITE = info.palanca.repetir || 230;
+  const N = info.palanca.niveles || 0, CENTRO = info.palanca.centro || 0, CURVA = info.palanca.curva || 1;
+  const esVolante = (a) => N && a >= CENTRO - N && a <= CENTRO + N;
+  // El volante solo importa en su última posición: si ya hay uno esperando en la cola, se reemplaza.
+  const volante = (a) => { if (!jugando) return; const k = cola.findIndex(esVolante); if (k >= 0) cola[k] = a; else accion(a); };
+  let nivel = 0;
   let dedo = null; let lado = 0; let reloj = null;
   const quieto = () => { lado = 0; clearTimeout(reloj); reloj = null; };
   const repetir = (espera) => { reloj = setTimeout(() => { if (lado) { accion(lado); repetir(REPITE); } }, espera); };
@@ -98,11 +108,18 @@ function armarPalanca() {
     const r = base.getBoundingClientRect(); const radio = r.width / 2 || 1;
     const dx = Math.max(-radio, Math.min(radio, ev.clientX - (r.left + radio)));
     perilla.style.transform = `translate(${dx}px, 0)`;
-    const f = dx / radio; const nuevo = f > 0.45 ? 1 : f < -0.45 ? -1 : 0;
+    const f = dx / radio;
+    if (N) { // volante: zona muerta chica y más precisión cerca del centro
+      const m = Math.abs(f) < 0.08 ? 0 : Math.min(1, ((Math.abs(f) - 0.08) / 0.92) ** CURVA);
+      const n = Math.sign(f) * Math.round(m * N);
+      if (n !== nivel) { nivel = n; volante(CENTRO + n); }
+      return;
+    }
+    const nuevo = f > 0.45 ? 1 : f < -0.45 ? -1 : 0;
     if (nuevo && nuevo !== lado) { quieto(); lado = nuevo; accion(lado); repetir(PRIMERA); }
     else if (lado && Math.abs(f) < 0.25) quieto(); // de vuelta al centro: se puede empujar otra vez
   };
-  const soltar = () => { dedo = null; perilla.style.transform = ''; base.classList.remove('activa'); quieto(); };
+  const soltar = () => { dedo = null; perilla.style.transform = ''; base.classList.remove('activa'); quieto(); if (N && nivel) { nivel = 0; volante(CENTRO); } };
   base.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (base.setPointerCapture) try { base.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } dedo = ev.pointerId; base.classList.add('activa'); mover(ev); });
   base.addEventListener('pointermove', (ev) => { if (ev.pointerId === dedo) { ev.preventDefault(); mover(ev); } });
   for (const t of ['pointerup', 'pointercancel']) base.addEventListener(t, (ev) => { if (ev.pointerId === dedo) soltar(); });

@@ -5,13 +5,14 @@
   "color": "--a1",
   "version": 1,
   "rankeable": false,
-  "ayuda": "Elige carrera y auto con ◀ ▶ y NITRO. Rebasa para cargar el nitro. Si chocas quedas dañado: entra a pits por el carril derecho para reparar. Tres choques y se acaba.",
+  "ayuda": "Elige carrera y auto. Conduce con la palanca: las curvas te empujan hacia afuera y la barrera te choca. Rebasa para cargar el nitro. Dañado, entra a pits por la derecha.",
   "toque": "mitades",
   "controles": [
     {
       "etiqueta": "◀",
       "accion": -1,
-      "aria": "Mover a la izquierda"
+      "aria": "Mover a la izquierda",
+      "soltar": 110
     },
     {
       "etiqueta": "NITRO",
@@ -22,11 +23,13 @@
     {
       "etiqueta": "▶",
       "accion": 1,
-      "aria": "Mover a la derecha"
+      "aria": "Mover a la derecha",
+      "soltar": 110
     }
   ],
   "palanca": {
-    "primera": 380,
-    "repetir": 230
+    "niveles": 8,
+    "centro": 110,
+    "curva": 1.3
   }
 }

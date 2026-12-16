@@ -4,7 +4,7 @@
 // version: versión actual de las reglas. Las repeticiones guardan su versión y se ven con las reglas
 // con que se jugaron (juegos/<id>/v1/). rankeable: entra a la Gran Tabla y admite la moneda dorada.
 export const JUEGOS = [
-  {"id": "ruta-neon", "nombre": "Ruta Neón", "genero": "Carreras", "color": "--a1", "version": 1, "rankeable": false, "ayuda": "Elige carrera y auto con ◀ ▶ y NITRO. Rebasa para cargar el nitro. Si chocas quedas dañado: entra a pits por el carril derecho para reparar. Tres choques y se acaba.", "toque": "mitades", "controles": [{"etiqueta": "◀", "accion": -1, "aria": "Mover a la izquierda"}, {"etiqueta": "NITRO", "accion": 2, "aria": "Nitro", "palanca": true}, {"etiqueta": "▶", "accion": 1, "aria": "Mover a la derecha"}], "palanca": {"primera": 380, "repetir": 230}},
+  {"id": "ruta-neon", "nombre": "Ruta Neón", "genero": "Carreras", "color": "--a1", "version": 1, "rankeable": false, "ayuda": "Elige carrera y auto. Conduce con la palanca: las curvas te empujan hacia afuera y la barrera te choca. Rebasa para cargar el nitro. Dañado, entra a pits por la derecha.", "toque": "mitades", "controles": [{"etiqueta": "◀", "accion": -1, "aria": "Mover a la izquierda", "soltar": 110}, {"etiqueta": "NITRO", "accion": 2, "aria": "Nitro", "palanca": true}, {"etiqueta": "▶", "accion": 1, "aria": "Mover a la derecha", "soltar": 110}], "palanca": {"niveles": 8, "centro": 110, "curva": 1.3}},
   {
     id: 'carrera', nombre: 'Carrera', genero: 'Carreras', color: '--a1', version: 2, rankeable: true, sinLimite: true,
     ayuda: 'Cambia de carril: atrapa fichas (+1) y esquiva obstáculos. Poderes: escudo, imán y ×2. Cada 20 s sube el nivel y llega algo nuevo. Tres choques y se acaba.',
