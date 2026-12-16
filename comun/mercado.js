@@ -98,6 +98,18 @@ async function abrirLector(l) {
 }
 export function prepararLector(alCambiar) { prepararPantalla(alCambiar); }
 
+// ---------- Equipo (pestaña aparte en Perfil, solo para el equipo) ----------
+export async function esDelEquipo() {
+  if (!cuenta.actual()) return false;
+  try { const d = await api('/api/creadores'); return Boolean(d.activo && d.equipo); } catch (_) { return false; }
+}
+export async function pintarEquipo() {
+  const c = $('equipo-cuerpo'); c.textContent = '';
+  let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }
+  if (!d || !d.activo || !d.equipo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'Esta parte es solo para el equipo de Genesis.' }))); return; }
+  c.append(panelRevision(d.porRevisar), panelCodigos(d.codigos), panelTemporada(d.temporada));
+}
+
 // ---------- Creadores ----------
 const TIPOS = [['libros', 'Libros'], ['juegos', 'Juegos'], ['arte', 'Arte']];
 const EDADES = ['Todo público', '6 a 8 años', '9 a 12 años', '13 años o más'];
@@ -109,7 +121,7 @@ export async function pintarCreadores() {
   if (!cuenta.actual()) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'CREADORES' }), el('p', { textContent: 'Entra a tu cuenta en Perfil › Cuenta para darte de alta como creador.' }))); return; }
   let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }
   if (!d || !d.activo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'Creadores no está disponible ahora.' }))); return; }
-  if (!d.creador) { c.append(formularioAlta(null)); if (d.equipo) c.append(panelRevision(d.porRevisar), panelCodigos(d.codigos), panelTemporada(d.temporada)); return; }
+  if (!d.creador) { c.append(formularioAlta(null)); return; }
   // Panel del creador.
   const cr = d.creador;
   const panel = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: `CREADOR · ${cr.nombre.toUpperCase()}` }),
@@ -125,7 +137,6 @@ export async function pintarCreadores() {
   if (!d.obras.length) obras.append(el('p', { className: 'sub', textContent: 'Aún no postulas ninguna obra.' }));
   for (const o of d.obras) obras.append(el('div', { className: 'obra' }, el('p', {}, el('strong', { textContent: o.titulo }), ` · ${o.tipo}`), el('span', { className: `estado-obra ${o.estado}`, textContent: ESTADOS[o.estado] || o.estado }), o.nota ? el('p', { className: 'sub', textContent: `Nota del equipo: ${o.nota}` }) : null));
   c.append(obras);
-  if (d.equipo) c.append(panelRevision(d.porRevisar), panelCodigos(d.codigos), panelTemporada(d.temporada));
 }
 
 function formularioAlta(cr) {
@@ -214,7 +225,7 @@ function panelRevision(lista) {
     const aviso = el('p', { className: 'sub', role: 'status' });
     const decidir = async (decision) => {
       aviso.textContent = 'Guardando…';
-      try { await api('/api/creadores', { accion: 'revisar', id: p.id, decision, precio: Number(precio.value), nota: nota.value }); pintarCreadores(); }
+      try { await api('/api/creadores', { accion: 'revisar', id: p.id, decision, precio: Number(precio.value), nota: nota.value }); pintarEquipo(); }
       catch (err) { aviso.textContent = err.message; }
     };
     const aprobar = el('button', { type: 'button', className: 'boton', textContent: p.tipo === 'libro' ? 'Aprobar y publicar' : 'Aprobar' }); aprobar.addEventListener('click', () => decidir('aprobar'));
@@ -265,14 +276,14 @@ function panelCodigos(lista) {
   f.append(el('button', { className: 'boton', type: 'submit', textContent: 'Crear código' }), aviso);
   f.addEventListener('submit', async (ev) => {
     ev.preventDefault(); const d = Object.fromEntries(new FormData(f)); aviso.textContent = 'Creando…';
-    try { await api('/api/creadores', { accion: 'codigo-crear', ...d }); pintarCreadores(); }
+    try { await api('/api/creadores', { accion: 'codigo-crear', ...d }); pintarEquipo(); }
     catch (err) { aviso.textContent = err.message; }
   });
   t.append(f);
   for (const c of lista || []) {
     const da = [c.monedas && `${c.monedas} monedas`, c.xp && `${c.xp} XP`, c.doradas && `${c.doradas} dorada`, c.diamantes && `${c.diamantes} diamante`].filter(Boolean).join(' · ');
     const alternar = el('button', { type: 'button', className: 'boton secundario', textContent: c.activo ? 'Pausar' : 'Activar' });
-    alternar.addEventListener('click', async () => { try { await api('/api/creadores', { accion: 'codigo-activo', codigo: c.codigo, activo: !c.activo }); pintarCreadores(); } catch (_) { /* sin cambio */ } });
+    alternar.addEventListener('click', async () => { try { await api('/api/creadores', { accion: 'codigo-activo', codigo: c.codigo, activo: !c.activo }); pintarEquipo(); } catch (_) { /* sin cambio */ } });
     t.append(el('div', { className: 'obra' },
       el('p', {}, el('strong', { textContent: c.codigo }), ` · ${(TIPOS_CODIGO.find((x) => x[0] === c.tipo) || [c.tipo, c.tipo])[1]}${c.activo ? '' : ' · pausado'}`),
       el('p', { className: 'sub', textContent: `${da} · ${c.usos}${c.usos_max ? ` de ${c.usos_max}` : ''} canjes${c.vence ? ` · vence ${new Date(c.vence).toLocaleDateString('es-MX')}` : ''}${c.descripcion ? ` · ${c.descripcion}` : ''}` }),
@@ -294,7 +305,7 @@ function panelTemporada(t) {
   cerrar.addEventListener('click', async () => {
     if (!seguro) { seguro = true; cerrar.textContent = `Sí, cerrar ${t.nombre} y entregar premios`; aviso.textContent = 'Toca otra vez para confirmar.'; return; }
     cerrar.disabled = true; aviso.textContent = 'Entregando premios…';
-    try { const r = await api('/api/creadores', { accion: 'temporada-cerrar', nombre: nombre.value }); aviso.textContent = `${r.cerrada} cerrada: ${r.entregados} premios entregados. Empieza ${r.siguiente}.`; setTimeout(pintarCreadores, 2500); }
+    try { const r = await api('/api/creadores', { accion: 'temporada-cerrar', nombre: nombre.value }); aviso.textContent = `${r.cerrada} cerrada: ${r.entregados} premios entregados. Empieza ${r.siguiente}.`; setTimeout(pintarEquipo, 2500); }
     catch (err) { aviso.textContent = `${err.message} Puedes volver a tocar: nadie cobra dos veces.`; cerrar.disabled = false; }
   });
   caja.append(nombre, el('div', { className: 'acciones' }, cerrar), aviso);

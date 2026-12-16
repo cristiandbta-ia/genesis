@@ -1,7 +1,7 @@
 // Genesis · el salón: pestañas Salón, Gran Tabla, Repeticiones y Perfil (con su menú de servicios).
 import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, monedasDeCuenta } from './genesis.js';
 import { refrescarBarra } from './barra.js';
-import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, prepararCanje } from './mercado.js';
+import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, prepararCanje, esDelEquipo, pintarEquipo } from './mercado.js';
 import { banner } from './anuncios.js';
 import { COLECCIONABLES, GRUPOS, nivelDe } from './progreso.js';
 import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla } from './progreso-cliente.js';
@@ -193,10 +193,15 @@ function pintarRepeticiones() {
 // ---------- Perfil: menú de servicios ----------
 const SERVICIOS = [['cuenta', 'Cuenta'], ['libros', 'Libros'], ['tv', 'TV'], ['coleccionables', 'Coleccionables'], ['creadores', 'Creadores'], ['comunidad', 'Comunidad']];
 let servicio = 'cuenta';
+// La pestaña Equipo solo aparece para las cuentas del equipo de Genesis.
+let equipo = false;
+const actualizarEquipo = () => esDelEquipo().then((x) => { if (x !== equipo) { equipo = x; if (servicio === 'equipo' && !x) servicio = 'cuenta'; abrirServicio(); } }).catch(() => {});
 function abrirServicio(s = servicio) {
   servicio = s;
-  chips($('servicios'), SERVICIOS, s, (v) => abrirServicio(v));
-  for (const [x] of SERVICIOS) $(`s-${x}`).classList.toggle('oculto', x !== s);
+  const lista = equipo ? [...SERVICIOS, ['equipo', 'Equipo']] : SERVICIOS;
+  chips($('servicios'), lista, s, (v) => abrirServicio(v));
+  for (const [x] of [...SERVICIOS, ['equipo']]) $(`s-${x}`).classList.toggle('oculto', x !== s);
+  if (s === 'equipo') pintarEquipo();
   if (s === 'cuenta') pintarNumeros();
   if (s === 'tv') pintarMejoresDeHoy($('tv-cuerpo'));
   if (s === 'coleccionables') { pintarColeccion(); actividad('vitrina').catch(() => {}); }
@@ -272,7 +277,7 @@ function pintarPerfil(p) {
   verForm(null);
   c.append(el('p', { textContent: `Hola, ${p.nombre}. Tu moneda dorada y tus marcas de la semana entran a la Gran Tabla con este nombre.` }));
   const b = el('button', { className: 'boton secundario', type: 'button', textContent: 'Cerrar sesión' });
-  b.addEventListener('click', () => { cuenta.salir(); $('perfil-aviso').textContent = 'Cerraste sesión.'; pintarPerfil(null); pintarSalon(); refrescarBarra(); });
+  b.addEventListener('click', () => { cuenta.salir(); $('perfil-aviso').textContent = 'Cerraste sesión.'; pintarPerfil(null); pintarSalon(); refrescarBarra(); actualizarEquipo(); });
   c.append(b);
 }
 document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { $('perfil-aviso').textContent = ''; verForm(b.dataset.ir); }));
@@ -280,7 +285,7 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
   $(id).addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const boton = ev.target.querySelector('button[type=submit]'); boton.disabled = true; $('perfil-aviso').textContent = 'Un momento…';
-    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); unirAlEntrar().catch(() => {}).finally(() => { pintarNumeros(); pintarSalon(); refrescarBarra(); }); }
+    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); unirAlEntrar().catch(() => {}).finally(() => { pintarNumeros(); pintarSalon(); refrescarBarra(); actualizarEquipo(); }); }
     catch (err) { $('perfil-aviso').textContent = err.message; }
     finally { boton.disabled = false; }
   });
@@ -289,6 +294,7 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
 prepararLector(() => { if (servicio === 'libros') pintarMisLibros(); });
 prepararCanje();
+actualizarEquipo();
 document.querySelectorAll('[data-servicio]').forEach((a) => a.addEventListener('click', () => { servicio = a.dataset.servicio; }));
 pintarSalon();
 pintarPerfil((cuenta.actual() || {}).perfil || null);
