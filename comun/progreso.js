@@ -86,26 +86,56 @@ export const LIBROS = { regalia: 0.8, xpCompra: 30, xpPrimeraLectura: 10, xpAuto
 export const PUBLICAR = { libro: { xp: 200, monedas: 20, doradas: 1, fama: 10 }, juego: { xp: 300, monedas: 30, doradas: 1, fama: 15 }, arte: { xp: 80, monedas: 10, doradas: 0, fama: 5 } };
 
 // ---------- Roles y títulos ----------
-// Rol: lo que más hace cada cuenta, según su avance (se calcula solo).
-export const ROLES = { jugador: 'Jugador', lector: 'Lector', creador: 'Creador', mecenas: 'Mecenas', inversionista: 'Inversionista', coleccionista: 'Coleccionista', espectador: 'Espectador', qa: 'QA' };
-export function rolDe(s) {
+// Rol: lo que más hace cada cuenta, según su avance (se calcula solo). Cada rol tiene su personaje.
+export const ROLES = {
+  jugador: 'Jugador', competitivo: 'Competitivo', qa: 'Tester', streamer: 'Streamer', creador: 'Creador de contenido', desarrollador: 'Desarrollador',
+  escritor: 'Escritor', lector: 'Lector', interesado: 'Interesado', mecenas: 'Mecenas', inversionista: 'Inversionista',
+};
+export const PERSONAJES = {
+  jugador: 'Ninja', competitivo: 'Caza demonios', qa: 'Juez', streamer: 'Señor de los Dragones', creador: 'Elfo bardo', desarrollador: 'Mago',
+  escritor: 'Árbol sabio', lector: 'Alma elemental', interesado: 'Visionario', mecenas: 'Mecenas', inversionista: 'Criador de bestias',
+};
+const n = (s, k) => (s.cont && s.cont[k]) || 0;
+const largo = (s, k) => ((s.cont && s.cont[k]) || []).length;
+// Desarrollador: dirigir proyectos (Mago) o ser parte del equipo de otro (Constructor del reino).
+const puntosLider = (s) => 30 * n(s, 'proyectosLider') + 15 * n(s, 'etapasLider') + 60 * n(s, 'juegosPublicados');
+const puntosEquipo = (s) => 25 * n(s, 'equipos');
+export function puntosDeRoles(s) {
   const l = (s.cont && s.cont.libros) || {};
-  const insignias = Object.keys(s.insignias || {}).length;
-  const puntos = {
+  return {
     // Jugador: no cuenta jugar mucho, sino jugar en racha: cada 5 partidas seguidas de la misma máquina,
     // cada día que sigue una racha de días seguidos y la mejor racha de días.
-    jugador: 5 * ((s.cont && s.cont.seguidas5) || 0) + 6 * ((s.cont && s.cont.diasRacha) || 0) + 3 * (s.mejorRachaJuego || 0),
+    jugador: 5 * n(s, 'seguidas5') + 6 * n(s, 'diasRacha') + 3 * (s.mejorRachaJuego || 0),
+    // Competitivo: monedas doradas usadas, lugares en el top semanal y en la temporada.
+    competitivo: 4 * (s.doradas || 0) + 15 * n(s, 'premiosSemana') + 50 * n(s, 'premiosTemporada'),
+    qa: 5 * n(s, 'qa'), // 5 por cada error que el equipo confirma
+    // Streamer: la insignia que da el equipo a quien transmite Genesis.
+    streamer: s.insignias && s.insignias['rol-streamer'] ? 100 : 0,
+    // Creador de contenido: arte publicado, publicaciones en su perfil, clips y compartir.
+    creador: 60 * n(s, 'artePublicado') + 2 * n(s, 'posts') + 3 * n(s, 'clip') + 2 * n(s, 'compartir'),
+    desarrollador: puntosLider(s) + puntosEquipo(s),
+    // Obras publicadas antes de contar por tipo: hasta dic 2026 solo se habían aprobado libros.
+    escritor: 60 * (n(s, 'librosPublicados') + Math.max(0, n(s, 'publicadas') - n(s, 'librosPublicados') - n(s, 'juegosPublicados') - n(s, 'artePublicado'))),
     lector: 15 * (l.comprados || 0) + 5 * (l.terminados || 0),
-    creador: 60 * ((s.cont && s.cont.publicadas) || 0),
+    // Interesado: sigue proyectos de la Incubadora (cada proyecto cuenta una vez).
+    interesado: 3 * largo(s, 'wishProy') + 1 * largo(s, 'likeProy') + 3 * largo(s, 'comentProy'),
     // Mecenas: comprar y vender (participaciones de la Incubadora y, cuando abra, el Bazar). Vender pesa más.
-    mecenas: 12 * ((s.cont && s.cont.ventas) || 0) + 6 * ((s.cont && s.cont.compras) || 0),
-    coleccionista: insignias >= 25 ? 2 * insignias : 0,
-    espectador: 2 * ((s.cont && s.cont['ver-repeticion']) || 0),
+    mecenas: 12 * n(s, 'ventas') + 6 * n(s, 'compras'),
     // Inversionista: cada Hype dado y, además, cada vez que compra participaciones a otro jugador.
-    inversionista: 10 * ((s.cont && s.cont.hypes) || 0) + 8 * ((s.cont && s.cont.participaciones) || 0),
-    qa: 5 * ((s.cont && s.cont.qa) || 0), // 5 por cada error que el equipo confirma
+    inversionista: 10 * n(s, 'hypes') + 8 * n(s, 'participaciones'),
   };
-  return Object.entries(puntos).reduce((a, b) => (b[1] > a[1] ? b : a), ['jugador', 0])[0];
+}
+export function rolDe(s) {
+  return Object.entries(puntosDeRoles(s)).reduce((a, b) => (b[1] > a[1] ? b : a), ['jugador', 0])[0];
+}
+export function personajeDe(rol, s = {}) {
+  if (rol === 'desarrollador' && puntosEquipo(s) > puntosLider(s)) return 'Constructor del reino';
+  return PERSONAJES[rol] || PERSONAJES.jugador;
+}
+// Cuenta un proyecto una sola vez (para wishlist, me gusta y comentarios).
+export function sumarProyecto(s, clave, proyecto) {
+  const lista = s.cont[clave] = Array.isArray(s.cont[clave]) ? s.cont[clave] : [];
+  if (!lista.includes(proyecto) && lista.length < 500) lista.push(proyecto);
 }
 // Títulos que da un fundador.
 export const TITULOS = { fundador: 'Fundador', asociado: 'Asociado', interno: 'Interno', pro: 'PRO', colega: 'Colega', administrador: 'Administrador' };
@@ -376,7 +406,7 @@ export function registrarPremioSemana(s, { juego, lugar, fecha }) {
   const p = premioDeLugar(lugar); if (!p) return { xp: 0, insignias: [], detalle: [] };
   const xp0 = s.xp; const nuevas = [];
   const nombre = (ARCADE.find(([id]) => id === juego) || [juego, juego])[1];
-  s.xp += p.xp;
+  s.xp += p.xp; s.cont.premiosSemana = (s.cont.premiosSemana || 0) + 1; // para el rol Competitivo
   ganar(s, ['top-semanal'], fecha, nuevas); revisarGenerales(s, fecha, nuevas);
   return { xp: s.xp - xp0, insignias: nuevas, detalle: [[`${lugar}º lugar de la semana en ${nombre}`, p.xp]] };
 }
@@ -386,7 +416,7 @@ export function registrarPremioTemporada(s, { juego, lugar, nombreTemporada, fec
   const p = premioDeTemporada(lugar); if (!p) return { xp: 0, insignias: [], detalle: [] };
   const xp0 = s.xp; const nuevas = [];
   const nombre = (ARCADE.find(([id]) => id === juego) || [juego, juego])[1];
-  s.xp += p.xp;
+  s.xp += p.xp; s.cont.premiosTemporada = (s.cont.premiosTemporada || 0) + 1; // para el rol Competitivo
   ganar(s, [100, 10, 5, 3, 1].filter((n) => lugar <= n).map((n) => `temporada-${n}`), fecha, nuevas); revisarGenerales(s, fecha, nuevas);
   return { xp: s.xp - xp0, insignias: nuevas, detalle: [[`${lugar}º en ${nombre} · ${nombreTemporada}`, p.xp]] };
 }

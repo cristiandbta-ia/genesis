@@ -2,7 +2,7 @@
 // Arriba lo básico: nombre, nivel, rol, título, frase, intereses y fans. Después sus mejores logros,
 // lo que vende, sus proyectos, sus publicaciones y quiénes lo siguen. Las cuentas de niño solo muestran su juego.
 import { cuenta } from './genesis.js';
-import { etiquetaDe, ROLES, INTERESES, etapaDe } from './progreso.js';
+import { etiquetaDe, ROLES, PERSONAJES, INTERESES, etapaDe } from './progreso.js';
 import { COLOR_DIFICULTAD, medalla } from './progreso-cliente.js';
 
 const $ = (id) => document.getElementById(id);
@@ -48,7 +48,7 @@ function pintar(p) {
   const cab = el('section', { className: 'tarjeta perfil-publico' },
     etiqueta ? el('p', { className: 'perfil-titulo', textContent: etiqueta }) : null,
     el('h1', { className: 'perfil-nombre', textContent: p.nombre }),
-    el('p', { className: 'perfil-nivel' }, el('b', { textContent: `Nivel ${p.nivel}` }), ` · ${ROLES[p.rol] || 'Jugador'} · ${etapaDe(p.nivel)}`),
+    el('p', { className: 'perfil-nivel' }, el('b', { textContent: `Nivel ${p.nivel}` }), ` · ${p.personaje || PERSONAJES[p.rol] || 'Ninja'} (${ROLES[p.rol] || 'Jugador'}) · ${etapaDe(p.nivel)}`),
     p.bio ? el('p', { className: 'perfil-bio', textContent: p.bio }) : null);
   if (p.intereses.length) cab.append(el('div', { className: 'perfil-intereses' }, ...p.intereses.map((x) => el('span', { className: 'chip', textContent: (INTERESES.find(([k]) => k === x) || [x, x])[1] }))));
   if (!p.nino) cab.append(el('p', { className: 'perfil-fans' }, el('b', { textContent: String(p.fans) }), p.fans === 1 ? ' fan · ' : ' fans · ', el('b', { textContent: String(p.siguiendo) }), ' siguiendo'));

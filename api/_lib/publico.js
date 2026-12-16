@@ -2,7 +2,7 @@
 // sus publicaciones y sus fans. Solo datos públicos. Las cuentas de niño muestran solo lo de juego.
 import { sb } from './supabase.js';
 import { titulosDe } from './permisos.js';
-import { COLECCIONABLES, INTERESES, nivelDe, rolDe } from '../../comun/progreso.js';
+import { COLECCIONABLES, INTERESES, nivelDe, rolDe, personajeDe } from '../../comun/progreso.js';
 import { JUEGOS } from '../../juegos/catalogo.js';
 import { MULTI } from '../../multi/catalogo.js';
 
@@ -23,7 +23,7 @@ export async function perfilPublico(id, yo = null, admin = false) {
   const juegos = Object.entries(s.porJuego || {}).filter(([, v]) => v.partidas > 0).sort((a, b) => b[1].partidas - a[1].partidas).slice(0, 3)
     .map(([j, v]) => ({ juego: nombreJuego(j), partidas: v.partidas, mejor: v.mejor || 0 }));
   const base = {
-    id, nombre: p.nombre_visible, nino, desde: p.creado, nivel: nivelDe(xp).nivel, rol: rolDe({ insignias: {}, cont: {}, ...s }), titulo: t.titulo || null, elite: t.elite || null,
+    id, nombre: p.nombre_visible, nino, desde: p.creado, nivel: nivelDe(xp).nivel, rol: rolDe({ insignias: {}, cont: {}, ...s }), personaje: personajeDe(rolDe({ insignias: {}, cont: {}, ...s }), { insignias: {}, cont: {}, ...s }), titulo: t.titulo || null, elite: t.elite || null,
     partidas: s.partidas || 0, insignias: Object.keys(ins).length, mejorRacha: s.mejorRachaVisita || 0, logros, juegos, mio: yo === id, admin,
   };
   if (nino) return { ...base, intereses: [], bio: null, productos: [], proyectos: [], publicaciones: [], fans: 0, siguiendo: 0, fansNombres: [], sigo: false };

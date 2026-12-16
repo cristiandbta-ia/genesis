@@ -5,6 +5,7 @@ import { refrescarBarra } from './barra.js';
 import { abrir as abrirLibro, prepararPantalla } from './lector.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
+import { ROLES, PERSONAJES } from './progreso.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...hijos) => {
@@ -165,7 +166,7 @@ function panelReportes() {
 
 // ---------- Usuarios (administradores) y títulos (fundadores) ----------
 const TITULOS_EQUIPO = [['', 'Sin título'], ['fundador', 'Fundador'], ['asociado', 'Asociado'], ['interno', 'Interno'], ['pro', 'PRO'], ['colega', 'Colega'], ['administrador', 'Administrador']];
-const ROLES_EQUIPO = { jugador: 'Jugador', lector: 'Lector', creador: 'Creador', mecenas: 'Mecenas', inversionista: 'Inversionista', coleccionista: 'Coleccionista', espectador: 'Espectador', qa: 'QA' };
+const ROLES_EQUIPO = ROLES; // los roles automáticos, con su personaje en PERSONAJES
 // Filtros para buscar a las personas que hacen falta. Los primeros los pidió el fundador; el resto son ideas extra.
 const FILTROS_CUENTAS = [['', 'Todas las cuentas'], ['conducta', 'Con reportes de conducta'], ['alertas', 'Con alertas'], ['escritores', 'Escritores'], ['desarrolladores', 'Desarrolladores'], ['streamers', 'Streamers'],
   ['artistas', 'Artistas'], ['musicos', 'Músicos'], ['elite', 'Élite (C, B, A o S)'], ['qa', 'QA con errores confirmados'], ['beta', 'Jugadores Beta (dieron Hype)'], ['revision', 'Creadores con obras en revisión'],
@@ -184,7 +185,7 @@ function panelUsuarios(permisos) {
   };
   const [lMostrar, sMostrar] = select('filtro', FILTROS_CUENTAS, 'Mostrar');
   const [lTitulo] = select('titulo', [['', 'Todos'], ['ninguno', 'Sin título'], ...TITULOS_EQUIPO.filter(([v]) => v)], 'Título');
-  const [lRol] = select('rol', [['', 'Todos'], ...Object.entries(ROLES_EQUIPO)], 'Rol');
+  const [lRol] = select('rol', [['', 'Todos'], ...Object.entries(ROLES_EQUIPO).map(([k, x]) => [k, `${PERSONAJES[k]} (${x})`])], 'Rol');
   const [lOrden] = select('orden', ORDEN_CUENTAS, 'Ordenar');
   const filtros = el('div', { className: 'filtros filtros-cuentas' }, lMostrar, lTitulo, lRol, lOrden);
   const contador = el('p', { className: 'sub', role: 'status' });
@@ -215,7 +216,7 @@ function filaUsuario(u, esFundador, recargar) {
     el('div', { className: 'cuenta-linea' },
       el('a', { className: 'cuenta-nombre', href: `/jugador/?u=${u.id}`, textContent: u.nombre }),
       el('span', { className: 'cuenta-dato', textContent: `Nv ${u.nivel}` }),
-      el('span', { className: 'cuenta-dato', textContent: ROLES_EQUIPO[u.rol] || 'Jugador' }),
+      el('span', { className: 'cuenta-dato', textContent: u.personaje || PERSONAJES[u.rol] || 'Ninja', title: ROLES_EQUIPO[u.rol] || 'Jugador' }),
       el('span', { className: 'cuenta-dato cuenta-titulo', textContent: etiqueta }),
       mas),
     detalle);

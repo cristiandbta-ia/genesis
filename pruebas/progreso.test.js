@@ -1,5 +1,5 @@
 // Niveles, experiencia e insignias (módulo puro que usan el teléfono y el servidor).
-import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, premioDeLugar, registrarPremioTemporada, XP, rolDe, TITULOS, etiquetaDe } from '../comun/progreso.js';
+import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, premioDeLugar, registrarPremioTemporada, XP, rolDe, personajeDe, sumarProyecto, ROLES, PERSONAJES, TITULOS, etiquetaDe } from '../comun/progreso.js';
 const ok = (c, m) => { if (!c) throw new Error(m); };
 // Curva: 1–7 fácil, 8–20 explorador, 21–42 coleccionista; cada nivel cuesta más que el anterior.
 ok(xpTotal(8) < 300 && xpTotal(21) < 2000 && xpTotal(42) > 10000, `curva fuera de rango ${xpTotal(8)} ${xpTotal(21)} ${xpTotal(42)}`);
@@ -59,7 +59,7 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
 // Rol: lo que más hace cada cuenta.
 { ok(rolDe(estadoVacio()) === 'jugador', 'rol de una cuenta nueva');
   // Jugador ya no sube por jugar mucho: 300 partidas sueltas no le ganan a 2 libros terminados.
-  ok(rolDe({ ...estadoVacio(), partidas: 300, doradas: 20, cont: { libros: { terminados: 2 } } }) === 'lector', 'jugar muchas partidas no debe sumar al rol de Jugador');
+  ok(rolDe({ ...estadoVacio(), partidas: 300, cont: { libros: { terminados: 2 } } }) === 'lector', 'jugar muchas partidas no debe sumar al rol de Jugador');
   ok(rolDe({ ...estadoVacio(), cont: { ventas: 3, compras: 2, libros: { comprados: 2 } } }) === 'mecenas', 'vender y comprar debe dar Mecenas');
   ok(rolDe({ ...estadoVacio(), cont: { libros: { comprados: 4 } } }) === 'lector', 'comprar libros ya es de Lector');
   ok(rolDe({ ...estadoVacio(), cont: { hypes: 2, participaciones: 1, compras: 1 } }) === 'inversionista', 'dar Hype y comprar participaciones debe dar Inversionista');
@@ -69,7 +69,17 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
     registrarPartida(s, { juego: 'salto', e: { puntos: 1 }, modo: 'libre', fecha: '2026-12-15' }); registrarPartida(s, { juego: 'salto', e: { puntos: 1 }, modo: 'libre', fecha: '2026-12-16' });
     ok(s.cont.seguidas5 === 2 && s.cont.diasRacha === 2 && s.mejorRachaJuego === 3, `rachas para el rol: ${s.cont.seguidas5} bloques de 5, ${s.cont.diasRacha} días en racha`); }
   ok(rolDe({ ...estadoVacio(), partidas: 10, cont: { libros: { terminados: 3, comprados: 3 } } }) === 'lector', 'rol de quien lee');
-  ok(rolDe({ ...estadoVacio(), partidas: 40, cont: { publicadas: 1 } }) === 'creador', 'rol de quien publica');
+  ok(rolDe({ ...estadoVacio(), partidas: 40, cont: { publicadas: 1 } }) === 'escritor', 'una obra publicada de antes cuenta como libro');
+  ok(rolDe({ ...estadoVacio(), cont: { artePublicado: 1, posts: 3 } }) === 'creador' && personajeDe('creador') === 'Elfo bardo', 'arte y publicaciones: Creador de contenido (Elfo bardo)');
+  ok(rolDe({ ...estadoVacio(), doradas: 10, cont: { premiosSemana: 1 } }) === 'competitivo' && personajeDe('competitivo') === 'Caza demonios', 'doradas y premios: Competitivo (Caza demonios)');
+  { const lider = { ...estadoVacio(), cont: { proyectosLider: 1, etapasLider: 2 } }; const miembro = { ...estadoVacio(), cont: { equipos: 3 } };
+    ok(rolDe(lider) === 'desarrollador' && personajeDe('desarrollador', lider) === 'Mago', 'quien dirige un proyecto es Mago');
+    ok(rolDe(miembro) === 'desarrollador' && personajeDe('desarrollador', miembro) === 'Constructor del reino', 'quien está en el equipo de otro es Constructor del reino'); }
+  { const s2 = estadoVacio(); for (let k = 0; k < 3; k += 1) sumarProyecto(s2, 'wishProy', 7); sumarProyecto(s2, 'comentProy', 7); sumarProyecto(s2, 'wishProy', 8);
+    ok(s2.cont.wishProy.length === 2 && rolDe(s2) === 'interesado' && personajeDe('interesado') === 'Visionario', 'Interesado: cada proyecto cuenta una vez'); }
+  ok(rolDe({ ...estadoVacio(), insignias: { 'rol-streamer': '2026-12-16' } }) === 'streamer' && personajeDe('streamer') === 'Señor de los Dragones', 'Streamer');
+  ok(personajeDe('jugador') === 'Ninja' && personajeDe('qa') === 'Juez' && personajeDe('lector') === 'Alma elemental' && personajeDe('escritor') === 'Árbol sabio' && personajeDe('inversionista') === 'Criador de bestias', 'personajes de los roles');
+  ok(Object.keys(ROLES).every((k) => PERSONAJES[k]), 'cada rol tiene personaje');
   ok(Object.keys(TITULOS).length === 6 && TITULOS.pro === 'PRO' && !TITULOS.elite, 'títulos');
   ok(etiquetaDe('fundador', 'C') === 'Fundador · Élite C' && etiquetaDe(null, 'S') === 'Élite S' && etiquetaDe(null, null) === '', 'etiqueta de título y élite'); }
 console.log(`progreso ok · nivel 8 = ${xpTotal(8)} XP, 21 = ${xpTotal(21)}, 42 = ${xpTotal(42)} · ${COLECCIONABLES.length} insignias`);

@@ -5,7 +5,7 @@ import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, prepara
 import { banner } from './anuncios.js';
 import { abrirIncubadora, pintarApoyos, irAProyecto } from './incubadora.js';
 import { avisarProgreso } from './avisos.js';
-import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, etiquetaDe } from './progreso.js';
+import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, PERSONAJES, etiquetaDe } from './progreso.js';
 import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
@@ -232,7 +232,7 @@ async function pintarColeccion(grupo = grupoColeccion) {
   // Nivel y experiencia.
   const n = nivelDe(p.xp);
   $('nivel-titulo').textContent = `TU NIVEL · ${(p.etapa || '').toUpperCase()}`;
-  const rol = $('nivel-rol'); if (rol) { rol.textContent = p.deCuenta ? [etiquetaDe(p.titulo, p.elite), p.rol && ROLES[p.rol] && `Rol: ${ROLES[p.rol]}`].filter(Boolean).join(' · ') : ''; rol.hidden = !rol.textContent; }
+  const rol = $('nivel-rol'); if (rol) { rol.textContent = p.deCuenta ? [etiquetaDe(p.titulo, p.elite), p.rol && ROLES[p.rol] && `Rol: ${p.personaje || PERSONAJES[p.rol]} (${ROLES[p.rol]})`].filter(Boolean).join(' · ') : ''; rol.hidden = !rol.textContent; }
   $('nivel-numero').textContent = `Nivel ${n.nivel}`; $('nivel-xp').textContent = `${p.xp} XP`;
   $('nivel-relleno').style.width = `${Math.round((100 * n.dentro) / n.paraSubir)}%`;
   $('nivel-sub').textContent = `Te faltan ${n.falta} XP para el nivel ${n.nivel + 1}.${p.racha > 1 ? ` Racha de ${p.racha} días.` : ''}`;

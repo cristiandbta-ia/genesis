@@ -9,6 +9,9 @@ import { hayBaseDeDatos, sb, usuarioDe, enlaceSubida, enlaceLectura } from './_l
 import { cobrarMonedas, sumarMonedas, r4 } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
 import { cambiarProgresoDe } from './_lib/progreso.js';
+import { sumarProyecto } from '../comun/progreso.js';
+// Suma al avance de un rol sin detener la acción si falla.
+const contar = async (id, f) => { try { await cambiarProgresoDe(id, (x) => { f(x); }); } catch (_) {} };
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 
@@ -195,6 +198,7 @@ export default async function handler(req, res) {
       // Reparto inicial: 75 % al creador, 15 % a los fundadores en partes iguales. El 10 % Beta llega con el Hype.
       await sb('inc_equipo', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ proyecto: p.id, usuario_id: u.id, rol: 'Creador', pct: CREADORES }) });
       await sincronizarCreadores(p.id);
+      await contar(u.id, (x) => { x.cont.proyectosLider = (x.cont.proyectosLider || 0) + 1; }); // rol Desarrollador (Mago)
       const fundadores = await sb('titulos?select=usuario_id&titulo=eq.fundador');
       if (fundadores.length) await sb('inc_participaciones', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(fundadores.map((f) => ({ proyecto: p.id, usuario_id: f.usuario_id, origen: 'fundador', pct: r4(FUNDADORES / fundadores.length) }))) });
       return res.status(200).json({ activo: true, id: p.id });
@@ -241,7 +245,7 @@ export default async function handler(req, res) {
     // Wishlist: guardar el proyecto para seguirlo y recibir avisos.
     if (b.accion === 'wishlist') {
       if (b.quitar) await sb(`inc_wishlist?proyecto=eq.${id}&usuario_id=eq.${u.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-      else await sb('inc_wishlist?on_conflict=proyecto,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id }) });
+      else { await sb('inc_wishlist?on_conflict=proyecto,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id }) }); if (!enEquipo) await contar(u.id, (x) => sumarProyecto(x, 'wishProy', id)); }
       return ok();
     }
     // Avanzar de etapa: el creador hasta producción; demo, QA y lanzamiento los autoriza un fundador.
@@ -256,6 +260,7 @@ export default async function handler(req, res) {
       if (movido.length) {
         await sb('inc_comentarios', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id, tipo: 'novedad', texto: `${p.titulo} pasó a ${NOMBRE_ETAPA[destino]}.`, etapa: destino }) });
         await avisar(id, `${p.titulo} pasó a ${NOMBRE_ETAPA[destino]}`, u.id);
+        await contar(p.creador_id, (x) => { x.cont.etapasLider = (x.cont.etapasLider || 0) + 1; }); // rol Desarrollador (Mago)
       }
       return ok({ etapa: destino });
     }
@@ -270,7 +275,7 @@ export default async function handler(req, res) {
     }
     if (b.accion === 'like') {
       if (b.quitar) await sb(`inc_likes?proyecto=eq.${id}&usuario_id=eq.${u.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-      else await sb('inc_likes?on_conflict=proyecto,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id }) });
+      else { await sb('inc_likes?on_conflict=proyecto,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id }) }); if (!enEquipo) await contar(u.id, (x) => sumarProyecto(x, 'likeProy', id)); }
       return ok();
     }
 
@@ -288,6 +293,7 @@ export default async function handler(req, res) {
       if (hoy.length >= 40) return res.status(429).json({ error: 'Llegaste al límite de comentarios de hoy.' });
       await sb('inc_comentarios', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id, tipo, texto: t, enlace: link, imagen, etapa: p.etapa }) });
       if (tipo === 'novedad' && b.avisar) await avisar(id, `Novedad en ${p.titulo}`, u.id);
+      if (!enEquipo) await contar(u.id, (x) => sumarProyecto(x, 'comentProy', id)); // rol Interesado (Visionario)
       return ok();
     }
 
@@ -301,9 +307,10 @@ export default async function handler(req, res) {
     if (b.accion === 'decidir') {
       if (!esCreador) return res.status(403).json({ error: 'Solo el creador elige a su equipo.' });
       const quien = String(b.usuario || ''); if (!/^[0-9a-f-]{36}$/.test(quien)) return res.status(400).json({ error: 'Cuenta desconocida.' });
-      const acepta = Boolean(b.aceptar);
+      const acepta = Boolean(b.aceptar); let nuevoEnEquipo = [];
       await sb(`inc_postulaciones?proyecto=eq.${id}&usuario_id=eq.${quien}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ estado: acepta ? 'aceptada' : 'rechazada' }) });
-      if (acepta) await sb('inc_equipo?on_conflict=proyecto,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: quien, rol: texto(b.rol, 30) || (await sb(`inc_postulaciones?select=rol&proyecto=eq.${id}&usuario_id=eq.${quien}`))[0]?.rol || 'Equipo', pct: 0 }) });
+      if (acepta) nuevoEnEquipo = await sb('inc_equipo?on_conflict=proyecto,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ proyecto: id, usuario_id: quien, rol: texto(b.rol, 30) || (await sb(`inc_postulaciones?select=rol&proyecto=eq.${id}&usuario_id=eq.${quien}`))[0]?.rol || 'Equipo', pct: 0 }) });
+      if (nuevoEnEquipo && nuevoEnEquipo.length) await contar(quien, (x) => { x.cont.equipos = (x.cont.equipos || 0) + 1; }); // rol Desarrollador (Constructor del reino)
       return ok();
     }
     // Equipo y porcentajes: el creador reparte el 75 % entre su equipo. Se fija hasta QA (después son participaciones).

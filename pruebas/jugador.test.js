@@ -89,7 +89,7 @@ globalThis.fetch = async (url, op = {}) => {
   const filas = d.querySelectorAll('.cuenta-fila');
   ok(filas.length === 2, `deberían verse 2 cuentas (${filas.length})`);
   const linea = filas[0].querySelector('.cuenta-linea').textContent;
-  ok(/PLAYER1/.test(linea) && /Nv 12/.test(linea) && /Creador/.test(linea) && /PRO · Élite B/.test(linea) && !/monedas/.test(linea), 'la línea debe tener solo nombre, nivel, rol y título: ' + linea);
+  ok(/PLAYER1/.test(linea) && /Nv 12/.test(linea) && /Elfo bardo/.test(linea) && /PRO · Élite B/.test(linea) && !/monedas/.test(linea), 'la línea debe tener solo nombre, nivel, rol y título: ' + linea);
   ok(filas[0].querySelector('.cuenta-detalle').hidden, 'el detalle debe estar cerrado');
   filas[0].querySelector('.cuenta-mas').click();
   ok(!filas[0].querySelector('.cuenta-detalle').hidden && /monedas/.test(filas[0].textContent) && filas[0].querySelector('select'), 'Ver más no abre el detalle con el título');

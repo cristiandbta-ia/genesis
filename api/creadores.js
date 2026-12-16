@@ -9,7 +9,7 @@ import { hayBaseDeDatos, sb, usuarioDe, enlaceSubida, enlaceLectura } from './_l
 import { ahoraMexico, cambiarProgresoDe } from './_lib/progreso.js';
 import { sumarMonedas } from './_lib/monedas.js';
 import { permisosDe, TITULOS, subirElite } from './_lib/permisos.js';
-import { otorgar, PUBLICAR, registrarPremioTemporada, premioDeTemporada, JUEGOS_ARCADE, nivelDe, rolDe } from '../comun/progreso.js';
+import { otorgar, PUBLICAR, registrarPremioTemporada, premioDeTemporada, JUEGOS_ARCADE, nivelDe, rolDe, personajeDe } from '../comun/progreso.js';
 import { unaPorCuenta } from './tabla.js';
 import { filtroJuego } from './_lib/supabase.js';
 
@@ -101,7 +101,7 @@ export default async function handler(req, res) {
         };
         return {
           id: x.id, nombre: x.nombre_visible, tipo: x.tipo, desde: x.creado, titulo: t.titulo || null, elite: t.elite || null, admin: Boolean(t.admin),
-          nivel: nivelDe(p ? p.xp : 0).nivel, xp: p ? p.xp : 0, rol: rolDe({ insignias: {}, cont: {}, ...s }), partidas: s.partidas || 0, insignias: Object.keys(s.insignias || {}).length,
+          nivel: nivelDe(p ? p.xp : 0).nivel, xp: p ? p.xp : 0, rol: rolDe({ insignias: {}, cont: {}, ...s }), personaje: personajeDe(rolDe({ insignias: {}, cont: {}, ...s }), { insignias: {}, cont: {}, ...s }), partidas: s.partidas || 0, insignias: Object.keys(s.insignias || {}).length,
           monedas: Math.floor(Number(m.saldo || 0) + Number(m.banco || 0) + 1e-9), doradasExtra: m.doradas_extra || 0, ultima, qa: (s.cont || {}).qa || 0, intereses,
           premiosSemana: premiosSemana.length, premiosTemporada: premiosTemp.length, canjes: canjes.map((y) => y.codigo), alertas, reportesConducta: rep.length, grupos,
         };
@@ -235,7 +235,7 @@ export default async function handler(req, res) {
       // Bono por publicar: XP, monedas, moneda dorada extra, fama e insignia de rol.
       const bono = PUBLICAR[p.tipo]; const { fecha } = ahoraMexico();
       try {
-        await cambiarProgresoDe(p.creador_id, (s) => { s.xp += bono.xp; s.cont.publicadas = (s.cont.publicadas || 0) + 1; otorgar(s, [p.tipo === 'libro' ? 'rol-escritor' : 'rol-desarrollador'], fecha); });
+        await cambiarProgresoDe(p.creador_id, (s) => { s.xp += bono.xp; s.cont.publicadas = (s.cont.publicadas || 0) + 1; const k = { libro: 'librosPublicados', juego: 'juegosPublicados', arte: 'artePublicado' }[p.tipo]; s.cont[k] = (s.cont[k] || 0) + 1; otorgar(s, [p.tipo === 'libro' ? 'rol-escritor' : 'rol-desarrollador'], fecha); });
         await sumarMonedas({ id: p.creador_id }, { monedas: bono.monedas, doradas: bono.doradas });
         const [cr] = await sb(`creadores?select=fama&usuario_id=eq.${p.creador_id}`);
         if (cr) await sb(`creadores?usuario_id=eq.${p.creador_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ fama: cr.fama + bono.fama }) });
