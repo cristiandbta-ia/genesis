@@ -354,7 +354,7 @@ async function pintarVistas() {
 }
 async function pintarNumeros() {
   const c = $('numeros'); c.textContent = '';
-  c.append(el('p', { textContent: `${bolsa().saldo} monedas esta semana · moneda dorada ${dorada.disponible() ? 'disponible' : 'usada hoy'}` }));
+  c.append(el('p', { textContent: `${bolsa().saldo} monedas · moneda dorada ${dorada.disponible() ? 'disponible' : 'usada hoy'}` }));
   // Con cuenta: lo que guarda tu cuenta, sin perder lo que jugaste antes en este teléfono.
   const t = estadisticas.leer();
   let deCuenta = false;
@@ -375,7 +375,7 @@ async function pintarNumeros() {
   for (const j of [...JUEGOS, ...MULTI.filter((m) => m.tipo === 'equipo' && !m.prueba)]) { const x = t[j.id] || { partidas: 0, mejor: 0 }; const tr = tb.insertRow(); tr.insertCell().textContent = j.nombre; tr.insertCell().textContent = x.partidas; tr.insertCell().textContent = x.partidas ? x.mejor : '—'; }
   const srv = await monedasDeCuenta();
   c.textContent = '';
-  c.append(el('p', { textContent: `${srv ? srv.saldo : bolsa().saldo} monedas esta semana · moneda dorada ${(srv ? srv.dorada : dorada.disponible()) ? 'disponible' : 'usada hoy'}${srv ? ' · se guardan en tu cuenta' : ''}` }));
+  c.append(el('p', { textContent: `${srv ? srv.saldo : bolsa().saldo} monedas (50 más cada día que entras) · moneda dorada ${(srv ? srv.dorada : dorada.disponible()) ? 'disponible' : 'usada hoy'}${srv ? ' · se guardan en tu cuenta' : ''}` }));
   c.append(tb, el('p', { className: 'sub', textContent: deCuenta ? 'Estos números se guardan en tu cuenta y se ven en cualquier teléfono donde entres.' : 'Estos números viven en este teléfono. Entra a tu cuenta para guardarlos en ella.' }));
 }
 function verForm(id) { $('f-crear').classList.toggle('oculto', id !== 'f-crear'); $('f-entrar').classList.toggle('oculto', id !== 'f-entrar'); }
