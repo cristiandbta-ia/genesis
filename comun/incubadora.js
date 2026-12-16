@@ -33,7 +33,7 @@ const hacer = (a, cuerpo, luego) => async () => {
   catch (err) { a.textContent = err.message; }
 };
 
-let etapa = 'idea'; let abierto = null; let generos = ['Arcade', 'Acción', 'Aventura', 'Plataformas', 'Puzzle', 'Ritmo', 'Estrategia', 'Deportes', 'Carreras', 'RPG', 'Simulación', 'Narrativo', 'Multijugador', 'Otro'];
+let etapa = 'idea'; let abierto = null; let modo = 'explorar'; let gestion = null; let generos = ['Arcade', 'Acción', 'Aventura', 'Plataformas', 'Puzzle', 'Ritmo', 'Estrategia', 'Deportes', 'Carreras', 'RPG', 'Simulación', 'Narrativo', 'Multijugador', 'Otro'];
 
 // Sube una imagen del proyecto (PNG, JPG o WebP, hasta 4 MB) y devuelve su ruta en el almacén.
 async function subirImagen(id, archivo) {
@@ -48,7 +48,11 @@ async function subirImagen(id, archivo) {
 
 export async function abrirIncubadora(chips) {
   const c = $('incubadora-cuerpo'); if (!c) return;
+  if (gestion) return pintarGestion(gestion.id, chips);
   if (abierto) return pintarProyecto(abierto, chips);
+  const m = $('incubadora-modo');
+  if (m) { m.classList.remove('oculto'); chips(m, [['explorar', 'Explorar'], ['mios', 'Mis proyectos']], modo, (v) => { modo = v; abrirIncubadora(chips); }); }
+  if (modo === 'mios') return pintarMios(chips);
   chips($('incubadora-etapas'), ETAPAS, etapa, (v) => { etapa = v; abrirIncubadora(chips); });
   $('incubadora-etapas').classList.remove('oculto');
   c.textContent = ''; c.append(el('p', { className: 'sub', textContent: 'Cargando…' }));
@@ -99,19 +103,20 @@ function formularioIdea(chips, conCuenta) {
     ev.preventDefault(); const d = Object.fromEntries(new FormData(f)); a.textContent = 'Enviando…';
     try {
       const r = await api({ accion: 'crear', titulo: d.titulo, resumen: d.resumen, descripcion: d.descripcion, genero: d.genero, plataforma: d.plataforma, buscamos: d.buscamos, abierto: Boolean(d.abierto), inspiracionTipo: d.inspiracionTipo, inspiracion: d.inspiracionTipo === 'interna' ? d.inspiracionInterna : d.inspiracionExterna });
-      abierto = r.id; pintarProyecto(r.id, chips);
+      modo = 'mios'; gestion = { id: r.id }; seccionGestion = 'datos'; pintarGestion(r.id, chips);
     } catch (err) { a.textContent = err.message; }
   });
+  t.append(f);
   return t;
 }
 
 async function pintarProyecto(id, chips) {
-  const c = $('incubadora-cuerpo'); $('incubadora-etapas').classList.add('oculto');
+  const c = $('incubadora-cuerpo'); ocultarFilas();
   c.textContent = ''; c.append(el('p', { className: 'sub', textContent: 'Cargando…' }));
   let p; try { p = (await api(null, `?id=${id}`)).proyecto; } catch (err) { c.textContent = ''; c.append(el('p', { className: 'sub', textContent: err.message })); return; }
   const otra = () => pintarProyecto(id, chips);
   c.textContent = '';
-  c.append(boton('‹ Todos los proyectos', () => { abierto = null; abrirIncubadora(chips); }, 'boton secundario volver-lista'));
+  c.append(el('div', { className: 'acciones' }, boton('‹ Volver', () => { abierto = null; abrirIncubadora(chips); }, 'boton secundario'), p.yo.equipo || p.yo.fundador ? boton('Gestionar', () => { abierto = null; gestion = { id }; pintarGestion(id, chips); }, 'boton') : null));
 
   // Cabecera: nombre, etapa, creador, inspiración, likes y Hype.
   const a = aviso();
@@ -177,7 +182,6 @@ async function pintarProyecto(id, chips) {
   c.append(panelComentarios(p, otra));
 
   // Lo que solo ve el creador y los fundadores.
-  if (p.yo.creador || p.yo.fundador) c.append(panelCreador(p, otra));
 
   // Reclamo de autoría.
   const tr = tarjeta('AUTORÍA'); const ar = aviso();
@@ -253,83 +257,168 @@ function panelComentarios(p, otra) {
   return t;
 }
 
-function panelCreador(p, otra) {
-  const t = tarjeta(p.yo.creador ? 'TU PROYECTO' : 'FUNDADOR'); const a = aviso();
+// ---------- Área de creadores: cada sección de la gestión de un proyecto ----------
+function secAvances(p, otra) {
+  const t = tarjeta('ETAPA'); const a = aviso();
+  t.append(el('p', {}, el('strong', { textContent: NOMBRE_ETAPA[p.etapa] }), el('span', { className: 'sub', textContent: ` · ${ETAPAS.map(([k]) => k).indexOf(p.etapa) + 1} de 6` })));
   const siguiente = { idea: 'Pasar a prototipo', prototipo: 'Pasar a producción', produccion: 'Abrir la demo', demo: 'Pasar a QA', qa: 'Autorizar el lanzamiento' }[p.etapa];
   const necesitaFundador = ['produccion', 'demo', 'qa'].includes(p.etapa);
   if (siguiente && (!necesitaFundador || p.yo.fundador)) t.append(el('div', { className: 'acciones' }, boton(siguiente, hacer(a, { accion: 'etapa', id: p.id }, otra), 'boton')), el('p', { className: 'sub', textContent: 'Se publica como novedad y se avisa a quienes lo siguen.' }));
   else if (siguiente) t.append(el('p', { className: 'sub', textContent: 'La siguiente etapa la autoriza un fundador.' }));
-  if (p.yo.creador) {
-    // Postulaciones al equipo.
-    for (const x of (p.postulaciones || []).filter((y) => y.estado === 'pendiente')) {
-      t.append(el('div', { className: 'obra' }, el('p', {}, el('strong', { textContent: x.nombre }), x.rol ? ` · ${x.rol}` : ''), x.resumen ? el('p', { className: 'sub', textContent: x.resumen }) : null,
-        el('div', { className: 'acciones' }, boton('Aceptar', hacer(a, { accion: 'decidir', id: p.id, usuario: x.id, aceptar: true }, otra)), boton('No', hacer(a, { accion: 'decidir', id: p.id, usuario: x.id, aceptar: false }, otra)))));
-    }
-    // Novedades: texto, imagen opcional y aviso a quienes siguen el proyecto.
-    const fn = el('form', { className: 'formulario' }); const an = aviso();
-    const nTexto = el('textarea', { required: true, maxLength: 800, rows: 2, placeholder: '¿Qué hay de nuevo?' });
-    const nImagen = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
-    const nAvisar = el('input', { type: 'checkbox', checked: true });
-    fn.append(el('p', { className: 'etiqueta', textContent: 'PUBLICAR NOVEDAD' }), nTexto, el('label', {}, 'Imagen (opcional)', nImagen), el('label', { className: 'casilla' }, nAvisar, ' Avisar a quienes lo siguen'), el('button', { type: 'submit', className: 'boton secundario', textContent: 'Publicar' }), an);
-    fn.addEventListener('submit', async (ev) => {
-      ev.preventDefault(); an.textContent = 'Publicando…';
-      try { const imagen = nImagen.files[0] ? await subirImagen(p.id, nImagen.files[0]) : null; await api({ accion: 'comentar', id: p.id, tipo: 'novedad', texto: nTexto.value, imagen, avisar: nAvisar.checked }); otra(); }
-      catch (err) { an.textContent = err.message; }
-    });
-    t.append(fn);
-    // Reparto del 75 % entre el equipo (hasta QA).
-    if (!['qa', 'lanzamiento'].includes(p.etapa)) {
-      const f = el('form', { className: 'formulario' }); const filas = [];
-      f.append(el('p', { className: 'sub', textContent: 'Reparte el 75 % entre tu equipo.' }));
-      for (const m of p.equipo) {
-        const rol = el('input', { value: m.rol || '', maxLength: 30, 'aria-label': `Rol de ${m.nombre}` });
-        const pct = el('input', { type: 'number', min: 0, max: 75, step: 0.0001, value: m.pct, 'aria-label': `Porcentaje de ${m.nombre}` });
-        filas.push({ id: m.id, rol, pct });
-        f.append(el('div', { className: 'acciones' }, el('strong', { textContent: m.nombre }), rol, pct, el('span', { textContent: '%' })));
-      }
-      f.append(el('button', { type: 'submit', className: 'boton secundario', textContent: 'Guardar equipo' }));
-      f.addEventListener('submit', (ev) => { ev.preventDefault(); hacer(a, { accion: 'equipo', id: p.id, equipo: filas.map((x) => ({ id: x.id, rol: x.rol.value, pct: Number(x.pct.value) })) }, otra)(); });
-      t.append(f);
-    }
-    // Datos del proyecto según la etapa.
-    const f2 = el('form', { className: 'formulario' });
-    const campos = [];
-    const campo = (nombre, etiqueta, control) => { campos.push([nombre, control]); f2.append(el('label', {}, etiqueta, control)); };
-    const abiertoBox = el('input', { type: 'checkbox', checked: p.abierto });
-    const portada = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
-    f2.append(el('p', { className: 'etiqueta', textContent: 'DATOS DEL PROYECTO' }), el('label', {}, 'Portada', portada));
-    campo('resumen', 'La idea en una frase', el('input', { value: p.resumen || '', maxLength: 160 }));
-    const gen = el('select'); for (const g of generos) gen.append(el('option', { value: g, textContent: g, selected: g === p.genero })); campo('genero', 'Género', gen);
-    f2.append(el('label', { className: 'casilla' }, abiertoBox, ' Busco equipo'));
-    campo('buscamos', 'Qué roles buscas', el('input', { value: p.buscamos || '', maxLength: 120 }));
-    {
-      const plat = el('select'); for (const [v, x] of [['', 'Sin definir'], ['genesis', 'En Genesis'], ['exclusivo', 'Exclusivo de Genesis'], ['externo', 'Fuera de Genesis (Steam u otra)']]) plat.append(el('option', { value: v, textContent: x, selected: (p.plataforma || '') === v }));
-      campo('plataforma', 'Dónde se publica', plat);
-      campo('plataformaNombre', 'Tienda externa', el('input', { value: p.plataformaNombre || '', maxLength: 40 }));
-      campo('fechaDemo', 'Fecha de la demo', el('input', { type: 'date', value: p.fechaDemo || '' }));
-      campo('fechaLanzamiento', 'Fecha de lanzamiento', el('input', { type: 'date', value: p.fechaLanzamiento || '' }));
-      campo('precioDemo', 'Precio de la demo (monedas)', el('input', { type: 'number', min: 0, step: 0.0001, value: p.precioDemo }));
-      campo('enlaceDemo', 'Enlace de la demo', el('input', { type: 'url', placeholder: 'https://', value: p.enlaceDemo || '' }));
-      campo('demoHasta', 'Demo disponible hasta', el('input', { type: 'date', value: p.demoHasta || '' }));
-    }
-    if (['qa', 'lanzamiento'].includes(p.etapa)) {
-      campo('precioJuego', 'Precio del juego (monedas)', el('input', { type: 'number', min: 0, step: 0.0001, value: p.precioJuego }));
-      campo('enlaceJuego', 'Enlace del juego', el('input', { type: 'url', placeholder: 'https://', value: p.enlaceJuego || '' }));
-    }
-    f2.append(el('button', { type: 'submit', className: 'boton secundario', textContent: 'Guardar' }));
-    f2.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      const cuerpo = { accion: 'editar', id: p.id, abierto: abiertoBox.checked };
-      for (const [k, ctl] of campos) cuerpo[k] = ctl.value;
-      if (!cuerpo.resumen) delete cuerpo.resumen;
-      if (portada.files[0]) { a.textContent = 'Subiendo portada…'; try { cuerpo.portada = await subirImagen(p.id, portada.files[0]); } catch (err) { a.textContent = err.message; return; } }
-      hacer(a, cuerpo, otra)();
-    });
-    t.append(f2);
+  t.append(a);
+  if (!p.yo.creador) return t;
+  // Fechas, dónde se publica, demo y juego.
+  const f = el('form', { className: 'formulario' }); const campos = []; const af = aviso();
+  const campo = (nombre, etiqueta, control) => { campos.push([nombre, control]); f.append(el('label', {}, etiqueta, control)); };
+  f.append(el('p', { className: 'etiqueta', textContent: 'FECHAS Y PUBLICACIÓN' }));
+  const plat = el('select'); for (const [v, x] of [['', 'Sin definir'], ['genesis', 'En Genesis'], ['exclusivo', 'Exclusivo de Genesis'], ['externo', 'Fuera de Genesis (Steam u otra)']]) plat.append(el('option', { value: v, textContent: x, selected: (p.plataforma || '') === v }));
+  campo('plataforma', 'Dónde se publica', plat);
+  campo('plataformaNombre', 'Tienda externa', el('input', { value: p.plataformaNombre || '', maxLength: 40 }));
+  campo('fechaDemo', 'Fecha de la demo', el('input', { type: 'date', value: p.fechaDemo || '' }));
+  campo('fechaLanzamiento', 'Fecha de lanzamiento', el('input', { type: 'date', value: p.fechaLanzamiento || '' }));
+  if (['produccion', 'demo', 'qa', 'lanzamiento'].includes(p.etapa)) {
+    campo('precioDemo', 'Precio de la demo (monedas)', el('input', { type: 'number', min: 0, step: 0.0001, value: p.precioDemo }));
+    campo('enlaceDemo', 'Enlace de la demo', el('input', { type: 'url', placeholder: 'https://', value: p.enlaceDemo || '' }));
+    campo('demoHasta', 'Demo disponible hasta', el('input', { type: 'date', value: p.demoHasta || '' }));
   }
+  if (['qa', 'lanzamiento'].includes(p.etapa)) {
+    campo('precioJuego', 'Precio del juego (monedas)', el('input', { type: 'number', min: 0, step: 0.0001, value: p.precioJuego }));
+    campo('enlaceJuego', 'Enlace del juego', el('input', { type: 'url', placeholder: 'https://', value: p.enlaceJuego || '' }));
+  }
+  f.append(el('button', { type: 'submit', className: 'boton secundario', textContent: 'Guardar' }), af);
+  f.addEventListener('submit', (ev) => { ev.preventDefault(); const cuerpo = { accion: 'editar', id: p.id }; for (const [k, ctl] of campos) cuerpo[k] = ctl.value; hacer(af, cuerpo, otra)(); });
+  return el('div', {}, t, el('section', { className: 'tarjeta' }, f));
+}
+
+function secPublicaciones(p, otra) {
+  const caja = el('div');
+  const t = tarjeta('PUBLICAR NOVEDAD'); const an = aviso();
+  const fn = el('form', { className: 'formulario' });
+  const nTexto = el('textarea', { required: true, maxLength: 800, rows: 3, placeholder: '¿Qué hay de nuevo?' });
+  const nImagen = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
+  const nAvisar = el('input', { type: 'checkbox', checked: true });
+  fn.append(nTexto, el('label', {}, 'Imagen (opcional)', nImagen), el('label', { className: 'casilla' }, nAvisar, ' Avisar a quienes lo siguen'), el('button', { type: 'submit', className: 'boton', textContent: 'Publicar' }), an);
+  fn.addEventListener('submit', async (ev) => {
+    ev.preventDefault(); an.textContent = 'Publicando…';
+    try { const imagen = nImagen.files[0] ? await subirImagen(p.id, nImagen.files[0]) : null; await api({ accion: 'comentar', id: p.id, tipo: 'novedad', texto: nTexto.value, imagen, avisar: nAvisar.checked }); otra(); }
+    catch (err) { an.textContent = err.message; }
+  });
+  t.append(fn); caja.append(t);
+  const lista = (titulo, filtro, vacio) => {
+    const x = tarjeta(titulo); const a = aviso(); const items = p.comentarios.filter(filtro);
+    if (!items.length) x.append(el('p', { className: 'sub', textContent: vacio }));
+    for (const c of items) {
+      x.append(el('div', { className: `comentario ${c.tipo}` },
+        el('p', {}, el('strong', { textContent: c.quien }), TIPO_COMENTARIO[c.tipo] ? el('span', { className: 'estado pronto', textContent: TIPO_COMENTARIO[c.tipo] }) : null, el('span', { className: 'sub', textContent: ` · ${new Date(c.creado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}` })),
+        el('p', { textContent: c.texto }), c.imagen ? el('img', { className: 'comentario-imagen', src: c.imagen, alt: '', loading: 'lazy' }) : null,
+        c.borrable ? el('div', { className: 'acciones' }, boton('Borrar', hacer(a, { accion: 'borrar-comentario', id: p.id, comentario: c.id }, otra))) : null));
+    }
+    x.append(a); return x;
+  };
+  caja.append(lista('TUS PUBLICACIONES', (c) => c.deEquipo, 'Aún no publicas novedades.'), lista('LO QUE DICEN LOS JUGADORES', (c) => !c.deEquipo, 'Aún no hay comentarios.'));
+  return caja;
+}
+
+function secEquipo(p, otra) {
+  const t = tarjeta('EQUIPO'); const a = aviso();
+  const pendientes = (p.postulaciones || []).filter((y) => y.estado === 'pendiente');
+  t.append(el('p', { className: 'etiqueta', textContent: `POSTULANTES (${pendientes.length})` }));
+  if (!pendientes.length) t.append(el('p', { className: 'sub', textContent: p.abierto ? 'Nadie se ha postulado todavía.' : 'Abre tu equipo en Datos para recibir postulantes.' }));
+  for (const x of pendientes) {
+    t.append(el('div', { className: 'obra' }, el('p', {}, el('strong', { textContent: x.nombre }), x.rol ? ` · ${x.rol}` : ''), x.resumen ? el('p', { className: 'sub', textContent: x.resumen }) : null,
+      el('div', { className: 'acciones' }, boton('Aceptar', hacer(a, { accion: 'decidir', id: p.id, usuario: x.id, aceptar: true }, otra)), boton('No', hacer(a, { accion: 'decidir', id: p.id, usuario: x.id, aceptar: false }, otra)))));
+  }
+  if (!['qa', 'lanzamiento'].includes(p.etapa)) {
+    const f = el('form', { className: 'formulario' }); const filas = [];
+    f.append(el('p', { className: 'etiqueta', textContent: 'REPARTO DEL 75 %' }));
+    for (const m of p.equipo) {
+      const rol = el('input', { value: m.rol || '', maxLength: 30, 'aria-label': `Rol de ${m.nombre}` });
+      const pct = el('input', { type: 'number', min: 0, max: 75, step: 0.0001, value: m.pct, 'aria-label': `Porcentaje de ${m.nombre}` });
+      filas.push({ id: m.id, rol, pct });
+      f.append(el('div', { className: 'acciones' }, el('strong', { textContent: m.nombre }), rol, pct, el('span', { textContent: '%' })));
+    }
+    f.append(el('button', { type: 'submit', className: 'boton secundario', textContent: 'Guardar equipo' }));
+    f.addEventListener('submit', (ev) => { ev.preventDefault(); hacer(a, { accion: 'equipo', id: p.id, equipo: filas.map((x) => ({ id: x.id, rol: x.rol.value, pct: Number(x.pct.value) })) }, otra)(); });
+    t.append(f);
+  } else for (const m of p.equipo) t.append(el('p', {}, el('strong', { textContent: m.nombre }), ` · ${m.rol || 'Equipo'} · ${n2(m.pct)} %`));
+  if (p.beta && p.beta.length) t.append(el('p', { className: 'sub', textContent: `Jugadores Beta: ${p.beta.join(', ')}` }));
   t.append(a);
   return t;
 }
+
+function secDatos(p, otra) {
+  const t = tarjeta('DATOS DEL PROYECTO'); const a = aviso();
+  const f2 = el('form', { className: 'formulario' }); const campos = [];
+  const campo = (nombre, etiqueta, control) => { campos.push([nombre, control]); f2.append(el('label', {}, etiqueta, control)); };
+  const abiertoBox = el('input', { type: 'checkbox', checked: p.abierto });
+  const portada = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
+  if (p.portada) f2.append(el('img', { className: 'proyecto-portada', src: p.portada, alt: 'Portada actual' }));
+  f2.append(el('label', {}, 'Portada', portada));
+  campo('resumen', 'La idea en una frase', el('input', { value: p.resumen || '', maxLength: 160 }));
+  campo('descripcion', 'Cómo se juega', el('textarea', { value: p.descripcion || '', maxLength: 1500, rows: 4 }));
+  const gen = el('select'); for (const g of generos) gen.append(el('option', { value: g, textContent: g, selected: g === p.genero })); campo('genero', 'Género', gen);
+  f2.append(el('label', { className: 'casilla' }, abiertoBox, ' Busco equipo'));
+  campo('buscamos', 'Qué roles buscas', el('input', { value: p.buscamos || '', maxLength: 120 }));
+  f2.append(el('button', { type: 'submit', className: 'boton secundario', textContent: 'Guardar' }), a);
+  f2.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const cuerpo = { accion: 'editar', id: p.id, abierto: abiertoBox.checked };
+    for (const [k, ctl] of campos) cuerpo[k] = ctl.value;
+    if (!cuerpo.resumen) delete cuerpo.resumen;
+    if (portada.files[0]) { a.textContent = 'Subiendo portada…'; try { cuerpo.portada = await subirImagen(p.id, portada.files[0]); } catch (err) { a.textContent = err.message; return; } }
+    hacer(a, cuerpo, otra)();
+  });
+  t.append(f2);
+  return t;
+}
+
+// Gestión de un proyecto: solo su creador y su equipo (los fundadores también entran).
+let seccionGestion = 'publicaciones';
+async function pintarGestion(id, chips) {
+  const c = $('incubadora-cuerpo'); ocultarFilas();
+  c.textContent = ''; c.append(el('p', { className: 'sub', textContent: 'Cargando…' }));
+  let p; try { p = (await api(null, `?id=${id}`)).proyecto; } catch (err) { c.textContent = ''; c.append(el('p', { className: 'sub', textContent: err.message })); return; }
+  if (!p.yo.equipo && !p.yo.fundador) { gestion = null; return pintarProyecto(id, chips); }
+  const otra = () => pintarGestion(id, chips);
+  const secciones = [['publicaciones', 'Publicaciones'], ['avances', 'Avances'], ...(p.yo.creador ? [['equipo', 'Equipo'], ['datos', 'Datos']] : [])];
+  if (!secciones.some(([k]) => k === seccionGestion)) seccionGestion = 'publicaciones';
+  c.textContent = '';
+  c.append(el('div', { className: 'acciones' },
+    boton('‹ Mis proyectos', () => { gestion = null; modo = 'mios'; abrirIncubadora(chips); }, 'boton secundario'),
+    boton('Ver como jugador', () => { gestion = null; abierto = id; pintarProyecto(id, chips); }, 'boton secundario')));
+  c.append(el('h2', { className: 'proyecto-titulo', textContent: p.titulo }), el('p', { className: 'sub', textContent: `${NOMBRE_ETAPA[p.etapa]} · ♥ ${p.likes} · ★ ${p.wishlist} · ⚡ ${p.hypes}${p.generado ? ` · ${monedas(p.generado)} generadas` : ''}` }));
+  const fila = el('div', { className: 'chips', role: 'tablist', 'aria-label': 'Gestión del proyecto' }); c.append(fila);
+  const cuerpo = el('div'); c.append(cuerpo);
+  const ver = () => {
+    chips(fila, secciones, seccionGestion, (v) => { seccionGestion = v; ver(); });
+    cuerpo.textContent = '';
+    cuerpo.append({ publicaciones: secPublicaciones, avances: secAvances, equipo: secEquipo, datos: secDatos }[seccionGestion](p, otra));
+  };
+  ver();
+}
+
+// Mis proyectos: lo que creaste o donde estás en el equipo, con lo pendiente de cada uno.
+async function pintarMios(chips) {
+  const c = $('incubadora-cuerpo'); $('incubadora-etapas').classList.add('oculto');
+  c.textContent = ''; c.append(el('p', { className: 'sub', textContent: 'Cargando…' }));
+  let d; try { d = await api(null, '?mios=1'); } catch (err) { c.textContent = ''; c.append(el('p', { className: 'sub', textContent: err.message })); return; }
+  c.textContent = ''; generos = d.generos || generos;
+  if (!d.cuenta) { c.append(tarjeta('MIS PROYECTOS', el('p', { className: 'sub', textContent: 'Entra a tu cuenta para crear y gestionar proyectos.' }))); return; }
+  c.append(boton('+ Iniciar una idea', () => { c.textContent = ''; c.append(boton('‹ Volver', () => abrirIncubadora(chips), 'boton secundario volver-lista'), formularioIdea(chips, true)); }, 'boton iniciar-idea'));
+  if (!d.proyectos.length) { c.append(tarjeta('MIS PROYECTOS', el('p', { className: 'sub', textContent: 'Aún no tienes proyectos. Inicia una idea o únete a un equipo.' }))); return; }
+  for (const x of d.proyectos) {
+    const pend = [x.postulantes && `${x.postulantes} ${x.postulantes === 1 ? 'postulante' : 'postulantes'}`, x.comentariosSemana && `${x.comentariosSemana} comentarios esta semana`].filter(Boolean);
+    const t = el('section', { className: 'tarjeta mi-proyecto' },
+      x.portada ? el('img', { className: 'proyecto-mini', src: x.portada, alt: '', loading: 'lazy' }) : null,
+      el('p', { className: 'etiqueta', textContent: `${NOMBRE_ETAPA[x.etapa].toUpperCase()} · ${x.creador ? 'CREADOR' : (x.rol || 'EQUIPO').toUpperCase()}` }),
+      el('h3', { className: 'proyecto-titulo', textContent: x.titulo }),
+      el('p', { className: 'sub', textContent: `♥ ${x.likes} · ★ ${x.wishlist} · ⚡ ${x.hypes}${x.generado ? ` · ${monedas(x.generado)}` : ''}${x.fechaDemo ? ` · demo ${x.fechaDemo}` : ''}${x.fechaLanzamiento ? ` · lanzamiento ${x.fechaLanzamiento}` : ''}` }),
+      pend.length ? el('p', { className: 'pendiente', textContent: pend.join(' · ') }) : null,
+      el('div', { className: 'acciones' }, boton('Gestionar', () => { gestion = { id: x.id }; seccionGestion = x.postulantes && x.creador ? 'equipo' : 'publicaciones'; pintarGestion(x.id, chips); }, 'boton'), boton('Ver', () => { abierto = x.id; pintarProyecto(x.id, chips); })));
+    c.append(t);
+  }
+}
+const ocultarFilas = () => { $('incubadora-etapas').classList.add('oculto'); const m = $('incubadora-modo'); if (m) m.classList.add('oculto'); };
 
 // Perfil › Apoyos: cuánto ganaste por cada juego que apoyaste y qué participaciones tienes.
 export async function pintarApoyos() {

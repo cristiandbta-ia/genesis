@@ -221,3 +221,6 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .proyecto-portada{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin:6px 0}
 .proyecto-resumen{font-weight:700;margin:4px 0}
 .comentario-imagen{display:block;max-width:100%;max-height:260px;border-radius:8px;margin:6px 0}
+#incubadora-modo{margin-bottom:8px}#incubadora-modo .chip{flex:1}
+.mi-proyecto .proyecto-titulo{font-size:16px}
+.pendiente{font-weight:700;color:var(--a3);margin:4px 0}

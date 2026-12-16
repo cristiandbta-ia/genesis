@@ -103,7 +103,7 @@ async function detalle(id, u, yo) {
     enlaceDemo: veDemo ? p.enlace_demo : null, enlaceJuego: veJuego ? p.enlace_juego : null,
     generado: Number(p.generado), distribuido: Number(p.distribuido), retenido: Number(p.retenido),
     equipo: equipo.map((m) => ({ nombre: nom(m.usuario_id), id: esCreador ? m.usuario_id : undefined, rol: m.rol, pct: Number(m.pct) })),
-    comentarios: comentarios.map((c) => ({ id: c.id, quien: nom(c.usuario_id), tipo: c.tipo, texto: c.texto, enlace: c.enlace, imagen: imagenes[c.imagen] || null, etapa: c.etapa, creado: c.creado })),
+    comentarios: comentarios.map((c) => ({ id: c.id, quien: nom(c.usuario_id), borrable: Boolean(u && (c.usuario_id === u.id || esCreador || yo.admin)), deEquipo: equipo.some((m) => m.usuario_id === c.usuario_id), tipo: c.tipo, texto: c.texto, enlace: c.enlace, imagen: imagenes[c.imagen] || null, etapa: c.etapa, creado: c.creado })),
     likes: likes.length, meGusta: Boolean(u && likes.some((x) => x.usuario_id === u.id)),
     hypes: hype.length, conHype: Boolean(u && hype.some((x) => x.usuario_id === u.id)),
     beta: esCreador || enEquipo || yo.admin ? hype.map((x) => nom(x.usuario_id)) : undefined,
@@ -130,6 +130,30 @@ export default async function handler(req, res) {
       if (q.id) {
         const d = await detalle(Number(q.id) || 0, u, yo);
         return d ? res.status(200).json({ activo: true, proyecto: d }) : res.status(404).json({ error: 'Ese proyecto no existe.' });
+      }
+      // Mis proyectos: los que creaste o en los que estás en el equipo, con lo que tienes pendiente.
+      if (q.mios) {
+        if (!u) return res.status(200).json({ activo: true, cuenta: false, proyectos: [] });
+        const eq = await sb(`inc_equipo?select=proyecto,rol&usuario_id=eq.${u.id}`);
+        const ids = eq.map((x) => x.proyecto);
+        if (!ids.length) return res.status(200).json({ activo: true, cuenta: true, proyectos: [], generos: GENEROS });
+        const lista = await sb(`inc_proyectos?select=id,titulo,resumen,etapa,creador_id,portada,generado,fecha_demo,fecha_lanzamiento&id=in.(${ids.join(',')})&order=actualizado.desc`);
+        const semana = new Date(Date.now() - 7 * 86400000).toISOString();
+        const [post, coms, likes, wish, hype] = await Promise.all([
+          sb(`inc_postulaciones?select=proyecto&proyecto=in.(${ids.join(',')})&estado=eq.pendiente`),
+          sb(`inc_comentarios?select=proyecto,usuario_id,tipo&proyecto=in.(${ids.join(',')})&creado=gte.${semana}`),
+          sb(`inc_likes?select=proyecto&proyecto=in.(${ids.join(',')})`), sb(`inc_wishlist?select=proyecto&proyecto=in.(${ids.join(',')})`), sb(`inc_hype?select=proyecto&proyecto=in.(${ids.join(',')})`),
+        ]);
+        const equipos = await sb(`inc_equipo?select=proyecto,usuario_id&proyecto=in.(${ids.join(',')})`);
+        const portadas = Object.fromEntries(await Promise.all(lista.filter((x) => x.portada).map(async (x) => [x.id, await verImagen(x.portada)])));
+        const cuenta = (l, id) => l.filter((x) => x.proyecto === id).length;
+        const proyectos = lista.map((x) => ({
+          id: x.id, titulo: x.titulo, resumen: x.resumen, etapa: x.etapa, portada: portadas[x.id] || null, creador: x.creador_id === u.id, rol: (eq.find((e) => e.proyecto === x.id) || {}).rol,
+          postulantes: cuenta(post, x.id), likes: cuenta(likes, x.id), wishlist: cuenta(wish, x.id), hypes: cuenta(hype, x.id), generado: Number(x.generado),
+          comentariosSemana: coms.filter((c) => c.proyecto === x.id && !equipos.some((e) => e.proyecto === x.id && e.usuario_id === c.usuario_id)).length,
+          fechaDemo: x.fecha_demo, fechaLanzamiento: x.fecha_lanzamiento,
+        }));
+        return res.status(200).json({ activo: true, cuenta: true, proyectos, generos: GENEROS });
       }
       const etapa = ETAPAS.includes(q.etapa) ? q.etapa : null;
       const lista = await sb(`inc_proyectos?select=id,titulo,resumen,descripcion,genero,portada,etapa,creador_id,abierto,generado,creado${etapa ? `&etapa=eq.${etapa}` : ''}&order=creado.desc&limit=60`);
@@ -236,6 +260,14 @@ export default async function handler(req, res) {
       return ok({ etapa: destino });
     }
 
+    // Borrar una publicación: quien la escribió, el creador del proyecto o un administrador.
+    if (b.accion === 'borrar-comentario') {
+      const [c] = await sb(`inc_comentarios?select=id,usuario_id&id=eq.${Number(b.comentario) || 0}&proyecto=eq.${id}`);
+      if (!c) return res.status(404).json({ error: 'Esa publicación ya no existe.' });
+      if (!(c.usuario_id === u.id || esCreador || yo.admin)) return res.status(403).json({ error: 'No puedes borrar esta publicación.' });
+      await sb(`inc_comentarios?id=eq.${c.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      return ok();
+    }
     if (b.accion === 'like') {
       if (b.quitar) await sb(`inc_likes?proyecto=eq.${id}&usuario_id=eq.${u.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
       else await sb('inc_likes?on_conflict=proyecto,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id }) });
