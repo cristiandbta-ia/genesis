@@ -10,7 +10,7 @@ const sesion = (s) => ({ access_token: s.access_token, refresh_token: s.refresh_
 async function perfilDe(id) {
   const [p] = await sb(`perfiles?select=nombre_visible,tipo&id=eq.${id}`);
   const [m] = await sb(`monedas?select=saldo,ultima_dorada&usuario_id=eq.${id}`);
-  return p ? { nombre: p.nombre_visible, tipo: p.tipo, saldo: m ? m.saldo : null, ultima_dorada: m ? m.ultima_dorada : null } : null;
+  return p ? { nombre: p.nombre_visible, tipo: p.tipo, saldo: m ? Math.floor(Number(m.saldo) + 1e-9) : null, ultima_dorada: m ? m.ultima_dorada : null } : null;
 }
 
 export default async function handler(req, res) {

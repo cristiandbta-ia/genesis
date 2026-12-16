@@ -80,7 +80,7 @@ export default async function handler(req, res) {
         return {
           id: x.id, nombre: x.nombre_visible, tipo: x.tipo, desde: x.creado, titulo: t.titulo || null, elite: t.elite || null, admin: Boolean(t.admin),
           nivel: nivelDe(p ? p.xp : 0).nivel, xp: p ? p.xp : 0, rol: rolDe({ insignias: {}, cont: {}, ...s }), partidas: s.partidas || 0, insignias: Object.keys(s.insignias || {}).length,
-          monedas: (m.saldo || 0) + (m.banco || 0), doradasExtra: m.doradas_extra || 0,
+          monedas: Math.floor(Number(m.saldo || 0) + Number(m.banco || 0) + 1e-9), doradasExtra: m.doradas_extra || 0,
           premiosSemana: premiosSemana.length, premiosTemporada: premiosTemp.length, canjes: canjes.map((y) => y.codigo), alertas,
         };
       });
@@ -91,11 +91,17 @@ export default async function handler(req, res) {
       if (!(await esEquipo(u))) return res.status(403).json({ error: 'Solo administradores ven los reportes.' });
       if (b.accion === 'reporte-revisado') {
         const id = Number(b.id); if (!Number.isInteger(id)) return res.status(400).json({ error: 'Reporte desconocido.' });
-        await sb(`reportes?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ estado: b.reabrir ? 'nuevo' : 'revisado', revisado_por: u.id }) });
+        // Válido: el error era real y suma 1 punto al rol de QA de quien lo reportó (una sola vez por reporte).
+        const valido = b.reabrir ? null : Boolean(b.valido);
+        const [antes] = await sb(`reportes?select=usuario_id,valido&id=eq.${id}`);
+        if (!antes) return res.status(400).json({ error: 'Reporte desconocido.' });
+        await sb(`reportes?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ estado: b.reabrir ? 'nuevo' : 'revisado', valido, revisado_por: u.id }) });
+        const suma = (valido === true ? 1 : 0) - (antes.valido === true ? 1 : 0);
+        if (suma && antes.usuario_id) await cambiarProgresoDe(antes.usuario_id, (x) => { x.cont.qa = Math.max(0, (x.cont.qa || 0) + suma); });
         return res.status(200).json({ activo: true, ok: true });
       }
       const estado = b.estado === 'revisado' ? 'revisado' : 'nuevo';
-      const lista = await sb(`reportes?select=id,usuario_id,juego,texto,version,estado,creado&estado=eq.${estado}&order=creado.desc&limit=50`);
+      const lista = await sb(`reportes?select=id,usuario_id,juego,texto,version,estado,valido,creado&estado=eq.${estado}&order=creado.desc&limit=50`);
       const ids = [...new Set(lista.map((x) => x.usuario_id).filter(Boolean))];
       const nombres = ids.length ? await sb(`perfiles?select=id,nombre_visible&id=in.(${ids.join(',')})`) : [];
       return res.status(200).json({ activo: true, reportes: lista.map(({ usuario_id: q, ...x }) => ({ ...x, quien: (nombres.find((n) => n.id === q) || {}).nombre_visible || 'Jugador' })) });

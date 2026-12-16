@@ -2,12 +2,15 @@
 //   saldo: las 70 de la semana, se renuevan cada lunes (hora de Ciudad de México).
 //   banco: las que ganas (premios, códigos, temporada); se guardan y no se borran el lunes.
 // Se gasta primero el saldo de la semana y luego el banco. Solo el servidor las cambia.
+// Las monedas tienen decimales (la Incubadora reparte fracciones), pero se muestran sin ellos.
 import { sb } from './supabase.js';
 import { semanaDe } from './juegos.js';
 import { hoy } from './firma.js';
 
 export const MONEDAS_SEMANA = 70;
 const CAMPOS = 'saldo,banco,semana_recarga,ultima_dorada,doradas_extra';
+export const r4 = (x) => Math.round(Number(x || 0) * 1e4) / 1e4;
+export const visibles = (x) => Math.floor(r4(x) + 1e-9);
 
 async function fila(u) {
   const semana = semanaDe(hoy());
@@ -19,27 +22,28 @@ async function fila(u) {
     const [n] = await sb(`monedas?usuario_id=eq.${u.id}&semana_recarga=lt.${semana}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ saldo: MONEDAS_SEMANA, semana_recarga: semana }) });
     if (n) m = n; else [m] = await sb(`monedas?select=${CAMPOS}&usuario_id=eq.${u.id}`);
   }
-  return { ...m, banco: m.banco || 0, doradas_extra: m.doradas_extra || 0 };
+  return { ...m, saldo: r4(m.saldo), banco: r4(m.banco), doradas_extra: m.doradas_extra || 0 };
 }
 
 // Lee las monedas (y recarga la semana si empezó otra). total = semana + guardadas.
 export async function leerMonedas(u) {
   const m = await fila(u);
   const delDia = m.ultima_dorada !== hoy() ? 1 : 0;
-  return { saldo: m.saldo + m.banco, semana: m.saldo, banco: m.banco, dorada: delDia + m.doradas_extra > 0, doradas: delDia + m.doradas_extra, extra: m.doradas_extra };
+  return { saldo: visibles(m.saldo + m.banco), exacto: r4(m.saldo + m.banco), semana: visibles(m.saldo), banco: visibles(m.banco), dorada: delDia + m.doradas_extra > 0, doradas: delDia + m.doradas_extra, extra: m.doradas_extra };
 }
 
 // Gasta n monedas: primero de la semana y luego del banco. Cambia la fila solo si nadie la cambió entre
 // la lectura y la escritura (dos aparatos a la vez no gastan la misma moneda).
-export async function cobrarMonedas(u, n) {
+export async function cobrarMonedas(u, cantidad) {
+  const n = r4(cantidad);
   for (let intento = 0; intento < 5; intento += 1) {
     const m = await fila(u);
-    if (m.saldo + m.banco < n) return { cobrada: false, saldo: m.saldo + m.banco };
-    const deSemana = Math.min(m.saldo, n); const deBanco = n - deSemana;
-    const [x] = await sb(`monedas?usuario_id=eq.${u.id}&saldo=eq.${m.saldo}&banco=eq.${m.banco}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ saldo: m.saldo - deSemana, banco: m.banco - deBanco }) });
-    if (x) return { cobrada: true, saldo: x.saldo + (x.banco || 0) };
+    if (r4(m.saldo + m.banco) < n) return { cobrada: false, saldo: visibles(m.saldo + m.banco) };
+    const deSemana = r4(Math.min(m.saldo, n)); const deBanco = r4(n - deSemana);
+    const [x] = await sb(`monedas?usuario_id=eq.${u.id}&saldo=eq.${m.saldo}&banco=eq.${m.banco}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ saldo: r4(m.saldo - deSemana), banco: r4(m.banco - deBanco) }) });
+    if (x) return { cobrada: true, saldo: visibles(Number(x.saldo) + Number(x.banco || 0)) };
   }
-  const m = await fila(u); return { cobrada: false, saldo: m.saldo + m.banco };
+  const m = await fila(u); return { cobrada: false, saldo: visibles(m.saldo + m.banco) };
 }
 export const cobrarMoneda = (u) => cobrarMonedas(u, 1);
 
@@ -58,7 +62,7 @@ export async function sumarMonedas(u, { monedas = 0, doradas = 0 }) {
   if (!monedas && !doradas) return;
   for (let intento = 0; intento < 5; intento += 1) {
     const m = await fila(u);
-    const r = await sb(`monedas?usuario_id=eq.${u.id}&banco=eq.${m.banco}&doradas_extra=eq.${m.doradas_extra}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ banco: m.banco + monedas, doradas_extra: m.doradas_extra + doradas }) });
+    const r = await sb(`monedas?usuario_id=eq.${u.id}&banco=eq.${m.banco}&doradas_extra=eq.${m.doradas_extra}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ banco: r4(m.banco + Number(monedas)), doradas_extra: m.doradas_extra + doradas }) });
     if (r.length) return;
   }
 }

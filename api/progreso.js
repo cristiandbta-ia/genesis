@@ -68,8 +68,9 @@ export default async function handler(req, res) {
       const hoyN = s.cont.reporteFecha === fecha ? s.cont.reportes || 0 : 0;
       if (hoyN >= 5) return res.status(429).json({ error: 'Ya enviaste 5 reportes hoy. Gracias.' });
       await sb('reportes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ usuario_id: u.id, juego: donde, texto, version: String(b.version || '').slice(0, 20) || null }) });
-      s.cont.reporteFecha = fecha; s.cont.reportes = hoyN + 1; await guardar(u, s);
-      return res.status(200).json({ activo: true, ok: true });
+      s.cont.reporteFecha = fecha; s.cont.reportes = hoyN + 1;
+      // Reportar da 1 XP. Si el equipo lo confirma, suma 1 punto al rol de QA.
+      s.xp += 1; r = { xp: 1, insignias: [], detalle: [['Reporte de error', 1]] };
     } else if (b.accion === 'canjear') {
       // Códigos promocionales: uno por cuenta, con límite de intentos fallidos al día.
       const codigo = String(b.codigo || '').toUpperCase().replace(/\s+/g, '');

@@ -1,0 +1,296 @@
+// Incubadora: lista por etapas, proyecto con equipo, comentarios, likes, Hype, demo, participaciones y reclamos.
+// También pinta «Apoyos» en el Perfil: cuánto ganaste por cada juego que apoyaste.
+import { cuenta } from './genesis.js';
+import { refrescarBarra } from './barra.js';
+import { JUEGOS } from '../juegos/catalogo.js';
+import { MULTI } from '../multi/catalogo.js';
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...hijos) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) { if (k === 'role' || k.includes('-')) n.setAttribute(k, v); else n[k] = v; }
+  for (const h of hijos) if (h != null && h !== false) n.append(h);
+  return n;
+};
+async function api(cuerpo, consulta = '') {
+  const r = await fetch(`/api/incubadora${consulta}`, cuerpo ? { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify(cuerpo) } : { headers: await cuenta.cabeceras() });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.activo === false) throw new Error(j.error || 'No se pudo. Inténtalo de nuevo.');
+  return j;
+}
+const n2 = (x) => Number(x || 0).toLocaleString('es-MX', { maximumFractionDigits: 2 });
+const monedas = (x) => `${Math.floor(Number(x || 0) + 1e-9).toLocaleString('es-MX')} monedas`;
+export const ETAPAS = [['idea', 'Ideas'], ['prototipo', 'Prototipo'], ['produccion', 'Producción'], ['demo', 'Demo'], ['qa', 'QA'], ['lanzamiento', 'Lanzados']];
+const NOMBRE_ETAPA = { idea: 'Idea', prototipo: 'Prototipo', produccion: 'Producción', demo: 'Demo', qa: 'QA', lanzamiento: 'Lanzado' };
+const TIPO_COMENTARIO = { comentario: '', mejora: 'Mejora', bug: 'Error', esbozo: 'Esbozo', equipo: 'Equipo Genesis' };
+const boton = (texto, alTocar, clase = 'boton secundario') => { const b = el('button', { type: 'button', className: clase, textContent: texto }); b.addEventListener('click', alTocar); return b; };
+const aviso = () => el('p', { className: 'sub', role: 'status' });
+const tarjeta = (titulo, ...hijos) => el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: titulo }), ...hijos);
+// Corre una acción y avisa; si sale bien, vuelve a pintar.
+const hacer = (a, cuerpo, luego) => async () => {
+  a.textContent = 'Un momento…';
+  try { const r = await api(cuerpo); a.textContent = ''; if (r.saldo !== undefined) refrescarBarra(); if (luego) luego(r); }
+  catch (err) { a.textContent = err.message; }
+};
+
+let etapa = 'idea'; let abierto = null;
+
+export async function abrirIncubadora(chips) {
+  const c = $('incubadora-cuerpo'); if (!c) return;
+  if (abierto) return pintarProyecto(abierto, chips);
+  chips($('incubadora-etapas'), ETAPAS, etapa, (v) => { etapa = v; abrirIncubadora(chips); });
+  $('incubadora-etapas').classList.remove('oculto');
+  c.textContent = ''; c.append(el('p', { className: 'sub', textContent: 'Cargando…' }));
+  let d; try { d = await api(null, `?etapa=${etapa}`); } catch (err) { c.textContent = ''; c.append(el('p', { className: 'sub', textContent: err.message })); return; }
+  c.textContent = '';
+  if (etapa === 'idea') c.append(formularioIdea(chips, d.cuenta));
+  const lista = tarjeta(`${(ETAPAS.find((x) => x[0] === etapa) || ['', ''])[1].toUpperCase()}`);
+  if (!d.proyectos.length) lista.append(el('p', { className: 'sub', textContent: 'Aún no hay proyectos aquí.' }));
+  for (const p of d.proyectos) {
+    const a = el('a', { href: `#incubadora`, className: 'proyecto-fila' },
+      el('strong', { textContent: p.titulo }), el('span', { className: 'sub', textContent: ` · ${p.creador}` }),
+      el('br'), el('span', { className: 'sub', textContent: p.descripcion }),
+      el('br'), el('span', { className: 'proyecto-cifras', textContent: `♥ ${p.likes}${p.hypes ? ` · ⚡ ${p.hypes} Hype` : ''}${p.abierto ? ' · Equipo abierto' : ''}${p.generado ? ` · ${monedas(p.generado)} generadas` : ''}` }));
+    a.addEventListener('click', (ev) => { ev.preventDefault(); abierto = p.id; pintarProyecto(p.id, chips); });
+    lista.append(a);
+  }
+  c.append(lista);
+}
+
+function formularioIdea(chips, conCuenta) {
+  const t = tarjeta('POSTULA UNA IDEA');
+  if (!conCuenta) { t.append(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para postular.' })); return t; }
+  const f = el('form', { className: 'formulario' });
+  const tipo = el('select', { name: 'inspiracionTipo' }); for (const [v, x] of [['ninguna', 'Idea original'], ['interna', 'Un juego de Genesis'], ['externa', 'Otro juego']]) tipo.append(el('option', { value: v, textContent: x }));
+  const interna = el('select', { name: 'inspiracionInterna' }); for (const j of [...JUEGOS, ...MULTI]) interna.append(el('option', { value: j.id, textContent: j.nombre }));
+  const externa = el('input', { name: 'inspiracionExterna', maxLength: 80, placeholder: 'Nombre del juego' });
+  const campoInterna = el('label', {}, 'Cuál', interna); const campoExterna = el('label', {}, 'Cómo se llama', externa);
+  const ver = () => { campoInterna.hidden = tipo.value !== 'interna'; campoExterna.hidden = tipo.value !== 'externa'; };
+  tipo.addEventListener('change', ver); ver();
+  const a = aviso();
+  f.append(el('label', {}, 'Nombre', el('input', { name: 'titulo', required: true, minLength: 3, maxLength: 60 })),
+    el('label', {}, 'De qué trata', el('textarea', { name: 'descripcion', required: true, minLength: 10, maxLength: 1500, rows: 4 })),
+    el('label', {}, 'Se inspira en', tipo), campoInterna, campoExterna,
+    el('label', { className: 'casilla' }, el('input', { type: 'checkbox', name: 'abierto' }), ' Busco equipo'),
+    el('button', { type: 'submit', className: 'boton', textContent: 'Postular idea' }), a);
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault(); const d = Object.fromEntries(new FormData(f)); a.textContent = 'Enviando…';
+    try {
+      const r = await api({ accion: 'crear', titulo: d.titulo, descripcion: d.descripcion, abierto: Boolean(d.abierto), inspiracionTipo: d.inspiracionTipo, inspiracion: d.inspiracionTipo === 'interna' ? d.inspiracionInterna : d.inspiracionExterna });
+      abierto = r.id; pintarProyecto(r.id, chips);
+    } catch (err) { a.textContent = err.message; }
+  });
+  return t;
+}
+
+async function pintarProyecto(id, chips) {
+  const c = $('incubadora-cuerpo'); $('incubadora-etapas').classList.add('oculto');
+  c.textContent = ''; c.append(el('p', { className: 'sub', textContent: 'Cargando…' }));
+  let p; try { p = (await api(null, `?id=${id}`)).proyecto; } catch (err) { c.textContent = ''; c.append(el('p', { className: 'sub', textContent: err.message })); return; }
+  const otra = () => pintarProyecto(id, chips);
+  c.textContent = '';
+  c.append(boton('‹ Todos los proyectos', () => { abierto = null; abrirIncubadora(chips); }, 'boton secundario volver-lista'));
+
+  // Cabecera: nombre, etapa, creador, inspiración, likes y Hype.
+  const a = aviso();
+  const cab = el('section', { className: 'tarjeta' },
+    el('p', { className: 'etiqueta', textContent: `${NOMBRE_ETAPA[p.etapa].toUpperCase()}${p.abierto ? ' · EQUIPO ABIERTO' : ''}` }),
+    el('h2', { className: 'proyecto-titulo', textContent: p.titulo }),
+    el('p', { className: 'sub', textContent: `De ${p.creador}${p.inspiracion.tipo !== 'ninguna' && p.inspiracion.nombre ? ` · inspirado en ${p.inspiracion.nombre}${p.inspiracion.tipo === 'interna' ? ' (Genesis)' : ''}` : ''}` }),
+    el('p', { textContent: p.descripcion }));
+  const acciones = el('div', { className: 'acciones' });
+  if (p.yo.cuenta) acciones.append(boton(`${p.meGusta ? '♥' : '♡'} ${p.likes}`, hacer(a, { accion: 'like', id, quitar: p.meGusta }, otra)));
+  else acciones.append(el('span', { className: 'sub', textContent: `♥ ${p.likes}` }));
+  if (p.etapa === 'produccion' && p.yo.cuenta && !p.yo.equipo) acciones.append(p.conHype ? el('span', { className: 'hype-dado', textContent: `⚡ Jugador Beta · ${p.hypes}` }) : boton(`⚡ Hype (1 moneda) · ${p.hypes}`, hacer(a, { accion: 'hype', id }, otra), 'boton'));
+  else if (p.hypes) acciones.append(el('span', { className: 'sub', textContent: `⚡ ${p.hypes} Hype` }));
+  if (p.abierto && ['idea', 'prototipo', 'produccion'].includes(p.etapa) && p.yo.cuenta && !p.yo.equipo) {
+    if (p.miPostulacion) acciones.append(el('span', { className: 'sub', textContent: p.miPostulacion === 'pendiente' ? 'Te postulaste' : p.miPostulacion === 'aceptada' ? 'Estás en el equipo' : 'Postulación no aceptada' }));
+    else acciones.append(boton('Unirme al equipo', hacer(a, { accion: 'postular', id }, otra)));
+  }
+  cab.append(acciones, a);
+  c.append(cab);
+
+  // Fechas y dónde se publica (desde producción).
+  if (['produccion', 'demo', 'qa', 'lanzamiento'].includes(p.etapa) && (p.fechaDemo || p.fechaLanzamiento || p.plataforma)) {
+    const donde = { genesis: 'En Genesis', externo: `Fuera de Genesis${p.plataformaNombre ? ` (${p.plataformaNombre})` : ''}`, exclusivo: 'Exclusivo de Genesis' }[p.plataforma];
+    c.append(tarjeta('PLAN', el('p', { className: 'sub', textContent: [donde, p.fechaDemo && `Demo: ${p.fechaDemo}`, p.fechaLanzamiento && `Lanzamiento: ${p.fechaLanzamiento}`].filter(Boolean).join(' · ') })));
+  }
+
+  // Demo y juego.
+  if (['demo', 'qa'].includes(p.etapa)) {
+    const t = tarjeta('DEMO'); const ad = aviso();
+    if (p.enlaceDemo) t.append(el('a', { className: 'boton', href: p.enlaceDemo, target: '_blank', rel: 'noopener noreferrer', textContent: 'Jugar la demo' }), p.demoHasta ? el('p', { className: 'sub', textContent: `Hasta el ${p.demoHasta}.` }) : null);
+    else if (p.conHype) t.append(boton(`Entrar a la demo (${p.precioDemo ? monedas(p.precioDemo) : 'gratis'})`, hacer(ad, { accion: 'acceso', id, tipo: 'demo' }, otra), 'boton'));
+    else t.append(el('p', { className: 'sub', textContent: 'Para quienes dieron Hype.' }));
+    t.append(ad); c.append(t);
+  }
+  if (p.etapa === 'lanzamiento') {
+    const t = tarjeta('JUEGO'); const aj = aviso();
+    if (p.enlaceJuego) t.append(el('a', { className: 'boton', href: p.enlaceJuego, target: '_blank', rel: 'noopener noreferrer', textContent: 'Jugar' }));
+    else if (p.yo.cuenta) t.append(boton(`Comprar (${monedas(p.precioJuego)})`, hacer(aj, { accion: 'acceso', id, tipo: 'juego' }, otra), 'boton'));
+    else t.append(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para jugar.' }));
+    t.append(aj); c.append(t);
+  }
+
+  // Equipo.
+  const te = tarjeta('EQUIPO');
+  for (const m of p.equipo) te.append(el('p', {}, el('strong', { textContent: m.nombre }), ` · ${m.rol || 'Equipo'}${m.pct ? ` · ${n2(m.pct)} %` : ''}`));
+  if (p.beta && p.beta.length) te.append(el('p', { className: 'sub', textContent: `Jugadores Beta: ${p.beta.join(', ')}` }));
+  c.append(te);
+
+  // Participaciones y mercado (incubación semilla, desde QA).
+  if (['qa', 'lanzamiento'].includes(p.etapa) || p.generado > 0) c.append(panelParticipaciones(p, otra));
+
+  // Comentarios, mejoras, errores y esbozos.
+  c.append(panelComentarios(p, otra));
+
+  // Lo que solo ve el creador y los fundadores.
+  if (p.yo.creador || p.yo.fundador) c.append(panelCreador(p, otra));
+
+  // Reclamo de autoría.
+  const tr = tarjeta('AUTORÍA'); const ar = aviso();
+  const abiertos = p.reclamos.filter((r) => r.estado === 'abierto');
+  if (abiertos.length) tr.append(el('p', { className: 'sub', textContent: 'Hay un reclamo de autoría en revisión. Las ganancias de los creadores quedan retenidas.' }));
+  if (p.yo.fundador) {
+    for (const r of p.reclamos) {
+      tr.append(el('div', { className: 'obra' }, el('p', {}, el('strong', { textContent: r.quien }), ` · ${r.estado}`), r.texto ? el('p', { textContent: r.texto }) : null,
+        r.estado === 'abierto' ? el('div', { className: 'acciones' }, boton('Rechazar', hacer(ar, { accion: 'resolver-reclamo', id, reclamo: r.id, aceptar: false }, otra)), boton('Aceptar', hacer(ar, { accion: 'resolver-reclamo', id, reclamo: r.id, aceptar: true }, otra))) : null));
+    }
+    if (p.retenido > 0 && !abiertos.length) tr.append(boton(`Liberar ${monedas(p.retenido)} retenidas`, hacer(ar, { accion: 'liberar', id }, otra)));
+  }
+  if (p.yo.cuenta && !p.yo.creador) {
+    const f = el('form', { className: 'formulario' });
+    const t = el('textarea', { required: true, minLength: 10, maxLength: 800, rows: 2, placeholder: '¿La idea es tuya? Cuéntanos.' });
+    f.append(t, el('button', { type: 'submit', className: 'boton secundario', textContent: 'Reclamar autoría' }));
+    f.addEventListener('submit', (ev) => { ev.preventDefault(); hacer(ar, { accion: 'reclamar', id, texto: t.value }, otra)(); });
+    tr.append(f);
+  }
+  tr.append(ar);
+  if (tr.childNodes.length > 2) c.append(tr);
+}
+
+function panelParticipaciones(p, otra) {
+  const t = tarjeta('PARTICIPACIONES'); const a = aviso();
+  t.append(el('p', { className: 'sub', textContent: `Generado: ${monedas(p.generado)} · repartido: ${monedas(p.distribuido)}${p.retenido ? ` · retenido: ${monedas(p.retenido)}` : ''}` }));
+  const tb = el('table', { className: 'tabla' });
+  for (const x of p.participaciones) { const tr = tb.insertRow(); tr.insertCell().textContent = `${x.nombre}${x.mio ? ' (tú)' : ''}`; tr.insertCell().textContent = `${n2(x.pct)} %`; }
+  if (p.sinDueno > 0) { const tr = tb.insertRow(); tr.insertCell().textContent = 'Sin dueño aún'; tr.insertCell().textContent = `${n2(p.sinDueno)} %`; }
+  t.append(tb);
+  if (!['qa', 'lanzamiento'].includes(p.etapa)) return t;
+  t.append(el('p', { className: 'sub', textContent: `Precio por 1 %: compra promedio ${p.promedioCompra !== null ? n2(p.promedioCompra) : '—'} · venta promedio ${p.promedioVenta !== null ? n2(p.promedioVenta) : '—'}` }));
+  for (const o of p.ordenes) {
+    const cant = el('input', { type: 'number', min: 0.0001, step: 0.0001, max: o.restante, value: o.restante, 'aria-label': 'Porcentaje a comprar' });
+    const fila = el('div', { className: 'obra' }, el('p', {}, el('strong', { textContent: `${n2(o.restante)} %` }), ` a ${n2(o.precio)} por 1 % · ${o.vendedor}`));
+    if (o.mia) fila.append(el('div', { className: 'acciones' }, boton('Quitar venta', hacer(a, { accion: 'cancelar-orden', id: p.id, orden: o.id }, otra))));
+    else if (p.yo.cuenta) fila.append(el('div', { className: 'acciones' }, cant, boton('Comprar', () => hacer(a, { accion: 'comprar', id: p.id, orden: o.id, pct: Number(cant.value) }, otra)())));
+    t.append(fila);
+  }
+  if (p.participaciones.some((x) => x.mio)) {
+    const pct = el('input', { type: 'number', min: 0.0001, step: 0.0001, placeholder: '%', 'aria-label': 'Porcentaje a vender' });
+    const precio = el('input', { type: 'number', min: 0.0001, step: 0.0001, placeholder: 'Monedas por 1 %', 'aria-label': 'Precio por 1 %' });
+    t.append(el('div', { className: 'acciones' }, pct, precio, boton('Vender', () => hacer(a, { accion: 'vender', id: p.id, pct: Number(pct.value), precio: Number(precio.value) }, otra)())));
+  }
+  t.append(a);
+  return t;
+}
+
+function panelComentarios(p, otra) {
+  const t = tarjeta(p.etapa === 'qa' ? 'ERRORES Y MEJORAS' : 'COMENTARIOS'); const a = aviso();
+  if (p.yo.cuenta) {
+    const f = el('form', { className: 'formulario' });
+    const tipo = el('select', { 'aria-label': 'Tipo' });
+    const tipos = [['comentario', 'Comentario'], ['mejora', 'Propuesta de mejora']];
+    if (['demo', 'qa', 'lanzamiento'].includes(p.etapa)) tipos.push(['bug', 'Error']);
+    if (p.yo.equipo) tipos.push(['esbozo', 'Esbozo o avance']);
+    if (p.yo.admin) tipos.push(['equipo', 'Mensaje del equipo Genesis']);
+    for (const [v, x] of tipos) tipo.append(el('option', { value: v, textContent: x }));
+    const texto = el('textarea', { required: true, maxLength: 800, rows: 2, 'aria-label': 'Tu comentario' });
+    const link = el('input', { type: 'url', placeholder: 'Enlace (opcional, https://)', 'aria-label': 'Enlace' });
+    f.append(tipo, texto, link, el('button', { type: 'submit', className: 'boton secundario', textContent: 'Publicar' }));
+    f.addEventListener('submit', (ev) => { ev.preventDefault(); hacer(a, { accion: 'comentar', id: p.id, tipo: tipo.value, texto: texto.value, enlace: link.value }, otra)(); });
+    t.append(f, a);
+  }
+  if (!p.comentarios.length) t.append(el('p', { className: 'sub', textContent: 'Sé el primero en comentar.' }));
+  for (const x of p.comentarios) {
+    t.append(el('div', { className: `comentario ${x.tipo}` },
+      el('p', {}, el('strong', { textContent: x.quien }), TIPO_COMENTARIO[x.tipo] ? el('span', { className: 'estado pronto', textContent: TIPO_COMENTARIO[x.tipo] }) : null),
+      el('p', { textContent: x.texto }),
+      x.enlace ? el('a', { href: x.enlace, target: '_blank', rel: 'noopener noreferrer nofollow', textContent: 'Ver enlace' }) : null));
+  }
+  return t;
+}
+
+function panelCreador(p, otra) {
+  const t = tarjeta(p.yo.creador ? 'TU PROYECTO' : 'FUNDADOR'); const a = aviso();
+  const siguiente = { idea: 'Pasar a prototipo', prototipo: 'Pasar a producción', produccion: 'Abrir la demo', demo: 'Pasar a QA', qa: 'Autorizar el lanzamiento' }[p.etapa];
+  const necesitaFundador = ['produccion', 'demo', 'qa'].includes(p.etapa);
+  if (siguiente && (!necesitaFundador || p.yo.fundador)) t.append(el('div', { className: 'acciones' }, boton(siguiente, hacer(a, { accion: 'etapa', id: p.id }, otra), 'boton')));
+  else if (siguiente) t.append(el('p', { className: 'sub', textContent: 'La siguiente etapa la autoriza un fundador.' }));
+  if (p.yo.creador) {
+    // Postulaciones al equipo.
+    for (const x of (p.postulaciones || []).filter((y) => y.estado === 'pendiente')) {
+      t.append(el('div', { className: 'obra' }, el('p', {}, el('strong', { textContent: x.nombre }), x.mensaje ? ` · ${x.mensaje}` : ''),
+        el('div', { className: 'acciones' }, boton('Aceptar', hacer(a, { accion: 'decidir', id: p.id, usuario: x.id, aceptar: true }, otra)), boton('No', hacer(a, { accion: 'decidir', id: p.id, usuario: x.id, aceptar: false }, otra)))));
+    }
+    // Reparto del 75 % entre el equipo (hasta QA).
+    if (!['qa', 'lanzamiento'].includes(p.etapa)) {
+      const f = el('form', { className: 'formulario' }); const filas = [];
+      f.append(el('p', { className: 'sub', textContent: 'Reparte el 75 % entre tu equipo.' }));
+      for (const m of p.equipo) {
+        const rol = el('input', { value: m.rol || '', maxLength: 30, 'aria-label': `Rol de ${m.nombre}` });
+        const pct = el('input', { type: 'number', min: 0, max: 75, step: 0.0001, value: m.pct, 'aria-label': `Porcentaje de ${m.nombre}` });
+        filas.push({ id: m.id, rol, pct });
+        f.append(el('div', { className: 'acciones' }, el('strong', { textContent: m.nombre }), rol, pct, el('span', { textContent: '%' })));
+      }
+      f.append(el('button', { type: 'submit', className: 'boton secundario', textContent: 'Guardar equipo' }));
+      f.addEventListener('submit', (ev) => { ev.preventDefault(); hacer(a, { accion: 'equipo', id: p.id, equipo: filas.map((x) => ({ id: x.id, rol: x.rol.value, pct: Number(x.pct.value) })) }, otra)(); });
+      t.append(f);
+    }
+    // Datos del proyecto según la etapa.
+    const f2 = el('form', { className: 'formulario' });
+    const campos = [];
+    const campo = (nombre, etiqueta, control) => { campos.push([nombre, control]); f2.append(el('label', {}, etiqueta, control)); };
+    const abiertoBox = el('input', { type: 'checkbox', checked: p.abierto });
+    f2.append(el('label', { className: 'casilla' }, abiertoBox, ' Busco equipo'));
+    if (['produccion', 'demo', 'qa', 'lanzamiento'].includes(p.etapa)) {
+      const plat = el('select'); for (const [v, x] of [['', 'Sin definir'], ['genesis', 'En Genesis'], ['exclusivo', 'Exclusivo de Genesis'], ['externo', 'Fuera de Genesis (Steam u otra)']]) plat.append(el('option', { value: v, textContent: x, selected: (p.plataforma || '') === v }));
+      campo('plataforma', 'Dónde se publica', plat);
+      campo('plataformaNombre', 'Tienda externa', el('input', { value: p.plataformaNombre || '', maxLength: 40 }));
+      campo('fechaDemo', 'Fecha de la demo', el('input', { type: 'date', value: p.fechaDemo || '' }));
+      campo('fechaLanzamiento', 'Fecha de lanzamiento', el('input', { type: 'date', value: p.fechaLanzamiento || '' }));
+      campo('precioDemo', 'Precio de la demo (monedas)', el('input', { type: 'number', min: 0, step: 0.0001, value: p.precioDemo }));
+      campo('enlaceDemo', 'Enlace de la demo', el('input', { type: 'url', placeholder: 'https://', value: p.enlaceDemo || '' }));
+      campo('demoHasta', 'Demo disponible hasta', el('input', { type: 'date', value: p.demoHasta || '' }));
+    }
+    if (['qa', 'lanzamiento'].includes(p.etapa)) {
+      campo('precioJuego', 'Precio del juego (monedas)', el('input', { type: 'number', min: 0, step: 0.0001, value: p.precioJuego }));
+      campo('enlaceJuego', 'Enlace del juego', el('input', { type: 'url', placeholder: 'https://', value: p.enlaceJuego || '' }));
+    }
+    f2.append(el('button', { type: 'submit', className: 'boton secundario', textContent: 'Guardar' }));
+    f2.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const cuerpo = { accion: 'editar', id: p.id, abierto: abiertoBox.checked };
+      for (const [k, ctl] of campos) cuerpo[k] = ctl.value;
+      hacer(a, cuerpo, otra)();
+    });
+    t.append(f2);
+  }
+  t.append(a);
+  return t;
+}
+
+// Perfil › Apoyos: cuánto ganaste por cada juego que apoyaste y qué participaciones tienes.
+export async function pintarApoyos() {
+  const c = $('apoyos-cuerpo'); if (!c) return;
+  c.textContent = '';
+  if (!cuenta.actual()) { c.append(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para ver tus apoyos.' })); return; }
+  c.append(el('p', { className: 'sub', textContent: 'Cargando…' }));
+  let d; try { d = await api(null); } catch (err) { c.textContent = ''; c.append(el('p', { className: 'sub', textContent: err.message })); return; }
+  c.textContent = '';
+  if (!d.apoyos || !d.apoyos.length) { c.append(el('p', { className: 'sub', textContent: 'Aún no apoyas ningún juego. Da Hype en la Incubadora.' }), el('a', { href: '#incubadora', textContent: 'Ir a la Incubadora' })); return; }
+  const tb = el('table', { className: 'tabla' });
+  const h = tb.createTHead().insertRow(); for (const x of ['Juego', 'Tuyo', 'Ganado']) h.append(el('th', { textContent: x }));
+  const cuerpo = tb.createTBody();
+  for (const x of d.apoyos) { const tr = cuerpo.insertRow(); tr.insertCell().textContent = `${x.titulo || 'Juego'} · ${NOMBRE_ETAPA[x.etapa] || ''}`; tr.insertCell().textContent = `${n2(x.pct)} %`; tr.insertCell().textContent = monedas(x.ganado); }
+  c.append(tb);
+}

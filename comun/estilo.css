@@ -50,7 +50,7 @@ nav.menu a.activo{color:var(--a1)}
 .maquina .genero{font-size:12px;color:var(--a2);text-transform:uppercase;letter-spacing:1px}
 .pronto{display:flex;gap:8px;flex-wrap:wrap}
 .pronto span{border:2px dashed var(--linea);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--suave)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:2px}
 .chip{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:2px solid var(--linea);background:transparent;color:var(--tinta);font:600 14px var(--texto);cursor:pointer}
 .chip.activo{border-color:var(--a1);color:var(--a1);box-shadow:0 0 10px color-mix(in srgb,var(--a1) 40%,transparent)}
 .tabla th{text-align:left;font-size:12px;color:var(--suave);padding:4px;border-bottom:1px solid var(--linea)}
@@ -193,3 +193,24 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 /* Secciones del Perfil: todas a la vista en el teléfono (cuadrícula, sin deslizar) */
 .chips.servicios{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;overflow:visible}
 .servicios .chip{padding:0 6px;font-size:12.5px;text-align:center}
+/* Incubadora */
+.proyecto-fila{display:block;padding:10px 2px;border-bottom:1px solid var(--linea);color:var(--tinta);text-decoration:none;line-height:1.35}
+.proyecto-fila:last-child{border-bottom:0}
+.proyecto-cifras{font-size:12px;color:var(--a2)}
+.proyecto-titulo{font-family:var(--pixel);font-size:18px;margin:4px 0;color:var(--a1)}
+.hype-dado{font-weight:700;color:var(--a3)}
+.volver-lista{margin-bottom:10px}
+.comentario{padding:8px 0;border-bottom:1px solid var(--linea)}
+.comentario:last-child{border-bottom:0}
+.comentario p{margin:2px 0}
+.comentario.bug strong,.comentario.equipo strong{color:var(--a3)}
+.acciones input[type=number]{width:110px}
+/* Monedas: la básica plateada y la dorada dorada, las dos giran */
+.ico-moneda,.dorada{border-radius:50%;border:2px solid #2a1d3d;display:inline-block;animation:moneda-gira 3.2s linear infinite;transform-style:preserve-3d}
+.ico-moneda{background:radial-gradient(circle at 35% 30%,#ffffff 0 18%,#dfe5ec 34%,#9aa6b3 70%,#6f7b88 100%);box-shadow:0 0 8px rgba(214,224,235,.7)}
+.dorada{background:radial-gradient(circle at 35% 30%,#fff6c4 0 16%,#ffd84a 38%,#e0a91c 72%,#a8740a 100%);box-shadow:0 0 10px rgba(255,200,60,.75)}
+.dorada.usada{animation:none;filter:grayscale(1) brightness(.6);box-shadow:none}
+@keyframes moneda-gira{0%{transform:rotateY(0)}45%{transform:rotateY(180deg)}50%{transform:rotateY(180deg)}95%{transform:rotateY(360deg)}100%{transform:rotateY(360deg)}}
+@media (prefers-reduced-motion:reduce){.ico-moneda,.dorada{animation:none}}
+.maquina .precio{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--tinta)}
+.maquina .precio .ico-moneda{width:14px;height:14px}

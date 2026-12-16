@@ -87,7 +87,7 @@ export const PUBLICAR = { libro: { xp: 200, monedas: 20, doradas: 1, fama: 10 },
 
 // ---------- Roles y títulos ----------
 // Rol: lo que más hace cada cuenta, según su avance (se calcula solo).
-export const ROLES = { jugador: 'Jugador', lector: 'Lector', creador: 'Creador', mecenas: 'Mecenas', coleccionista: 'Coleccionista', espectador: 'Espectador' };
+export const ROLES = { jugador: 'Jugador', lector: 'Lector', creador: 'Creador', mecenas: 'Mecenas', coleccionista: 'Coleccionista', espectador: 'Espectador', qa: 'QA' };
 export function rolDe(s) {
   const l = (s.cont && s.cont.libros) || {};
   const insignias = Object.keys(s.insignias || {}).length;
@@ -98,6 +98,7 @@ export function rolDe(s) {
     mecenas: 12 * (l.comprados || 0),
     coleccionista: insignias >= 25 ? 2 * insignias : 0,
     espectador: 2 * ((s.cont && s.cont['ver-repeticion']) || 0),
+    qa: 10 * ((s.cont && s.cont.qa) || 0), // 1 punto por cada error que el equipo confirma
   };
   return Object.entries(puntos).reduce((a, b) => (b[1] > a[1] ? b : a), ['jugador', 0])[0];
 }

@@ -296,3 +296,209 @@ create table if not exists reportes (
 );
 create index if not exists reportes_estado on reportes (estado, creado desc);
 alter table reportes enable row level security;
+-- Reportes: válido = el equipo confirmó el error (suma 1 punto al rol de QA).
+alter table reportes add column if not exists valido boolean;
+-- Incubadora (dic 2026): proyectos de juegos por etapas, equipo, votos, Hype, participaciones y reparto de monedas.
+-- Monedas con decimales (no se ven): las reparticiones pueden dejar fracciones.
+alter table monedas alter column saldo type numeric(14,4), alter column banco type numeric(14,4);
+
+create table if not exists inc_proyectos (
+  id bigint generated always as identity primary key,
+  creador_id uuid not null references perfiles(id) on delete cascade,
+  titulo text not null check (char_length(titulo) between 3 and 60),
+  descripcion text not null check (char_length(descripcion) between 10 and 1500),
+  etapa text not null default 'idea' check (etapa in ('idea','prototipo','produccion','demo','qa','lanzamiento')),
+  abierto boolean not null default false,
+  inspiracion_tipo text not null default 'ninguna' check (inspiracion_tipo in ('ninguna','interna','externa')),
+  inspiracion text,
+  plataforma text check (plataforma in ('genesis','externo','exclusivo')),
+  plataforma_nombre text,
+  fecha_demo date, fecha_lanzamiento date,
+  precio_demo numeric(14,4) not null default 0 check (precio_demo >= 0),
+  enlace_demo text, demo_hasta date,
+  precio_juego numeric(14,4) not null default 0 check (precio_juego >= 0),
+  enlace_juego text,
+  generado numeric(16,4) not null default 0,
+  distribuido numeric(16,4) not null default 0,
+  retenido numeric(16,4) not null default 0,
+  creado timestamptz default now(),
+  actualizado timestamptz default now()
+);
+create table if not exists inc_equipo (
+  proyecto bigint not null references inc_proyectos(id) on delete cascade,
+  usuario_id uuid not null references perfiles(id) on delete cascade,
+  rol text,
+  pct numeric(9,4) not null default 0 check (pct >= 0 and pct <= 75),
+  primary key (proyecto, usuario_id)
+);
+create table if not exists inc_postulaciones (
+  proyecto bigint not null references inc_proyectos(id) on delete cascade,
+  usuario_id uuid not null references perfiles(id) on delete cascade,
+  mensaje text,
+  estado text not null default 'pendiente' check (estado in ('pendiente','aceptada','rechazada')),
+  creado timestamptz default now(),
+  primary key (proyecto, usuario_id)
+);
+create table if not exists inc_comentarios (
+  id bigint generated always as identity primary key,
+  proyecto bigint not null references inc_proyectos(id) on delete cascade,
+  usuario_id uuid references perfiles(id) on delete set null,
+  tipo text not null default 'comentario' check (tipo in ('comentario','mejora','bug','esbozo','equipo')),
+  texto text not null check (char_length(texto) between 2 and 800),
+  enlace text,
+  etapa text,
+  creado timestamptz default now()
+);
+create table if not exists inc_likes (proyecto bigint not null references inc_proyectos(id) on delete cascade, usuario_id uuid not null references perfiles(id) on delete cascade, primary key (proyecto, usuario_id));
+create table if not exists inc_hype (proyecto bigint not null references inc_proyectos(id) on delete cascade, usuario_id uuid not null references perfiles(id) on delete cascade, creado timestamptz default now(), primary key (proyecto, usuario_id));
+create table if not exists inc_participaciones (
+  proyecto bigint not null references inc_proyectos(id) on delete cascade,
+  usuario_id uuid not null references perfiles(id) on delete cascade,
+  origen text not null check (origen in ('creador','hype','fundador','compra')),
+  pct numeric(9,4) not null default 0 check (pct >= 0),
+  primary key (proyecto, usuario_id, origen)
+);
+create table if not exists inc_ordenes (
+  id bigint generated always as identity primary key,
+  proyecto bigint not null references inc_proyectos(id) on delete cascade,
+  vendedor uuid not null references perfiles(id) on delete cascade,
+  pct numeric(9,4) not null check (pct > 0),
+  restante numeric(9,4) not null check (restante >= 0),
+  precio numeric(14,4) not null check (precio > 0),
+  activa boolean not null default true,
+  creado timestamptz default now()
+);
+create table if not exists inc_operaciones (
+  id bigint generated always as identity primary key,
+  proyecto bigint not null references inc_proyectos(id) on delete cascade,
+  orden bigint references inc_ordenes(id) on delete set null,
+  vendedor uuid references perfiles(id) on delete set null,
+  comprador uuid references perfiles(id) on delete set null,
+  pct numeric(9,4) not null, precio numeric(14,4) not null, total numeric(16,4) not null,
+  creado timestamptz default now()
+);
+create table if not exists inc_ganancias (
+  proyecto bigint not null references inc_proyectos(id) on delete cascade,
+  usuario_id uuid not null references perfiles(id) on delete cascade,
+  monto numeric(16,4) not null default 0,
+  primary key (proyecto, usuario_id)
+);
+create table if not exists inc_accesos (
+  proyecto bigint not null references inc_proyectos(id) on delete cascade,
+  usuario_id uuid not null references perfiles(id) on delete cascade,
+  tipo text not null check (tipo in ('demo','juego')),
+  creado timestamptz default now(),
+  primary key (proyecto, usuario_id, tipo)
+);
+create table if not exists inc_reclamos (
+  id bigint generated always as identity primary key,
+  proyecto bigint not null references inc_proyectos(id) on delete cascade,
+  usuario_id uuid references perfiles(id) on delete set null,
+  texto text not null check (char_length(texto) between 10 and 800),
+  estado text not null default 'abierto' check (estado in ('abierto','aceptado','rechazado')),
+  resuelto_por uuid references perfiles(id) on delete set null,
+  creado timestamptz default now()
+);
+create index if not exists inc_proyectos_etapa on inc_proyectos (etapa, creado desc);
+create index if not exists inc_comentarios_proyecto on inc_comentarios (proyecto, creado);
+create index if not exists inc_ordenes_proyecto on inc_ordenes (proyecto) where activa;
+do $$ declare t text; begin
+  foreach t in array array['inc_proyectos','inc_equipo','inc_postulaciones','inc_comentarios','inc_likes','inc_hype','inc_participaciones','inc_ordenes','inc_operaciones','inc_ganancias','inc_accesos','inc_reclamos'] loop
+    execute format('alter table %I enable row level security', t);
+  end loop; end $$;
+
+-- Reparte monedas que generó un juego entre quienes tienen participaciones (al banco, con decimales).
+-- Mientras haya un reclamo de autoría abierto, la parte de los creadores queda retenida.
+create or replace function inc_reparto(p_proyecto bigint, p_monto numeric) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r record; parte numeric; dado numeric := 0; ret numeric := 0; reclamo boolean;
+begin
+  if p_monto is null or p_monto <= 0 then return jsonb_build_object('repartido', 0, 'retenido', 0); end if;
+  perform 1 from inc_proyectos where id = p_proyecto for update;
+  if not found then raise exception 'proyecto'; end if;
+  select exists(select 1 from inc_reclamos where proyecto = p_proyecto and estado = 'abierto') into reclamo;
+  for r in select usuario_id, origen, pct from inc_participaciones where proyecto = p_proyecto and pct > 0 loop
+    parte := round(p_monto * r.pct / 100, 4);
+    continue when parte <= 0;
+    if r.origen = 'creador' and reclamo then ret := ret + parte; continue; end if;
+    insert into monedas (usuario_id, saldo, banco, semana_recarga) values (r.usuario_id, 0, parte, '2000-01-03')
+      on conflict (usuario_id) do update set banco = monedas.banco + excluded.banco;
+    insert into inc_ganancias (proyecto, usuario_id, monto) values (p_proyecto, r.usuario_id, parte)
+      on conflict (proyecto, usuario_id) do update set monto = inc_ganancias.monto + excluded.monto;
+    dado := dado + parte;
+  end loop;
+  update inc_proyectos set generado = generado + p_monto, distribuido = distribuido + dado, retenido = retenido + ret, actualizado = now() where id = p_proyecto;
+  return jsonb_build_object('repartido', dado, 'retenido', ret);
+end $$;
+
+-- Hype: uno por jugador, solo en producción. El 10 % de los jugadores Beta se reparte en partes iguales.
+create or replace function inc_dar_hype(p_proyecto bigint, p_usuario uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare n int; e text;
+begin
+  select etapa into e from inc_proyectos where id = p_proyecto for update;
+  if e is null then raise exception 'proyecto'; end if;
+  if e <> 'produccion' then raise exception 'etapa'; end if;
+  insert into inc_hype (proyecto, usuario_id) values (p_proyecto, p_usuario);
+  select count(*) into n from inc_hype where proyecto = p_proyecto;
+  delete from inc_participaciones where proyecto = p_proyecto and origen = 'hype';
+  insert into inc_participaciones (proyecto, usuario_id, origen, pct)
+    select p_proyecto, usuario_id, 'hype', round(10.0 / n, 4) from inc_hype where proyecto = p_proyecto;
+  return jsonb_build_object('hypes', n);
+end $$;
+
+-- Compra de participaciones de una orden de venta. El comprador ya pagó (monedas básicas); el vendedor recibe al banco.
+create or replace function inc_comprar(p_orden bigint, p_comprador uuid, p_pct numeric) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare o record; total numeric; tiene numeric; falta numeric; r record; quita numeric;
+begin
+  select * into o from inc_ordenes where id = p_orden for update;
+  if o.id is null or not o.activa then raise exception 'orden'; end if;
+  if o.vendedor = p_comprador then raise exception 'propia'; end if;
+  if p_pct is null or p_pct <= 0 or p_pct > o.restante then raise exception 'cantidad'; end if;
+  perform 1 from inc_proyectos where id = o.proyecto and etapa in ('qa','lanzamiento') for update;
+  if not found then raise exception 'etapa'; end if;
+  select coalesce(sum(pct), 0) into tiene from inc_participaciones where proyecto = o.proyecto and usuario_id = o.vendedor;
+  if tiene < p_pct then raise exception 'sin participaciones'; end if;
+  total := round(p_pct * o.precio, 4); falta := p_pct;
+  for r in select origen, pct from inc_participaciones where proyecto = o.proyecto and usuario_id = o.vendedor and pct > 0
+           order by case origen when 'compra' then 1 when 'hype' then 2 when 'fundador' then 3 else 4 end loop
+    exit when falta <= 0;
+    quita := least(r.pct, falta);
+    update inc_participaciones set pct = pct - quita where proyecto = o.proyecto and usuario_id = o.vendedor and origen = r.origen;
+    falta := falta - quita;
+  end loop;
+  insert into inc_participaciones (proyecto, usuario_id, origen, pct) values (o.proyecto, p_comprador, 'compra', p_pct)
+    on conflict (proyecto, usuario_id, origen) do update set pct = inc_participaciones.pct + excluded.pct;
+  update inc_ordenes set restante = restante - p_pct, activa = (restante - p_pct) > 0 where id = p_orden;
+  insert into monedas (usuario_id, saldo, banco, semana_recarga) values (o.vendedor, 0, total, '2000-01-03')
+    on conflict (usuario_id) do update set banco = monedas.banco + excluded.banco;
+  insert into inc_operaciones (proyecto, orden, vendedor, comprador, pct, precio, total) values (o.proyecto, p_orden, o.vendedor, p_comprador, p_pct, o.precio, total);
+  return jsonb_build_object('total', total, 'proyecto', o.proyecto);
+end $$;
+
+-- Libera lo retenido a los creadores cuando no queda ningún reclamo abierto.
+create or replace function inc_liberar(p_proyecto bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare monto numeric; tot numeric; r record; parte numeric; dado numeric := 0;
+begin
+  select retenido into monto from inc_proyectos where id = p_proyecto for update;
+  if monto is null or monto <= 0 then return jsonb_build_object('liberado', 0); end if;
+  if exists(select 1 from inc_reclamos where proyecto = p_proyecto and estado = 'abierto') then raise exception 'reclamo'; end if;
+  select coalesce(sum(pct), 0) into tot from inc_participaciones where proyecto = p_proyecto and origen = 'creador' and pct > 0;
+  if tot <= 0 then return jsonb_build_object('liberado', 0); end if;
+  for r in select usuario_id, pct from inc_participaciones where proyecto = p_proyecto and origen = 'creador' and pct > 0 loop
+    parte := round(monto * r.pct / tot, 4);
+    continue when parte <= 0;
+    insert into monedas (usuario_id, saldo, banco, semana_recarga) values (r.usuario_id, 0, parte, '2000-01-03')
+      on conflict (usuario_id) do update set banco = monedas.banco + excluded.banco;
+    insert into inc_ganancias (proyecto, usuario_id, monto) values (p_proyecto, r.usuario_id, parte)
+      on conflict (proyecto, usuario_id) do update set monto = inc_ganancias.monto + excluded.monto;
+    dado := dado + parte;
+  end loop;
+  update inc_proyectos set retenido = greatest(0, retenido - dado), distribuido = distribuido + dado, actualizado = now() where id = p_proyecto;
+  return jsonb_build_object('liberado', dado);
+end $$;
+
+revoke execute on function inc_reparto(bigint, numeric), inc_dar_hype(bigint, uuid), inc_comprar(bigint, uuid, numeric), inc_liberar(bigint) from public, anon, authenticated;
+grant execute on function inc_reparto(bigint, numeric), inc_dar_hype(bigint, uuid), inc_comprar(bigint, uuid, numeric), inc_liberar(bigint) to service_role;

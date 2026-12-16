@@ -128,11 +128,11 @@ function panelReportes() {
     lista.textContent = '';
     if (!r.reportes.length) { lista.append(el('p', { className: 'sub', textContent: estado === 'nuevo' ? 'No hay errores nuevos.' : 'Aún no hay revisados.' })); return; }
     for (const x of r.reportes) {
-      const marcar = el('button', { type: 'button', className: 'boton secundario', textContent: estado === 'nuevo' ? 'Marcar revisado' : 'Volver a nuevos' });
-      marcar.addEventListener('click', async () => { marcar.disabled = true; try { await api('/api/creadores', { accion: 'reporte-revisado', id: x.id, reabrir: estado !== 'nuevo' }); cargar(); } catch (_) { marcar.disabled = false; } });
+      const accion = (txt, cuerpo) => { const b = el('button', { type: 'button', className: 'boton secundario', textContent: txt }); b.addEventListener('click', async () => { b.disabled = true; try { await api('/api/creadores', { accion: 'reporte-revisado', id: x.id, ...cuerpo }); cargar(); } catch (_) { b.disabled = false; } }); return b; };
+      const botones = estado === 'nuevo' ? [accion('Válido (+1 QA)', { valido: true }), accion('No válido', { valido: false })] : [accion('Volver a nuevos', { reabrir: true })];
       lista.append(el('div', { className: 'obra' },
         el('p', {}, el('strong', { textContent: LUGARES[x.juego] || ([...JUEGOS, ...MULTI].find((j) => j.id === x.juego) || { nombre: x.juego }).nombre }), ` · ${x.quien} · ${new Date(x.creado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}`),
-        el('p', { textContent: x.texto }), el('div', { className: 'acciones' }, marcar)));
+        el('p', { textContent: x.texto }), estado === 'revisado' ? el('p', { className: 'sub', textContent: x.valido ? 'Válido' : 'No válido' }) : null, el('div', { className: 'acciones' }, ...botones)));
     }
   };
   t.append(filtros, lista); cargar();
@@ -141,7 +141,7 @@ function panelReportes() {
 
 // ---------- Usuarios (administradores) y títulos (fundadores) ----------
 const TITULOS_EQUIPO = [['', 'Sin título'], ['fundador', 'Fundador'], ['asociado', 'Asociado'], ['interno', 'Interno'], ['pro', 'PRO'], ['colega', 'Colega'], ['administrador', 'Administrador']];
-const ROLES_EQUIPO = { jugador: 'Jugador', lector: 'Lector', creador: 'Creador', mecenas: 'Mecenas', coleccionista: 'Coleccionista', espectador: 'Espectador' };
+const ROLES_EQUIPO = { jugador: 'Jugador', lector: 'Lector', creador: 'Creador', mecenas: 'Mecenas', coleccionista: 'Coleccionista', espectador: 'Espectador', qa: 'QA' };
 function panelUsuarios(permisos) {
   const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: permisos.fundador ? 'EQUIPO · CUENTAS Y TÍTULOS' : 'EQUIPO · CUENTAS' }));
   const buscar = el('input', { maxLength: 24, placeholder: 'Buscar por nombre', 'aria-label': 'Buscar cuenta por nombre' });

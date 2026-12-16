@@ -225,8 +225,8 @@ for (const m of MULTI) {
   w.location.hash = '#perfil'; await new Promise((r) => setTimeout(r, 5));
   if (d.querySelectorAll('#numeros tr').length !== JUEGOS.length + 5) throw new Error('perfil sin números');
   const servicios = [...d.querySelectorAll('#servicios .chip')];
-  if (servicios.map((b) => b.textContent).join() !== 'Cuenta,Libros,TV,Coleccionables,Creadores,Comunidad') throw new Error('menú de servicios: ' + servicios.map((b) => b.textContent));
-  for (const [k, id] of [[1, 's-libros'], [2, 's-tv'], [3, 's-coleccionables'], [4, 's-creadores'], [5, 's-comunidad'], [0, 's-cuenta']]) {
+  if (servicios.map((b) => b.textContent).join() !== 'Cuenta,Libros,TV,Coleccionables,Creadores,Apoyos,Comunidad') throw new Error('menú de servicios: ' + servicios.map((b) => b.textContent));
+  for (const [k, id] of [[1, 's-libros'], [2, 's-tv'], [3, 's-coleccionables'], [4, 's-creadores'], [5, 's-apoyos'], [6, 's-comunidad'], [0, 's-cuenta']]) {
     d.querySelectorAll('#servicios .chip')[k].click(); await espera(); await espera();
     const vis = [...d.querySelectorAll('.servicio')].filter((x) => !x.classList.contains('oculto')).map((x) => x.id);
     if (vis.join() !== id) throw new Error(`servicio ${id} no se mostró solo: ${vis}`);

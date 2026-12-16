@@ -3,6 +3,8 @@ import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, mo
 import { refrescarBarra } from './barra.js';
 import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, prepararCanje, esDelEquipo, pintarEquipo } from './mercado.js';
 import { banner } from './anuncios.js';
+import { abrirIncubadora, pintarApoyos } from './incubadora.js';
+import { avisarProgreso } from './avisos.js';
 import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, etiquetaDe } from './progreso.js';
 import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
@@ -13,8 +15,8 @@ const el = (tag, props = {}, ...hijos) => { const n = document.createElement(tag
 const nombreDe = (id) => (juegoPorId(id) || MULTI.find((m) => m.id === id) || { nombre: id }).nombre;
 
 // ---------- Pestañas ----------
-const PESTANAS = ['genesis', 'reportar', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'];
-const alAbrir = { tabla: () => { cargarTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarRepeticiones(); pintarVistas(); }, mercado: () => abrirMercado(chips), perfil: () => abrirServicio() };
+const PESTANAS = ['genesis', 'reportar', 'incubadora', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'];
+const alAbrir = { tabla: () => { cargarTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarRepeticiones(); pintarVistas(); }, mercado: () => abrirMercado(chips), perfil: () => abrirServicio(), incubadora: () => abrirIncubadora(chips) };
 // #perfil-libros abre el Perfil en ese servicio (los enlaces del mapa de la G).
 function mostrar() {
   const h = location.hash.slice(1); const sub = h.startsWith('perfil-') ? h.slice(7) : null;
@@ -45,8 +47,14 @@ const ARTE = {
 function maquina(j, enLinea = false) {
   const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/juegos/${j.id}/` });
   a.innerHTML = `<svg width="64" height="88" viewBox="0 0 64 88" aria-hidden="true"><rect x="6" y="0" width="52" height="88" rx="4" fill="var(${j.color})"/><rect x="10" y="4" width="44" height="12" fill="var(--pantalla)"/><rect x="12" y="20" width="40" height="36" fill="var(--pantalla)"/>${ARTE[j.id] || ''}<circle cx="22" cy="66" r="4" fill="var(--tinta)"/><circle cx="40" cy="66" r="3" fill="var(--pantalla)"/><circle cx="48" cy="66" r="3" fill="var(--pantalla)"/></svg>`;
-  a.append(el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'genero', textContent: j.genero }), el('span', { className: 'costo', textContent: enLinea ? (j.tipo === 'duelo' ? '2 jugadores' : `1 a ${j.max} jugadores`) : '1 moneda' }));
+  a.append(el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'genero', textContent: j.genero }), enLinea ? el('span', { className: 'costo', textContent: j.tipo === 'duelo' ? '2 jugadores' : `1 a ${j.max} jugadores` }) : precio(j.costo || 1));
   return a;
+}
+// Costo de una máquina: la moneda plateada y cuántas cuesta.
+function precio(n) {
+  const c = el('span', { className: 'costo precio' }, el('span', { className: 'ico-moneda' }), el('b', { textContent: String(n) }));
+  c.setAttribute('aria-label', `${n} ${n === 1 ? 'moneda' : 'monedas'}`); c.querySelector('.ico-moneda').setAttribute('aria-hidden', 'true');
+  return c;
 }
 async function pintarSalon() {
   const srv = await monedasDeCuenta();
@@ -194,7 +202,7 @@ function pintarRepeticiones() {
 }
 
 // ---------- Perfil: menú de servicios ----------
-const SERVICIOS = [['cuenta', 'Cuenta'], ['libros', 'Libros'], ['tv', 'TV'], ['coleccionables', 'Coleccionables'], ['creadores', 'Creadores'], ['comunidad', 'Comunidad']];
+const SERVICIOS = [['cuenta', 'Cuenta'], ['libros', 'Libros'], ['tv', 'TV'], ['coleccionables', 'Coleccionables'], ['creadores', 'Creadores'], ['apoyos', 'Apoyos'], ['comunidad', 'Comunidad']];
 let servicio = 'cuenta';
 // La pestaña Equipo solo aparece para las cuentas del equipo de Genesis.
 let equipo = false;
@@ -211,6 +219,7 @@ function abrirServicio(s = servicio) {
   if (s === 'comunidad') actividad('comunidad').catch(() => {});
   if (s === 'libros') pintarMisLibros();
   if (s === 'creadores') pintarCreadores();
+  if (s === 'apoyos') pintarApoyos();
 }
 let grupoColeccion = 'jugar';
 async function pintarColeccion(grupo = grupoColeccion) {
@@ -321,7 +330,7 @@ banner($('banner'));
         const r = await fetch('/api/progreso', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ accion: 'reportar', juego: d.juego, texto: d.texto }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || j.activo === false) throw new Error(j.error || 'No se pudo enviar. Inténtalo de nuevo.');
-        aviso.textContent = '¡Gracias! Lo revisamos.'; f.reset();
+        aviso.textContent = '¡Gracias! Lo revisamos.'; f.reset(); avisarProgreso(j);
       } catch (err) { aviso.textContent = err.message; }
       boton.disabled = false;
     });
