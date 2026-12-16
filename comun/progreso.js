@@ -140,6 +140,39 @@ export function puntosDeRoles(s) {
     espectador: 2 * n(s, 'ver-repeticion'),
   };
 }
+// ---------- Guía de desarrollo de rol ----------
+// Rangos de cada rol por puntos. Llegar a Adepto da la insignia «Senda del …» de ese rol.
+export const RANGOS_ROL = [[0, 'Aprendiz'], [25, 'Iniciado'], [100, 'Adepto'], [400, 'Maestro'], [1500, 'Leyenda']];
+// Misiones sugeridas: lo que suma puntos a cada rol (mismas reglas que puntosDeRoles). [texto, puntos, cuánto llevas]
+const MISIONES_ROL = {
+  jugador: (s) => [['Juega 5 partidas seguidas en la misma máquina', 5, n(s, 'seguidas5')], ['Entra días seguidos: cada día de racha cuenta', 6, n(s, 'diasRacha')], ['Alarga tu mejor racha de partidas seguidas', 3, s.mejorRachaJuego || 0]],
+  competitivo: (s) => [['Usa tu moneda dorada del día en una máquina', 4, s.doradas || 0], ['Termina una semana en el top de una máquina', 15, n(s, 'premiosSemana')], ['Queda en el top de la temporada', 50, n(s, 'premiosTemporada')]],
+  qa: (s) => [['Reporta un error en un juego (cuenta cuando el equipo lo confirma)', 5, n(s, 'qa')]],
+  streamer: (s) => [['Transmite Genesis en vivo y avisa al equipo para tu insignia de Streamer', 100, s.insignias && s.insignias['rol-streamer'] ? 1 : 0]],
+  creador: (s) => [['Publica arte que el equipo apruebe', 60, n(s, 'artePublicado')], ['Escribe una publicación en tu perfil', 2, n(s, 'posts')], ['Guarda un clip de una partida', 3, n(s, 'clip')], ['Comparte Genesis', 2, n(s, 'compartir')]],
+  desarrollador: (s) => [['Inicia una idea en la Incubadora', 30, n(s, 'proyectosLider')], ['Avanza tu proyecto de etapa', 15, n(s, 'etapasLider')], ['Únete al equipo del proyecto de alguien más', 25, n(s, 'equipos')], ['Publica un juego en Genesis', 60, n(s, 'juegosPublicados')]],
+  escritor: (s) => [['Publica un libro desde Creadores', 60, n(s, 'librosPublicados')]],
+  lector: (s) => { const l = (s.cont && s.cont.libros) || {}; return [['Compra un libro en la Biblioteca', 15, l.comprados || 0], ['Termina un libro', 5, l.terminados || 0]]; },
+  interesado: (s) => [['Agrega un proyecto de la Incubadora a tu wishlist', 3, largo(s, 'wishProy')], ['Comenta en un proyecto', 3, largo(s, 'comentProy')], ['Dale me gusta a un proyecto', 1, largo(s, 'likeProy')]],
+  mecenas: (s) => [['Vende en el Bazar o vende participaciones', 12, n(s, 'ventas')], ['Compra en el Bazar o compra participaciones', 6, n(s, 'compras')], ['Compra un pase de batalla (más su rareza)', 6, n(s, 'pases')]],
+  inversionista: (s) => [['Da Hype a un proyecto', 10, n(s, 'hypes')], ['Compra participaciones a otro jugador', 8, n(s, 'participaciones')]],
+  coleccionista: (s) => [['Junta 30 insignias: desde ahí cada una suma 1', 1, insignias(s)], ['Compra un objeto en el Bazar (más su rareza)', 5, n(s, 'comprasBazar')], ['Compra un pase de batalla (más su rareza)', 5, n(s, 'pases')]],
+  espectador: (s) => [['Mira una repetición en Genesis TV', 2, n(s, 'ver-repeticion')]],
+};
+export function rangoDe(puntos) {
+  let i = 0; while (i + 1 < RANGOS_ROL.length && puntos >= RANGOS_ROL[i + 1][0]) i += 1;
+  const sig = RANGOS_ROL[i + 1] || null;
+  return { rango: RANGOS_ROL[i][1], desde: RANGOS_ROL[i][0], siguiente: sig ? sig[1] : null, meta: sig ? sig[0] : null };
+}
+// Para cada rol: personaje, puntos, rango, cuánto falta y misiones sugeridas.
+export function guiaDeRoles(s) {
+  const pts = puntosDeRoles(s); const actual = rolDe(s);
+  return Object.keys(ROLES).map((r) => ({
+    rol: r, nombre: ROLES[r], personaje: r === 'desarrollador' ? personajeDe(r, s) : PERSONAJES[r], puntos: Math.floor(pts[r] || 0), actual: r === actual,
+    ...rangoDe(pts[r] || 0), senda: Boolean(s.insignias && s.insignias[`senda-${r}`]),
+    misiones: MISIONES_ROL[r](s).map(([texto, puntos, llevas]) => ({ texto, puntos, llevas })),
+  }));
+}
 export function rolDe(s) {
   return Object.entries(puntosDeRoles(s)).reduce((a, b) => (b[1] > a[1] ? b : a), ['jugador', 0])[0];
 }
@@ -260,6 +293,8 @@ export const COLECCIONABLES = [
   c('rol-profesional', 'Profesional', 'Consigue el oro en las 5 máquinas.', 'rol', 6),
   c('rol-famoso', 'Famoso', 'Que tu partida salga 5 veces como destacada del día.', 'rol', 5, { pronto: true }),
   c('rol-streamer', 'Streamer', 'Transmite Genesis en vivo.', 'rol', 5, { otorga: 'equipo' }),
+  // Senda de cada rol: llegar a rango Adepto (100 puntos) en ese rol. Se revisa al jugar o al entrar.
+  ...Object.keys(ROLES).map((r) => c(`senda-${r}`, `Senda del ${r === 'desarrollador' ? 'Mago' : PERSONAJES[r]}`, `Llega a rango Adepto (100 puntos) como ${ROLES[r]}.`, 'rol', 4, { senda: r })),
   // ---- Coleccionistas y apoyo ----
   ...[[10, 2, 'Coleccionista'], [25, 3, 'Coleccionista de plata'], [50, 4, 'Coleccionista de oro'], [100, 5, 'Gran coleccionista'], [125, 6, 'Coleccionista legendario']].map(([n, k, nombre]) => c(`coleccion-${n}`, nombre, `Consigue ${n} insignias.`, 'coleccion', k, { cuenta: n })),
   c('apoyo-libro', 'Mecenas lector', 'Compra un libro.', 'coleccion', 3),
@@ -371,6 +406,9 @@ function revisarGenerales(s, fecha, nuevas) {
   if (s.partidas >= 100 && s.mejorRachaJuego >= 7) ids.push('rol-jugador');
   if (JUEGOS_ARCADE.every((j) => s.insignias[`${j}-oro`])) ids.push('rol-profesional');
   ganar(s, ids, fecha, nuevas);
+  // Sendas de rol: rango Adepto en cada rol.
+  const pts = puntosDeRoles(s);
+  ganar(s, Object.keys(pts).filter((r) => pts[r] >= RANGOS_ROL[2][0]).map((r) => `senda-${r}`), fecha, nuevas);
   // Coleccionistas: se revisan al final, con lo recién ganado.
   const total = () => Object.keys(s.insignias).filter((id) => porId[id] && !porId[id].cuenta).length;
   ganar(s, COLECCIONABLES.filter((b) => b.cuenta && total() >= b.cuenta).map((b) => b.id), fecha, nuevas);

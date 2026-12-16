@@ -479,3 +479,11 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .grupo-miembros li .boton.chico{margin:0 0 0 auto}
 .grupo-crear{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .grupo-crear input{flex:1 1 140px}
+.rol-elegir{display:grid;gap:4px;margin:8px 0}
+.rol-rango{font-weight:700;margin:6px 0 4px}
+.rol-barra{height:10px;border-radius:999px;background:rgba(0,0,0,.3);border:1px solid var(--linea);overflow:hidden}
+.rol-barra span{display:block;height:100%;background:linear-gradient(90deg,var(--a2),var(--a1))}
+.rol-misiones,.rol-todos ul{list-style:none;padding:0;margin:4px 0 0}
+.rol-misiones li,.rol-todos li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--linea)}
+.rol-pts{white-space:nowrap;color:var(--suave);font-size:13px}
+.rol-todos summary{cursor:pointer;margin-top:10px}

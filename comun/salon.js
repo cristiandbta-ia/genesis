@@ -6,6 +6,7 @@ import { ARTE } from './arte.js';
 import { pintarPaseComprado } from './pase.js';
 import { pintarMiGamer } from './perfil-gamer.js';
 import { pintarGrupos } from './grupos.js';
+import { pintarGuiaRoles } from './roles-guia.js';
 import { banner } from './anuncios.js';
 import { abrirIncubadora, pintarApoyos, irAProyecto } from './incubadora.js';
 import { avisarProgreso } from './avisos.js';
@@ -279,7 +280,7 @@ function abrirServicio(s = servicio) {
   chips($('servicios'), lista, s, (v) => abrirServicio(v));
   for (const [x] of [...SERVICIOS, ['equipo']]) $(`s-${x}`).classList.toggle('oculto', x !== s);
   if (s === 'equipo') pintarEquipo();
-  if (s === 'cuenta') { pintarNumeros(); pintarPaseComprado('perfil-pase'); pintarMiGamer(); }
+  if (s === 'cuenta') { pintarNumeros(); pintarPaseComprado('perfil-pase'); pintarMiGamer(); pintarGuiaRoles(); }
   if (s === 'tv') pintarMejoresDeHoy($('tv-cuerpo'));
   if (s === 'coleccionables') { pintarColeccion(); actividad('vitrina').catch(() => {}); }
   if (s === 'comunidad') { actividad('comunidad').catch(() => {}); pintarGrupos(); }

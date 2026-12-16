@@ -1,5 +1,5 @@
 // Niveles, experiencia e insignias (módulo puro que usan el teléfono y el servidor).
-import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, premioDeLugar, registrarPremioTemporada, XP, anotarUltimo, MAX_ULTIMOS, rolDe, personajeDe, sumarProyecto, registrarCompraBazar, puntosDeRoles, ROLES, PERSONAJES, TITULOS, etiquetaDe, PASES, puedeComprarPase, comprarPase, vistaPase } from '../comun/progreso.js';
+import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, premioDeLugar, registrarPremioTemporada, XP, anotarUltimo, MAX_ULTIMOS, rolDe, personajeDe, sumarProyecto, registrarCompraBazar, puntosDeRoles, ROLES, PERSONAJES, TITULOS, etiquetaDe, PASES, puedeComprarPase, comprarPase, vistaPase, guiaDeRoles } from '../comun/progreso.js';
 const ok = (c, m) => { if (!c) throw new Error(m); };
 // Curva: 1–7 fácil, 8–20 explorador, 21–42 coleccionista; cada nivel cuesta más que el anterior.
 ok(xpTotal(8) < 300 && xpTotal(21) < 2000 && xpTotal(42) > 10000, `curva fuera de rango ${xpTotal(8)} ${xpTotal(21)} ${xpTotal(42)}`);
@@ -9,7 +9,7 @@ ok(etapaDe(1) === 'Novato' && etapaDe(8) === 'Explorador' && etapaDe(21) === 'Co
 // Coleccionables: ids únicos, sin fechas del año, 60/30/10 aproximado.
 ok(new Set(COLECCIONABLES.map((b) => b.id)).size === COLECCIONABLES.length, 'ids repetidos');
 ok(!COLECCIONABLES.some((b) => /navidad|año nuevo|anio/i.test(`${b.id} ${b.nombre}`)), 'quedan insignias de fechas del año');
-ok(COLECCIONABLES.length === 154, `hay ${COLECCIONABLES.length} insignias`);
+ok(COLECCIONABLES.length === 167, `hay ${COLECCIONABLES.length} insignias`);
 // Una partida: moneda, primera partida, primera vez en el juego.
 const s = estadoVacio();
 let r = registrarPartida(s, { juego: 'salto', e: { puntos: 70 }, modo: 'libre', fecha: '2026-12-15', hora: 12 });
@@ -108,6 +108,13 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
   const r = registrarEnLinea(s, { juego: 'galactica', personas: 1, fecha: f }); monedas += r.monedas;
   ok(vistaPase(s).completo === f && s.insignias['pase-comun'] && r.insignias.some((b) => b.id === 'pase-comun') && monedas === 10, 'completar el pase da la insignia');
   ok(!puedeComprarPase(s, 'comun'), 'con el pase completo puedes comprar otro');
+  {
+    const g = estadoVacio(); g.cont.posts = 60; // 2 por publicación = 120 puntos de Creador de contenido
+    const r = otorgar(g, [], f);
+    ok(g.insignias['senda-creador'] && r.insignias.some((b) => b.id === 'senda-creador'), 'llegar a Adepto en un rol da su insignia de senda');
+    const guia = guiaDeRoles(g).find((x) => x.rol === 'creador');
+    ok(guia.rango === 'Adepto' && guia.siguiente === 'Maestro' && guia.misiones.length === 4 && guia.misiones[1].llevas === 60, 'la guía muestra rango, siguiente y misiones');
+  }
   {
     const a = estadoVacio(); const antes = puntosDeRoles(a);
     comprarPase(a, 'comun', f); const d = puntosDeRoles(a);
