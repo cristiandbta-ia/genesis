@@ -13,6 +13,7 @@ import { perfilPublico, esId } from './_lib/publico.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 const LUGARES_REPORTE = [...JUEGOS.map((j) => j.id), ...MULTI.map((m) => m.id), 'salon', 'tabla', 'tv', 'mercado', 'perfil', 'otro'];
+import { normalizar as normalizarAvatar } from '../comun/avatar.js';
 import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, INTERESES, PASES, puedeComprarPase, comprarPase, vistaPase } from '../comun/progreso.js';
 
 export default async function handler(req, res) {
@@ -109,6 +110,12 @@ export default async function handler(req, res) {
       if (s.cont.enLineaDia > 40) return res.status(200).json({ activo: true, ...respuesta(s, { xp: 0, insignias: [], detalle: [] }, xp0) });
       r = registrarEnLinea(s, { juego: d.juego, personas: Math.max(1, Math.min(4, Number(d.personas) || 1)), anfitrion: Boolean(d.anfitrion), invitado: Boolean(d.invitado), revancha: Boolean(d.revancha), gane: d.gane === undefined ? undefined : Boolean(d.gane), perfecto: Boolean(d.perfecto), logros: Array.isArray(d.logros) ? d.logros.slice(0, 8) : [], fecha, hora });
       if (r.monedas) await sumarMonedas(u, { monedas: r.monedas });
+    } else if (b.accion === 'avatar') {
+      // Tu avatar: solo números de las listas de estilos y paletas (se revisan aquí).
+      if (!b.avatar || typeof b.avatar !== 'object') return res.status(400).json({ error: 'Avatar no válido.' });
+      s.avatar = normalizarAvatar(b.avatar, u.id);
+      await guardar(u, s);
+      return res.status(200).json({ activo: true, ok: true, avatar: s.avatar });
     } else if (b.accion === 'pase-comprar') {
       // Pase de batalla en la Tienda: 1 moneda dorada (primero una guardada, si no la del día). Niños no compran.
       const tipo = String(b.tipo || 'comun');

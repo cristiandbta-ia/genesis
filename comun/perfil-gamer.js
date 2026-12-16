@@ -5,6 +5,8 @@ import { cuenta } from './genesis.js';
 import { etiquetaDe, ROLES, PERSONAJES, INTERESES, etapaDe } from './progreso.js';
 import { COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { portadaJuego } from './arte.js';
+import { avatarSVG } from './avatar.js';
+import { abrirEditorAvatar } from './avatar-editor.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 
@@ -17,34 +19,6 @@ const el = (tag, props = {}, ...hijos) => {
 const svg = (html, clase) => { const s = el('span', { className: clase }); s.innerHTML = html; return s; };
 const fechaCorta = (f) => new Date(`${f}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 
-// Colores del avatar: salen del id, así cada jugador tiene el suyo y no cambia.
-const PELO = ['#FF3DCB', '#2EE6E6', '#7CFF4F', '#FFD84A', '#C59BFF', '#FF8A1F'];
-const SUDADERA = ['#7A55B5', '#3B2A6E', '#5B3FA0', '#2E2350'];
-function semilla(id) { let h = 7; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 100003; return h; }
-// Avatar ilustrado original: jugador con audífonos, sudadera con la G y control en las manos.
-export function avatar(id) {
-  const h = semilla(id); const pelo = PELO[h % PELO.length]; const sud = SUDADERA[(h >> 3) % SUDADERA.length]; const luz = PELO[(h >> 5) % PELO.length];
-  const piel = ['#F5C9A6', '#E0A982', '#B97A56', '#8A5A3C'][(h >> 7) % 4];
-  return `<svg viewBox="0 0 120 140" aria-hidden="true">
-<defs><radialGradient id="aura${h}" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="${luz}" stop-opacity=".45"/><stop offset="1" stop-color="${luz}" stop-opacity="0"/></radialGradient></defs>
-<circle cx="60" cy="62" r="58" fill="url(#aura${h})"/>
-<path d="M22 140 Q24 98 60 94 Q96 98 98 140 Z" fill="${sud}"/>
-<path d="M44 96 Q60 110 76 96" stroke="${luz}" stroke-width="3" fill="none"/>
-<rect x="52" y="82" width="16" height="14" fill="${piel}"/>
-<ellipse cx="60" cy="58" rx="27" ry="29" fill="${piel}"/>
-<path d="M31 56 Q30 24 60 24 Q92 24 89 58 Q84 38 70 36 Q62 46 46 42 Q36 44 31 56 Z" fill="${pelo}"/>
-<path d="M30 58 Q28 26 60 22 Q92 26 90 58" stroke="#1A1230" stroke-width="5" fill="none"/>
-<rect x="22" y="50" width="12" height="20" rx="5" fill="#1A1230"/><rect x="86" y="50" width="12" height="20" rx="5" fill="#1A1230"/>
-<rect x="24" y="54" width="8" height="12" rx="3" fill="${luz}"/><rect x="88" y="54" width="8" height="12" rx="3" fill="${luz}"/>
-<ellipse cx="50" cy="60" rx="4" ry="5" fill="#1A1230"/><ellipse cx="70" cy="60" rx="4" ry="5" fill="#1A1230"/>
-<circle cx="51.5" cy="58" r="1.4" fill="#fff"/><circle cx="71.5" cy="58" r="1.4" fill="#fff"/>
-<path d="M51 72 Q60 80 69 72" stroke="#1A1230" stroke-width="3" fill="none" stroke-linecap="round"/>
-<circle cx="43" cy="69" r="4" fill="#FF7AB8" opacity=".45"/><circle cx="77" cy="69" r="4" fill="#FF7AB8" opacity=".45"/>
-<rect x="38" y="104" width="44" height="18" rx="9" fill="#1A1230" stroke="${luz}" stroke-width="2"/>
-<rect x="45" y="111" width="8" height="3" fill="${luz}"/><rect x="47.5" y="108.5" width="3" height="8" fill="${luz}"/>
-<circle cx="71" cy="110" r="2.5" fill="#FF3DCB"/><circle cx="76" cy="115" r="2.5" fill="#7CFF4F"/>
-</svg>`;
-}
 // Ciudad neón del letrero de arriba.
 const CIUDAD = '<svg viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 V40 H18 V26 H34 V44 H48 V18 H66 V36 H80 V30 H96 V50 H110 V22 H124 V12 H140 V40 H156 V28 H172 V46 H186 V20 H204 V34 H220 V16 H236 V42 H252 V30 H268 V48 H284 V24 H300 V38 H320 V60 Z" fill="rgba(46,230,230,.16)" stroke="rgba(46,230,230,.5)" stroke-width="1"/></svg>';
 
@@ -65,7 +39,15 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
     el('p', { className: 'gamer-rol', textContent: `${p.personaje || PERSONAJES[p.rol] || 'Ninja'} · ${ROLES[p.rol] || 'Jugador'}` }),
     p.bio ? el('p', { className: 'gamer-frase', textContent: `«${p.bio}»` }) : null,
     stats,
-    svg(avatar(p.id), 'gamer-avatar'),
+    svg(avatarSVG(p.avatar, p.id), 'gamer-avatar'),
+    propio || p.mio ? (() => {
+      const bt = el('button', { type: 'button', className: 'boton secundario gamer-cambiar', textContent: 'Cambiar avatar' });
+      bt.addEventListener('click', () => abrirEditorAvatar(p.avatar, p.id, (nuevo) => {
+        p.avatar = nuevo;
+        document.querySelectorAll('.gamer-avatar').forEach((x) => { x.innerHTML = avatarSVG(nuevo, p.id); });
+      }));
+      return bt;
+    })() : null,
     el('div', { className: 'gamer-ahora' },
       el('p', { className: 'etiqueta', textContent: 'JUGANDO AHORA' }),
       jugando ? el('a', { href: enlaceJuego(jugando.id), textContent: jugando.nombre }) : el('span', { className: 'sub', textContent: 'Aún no juega' }),

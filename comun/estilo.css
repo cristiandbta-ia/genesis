@@ -434,3 +434,17 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
   .gamer-lado{border-bottom:0;border-right:2px solid var(--linea)}
   .gamer-dos{grid-template-columns:1fr 1fr}
 }
+/* Editor de avatar */
+.gamer-cambiar{margin:4px auto 0;display:block;font-size:13px;padding:6px 12px}
+.avatar-editor{position:fixed;inset:0;z-index:60;background:rgba(5,3,13,.82);display:flex;align-items:flex-end;justify-content:center;padding:10px}
+.avatar-panel{width:100%;max-width:520px;max-height:92vh;overflow:auto;margin:0}
+.avatar-vista{width:150px;height:175px;margin:0 auto 6px}
+.avatar-vista svg{width:100%;height:100%}
+.avatar-filas{display:grid;gap:10px}
+.avatar-fila .etiqueta{margin:0 0 4px}
+.avatar-estilo{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;gap:6px;text-align:center;font-weight:600}
+.avatar-flecha{height:36px;border-radius:10px;border:2px solid var(--linea);background:var(--panel);color:var(--tinta);font-size:20px;cursor:pointer}
+.avatar-tonos{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.avatar-tono{width:28px;height:28px;border-radius:50%;border:2px solid var(--linea);background:var(--tono);cursor:pointer}
+.avatar-tono.elegido{border-color:#fff;box-shadow:0 0 0 2px var(--a1),0 0 10px var(--a1)}
+@media (min-width:700px){.avatar-editor{align-items:center}}
