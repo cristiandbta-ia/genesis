@@ -1,0 +1,27 @@
+{
+  "id": "ruta-neon",
+  "nombre": "Ruta Neón",
+  "genero": "Carreras",
+  "color": "--a1",
+  "version": 1,
+  "rankeable": false,
+  "ayuda": "Cambia de carril y rebasa autos: cada uno carga el turbo. Toca TURBO cuando esté lleno. La curva te empuja hacia afuera. Tres choques y se acaba.",
+  "toque": "mitades",
+  "controles": [
+    {
+      "etiqueta": "◀",
+      "accion": -1,
+      "aria": "Mover a la izquierda"
+    },
+    {
+      "etiqueta": "TURBO",
+      "accion": 2,
+      "aria": "Turbo"
+    },
+    {
+      "etiqueta": "▶",
+      "accion": 1,
+      "aria": "Mover a la derecha"
+    }
+  ]
+}

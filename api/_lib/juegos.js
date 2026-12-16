@@ -2,6 +2,7 @@
 // Cada máquina guarda sus versiones de reglas: una partida se valida y se repite con la versión en que se jugó.
 import * as carrera from '../../juegos/carrera/sim.js';
 import * as carrera1 from '../../juegos/carrera/v1/sim.js';
+import * as rutaNeon from '../../juegos/ruta-neon/sim.js';
 import * as salto from '../../juegos/salto/sim.js';
 import * as torre from '../../juegos/torre/sim.js';
 import * as meteoros from '../../juegos/meteoros/sim.js';
@@ -11,8 +12,8 @@ import * as ritmo1 from '../../juegos/ritmo/v1/sim.js';
 import * as ritmo2 from '../../juegos/ritmo/v2/sim.js';
 import { juegoPorId, idActual } from '../../juegos/catalogo.js';
 export { JUEGOS, RANKEABLES, juegoPorId, idActual, semanaDe } from '../../juegos/catalogo.js';
-export const SIMS = { carrera, salto, torre, meteoros, ritmo };
-const VERSIONES = { carrera: { 1: carrera1, 2: carrera }, salto: { 1: salto }, torre: { 1: torre }, meteoros: { 1: meteoros1, 2: meteoros }, ritmo: { 1: ritmo1, 2: ritmo2, 3: ritmo } };
+export const SIMS = { carrera, 'ruta-neon': rutaNeon, salto, torre, meteoros, ritmo };
+const VERSIONES = { 'ruta-neon': { 1: rutaNeon }, carrera: { 1: carrera1, 2: carrera }, salto: { 1: salto }, torre: { 1: torre }, meteoros: { 1: meteoros1, 2: meteoros }, ritmo: { 1: ritmo1, 2: ritmo2, 3: ritmo } };
 export const versionActual = (juego) => (juegoPorId(juego) || {}).version || 1;
 export function simDe(juego, version) {
   const id = idActual(juego);
