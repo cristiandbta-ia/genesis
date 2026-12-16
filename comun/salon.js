@@ -3,7 +3,7 @@ import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, mo
 import { refrescarBarra } from './barra.js';
 import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, prepararCanje, esDelEquipo, pintarEquipo } from './mercado.js';
 import { banner } from './anuncios.js';
-import { COLECCIONABLES, GRUPOS, nivelDe } from './progreso.js';
+import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, TITULOS } from './progreso.js';
 import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
@@ -95,7 +95,7 @@ function filasTabla(c, t, vacio) {
   t.filas.forEach((f, i) => {
     const tr = tb.insertRow(); const juego = f.juego || t.juego;
     const fecha = f.creado ? ` · ${new Date(f.creado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: '2-digit' })}` : '';
-    const quien = t.tipo === 'personal' ? nombreDe(juego) : `${i === 0 ? '👑 ' : ''}${i + 1}. ${f.nombre_visible || 'Jugador'}`;
+    const quien = t.tipo === 'personal' ? nombreDe(juego) : `${i === 0 ? '👑 ' : ''}${i + 1}. ${f.titulo && TITULOS[f.titulo] ? `${TITULOS[f.titulo]} · ` : ''}${f.nombre_visible || 'Jugador'}`;
     tr.insertCell().textContent = `${quien}${(f.version || 1) < ((juegoPorId(juego) || {}).version || 1) ? ' · reglas anteriores' : ''}${fecha}`;
     tr.insertCell().textContent = f.puntos;
     if (t.tipo === 'semana' || t.tipo === 'competitivo') {
@@ -216,6 +216,7 @@ async function pintarColeccion(grupo = grupoColeccion) {
   // Nivel y experiencia.
   const n = nivelDe(p.xp);
   $('nivel-titulo').textContent = `TU NIVEL · ${(p.etapa || '').toUpperCase()}`;
+  const rol = $('nivel-rol'); if (rol) { rol.textContent = p.deCuenta && (p.rol || p.titulo) ? [p.titulo && TITULOS[p.titulo] && `Título: ${TITULOS[p.titulo]}`, p.rol && ROLES[p.rol] && `Rol: ${ROLES[p.rol]}`].filter(Boolean).join(' · ') : ''; rol.hidden = !rol.textContent; }
   $('nivel-numero').textContent = `Nivel ${n.nivel}`; $('nivel-xp').textContent = `${p.xp} XP`;
   $('nivel-relleno').style.width = `${Math.round((100 * n.dentro) / n.paraSubir)}%`;
   $('nivel-sub').textContent = `Te faltan ${n.falta} XP para el nivel ${n.nivel + 1}.${p.racha > 1 ? ` Llevas ${p.racha} días seguidos entrando: cada visita vale ×${Math.min(10, p.racha)}.` : ''}`;

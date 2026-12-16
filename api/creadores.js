@@ -8,7 +8,8 @@
 import { hayBaseDeDatos, sb, usuarioDe, enlaceSubida, enlaceLectura } from './_lib/supabase.js';
 import { ahoraMexico, cambiarProgresoDe } from './_lib/progreso.js';
 import { sumarMonedas } from './_lib/monedas.js';
-import { otorgar, PUBLICAR, registrarPremioTemporada, premioDeTemporada, JUEGOS_ARCADE } from '../comun/progreso.js';
+import { permisosDe, TITULOS } from './_lib/permisos.js';
+import { otorgar, PUBLICAR, registrarPremioTemporada, premioDeTemporada, JUEGOS_ARCADE, nivelDe, rolDe } from '../comun/progreso.js';
 import { unaPorCuenta } from './tabla.js';
 import { filtroJuego } from './_lib/supabase.js';
 
@@ -22,7 +23,7 @@ const ARCHIVOS = {
 const MAX_ARCHIVO = 50 * 1024 * 1024;
 const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const enlaceValido = (v) => { try { const x = new URL(v); return x.protocol === 'https:' ? x.toString().slice(0, 200) : ''; } catch { return ''; } };
-const esEquipo = async (u) => (await sb(`equipo?select=usuario_id&usuario_id=eq.${u.id}`)).length > 0;
+const esEquipo = async (u) => (await permisosDe(u)).admin;
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -34,16 +35,16 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const obras = creador ? await sb(`postulaciones?select=id,tipo,titulo,estado,nota,precio_sugerido,creado&creador_id=eq.${u.id}&order=creado.desc&limit=50`) : [];
       const libros = creador ? await sb(`libros?select=id,titulo,precio,lectores,postulacion_id&autor_id=eq.${u.id}`) : [];
-      const equipo = await esEquipo(u);
+      const permisos = await permisosDe(u); const equipo = permisos.admin;
       let porRevisar = [];
       if (equipo) {
         porRevisar = await sb('postulaciones?select=id,creador_id,tipo,titulo,descripcion,edad,precio_sugerido,con_ia,archivo,enlace,creado&estado=eq.revision&order=creado.asc&limit=30');
         const nombres = porRevisar.length ? await sb(`creadores?select=usuario_id,nombre&usuario_id=in.(${[...new Set(porRevisar.map((p) => p.creador_id))].join(',')})`) : [];
         porRevisar = await Promise.all(porRevisar.map(async (p) => ({ ...p, creador: (nombres.find((n) => n.usuario_id === p.creador_id) || {}).nombre, archivo: undefined, ver: p.archivo ? await enlaceLectura('obras', p.archivo).catch(() => null) : null })));
       }
-      const temporada = equipo ? (await sb('temporadas?select=id,nombre,inicio&cerrada=eq.false&order=id.desc&limit=1'))[0] || null : null;
+      const temporada = permisos.fundador ? (await sb('temporadas?select=id,nombre,inicio&cerrada=eq.false&order=id.desc&limit=1'))[0] || null : null;
       const codigos = equipo ? await sb('codigos?select=codigo,tipo,descripcion,monedas,xp,doradas,diamantes,usos_max,usos,vence,activo&order=creado.desc&limit=50') : [];
-      return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, porRevisar, codigos, temporada });
+      return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, permisos, porRevisar, codigos, temporada });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     const b = req.body || {};
@@ -55,6 +56,45 @@ export default async function handler(req, res) {
       if (!creador && b.acepto !== true) return res.status(400).json({ error: 'Para darte de alta acepta las reglas de creadores.' });
       const fila = { usuario_id: u.id, nombre, tipos, descripcion: texto(b.descripcion, 280) || null, pais: texto(b.pais, 40) || null, portafolio: enlaceValido(b.portafolio) || null, ...(creador ? {} : { acepto_reglas: new Date().toISOString() }) };
       await sb('creadores?on_conflict=usuario_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(fila) });
+      return res.status(200).json({ activo: true, ok: true });
+    }
+    // Administración: lista de cuentas con información no sensible (sin correos), desempeño, premios y alertas.
+    if (b.accion === 'usuarios') {
+      const yo = await permisosDe(u); if (!yo.admin) return res.status(403).json({ error: 'Solo administradores ven la lista de cuentas.' });
+      const buscar = texto(b.buscar, 24);
+      const perfiles = await sb(`perfiles?select=id,nombre_visible,tipo,creado${buscar ? `&nombre_visible=ilike.*${encodeURIComponent(buscar)}*` : ''}&order=creado.desc&limit=100`);
+      const ids = perfiles.map((x) => x.id); const lista = ids.join(',');
+      const [prog, mon, tit, sem, temp, can] = ids.length ? await Promise.all([
+        sb(`progreso?select=usuario_id,xp,estado&usuario_id=in.(${lista})`), sb(`monedas?select=usuario_id,saldo,banco,doradas_extra&usuario_id=in.(${lista})`),
+        sb(`titulos?select=usuario_id,titulo,admin&usuario_id=in.(${lista})`), sb(`premios_semana?select=usuario_id,xp&usuario_id=in.(${lista})`),
+        sb(`premios_temporada?select=usuario_id,monedas,xp,doradas&usuario_id=in.(${lista})`), sb(`canjes?select=usuario_id,codigo&usuario_id=in.(${lista})`),
+      ]) : [[], [], [], [], [], []];
+      const usuarios = perfiles.map((x) => {
+        const p = prog.find((y) => y.usuario_id === x.id); const s = p ? p.estado || {} : {}; const m = mon.find((y) => y.usuario_id === x.id) || {};
+        const t = tit.find((y) => y.usuario_id === x.id) || {};
+        const premiosSemana = sem.filter((y) => y.usuario_id === x.id); const premiosTemp = temp.filter((y) => y.usuario_id === x.id); const canjes = can.filter((y) => y.usuario_id === x.id);
+        const alertas = [];
+        if (canjes.length >= 10) alertas.push(`${canjes.length} códigos canjeados`);
+        if ((s.partidas || 0) < 5 && (p ? p.xp : 0) > 3000) alertas.push('mucha XP con pocas partidas');
+        if ((m.banco || 0) > 50000 && !premiosTemp.length) alertas.push('muchas monedas guardadas sin premios de temporada');
+        return {
+          id: x.id, nombre: x.nombre_visible, tipo: x.tipo, desde: x.creado, titulo: t.titulo || null, admin: Boolean(t.admin),
+          nivel: nivelDe(p ? p.xp : 0).nivel, xp: p ? p.xp : 0, rol: rolDe({ insignias: {}, cont: {}, ...s }), partidas: s.partidas || 0, insignias: Object.keys(s.insignias || {}).length,
+          monedas: (m.saldo || 0) + (m.banco || 0), doradasExtra: m.doradas_extra || 0,
+          premiosSemana: premiosSemana.length, premiosTemporada: premiosTemp.length, canjes: canjes.map((y) => y.codigo), alertas,
+        };
+      });
+      return res.status(200).json({ activo: true, usuarios, fundador: yo.fundador });
+    }
+    if (b.accion === 'titulo') {
+      const yo = await permisosDe(u); if (!yo.fundador) return res.status(403).json({ error: 'Solo los fundadores asignan títulos.' });
+      const id = String(b.id || ''); if (!/^[0-9a-f-]{36}$/.test(id)) return res.status(400).json({ error: 'Cuenta desconocida.' });
+      const titulo = b.titulo ? String(b.titulo) : null;
+      if (titulo && !TITULOS.includes(titulo)) return res.status(400).json({ error: 'Título desconocido.' });
+      if (id === u.id && titulo !== 'fundador') return res.status(400).json({ error: 'No puedes quitarte tu propio título de fundador.' });
+      // El acceso de administrador: siempre para fundador y administrador; para asociado, el que elija el fundador; para los demás, no.
+      const admin = titulo === 'fundador' || titulo === 'administrador' || (titulo === 'asociado' && Boolean(b.admin));
+      await sb('titulos?on_conflict=usuario_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ usuario_id: id, titulo, admin, asignado_por: u.id, actualizado: new Date().toISOString() }) });
       return res.status(200).json({ activo: true, ok: true });
     }
     // Códigos promocionales: solo el equipo los crea o los pausa.
@@ -78,7 +118,7 @@ export default async function handler(req, res) {
     // Cerrar la temporada de la moneda dorada: solo el equipo. Entrega los premios del top 100 de cada máquina
     // y abre la temporada siguiente. Si se corta a la mitad, se puede volver a tocar: nadie cobra dos veces.
     if (b.accion === 'temporada-cerrar') {
-      if (!(await esEquipo(u))) return res.status(403).json({ error: 'Solo el equipo de Genesis cierra temporadas.' });
+      if (!(await permisosDe(u)).fundador) return res.status(403).json({ error: 'Solo los fundadores cierran temporadas.' });
       const [t] = await sb('temporadas?select=id,nombre,inicio&cerrada=eq.false&order=id.desc&limit=1');
       if (!t) return res.status(400).json({ error: 'No hay una temporada abierta.' });
       const { fecha } = ahoraMexico(); let entregados = 0;
@@ -143,7 +183,7 @@ export default async function handler(req, res) {
       // Bono por publicar: XP, monedas, moneda dorada extra, fama e insignia de rol.
       const bono = PUBLICAR[p.tipo]; const { fecha } = ahoraMexico();
       try {
-        await cambiarProgresoDe(p.creador_id, (s) => { s.xp += bono.xp; otorgar(s, [p.tipo === 'libro' ? 'rol-escritor' : 'rol-desarrollador'], fecha); });
+        await cambiarProgresoDe(p.creador_id, (s) => { s.xp += bono.xp; s.cont.publicadas = (s.cont.publicadas || 0) + 1; otorgar(s, [p.tipo === 'libro' ? 'rol-escritor' : 'rol-desarrollador'], fecha); });
         await sumarMonedas({ id: p.creador_id }, { monedas: bono.monedas, doradas: bono.doradas });
         const [cr] = await sb(`creadores?select=fama&usuario_id=eq.${p.creador_id}`);
         if (cr) await sb(`creadores?usuario_id=eq.${p.creador_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ fama: cr.fama + bono.fama }) });

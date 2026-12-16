@@ -1,5 +1,6 @@
 import { premioDeLugar, premioDeTemporada } from '../comun/progreso.js';
 import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from './_lib/supabase.js';
+import { titulosDe } from './_lib/permisos.js';
 import { hoy } from './_lib/firma.js';
 import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
 
@@ -13,10 +14,15 @@ import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
 //   ?tipo=hoy                       → la mejor partida de moneda dorada de hoy en cada máquina
 export const LIMITES = { competitivo: 100, libre: 50, semana: 30, reto: 10 };
 const sinRepeticion = (filas) => filas.map(({ id, ...f }) => f);
+// Quita la cuenta de cada fila y deja su título (Fundador, Élite…) para mostrarlo junto al nombre.
+async function conTitulos(filas) {
+  const t = await titulosDe(filas.map((f) => f._u || f.usuario_id));
+  return filas.map(({ _u, usuario_id: x, ...f }) => ({ ...f, ...(t[_u || x] ? { titulo: t[_u || x] } : {}) }));
+}
 // Un puntaje por cuenta: el mejor de cada quien (las filas ya vienen de mayor a menor).
 export function unaPorCuenta(filas, limite) {
   const vistos = new Set(); const fuera = [];
-  for (const { usuario_id: u, ...f } of filas) { if (vistos.has(u)) continue; vistos.add(u); fuera.push(f); if (fuera.length === limite) break; }
+  for (const { usuario_id: u, ...f } of filas) { if (vistos.has(u)) continue; vistos.add(u); fuera.push({ ...f, _u: u }); if (fuera.length === limite) break; }
   return fuera;
 }
 
@@ -68,10 +74,11 @@ export default async function handler(req, res) {
       filas = unaPorCuenta(await sbConVersion(`retos?select=${campos},usuario_id&${filtroJuego(juego)}&valido=eq.true&usuario_id=not.is.null${rango}&order=puntos.desc,creado.asc&limit=5000`), LIMITES.competitivo)
         .map((f, i) => ({ ...f, premio: premioDeTemporada(i + 1) }));
     }
-    else if (tipo === 'reto') filas = await sbConVersion(`retos?select=${campos}&${filtroJuego(juego)}&fecha=eq.${fecha}&valido=eq.true&usuario_id=not.is.null&order=puntos.desc,creado.asc&limit=${LIMITES.reto}`);
+    else if (tipo === 'reto') filas = await sbConVersion(`retos?select=${campos},usuario_id&${filtroJuego(juego)}&fecha=eq.${fecha}&valido=eq.true&usuario_id=not.is.null&order=puntos.desc,creado.asc&limit=${LIMITES.reto}`);
     else if (tipo === 'libre') filas = sinRepeticion(unaPorCuenta(await sbConVersion(`marcas?select=${campos},usuario_id&${filtroJuego(juego)}&order=puntos.desc,creado.asc&limit=2000`), LIMITES.libre));
-    else filas = sinRepeticion(await sbConVersion(`marcas?select=${campos}&${filtroJuego(juego)}&semana=eq.${base.semana}&order=puntos.desc,creado.asc&limit=${LIMITES.semana}`));
+    else filas = sinRepeticion(await sbConVersion(`marcas?select=${campos},usuario_id&${filtroJuego(juego)}&semana=eq.${base.semana}&order=puntos.desc,creado.asc&limit=${LIMITES.semana}`));
     if (tipo === 'semana') filas = filas.map((f, i) => ({ ...f, premio: premioDeLugar(i + 1) }));
+    filas = await conTitulos(filas);
     const conRepeticion = tipo === 'competitivo' || tipo === 'reto';
     return res.status(200).json({ ...base, activa: true, repeticion: conRepeticion, de: conRepeticion ? 'retos' : null, filas, ...(temporadas ? { temporadas, temporada } : {}) });
   } catch {

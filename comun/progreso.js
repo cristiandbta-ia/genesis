@@ -85,6 +85,25 @@ export const LIBROS = { regalia: 0.8, xpCompra: 30, xpPrimeraLectura: 10, xpAuto
 // Al aprobar una obra: bono alto para el creador.
 export const PUBLICAR = { libro: { xp: 200, monedas: 20, doradas: 1, fama: 10 }, juego: { xp: 300, monedas: 30, doradas: 1, fama: 15 }, arte: { xp: 80, monedas: 10, doradas: 0, fama: 5 } };
 
+// ---------- Roles y títulos ----------
+// Rol: lo que más hace cada cuenta, según su avance (se calcula solo).
+export const ROLES = { jugador: 'Jugador', lector: 'Lector', creador: 'Creador', mecenas: 'Mecenas', coleccionista: 'Coleccionista', espectador: 'Espectador' };
+export function rolDe(s) {
+  const l = (s.cont && s.cont.libros) || {};
+  const insignias = Object.keys(s.insignias || {}).length;
+  const puntos = {
+    jugador: (s.partidas || 0) + 3 * (s.doradas || 0),
+    lector: 15 * (l.terminados || 0) + 5 * (l.comprados || 0),
+    creador: 60 * ((s.cont && s.cont.publicadas) || 0),
+    mecenas: 12 * (l.comprados || 0),
+    coleccionista: insignias >= 25 ? 2 * insignias : 0,
+    espectador: 2 * ((s.cont && s.cont['ver-repeticion']) || 0),
+  };
+  return Object.entries(puntos).reduce((a, b) => (b[1] > a[1] ? b : a), ['jugador', 0])[0];
+}
+// Títulos que da el equipo (élite también llega solo: el 0.1 % con más XP, cuando haya 1000 cuentas o más).
+export const TITULOS = { fundador: 'Fundador', asociado: 'Asociado', interno: 'Interno', elite: 'Élite', colega: 'Colega', administrador: 'Administrador' };
+
 // ---------- Catálogo ----------
 // grupo: jugar (por jugar), desempeno, rol, coleccion. dificultad: 1 (muy fácil) a 6 (legendaria).
 // pronto: depende de una parte de Genesis que aún no existe (se ve bloqueada). otorga: 'equipo' = la da el equipo.

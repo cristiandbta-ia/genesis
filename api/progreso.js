@@ -8,7 +8,8 @@ import { hayBaseDeDatos, usuarioDe, sb } from './_lib/supabase.js';
 import { semanaDe } from './_lib/juegos.js';
 import { cargar, guardar, respuesta, ahoraMexico, insigniasDeCierreDeMes, premiosDeSemana } from './_lib/progreso.js';
 import { sumarMonedas } from './_lib/monedas.js';
-import { nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA } from '../comun/progreso.js';
+import { permisosDe } from './_lib/permisos.js';
+import { rolDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA } from '../comun/progreso.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -19,7 +20,16 @@ export default async function handler(req, res) {
     const s = await cargar(u);
     if (req.method === 'GET') {
       const n = nivelDe(s.xp);
-      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego });
+      // Título: el que dio el equipo; si no tiene, Élite cuando está en el 0.1 % con más XP (con 1000 cuentas o más).
+      const permisos = await permisosDe(u); let titulo = permisos.titulo;
+      if (!titulo) {
+        try {
+          const todos = await sb('progreso?select=xp&order=xp.desc&limit=50000');
+          const k = Math.floor(todos.length * 0.001);
+          if (k >= 1 && s.xp >= todos[k - 1].xp) titulo = 'elite';
+        } catch { /* sin élite */ }
+      }
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, rol: rolDe(s), titulo, admin: permisos.admin, fundador: permisos.fundador });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     const b = req.body || {}; const { fecha, hora } = ahoraMexico(); const xp0 = s.xp;

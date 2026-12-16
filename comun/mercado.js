@@ -107,7 +107,56 @@ export async function pintarEquipo() {
   const c = $('equipo-cuerpo'); c.textContent = '';
   let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }
   if (!d || !d.activo || !d.equipo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'Esta parte es solo para el equipo de Genesis.' }))); return; }
-  c.append(panelRevision(d.porRevisar), panelCodigos(d.codigos), panelTemporada(d.temporada));
+  const permisos = d.permisos || {};
+  c.append(panelUsuarios(permisos), panelRevision(d.porRevisar), panelCodigos(d.codigos));
+  if (permisos.fundador) c.append(panelTemporada(d.temporada));
+}
+
+// ---------- Usuarios (administradores) y títulos (fundadores) ----------
+const TITULOS_EQUIPO = [['', 'Sin título'], ['fundador', 'Fundador'], ['asociado', 'Asociado'], ['interno', 'Interno'], ['elite', 'Élite'], ['colega', 'Colega'], ['administrador', 'Administrador']];
+const ROLES_EQUIPO = { jugador: 'Jugador', lector: 'Lector', creador: 'Creador', mecenas: 'Mecenas', coleccionista: 'Coleccionista', espectador: 'Espectador' };
+function panelUsuarios(permisos) {
+  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: permisos.fundador ? 'EQUIPO · CUENTAS Y TÍTULOS' : 'EQUIPO · CUENTAS' }));
+  const buscar = el('input', { maxLength: 24, placeholder: 'Buscar por nombre', 'aria-label': 'Buscar cuenta por nombre' });
+  const f = el('form', { className: 'formulario' }, buscar, el('button', { type: 'submit', className: 'boton secundario', textContent: 'Buscar' }));
+  const lista = el('div', { 'aria-live': 'polite' });
+  const cargar = async () => {
+    lista.textContent = ''; lista.append(el('p', { className: 'sub', textContent: 'Cargando cuentas…' }));
+    let r; try { r = await api('/api/creadores', { accion: 'usuarios', buscar: buscar.value }); } catch (err) { lista.textContent = ''; lista.append(el('p', { className: 'sub', textContent: err.message })); return; }
+    lista.textContent = '';
+    if (!r.usuarios.length) { lista.append(el('p', { className: 'sub', textContent: 'No hay cuentas con ese nombre.' })); return; }
+    for (const u of r.usuarios) lista.append(filaUsuario(u, r.fundador, cargar));
+  };
+  f.addEventListener('submit', (ev) => { ev.preventDefault(); cargar(); });
+  t.append(el('p', { className: 'sub', textContent: 'Desempeño, premios recibidos y señales de posible trampa de cada cuenta. No se muestran correos ni datos privados.' }), f, lista);
+  cargar();
+  return t;
+}
+function filaUsuario(u, esFundador, recargar) {
+  const n = (x) => Number(x || 0).toLocaleString('es-MX');
+  const nombreTitulo = (TITULOS_EQUIPO.find((x) => x[0] === (u.titulo || '')) || ['', ''])[1];
+  const caja = el('div', { className: 'obra' },
+    el('p', {}, el('strong', { textContent: u.nombre }), `${u.titulo ? ` · ${nombreTitulo}` : ''}${u.admin ? ' · administra' : ''}${u.tipo === 'nino' ? ' · cuenta de niño' : ''}`),
+    el('p', { className: 'sub', textContent: `Nivel ${u.nivel} · ${n(u.xp)} XP · ${ROLES_EQUIPO[u.rol] || 'Jugador'} · ${n(u.partidas)} partidas · ${u.insignias} insignias` }),
+    el('p', { className: 'sub', textContent: `${n(u.monedas)} monedas · ${u.doradasExtra} doradas guardadas · ${u.premiosSemana} premios semanales · ${u.premiosTemporada} de temporada · ${u.canjes.length} códigos canjeados` }));
+  if (u.alertas.length) caja.append(el('p', { className: 'alerta-cuenta', textContent: `Revisar: ${u.alertas.join(' · ')}` }));
+  if (esFundador) {
+    const titulo = el('select', { 'aria-label': `Título de ${u.nombre}` });
+    for (const [v, x] of TITULOS_EQUIPO) titulo.append(el('option', { value: v, textContent: x, selected: v === (u.titulo || '') }));
+    const admin = el('input', { type: 'checkbox', checked: u.admin });
+    const adminCampo = el('label', { className: 'casilla' }, admin, ' Acceso de administrador');
+    const mostrarAdmin = () => { adminCampo.hidden = titulo.value !== 'asociado'; };
+    titulo.addEventListener('change', mostrarAdmin); mostrarAdmin();
+    const aviso = el('p', { className: 'sub', role: 'status' });
+    const guardar = el('button', { type: 'button', className: 'boton secundario', textContent: 'Guardar título' });
+    guardar.addEventListener('click', async () => {
+      guardar.disabled = true; aviso.textContent = 'Guardando…';
+      try { await api('/api/creadores', { accion: 'titulo', id: u.id, titulo: titulo.value || null, admin: admin.checked }); aviso.textContent = 'Listo.'; setTimeout(recargar, 800); }
+      catch (err) { aviso.textContent = err.message; guardar.disabled = false; }
+    });
+    caja.append(el('div', { className: 'acciones' }, titulo, adminCampo, guardar), aviso);
+  }
+  return caja;
 }
 
 // ---------- Creadores ----------

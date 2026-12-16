@@ -262,3 +262,16 @@ alter table creadores add column if not exists diamantes int not null default 0;
 alter table codigos add column if not exists diamantes int not null default 0;
 alter table codigos drop constraint if exists codigos_diamantes_rango;
 alter table codigos add constraint codigos_diamantes_rango check (diamantes between 0 and 10);
+
+-- Títulos de cuentas (dic 2026): fundador, asociado, interno, élite, colega, administrador.
+-- Solo un fundador los asigna (api/creadores.js, acción «titulo»). admin = acceso a la lista de cuentas y al panel del equipo.
+create table if not exists titulos (
+  usuario_id uuid primary key references perfiles(id) on delete cascade,
+  titulo text check (titulo in ('fundador','asociado','interno','elite','colega','administrador')),
+  admin boolean not null default false,
+  asignado_por uuid references perfiles(id) on delete set null,
+  actualizado timestamptz default now()
+);
+alter table titulos enable row level security;
+drop policy if exists titulos_leer on titulos;
+create policy titulos_leer on titulos for select using (true);

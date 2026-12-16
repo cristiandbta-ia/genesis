@@ -109,7 +109,9 @@ nav.menu a.activo{color:var(--a1)}
 .hud .dorada{width:18px;height:18px}
 .ico-moneda{width:18px;height:18px;border-radius:50%;background:var(--a1);border:2px solid var(--tinta);display:inline-block;box-shadow:0 0 8px var(--a1)}
 .hud-nivel{font-family:var(--pixel);font-size:12px;padding:3px 7px;border:2px solid var(--a3);border-radius:6px;color:var(--a3)}
-.hud-nombre{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tinta);text-decoration:none}
+.hud-titulo{display:block;font-size:10px;line-height:1;letter-spacing:.06em;text-transform:uppercase;color:var(--a2)}
+.rol-cuenta{margin:2px 0 6px;font-size:14px;color:var(--a2)}
+.hud-nombre{max-width:96px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tinta);text-decoration:none}
 @media (max-width:360px){.hud{gap:8px;font-size:14px}.hud-nombre{max-width:64px}}
 /* Avisos pequeños arriba: XP, insignias y nivel */
 .avisos{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:max-content;max-width:calc(100vw - 24px)}
@@ -171,3 +173,7 @@ body.leyendo{overflow:hidden}
 .fila-codigo{flex-direction:row;align-items:flex-end;gap:8px}
 .fila-codigo label{flex:1}
 .fila-codigo input{text-transform:uppercase;letter-spacing:1px}
+
+.alerta-cuenta{margin:4px 0;font-size:14px;color:var(--a3)}
+.casilla{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.obra .acciones{display:flex;gap:8px;flex-wrap:wrap;align-items:center}

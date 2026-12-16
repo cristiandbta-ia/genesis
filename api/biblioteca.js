@@ -8,8 +8,9 @@ import { hayBaseDeDatos, sb, usuarioDe, enlaceLectura } from './_lib/supabase.js
 import { cargar, guardar, respuesta, ahoraMexico, cambiarProgresoDe } from './_lib/progreso.js';
 import { cobrarMonedas } from './_lib/monedas.js';
 import { registrarLibro, LIBROS } from '../comun/progreso.js';
+import { permisosDe } from './_lib/permisos.js';
 
-const esEquipo = async (u) => (await sb(`equipo?select=usuario_id&usuario_id=eq.${u.id}`)).length > 0;
+const esEquipo = async (u) => (await permisosDe(u)).admin;
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
