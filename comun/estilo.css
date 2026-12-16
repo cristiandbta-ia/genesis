@@ -214,3 +214,4 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 @media (prefers-reduced-motion:reduce){.ico-moneda,.dorada{animation:none}}
 .maquina .precio{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--tinta)}
 .maquina .precio .ico-moneda{width:14px;height:14px}
+#equipo-cuerpo>.chips{margin-bottom:10px}

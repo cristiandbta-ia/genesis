@@ -110,9 +110,30 @@ export async function pintarEquipo() {
   let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }
   if (!d || !d.activo || !d.equipo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'Esta parte es solo para el equipo de Genesis.' }))); return; }
   const permisos = d.permisos || {};
-  c.append(panelReportes(), panelUsuarios(permisos), panelRevision(d.porRevisar), panelCodigos(d.codigos));
-  if (permisos.fundador) c.append(panelTemporada(d.temporada));
+  // Una sección a la vez: así cada tarea del equipo tiene su propia vista.
+  const partes = [
+    ['obras', `Obras${d.porRevisar.length ? ` (${d.porRevisar.length})` : ''}`, () => panelRevision(d.porRevisar)],
+    ['errores', 'Errores', () => panelReportes()],
+    ['cuentas', permisos.fundador ? 'Cuentas y títulos' : 'Cuentas', () => panelUsuarios(permisos)],
+    ['codigos', 'Códigos', () => panelCodigos(d.codigos)],
+    ...(permisos.fundador ? [['temporada', 'Temporada', () => panelTemporada(d.temporada)]] : []),
+  ];
+  if (!partes.some(([k]) => k === parteEquipo)) parteEquipo = 'obras';
+  const fila = el('div', { className: 'chips', role: 'tablist', 'aria-label': 'Secciones del equipo' });
+  const cuerpo = el('div');
+  const mostrar = () => {
+    fila.textContent = '';
+    for (const [k, nombre] of partes) {
+      const b = el('button', { type: 'button', className: `chip${k === parteEquipo ? ' activo' : ''}`, textContent: nombre });
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === parteEquipo));
+      b.addEventListener('click', () => { parteEquipo = k; mostrar(); });
+      fila.append(b);
+    }
+    cuerpo.textContent = ''; cuerpo.append(partes.find(([k]) => k === parteEquipo)[2]());
+  };
+  c.append(fila, cuerpo); mostrar();
 }
+let parteEquipo = 'obras';
 
 // ---------- Errores reportados por los jugadores ----------
 const LUGARES = { salon: 'Salón', tabla: 'Gran Tabla', tv: 'TV', mercado: 'Mercado', perfil: 'Perfil', otro: 'Otro' };
