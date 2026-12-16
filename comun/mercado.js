@@ -112,9 +112,10 @@ export async function pintarBazar() {
     }
     tb.append(av); c.append(tb);
   }
-  // Bolsa interna de Genesis.
-  const bi = d.bolsaInterna || {};
-  c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BOLSA DE GENESIS' }),
+  // Bolsa interna de Genesis: solo la ven los fundadores (el servidor no la manda a nadie más).
+  if (!d.bolsaInterna) return;
+  const bi = d.bolsaInterna;
+  c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BOLSA DE GENESIS · SOLO FUNDADORES' }),
     el('p', { className: 'saldos-baz' }, ...Object.keys(MONEDA).flatMap((m, i) => [i ? ' · ' : '', precioDe(bi[m] || 0, m)])),
     el('p', { className: 'sub', textContent: 'Crece con el 2 % de cada venta del Bazar, las monedas que se gastan en las máquinas de Genesis y la parte de Genesis en los libros. Los BQ se minan.' })));
 }

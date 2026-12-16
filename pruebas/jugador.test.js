@@ -31,7 +31,7 @@ globalThis.fetch = async (url, op = {}) => {
     const lista = todas.filter((x) => !cuerpo.filtro || x.grupos[cuerpo.filtro]);
     json = { activo: true, usuarios: lista, total: lista.length, cuentas: { conducta: 1, escritores: 1, desarrolladores: 1 }, fundador: true };
   } else if (u.includes('bazar=1')) {
-    json = { activo: true, cuenta: true, nino: false, comision: 0.02, saldos: { comun: 80, dorada: 2, diamante: null, bq: 0.5 }, bolsaInterna: { comun: 12, dorada: 1, diamante: 20000, bq: 0 },
+    json = { activo: true, cuenta: true, nino: false, comision: 0.02, saldos: { comun: 80, dorada: 2, diamante: null, bq: 0.5 }, bolsaInterna: globalThis.sinBolsa ? null : { comun: 12, dorada: 1, diamante: 20000, bq: 0 },
       ventas: [{ id: 1, moneda: 'bq', precio: 0.25, vendedor: 'PLAYER1', vendedorId: ID, mia: false, objeto: { id: 'torre-oro', juego: 'torre', nombre: 'Bloque de oro', rareza: 'rara' } },
         { id: 2, moneda: 'comun', precio: 30, vendedor: 'PLAYER1', vendedorId: ID, mia: false, objeto: { id: 'nave-x', juego: 'galactica', nombre: 'Nave X', rareza: 'magnifica' } }],
       bolsaDeObjetos: [{ id: 9, origen: 'crafteo', objeto: { id: 'salto-capa', juego: 'salto', nombre: 'Capa', rareza: 'comun' }, venta: null }] };
@@ -119,6 +119,9 @@ globalThis.fetch = async (url, op = {}) => {
   const d = w.document; const t = () => d.getElementById('bazar-cuerpo').textContent;
   ok(/Bloque de oro/.test(t()) && /Nave X/.test(t()) && /Magnífica/.test(t()) && /TU BOLSA DE OBJETOS/.test(t()) && /BOLSA DE GENESIS/.test(t()) && /2 %/.test(t()), 'el Bazar no muestra ventas, tu bolsa o la bolsa de Genesis: ' + t().slice(0, 200));
   ok(d.querySelector('#bazar-cuerpo img.ico-bq') && /20,000|20 000|20000/.test(t()), 'falta el ícono de BQ o los 20 000 diamantes de la bolsa');
+  globalThis.sinBolsa = true; await M.pintarBazar(); await espera();
+  ok(!/BOLSA DE GENESIS/.test(t()) && /Bloque de oro/.test(t()), 'la Bolsa de Genesis se ve sin ser fundador');
+  globalThis.sinBolsa = false; await M.pintarBazar(); await espera();
   const j = d.getElementById('bazar-juego'); ok(j && j.querySelectorAll('option').length >= 12, 'falta el filtro por juego');
   j.value = 'torre'; j.dispatchEvent(new w.Event('change')); await espera(); await espera();
   ok(/Bloque de oro/.test(t()) && !/Nave X/.test(t()), 'el filtro por juego no filtró');

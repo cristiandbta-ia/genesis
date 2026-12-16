@@ -9,6 +9,7 @@ import { sb } from './supabase.js';
 import { leerMonedas, visibles } from './monedas.js';
 import { cambiarProgresoDe } from './progreso.js';
 import { registrarCompraBazar } from '../../comun/progreso.js';
+import { permisosDe } from './permisos.js';
 
 export const MONEDAS_BAZAR = ['comun', 'dorada', 'diamante', 'bq'];
 export const COMISION = 0.02;
@@ -25,9 +26,11 @@ export async function bazar(req, res, u) {
   const yo = u ? (await sb(`perfiles?select=tipo&id=eq.${u.id}`))[0] : null;
   const nino = Boolean(yo && yo.tipo === 'nino');
   if (req.method === 'GET') {
+    // La Bolsa de Genesis solo la ven los fundadores.
+    const fundador = (await permisosDe(u)).fundador;
     const [ventas, bolsa] = await Promise.all([
       sb('baz_ventas?select=id,inventario,vendedor,moneda,precio,creado&activa=eq.true&order=creado.desc&limit=300'),
-      sb('bolsa_interna?select=moneda,cantidad'),
+      fundador ? sb('bolsa_interna?select=moneda,cantidad') : Promise.resolve(null),
     ]);
     const inv = ventas.length ? await sb(`inventario?select=id,objeto&id=in.(${ventas.map((v) => v.inventario).join(',')})`) : [];
     const mios = u && !nino ? await sb(`inventario?select=id,objeto,obtenido,origen&dueno=eq.${u.id}&order=obtenido.desc&limit=500`) : [];
@@ -42,7 +45,7 @@ export async function bazar(req, res, u) {
       ventas: ventas.map((v) => ({ id: v.id, moneda: v.moneda, precio: Number(v.precio), creado: v.creado, vendedor: (nombres.find((x) => x.id === v.vendedor) || {}).nombre_visible || 'Jugador', vendedorId: v.vendedor, mia: Boolean(u && v.vendedor === u.id), objeto: deInv(v.inventario) })),
       bolsaDeObjetos: mios.map((x) => ({ id: x.id, origen: x.origen, obtenido: x.obtenido, objeto: obj(x.objeto), venta: (ventas.find((v) => v.inventario === x.id) || {}).id || null })),
       saldos: u && !nino ? await saldos(u) : null,
-      bolsaInterna: Object.fromEntries(bolsa.map((b) => [b.moneda, Number(b.cantidad)])),
+      bolsaInterna: bolsa ? Object.fromEntries(bolsa.map((b) => [b.moneda, Number(b.cantidad)])) : null,
       comision: COMISION,
     });
   }
