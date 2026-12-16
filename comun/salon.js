@@ -172,6 +172,8 @@ function filasTabla(c, t, vacio) {
       const ver = verPartida(t, f, juego); if (ver) lugar.append(ver);
       podio.append(lugar);
     });
+    // Lugares del podio aún libres: así el 1º queda siempre al centro.
+    for (let i = Math.min(3, t.filas.length); i < 3; i += 1) podio.append(el('div', { className: `podio-lugar lugar-${i + 1} vacio` }, el('span', { className: 'medalla', textContent: `${i + 1}º` }), el('span', { className: 'avatar' }), el('span', { className: 'podio-meta', textContent: 'Lugar libre' })));
     c.append(podio);
   }
   const lista = el('ol', { className: 'ranking' });

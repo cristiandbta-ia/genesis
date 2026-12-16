@@ -343,6 +343,8 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .podio-lugar.lugar-1{order:2;padding-top:16px;border-color:#ffd84a;box-shadow:0 0 16px rgba(255,216,74,.35)}
 .podio-lugar.lugar-2{order:1;border-color:#c9d3de}
 .podio-lugar.lugar-3{order:3;border-color:#e0954a}
+.podio-lugar.vacio{opacity:.45;border-style:dashed;box-shadow:none}
+.podio-lugar.vacio .avatar{background:var(--linea)}
 .podio-lugar.mia{outline:2px solid var(--a2);outline-offset:2px}
 .medalla{font:700 12px var(--pixel);padding:2px 8px;border-radius:10px;background:var(--linea);color:var(--tinta)}
 .lugar-1 .medalla{background:#ffd84a;color:#2a1d3d}.lugar-2 .medalla{background:#c9d3de;color:#2a1d3d}.lugar-3 .medalla{background:#e0954a;color:#2a1d3d}
