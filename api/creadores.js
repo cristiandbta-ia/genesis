@@ -12,6 +12,7 @@ import { permisosDe, TITULOS, subirElite } from './_lib/permisos.js';
 import { otorgar, PUBLICAR, registrarPremioTemporada, premioDeTemporada, JUEGOS_ARCADE, nivelDe, rolDe, personajeDe } from '../comun/progreso.js';
 import { unaPorCuenta } from './tabla.js';
 import { filtroJuego } from './_lib/supabase.js';
+import { arte } from './_lib/arte.js';
 
 const TIPOS = ['libros', 'juegos', 'arte'];
 const EDADES = ['Todo público', '6 a 8 años', '9 a 12 años', '13 años o más'];
@@ -67,6 +68,8 @@ export default async function handler(req, res) {
   // Cierre programado vencido: lo corre el cron diario de Vercel y también cualquier visita al panel.
   if (req.method === 'GET' && req.query && req.query.cron === 'temporadas') return res.status(200).json({ activo: true, cerradas: await cerrarVencidas() });
   const u = await usuarioDe(req);
+  // Arte y audio a la venta (Pegaso y Nigromante): GET ?arte=… y POST { accion: 'arte-…' }. La muestra de audio se oye sin cuenta.
+  if ((req.method === 'GET' && req.query && req.query.arte) || (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('arte-'))) return arte(req, res, u);
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
   try {
     const [creador] = await sb(`creadores?select=nombre,tipos,descripcion,pais,portafolio,regalias,fama,diamantes,creado&usuario_id=eq.${u.id}`);
@@ -80,10 +83,19 @@ export default async function handler(req, res) {
         const nombres = porRevisar.length ? await sb(`creadores?select=usuario_id,nombre&usuario_id=in.(${[...new Set(porRevisar.map((p) => p.creador_id))].join(',')})`) : [];
         porRevisar = await Promise.all(porRevisar.map(async (p) => ({ ...p, creador: (nombres.find((n) => n.usuario_id === p.creador_id) || {}).nombre, archivo: undefined, ver: p.archivo ? await enlaceLectura('obras', p.archivo).catch(() => null) : null })));
       }
+      // Arte y audio que espera revisión (con su imagen o su muestra).
+      let arteRevision = [];
+      if (equipo) {
+        try {
+          const lista = await sb('arte_obras?select=id,autor,tipo,nombre,descripcion,copias,moneda,precio,duracion,archivo,creado&estado=eq.revision&order=creado.asc&limit=30');
+          const nom = lista.length ? await sb(`perfiles?select=id,nombre_visible&id=in.(${[...new Set(lista.map((x) => x.autor))].join(',')})`) : [];
+          arteRevision = await Promise.all(lista.map(async (x) => ({ ...x, archivo: undefined, autorNombre: (nom.find((n) => n.id === x.autor) || {}).nombre_visible || 'Jugador', precio: Number(x.precio), ver: x.tipo === 'imagen' ? await enlaceLectura('obras', x.archivo, 900).catch(() => null) : `/api/creadores?arte=muestra&id=${x.id}` })));
+        } catch (_) {}
+      }
       if (permisos.fundador) await cerrarVencidas();
       const temporada = permisos.fundador ? (await sb('temporadas?select=id,nombre,inicio,cierre_pedido,cierre_oficial,cierre_corte,cierre_nombre&cerrada=eq.false&order=id.desc&limit=1'))[0] || null : null;
       const codigos = equipo ? await sb('codigos?select=codigo,tipo,descripcion,monedas,xp,doradas,diamantes,usos_max,usos,vence,activo&order=creado.desc&limit=50') : [];
-      return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, permisos, porRevisar, codigos, temporada });
+      return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, permisos, porRevisar, arteRevision, codigos, temporada });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     const b = req.body || {};

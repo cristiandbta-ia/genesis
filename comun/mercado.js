@@ -1,4 +1,5 @@
 // Mercado (Biblioteca, Tienda, Bazar, Juegos), tus libros en Perfil y el espacio de Creadores.
+import { pintarVenderArte, pintarArteBazar, panelArteRevision } from './arte-venta.js';
 import { cuenta } from './genesis.js';
 import { avisarProgreso, aviso } from './avisos.js';
 import { refrescarBarra } from './barra.js';
@@ -55,6 +56,7 @@ const etiquetaRareza = (r) => { const [t, c] = RAREZA[r] || RAREZA.comun; const 
 
 export async function pintarBazar() {
   const c = $('bazar-cuerpo'); if (!c) return;
+  pintarArteBazar();
   let d; try { d = await api('/api/biblioteca?bazar=1'); } catch (_) { d = null; }
   c.textContent = '';
   if (!d || !d.activo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'El Bazar no está disponible ahora.' }))); return; }
@@ -212,7 +214,7 @@ export async function pintarEquipo() {
   const permisos = d.permisos || {};
   // Una sección a la vez: así cada tarea del equipo tiene su propia vista.
   const partes = [
-    ['obras', `Obras${d.porRevisar.length ? ` (${d.porRevisar.length})` : ''}`, () => panelRevision(d.porRevisar)],
+    ['obras', `Obras${d.porRevisar.length + (d.arteRevision || []).length ? ` (${d.porRevisar.length + (d.arteRevision || []).length})` : ''}`, () => el('div', {}, panelRevision(d.porRevisar), panelArteRevision(d.arteRevision, () => setTimeout(pintarEquipo, 900)))],
     ['errores', 'Errores', () => panelReportes()],
     ['cuentas', permisos.fundador ? 'Cuentas y títulos' : 'Cuentas', () => panelUsuarios(permisos)],
     ['codigos', 'Códigos', () => panelCodigos(d.codigos)],
@@ -353,6 +355,7 @@ const campo = (etiqueta, control) => el('label', {}, etiqueta, control);
 
 export async function pintarCreadores() {
   const c = $('creadores-cuerpo'); c.textContent = '';
+  pintarVenderArte();
   if (!cuenta.actual()) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'CREADORES' }), el('p', { textContent: 'Entra a tu cuenta en Perfil › Cuenta para darte de alta como creador.' }))); return; }
   let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }
   if (!d || !d.activo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'Creadores no está disponible ahora.' }))); return; }

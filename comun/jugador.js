@@ -6,6 +6,7 @@ import { cuenta } from './genesis.js';
 import { etiquetaDe, ROLES, PERSONAJES, INTERESES, etapaDe } from './progreso.js';
 import { COLOR_DIFICULTAD, medalla } from './progreso-cliente.js';
 import { tarjetaGamer } from './perfil-gamer.js';
+import { reproductorMuestra } from './arte-venta.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...hijos) => {
@@ -57,6 +58,13 @@ function pintar(p) {
     acciones.append(botonReportar(p, aviso));
   } else acciones.append(el('a', { className: 'boton secundario', href: '/#perfil', textContent: 'Entra para hacerte fan' }));
   c.append(tarjetaGamer(p, { acciones: el('div', {}, acciones, aviso), propio: p.mio }));
+  // ---- Arte y audio en venta (Pegaso y Nigromante) ----
+  if (p.arte && (p.arte.obras.length || p.arte.vendidas)) {
+    const lista = el('div', { className: 'arte-lista' }, ...p.arte.obras.map((o) => el('div', { className: 'arte-obra' },
+      o.tipo === 'imagen' ? (o.imagen ? el('img', { className: 'arte-img', src: o.imagen, alt: o.nombre, loading: 'lazy', draggable: false }) : null) : el('div', { className: 'arte-audio' }, reproductorMuestra(o.muestra), el('span', { className: 'sub', textContent: `Dura ${Math.floor(o.duracion / 60)}:${String(o.duracion % 60).padStart(2, '0')}` })),
+      el('strong', { textContent: o.nombre }), el('span', { className: 'sub', textContent: `${o.vendidas} de ${o.copias} vendidas` }))));
+    c.append(tarjeta('ARTE Y AUDIO EN VENTA', el('p', { textContent: `${p.arte.vendidas} ${p.arte.vendidas === 1 ? 'copia vendida' : 'copias vendidas'} en total.` }), lista, el('a', { className: 'boton secundario', href: '/#mercado-bazar', textContent: 'Comprar en el Bazar' })));
+  }
   // ---- Equipo y clan ----
   if (!p.nino && p.grupos) {
     const linea = (tipo) => { const g = p.grupos[tipo]; return g ? `${g.nombre}${g.etiqueta ? ` [${g.etiqueta}]` : ''} · ${g.miembros}/${g.cupo}` : (tipo === 'equipo' ? 'Sin equipo' : 'Sin clan'); };
@@ -135,7 +143,7 @@ function botonEditar(p) {
     });
     // Justo debajo de los botones, a la vista (antes quedaba al final de la tarjeta y no se veía).
     (b.parentElement || b).after(f);
-    f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
     (p.nino ? cajas[0][0] : bio).focus({ preventScroll: true });
   });
   return b;
@@ -153,7 +161,7 @@ function botonReportar(p, aviso) {
       try { await api({ accion: 'reportar', juego: 'conducta', sobre: p.id, texto: texto.value }); f.remove(); aviso.textContent = 'Gracias. El equipo lo va a revisar.'; } catch (err) { aviso.textContent = err.message; }
     });
     (b.parentElement || b).after(f);
-    f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
     texto.focus({ preventScroll: true });
   });
   return b;

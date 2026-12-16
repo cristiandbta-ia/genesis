@@ -3,7 +3,7 @@
 import { vitrinaDe } from '../../comun/vitrina.js';
 import { gruposPublicos, gruposDe } from './grupos.js';
 import { normalizarRedes } from '../../comun/redes.js';
-import { sb } from './supabase.js';
+import { enlaceLectura, sb } from './supabase.js';
 import { titulosDe } from './permisos.js';
 import { ahoraMexico } from './progreso.js';
 import { COLECCIONABLES, INTERESES, nivelDe, rolDe, personajeDe } from '../../comun/progreso.js';
@@ -55,6 +55,16 @@ export async function perfilPublico(id, yo = null, admin = false) {
     ...proyectos.filter((x) => x.etapa === 'demo' && Number(x.precio_demo) > 0).map((x) => ({ tipo: 'demo', nombre: x.titulo, precio: Math.ceil(Number(x.precio_demo)), enlace: `/#incubadora-${x.id}` })),
     ...ordenes.map((o) => ({ tipo: 'participacion', nombre: `${Number(o.restante)}% de ${(nombresProy.find((x) => x.id === o.proyecto) || { titulo: 'un proyecto' }).titulo}`, precio: Math.ceil(Number(o.precio)), enlace: `/#incubadora-${o.proyecto}` })),
   ];
+  // Arte y audio que vende (Pegaso y Nigromante) y cuántas copias lleva vendidas.
+  let arte = { obras: [], vendidas: 0 };
+  try {
+    const obras = await sb(`arte_obras?select=id,tipo,nombre,duracion,copias,vendidas,moneda,precio,archivo,estado&autor=eq.${id}&estado=in.(aprobada,retirada)&order=aprobado.desc&limit=24`);
+    arte = {
+      vendidas: obras.reduce((t, o) => t + o.vendidas, 0),
+      obras: await Promise.all(obras.filter((o) => o.estado === 'aprobada').map(async (o) => ({ id: o.id, tipo: o.tipo, nombre: o.nombre, duracion: o.duracion, copias: o.copias, vendidas: o.vendidas, moneda: o.moneda, precio: Number(o.precio),
+        imagen: o.tipo === 'imagen' ? await enlaceLectura('obras', o.archivo, 900).catch(() => null) : null, muestra: o.tipo === 'audio' ? `/api/creadores?arte=muestra&id=${o.id}` : null }))),
+    };
+  } catch (_) {}
   // Equipo y clan (si las tablas aún no existen, el perfil se ve igual sin ellos).
   let grupos = { equipo: null, clan: null }; let misGrupos = null;
   try {
@@ -67,6 +77,6 @@ export async function perfilPublico(id, yo = null, admin = false) {
     ...base, bio: p.bio || null, redes: normalizarRedes(s.redes), fama: (cr && cr.fama) || 0, intereses: (p.intereses || []).filter((x) => INTERESES.some(([k]) => k === x)),
     productos, proyectos: proyectos.map((x) => ({ id: x.id, titulo: x.titulo, etapa: x.etapa })), publicaciones: pubs,
     fans: fans.length, siguiendo: siguiendo.length, fansNombres: primeros.map((q) => ({ id: q, nombre: (nombres.find((n) => n.id === q) || {}).nombre_visible || 'Jugador' })),
-    sigo: Boolean(yo && fans.some((f) => f.seguidor === yo)), grupos, misGrupos,
+    sigo: Boolean(yo && fans.some((f) => f.seguidor === yo)), grupos, misGrupos, arte,
   };
 }

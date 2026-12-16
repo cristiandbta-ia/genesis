@@ -90,10 +90,12 @@ export const PUBLICAR = { libro: { xp: 200, monedas: 20, doradas: 1, fama: 10 },
 export const ROLES = {
   jugador: 'Jugador', competitivo: 'Competitivo', qa: 'Tester', streamer: 'Streamer', creador: 'Creador de contenido', desarrollador: 'Desarrollador',
   escritor: 'Escritor', lector: 'Lector', interesado: 'Interesado', mecenas: 'Mecenas', inversionista: 'Inversionista', coleccionista: 'Coleccionista', espectador: 'Espectador',
+  artista: 'Artista gráfico', audio: 'Artista de audio',
 };
 export const PERSONAJES = {
   jugador: 'Ninja', competitivo: 'Caza demonios', qa: 'Juez', streamer: 'Señor de los Dragones', creador: 'Elfo bardo', desarrollador: 'Mago',
   escritor: 'Árbol sabio', lector: 'Alma elemental', interesado: 'Visionario', mecenas: 'Mercader del desierto', inversionista: 'Criador de bestias', coleccionista: 'Paladín', espectador: 'Vidente',
+  artista: 'Pegaso', audio: 'Nigromante',
 };
 const n = (s, k) => (s.cont && s.cont[k]) || 0;
 // Rarezas de los objetos del Bazar y lo que suma al rol de Coleccionista comprar uno (además de los 5 por comprar).
@@ -138,7 +140,21 @@ export function puntosDeRoles(s) {
     coleccionista: (insignias(s) >= 30 ? insignias(s) : 0) + 5 * n(s, 'comprasBazar') + puntosRarezas(s) + 5 * n(s, 'pases') + puntosPases(s),
     // Espectador: mira la TV de Genesis (2 por repetición vista).
     espectador: 2 * n(s, 'ver-repeticion'),
+    // Artista gráfico (Pegaso) y Artista de audio (Nigromante): 25 por cada copia que alguien compra.
+    artista: 25 * n(s, 'arteVendidas'),
+    audio: 25 * n(s, 'audioVendidas'),
   };
+}
+// Una obra de arte o audio aprobada (queda a la venta) y una copia vendida: cuentan para el autor.
+export function registrarObraEnVenta(s, tipo, fecha) {
+  const k = tipo === 'audio' ? 'audio' : 'arte';
+  s.cont[`${k}EnVenta`] = (s.cont[`${k}EnVenta`] || 0) + 1;
+  return otorgar(s, [`${k}-en-venta`], fecha);
+}
+export function registrarVentaArte(s, tipo, fecha) {
+  const k = tipo === 'audio' ? 'audio' : 'arte';
+  const v = (s.cont[`${k}Vendidas`] || 0) + 1; s.cont[`${k}Vendidas`] = v;
+  return otorgar(s, [`${k}-venta-1`, ...[10, 50, 100].filter((x) => v >= x).map((x) => `${k}-vendidas-${x}`)], fecha);
 }
 // ---------- Guía de desarrollo de rol ----------
 // Rangos de cada rol por puntos. Llegar a Adepto da la insignia «Senda del …» de ese rol.
@@ -158,6 +174,8 @@ const MISIONES_ROL = {
   inversionista: (s) => [['Da Hype a un proyecto', 10, n(s, 'hypes')], ['Compra participaciones a otro jugador', 8, n(s, 'participaciones')]],
   coleccionista: (s) => [['Junta 30 insignias: desde ahí cada una suma 1', 1, insignias(s)], ['Compra un objeto en el Bazar (más su rareza)', 5, n(s, 'comprasBazar')], ['Compra un pase de batalla (más su rareza)', 5, n(s, 'pases')]],
   espectador: (s) => [['Mira una repetición en Genesis TV', 2, n(s, 'ver-repeticion')]],
+  artista: (s) => [['Desde nivel 16: pon a la venta una imagen JPG en Perfil › Creadores', 0, n(s, 'arteEnVenta')], ['Que alguien compre una copia de tu imagen', 25, n(s, 'arteVendidas')]],
+  audio: (s) => [['Desde nivel 16: pon a la venta un audio MP3 en Perfil › Creadores', 0, n(s, 'audioEnVenta')], ['Que alguien compre una copia de tu audio', 25, n(s, 'audioVendidas')]],
 };
 export function rangoDe(puntos) {
   let i = 0; while (i + 1 < RANGOS_ROL.length && puntos >= RANGOS_ROL[i + 1][0]) i += 1;
@@ -293,6 +311,12 @@ export const COLECCIONABLES = [
   c('rol-profesional', 'Profesional', 'Consigue el oro en las 5 máquinas.', 'rol', 6),
   c('rol-famoso', 'Famoso', 'Que tu partida salga 5 veces como destacada del día.', 'rol', 5, { pronto: true }),
   c('rol-streamer', 'Streamer', 'Transmite Genesis en vivo.', 'rol', 5, { otorga: 'equipo' }),
+  // Arte y audio a la venta (desde nivel 16).
+  ...[['arte', 'imagen', 'Pincel'], ['audio', 'audio', 'Eco']].flatMap(([k, cosa, nombre]) => [
+    c(`${k}-en-venta`, `${nombre} en vitrina`, `Pon a la venta tu primer ${cosa} (desde nivel 16).`, 'rol', 3),
+    c(`${k}-venta-1`, k === 'arte' ? 'Primera imagen vendida' : 'Primer audio vendido', `Que alguien compre una copia de tu ${cosa}.`, 'rol', 3),
+    ...[[10, 4, 'bronce'], [50, 5, 'plata'], [100, 6, 'oro']].map(([v, d, metal]) => c(`${k}-vendidas-${v}`, `${nombre} de ${metal}`, `Vende ${v} copias de tus ${cosa === 'imagen' ? 'imágenes' : 'audios'}.`, 'rol', d)),
+  ]),
   // Senda de cada rol: llegar a rango Adepto (100 puntos) en ese rol. Se revisa al jugar o al entrar.
   ...Object.keys(ROLES).map((r) => c(`senda-${r}`, `Senda del ${r === 'desarrollador' ? 'Mago' : PERSONAJES[r]}`, `Llega a rango Adepto (100 puntos) como ${ROLES[r]}.`, 'rol', 4, { senda: r })),
   // ---- Coleccionistas y apoyo ----

@@ -1043,3 +1043,129 @@ alter table public.cat_juegos enable row level security;
 alter table public.cat_resenas enable row level security;
 alter table public.cat_reacciones enable row level security;
 revoke all on public.cat_juegos, public.cat_resenas, public.cat_reacciones from anon, authenticated;
+-- ===== Arte y audio a la venta (roles Pegaso y Nigromante) =====
+-- Obras de arte (imagen JPG) y audio (MP3) que su autor vende por copias. Solo cuentas desde nivel 16 (lo revisa el servidor).
+-- Cada obra aprobada es un objeto del Bazar ('arte-<id>'); cada copia comprada es una fila del inventario.
+-- En cada reventa en el Bazar, el autor recibe el 1 % del precio (sale de lo que recibe quien vende).
+create table if not exists public.arte_obras (
+  id bigint generated always as identity primary key,
+  autor uuid not null references public.perfiles(id) on delete cascade,
+  tipo text not null check (tipo in ('imagen','audio')),
+  nombre text not null check (char_length(nombre) between 2 and 40),
+  descripcion text check (char_length(descripcion) <= 300),
+  archivo text,
+  bytes int,
+  duracion int check (duracion is null or duracion between 1 and 300),
+  copias int not null check (copias between 1 and 1000),
+  vendidas int not null default 0 check (vendidas >= 0),
+  moneda text not null check (moneda in ('comun','dorada','diamante','bq')),
+  precio numeric(20,8) not null check (precio > 0),
+  estado text not null default 'subiendo' check (estado in ('subiendo','revision','aprobada','rechazada','retirada')),
+  nota text,
+  objeto text references public.objetos(id),
+  creado timestamptz not null default now(),
+  aprobado timestamptz
+);
+create index if not exists arte_obras_autor on public.arte_obras (autor);
+create index if not exists arte_obras_estado on public.arte_obras (estado);
+alter table public.arte_obras enable row level security;
+revoke all on public.arte_obras from anon, authenticated;
+alter table public.baz_operaciones add column if not exists regalia numeric(20,8) not null default 0;
+
+-- El almacén de obras acepta MP3.
+update storage.buckets set allowed_mime_types = array['application/pdf','image/png','image/jpeg','image/webp','application/zip','application/epub+zip','audio/mpeg'] where id = 'obras';
+
+-- Paga a una cuenta en una de las 4 monedas (sin cuenta de creador, los diamantes van a la bolsa).
+create or replace function public.arte_pagar(p_usuario uuid, p_moneda text, p_cantidad numeric) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_cantidad <= 0 then return; end if;
+  if p_moneda = 'comun' then
+    insert into monedas (usuario_id, saldo, banco, semana_recarga) values (p_usuario, 0, p_cantidad, '2000-01-03')
+      on conflict (usuario_id) do update set banco = monedas.banco + excluded.banco;
+  elsif p_moneda = 'dorada' then
+    insert into monedas (usuario_id, saldo, banco, semana_recarga, doradas_extra) values (p_usuario, 0, 0, '2000-01-03', p_cantidad)
+      on conflict (usuario_id) do update set doradas_extra = monedas.doradas_extra + excluded.doradas_extra;
+  elsif p_moneda = 'bq' then
+    insert into monedas (usuario_id, saldo, banco, semana_recarga, bq) values (p_usuario, 0, 0, '2000-01-03', p_cantidad)
+      on conflict (usuario_id) do update set bq = monedas.bq + excluded.bq;
+  elsif p_moneda = 'diamante' then
+    update creadores set diamantes = diamantes + p_cantidad where usuario_id = p_usuario;
+    if not found then perform bolsa_sumar('diamante', p_cantidad, 'regalia sin creador'); end if;
+  else raise exception 'moneda'; end if;
+end $$;
+
+-- Cobra a quien compra en una de las 4 monedas (falla si no le alcanza).
+create or replace function public.arte_cobrar(p_usuario uuid, p_moneda text, p_cantidad numeric) returns void
+language plpgsql security definer set search_path = public as $$
+declare m record; c record;
+begin
+  if p_moneda in ('comun','dorada','bq') then
+    select * into m from monedas where usuario_id = p_usuario for update;
+    if m.usuario_id is null then raise exception 'fondos'; end if;
+    if p_moneda = 'comun' then
+      if m.saldo + m.banco < p_cantidad then raise exception 'fondos'; end if;
+      update monedas set saldo = saldo - least(saldo, p_cantidad), banco = banco - (p_cantidad - least(saldo, p_cantidad)) where usuario_id = p_usuario;
+    elsif p_moneda = 'dorada' then
+      if m.doradas_extra < p_cantidad then raise exception 'fondos'; end if;
+      update monedas set doradas_extra = doradas_extra - p_cantidad where usuario_id = p_usuario;
+    else
+      if m.bq < p_cantidad then raise exception 'fondos'; end if;
+      update monedas set bq = bq - p_cantidad where usuario_id = p_usuario;
+    end if;
+  elsif p_moneda = 'diamante' then
+    select * into c from creadores where usuario_id = p_usuario for update;
+    if c.usuario_id is null or c.diamantes < p_cantidad then raise exception 'fondos'; end if;
+    update creadores set diamantes = diamantes - p_cantidad where usuario_id = p_usuario;
+  else raise exception 'moneda'; end if;
+end $$;
+
+-- Compra de una copia nueva al autor: 2 % a la bolsa interna, el resto al autor; la copia entra a tu bolsa.
+create or replace function public.arte_comprar(p_obra bigint, p_comprador uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare o record; comision numeric; inv bigint;
+begin
+  select * into o from arte_obras where id = p_obra for update;
+  if o.id is null or o.estado <> 'aprobada' or o.objeto is null then raise exception 'obra'; end if;
+  if o.autor = p_comprador then raise exception 'propia'; end if;
+  if o.vendidas >= o.copias then raise exception 'agotada'; end if;
+  comision := round(o.precio * 0.02, 8);
+  perform arte_cobrar(p_comprador, o.moneda, o.precio);
+  perform arte_pagar(o.autor, o.moneda, o.precio - comision);
+  perform bolsa_sumar(o.moneda, comision, 'comision arte');
+  insert into inventario (objeto, dueno, origen) values (o.objeto, p_comprador, 'arte') returning id into inv;
+  update arte_obras set vendidas = vendidas + 1 where id = o.id;
+  insert into baz_operaciones (venta, objeto, vendedor, comprador, moneda, precio, comision) values (null, o.objeto, o.autor, p_comprador, o.moneda, o.precio, comision);
+  return jsonb_build_object('precio', o.precio, 'moneda', o.moneda, 'objeto', o.objeto, 'inventario', inv, 'autor', o.autor, 'tipo', o.tipo, 'vendidas', o.vendidas + 1);
+end $$;
+
+-- Reventa en el Bazar: igual que antes, y si el objeto es arte, el 1 % del precio va a su autor.
+create or replace function public.baz_comprar(p_venta bigint, p_comprador uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v record; inv record; precio numeric; comision numeric; regalia numeric := 0; neto numeric; autor uuid;
+begin
+  select * into v from baz_ventas where id = p_venta for update;
+  if v.id is null or not v.activa then raise exception 'venta'; end if;
+  if v.vendedor = p_comprador then raise exception 'propia'; end if;
+  select * into inv from inventario where id = v.inventario for update;
+  if inv.id is null or inv.dueno <> v.vendedor then raise exception 'objeto'; end if;
+  precio := v.precio; comision := round(precio * 0.02, 8);
+  select a.autor into autor from arte_obras a where a.objeto = inv.objeto;
+  if autor is not null and autor <> v.vendedor then regalia := round(precio * 0.01, 8); end if;
+  neto := precio - comision - regalia;
+  perform arte_cobrar(p_comprador, v.moneda, precio);
+  if v.moneda = 'diamante' then
+    perform 1 from creadores where usuario_id = v.vendedor for update;
+    if not found then raise exception 'vendedor'; end if;
+  end if;
+  perform arte_pagar(v.vendedor, v.moneda, neto);
+  if regalia > 0 then perform arte_pagar(autor, v.moneda, regalia); end if;
+  perform bolsa_sumar(v.moneda, comision, 'comision bazar');
+  update inventario set dueno = p_comprador where id = inv.id;
+  update baz_ventas set activa = false where id = v.id;
+  insert into baz_operaciones (venta, objeto, vendedor, comprador, moneda, precio, comision, regalia) values (v.id, inv.objeto, v.vendedor, p_comprador, v.moneda, precio, comision, regalia);
+  return jsonb_build_object('precio', precio, 'comision', comision, 'regalia', regalia, 'moneda', v.moneda, 'objeto', inv.objeto);
+end $$;
+
+revoke execute on function public.arte_pagar(uuid, text, numeric), public.arte_cobrar(uuid, text, numeric), public.arte_comprar(bigint, uuid), public.baz_comprar(bigint, uuid) from public, anon, authenticated;
+grant execute on function public.arte_pagar(uuid, text, numeric), public.arte_cobrar(uuid, text, numeric), public.arte_comprar(bigint, uuid), public.baz_comprar(bigint, uuid) to service_role;
