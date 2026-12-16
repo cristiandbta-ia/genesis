@@ -953,3 +953,10 @@ revoke all on bolsa_interna, bolsa_movimientos from anon, authenticated;
 -- Incubadora: estudio y link oficial del juego (16 dic 2026).
 alter table inc_proyectos add column if not exists estudio text;
 alter table inc_proyectos add column if not exists enlace_oficial text;
+-- BitQuest es solo para fundadores: ninguna función bq_ queda abierta a anon ni a authenticated (16 dic 2026).
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure as firma from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'bq\_%' loop
+    execute format('revoke execute on function %s from anon, authenticated, public', f.firma);
+    execute format('grant execute on function %s to service_role', f.firma);
+  end loop;
+end $$;
