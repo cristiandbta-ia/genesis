@@ -502,3 +502,8 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .arte-audio{display:flex;flex-direction:column;gap:4px}
 .arte-audio audio{width:100%}
 .arte-obra input{min-height:38px;padding:0 10px;border-radius:8px;border:2px solid var(--linea);background:var(--fondo);color:var(--tinta)}
+.mapa-lema{font-family:var(--pixel);font-size:14px;line-height:1.5;color:var(--a2);margin:2px 0 4px}
+.mapa-area{display:flex;gap:12px;align-items:flex-start;margin-bottom:6px}
+.mapa-ico{flex:none;width:34px;height:34px;padding:6px;border-radius:10px;border:2px solid var(--linea);fill:none;stroke:var(--a1);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mapa-nombre{font-size:20px;margin:0;color:var(--tinta)}
+.mapa-area .sub{margin:2px 0 0}
