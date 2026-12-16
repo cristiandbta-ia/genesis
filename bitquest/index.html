@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>BitQuest · Genesis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/comun/estilo.css">
+<link rel="stylesheet" href="/comun/bitquest.css">
+</head>
+<body class="bq">
+<header class="barra">
+<a class="marca-g" href="/#genesis" aria-label="Genesis: ver todo lo que hay">G</a>
+<div class="hud">
+<span class="hud-item" title="Monedas de la semana"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">70</b><span class="oculto"> monedas</span></span>
+<span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
+<span class="hud-nivel" id="hud-nivel">Nv 1</span>
+<a class="hud-nombre" id="hud-nombre" href="/#perfil">Invitado</a>
+</div>
+</header>
+<main>
+<section class="bq-cabeza">
+<img src="/comun/img/bitquest-logo.jpg" alt="" class="bq-logo" width="64" height="64">
+<div><h1 class="titulo-pestana">BitQuest</h1><p class="sub">Mina bloques, gana BQ y mira cómo crece la cadena. Es la moneda de juego de Genesis: no vale dinero.</p></div>
+</section>
+<div class="segmentos bq-pestanas" id="bq-pestanas" role="tablist" aria-label="Partes de BitQuest"></div>
+<p class="aviso-bq" id="bq-aviso" aria-live="polite"></p>
+<div id="bq-cuerpo"><p class="sub">Cargando…</p></div>
+</main>
+<script type="module" src="/comun/bitquest.js"></script>
+<script type="module" src="/comun/barra.js"></script>
+</body>
+</html>

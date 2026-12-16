@@ -368,3 +368,5 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .rank-fila .ver{justify-content:flex-end;padding:0}
 .tu-lugar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:12px;background:var(--a1tinta);border:2px solid var(--a2);box-shadow:0 6px 18px rgba(0,0,0,.4);z-index:2}
 .tu-lugar.fuera{border-color:var(--linea)}
+.bq-enlace{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;border-color:#7CFF4F}
+.bq-enlace img{border-radius:50%}

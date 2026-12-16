@@ -85,3 +85,14 @@ Nunca subir claves ni archivos `.env`. Las claves de Supabase viven en las varia
 - Tablas: `perfiles`, `monedas`, `retos` (moneda dorada: una por cuenta al día, en la máquina que elija), `marcas` (mejor partida de la semana por cuenta y máquina), `anuncios_config`. `retos` y `marcas` guardan la `version` de las reglas. El esquema vive en `supabase/esquema.sql` y se puede volver a aplicar sin romper nada.
 - Cuentas: `api/cuenta` (crear, entrar, renovar, yo). La cuenta se crea confirmada, sin correo de verificación; antes de abrir al público conviene activar la verificación por correo.
 - La Gran Tabla solo muestra cuentas, un puntaje por cuenta, por máquina y en cuatro secciones: Competitivo (las 40 mejores con moneda dorada, con repetición), Libre (las 50 mejores, sin repetición), Semanal (las 30 mejores desde el lunes, sin repetición) y Personal (tu mejor puntaje en cada juego, con repetición). Las marcas y las monedas doradas se guardan para siempre.
+
+## BitQuest (BQ)
+Cadena de bloques simulada, moneda de juego sin valor en dinero. Página `/bitquest/` (`comun/bitquest.js`, `comun/bitquest.css`); el servidor vive en `/api/biblioteca` (`api/_lib/bitquest.js`: GET `?bq=1`, `?bq=admin`; POST `bq-boleto`, `bq-bloque`, `bq-enviar`, `bq-cancelar`, `bq-validar`, `bq-pausa`).
+- El teléfono busca la prueba de trabajo con Workers (`comun/bq-minero.js`, SHA-256 en `comun/bq-sha.js`, igual al de pgcrypto): `sha256(semilla|dirección|ceros|nonce)` debe empezar con los ceros de la dificultad.
+- La base (funciones `bq_*` en `supabase/esquema.sql`) verifica la prueba, enlaza el bloque al anterior, mete hasta 8 transacciones de la mempool, paga recompensa + comisiones y lleva la auditoría. `bq_validar` revisa toda la cadena.
+- Reglas permanentes en `bq_reglas` (un disparador impide cambiarlas): suministro 1 000 000, halving cada 20 000 bloques, D1–D5 = 3–7 ceros con 2, 6, 12.5, 30 y 250 BQ, 20 s entre bloques del mismo minero, comisión mínima 0.01, 8 tx por bloque, sin grifo (todo se mina).
+- Monitoreo (fundadores y administradores): métricas, validar la cadena, pausar o reanudar el minado, usuarios, transacciones, bloques y auditoría. No pueden cambiar reglas, saldos ni bloques.
+- Hardware (pendiente de la Tienda): cada nivel suma un núcleo minando a la vez (máx. 3).
+
+## Temporada: cierre en dos pasos
+Equipo › Temporada: cerrar pide confirmar y queda programado 7 días (`temporadas.cierre_*`), con cuenta regresiva y «Revertir». Se cierra sola con el cron diario de Vercel (`/api/creadores?cron=temporadas`) o al abrir el panel; los premios cuentan hasta el día en que se programó.

@@ -8,6 +8,7 @@ import { hayBaseDeDatos, sb, usuarioDe, enlaceLectura } from './_lib/supabase.js
 import { cargar, guardar, respuesta, ahoraMexico, cambiarProgresoDe } from './_lib/progreso.js';
 import { cobrarMonedas, aLaBolsa } from './_lib/monedas.js';
 import { bazar } from './_lib/bazar.js';
+import { bitquest } from './_lib/bitquest.js';
 import { registrarLibro, LIBROS } from '../comun/progreso.js';
 import { permisosDe } from './_lib/permisos.js';
 
@@ -19,6 +20,8 @@ export default async function handler(req, res) {
   const u = await usuarioDe(req);
   try {
     // El Bazar vive aquí (mismo Mercado): GET ?bazar=1 y POST { accion: 'bazar-…' }.
+    // BitQuest también (cadena de BQ): GET ?bq=1|admin y POST { accion: 'bq-…' }.
+    if ((req.method === 'GET' && req.query && req.query.bq) || (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('bq-'))) return await bitquest(req, res, u);
     if ((req.method === 'GET' && req.query && req.query.bazar) || (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('bazar-'))) return await bazar(req, res, u);
     if (req.method === 'GET') {
       const libros = await sb('libros?select=id,titulo,descripcion,edad,precio,lectores,autor_id,creado&publicado=eq.true&order=creado.asc&limit=200');
