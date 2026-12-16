@@ -60,7 +60,7 @@ const enlaceJuego = (id) => (MULTI.some((m) => m.id === id) ? `/multi/${id}/` : 
 export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   const etiqueta = etiquetaDe(p.titulo, p.elite);
   const stats = el('div', { className: `gamer-stats${p.nino ? '' : ' seis'}` },
-    ...[[p.nivel, 'Nivel'], [p.insignias, 'Insignias'], [p.mejorRacha, p.mejorRacha === 1 ? 'Día de racha' : 'Días de racha'], ...(p.nino ? [] : [[p.fama, 'Fama'], [p.fans, p.fans === 1 ? 'Fan' : 'Fans'], [p.siguiendo, 'Siguiendo']])].map(([n, t]) => el('div', {}, el('b', { textContent: Number(n || 0).toLocaleString('es-MX') }), el('span', { textContent: t }))));
+    ...[[p.nivel, 'Nivel'], [p.insignias, 'Logros'], [p.mejorRacha, p.mejorRacha === 1 ? 'Día de racha' : 'Días de racha'], ...(p.nino ? [] : [[p.fama, 'Fama'], [p.fans, p.fans === 1 ? 'Fan' : 'Fans'], [p.siguiendo, 'Siguiendo']])].map(([n, t]) => el('div', {}, el('b', { textContent: Number(n || 0).toLocaleString('es-MX') }), el('span', { textContent: t }))));
   const jugando = p.jugando && juegoDe(p.jugando.id);
   const estado = p.activoHoy ? el('p', { className: 'gamer-estado activo' }, el('span', { className: 'punto', 'aria-hidden': 'true' }), 'Activo hoy')
     : el('p', { className: 'gamer-estado' }, el('span', { className: 'punto', 'aria-hidden': 'true' }), p.visto ? `Visto el ${fechaCorta(p.visto)}` : 'Sin actividad');

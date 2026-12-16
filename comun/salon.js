@@ -270,7 +270,7 @@ function pintarRepeticiones() {
 }
 
 // ---------- Perfil: menú de servicios ----------
-const SERVICIOS = [['cuenta', 'Cuenta'], ['libros', 'Libros'], ['tv', 'TV'], ['coleccionables', 'Coleccionables'], ['creadores', 'Creadores'], ['apoyos', 'Apoyos'], ['comunidad', 'Comunidad']];
+const SERVICIOS = [['cuenta', 'Cuenta'], ['libros', 'Libros'], ['tv', 'TV'], ['coleccionables', 'Logros'], ['creadores', 'Creadores'], ['apoyos', 'Apoyos'], ['comunidad', 'Comunidad']];
 let servicio = 'cuenta';
 // La pestaña Equipo solo aparece para las cuentas del equipo de Genesis.
 let equipo = false;
@@ -289,7 +289,7 @@ function abrirServicio(s = servicio) {
   if (s === 'creadores') pintarCreadores();
   if (s === 'apoyos') pintarApoyos();
 }
-// Coleccionables: filtros en listas desplegables (grupo, cuáles mostrar y orden).
+// Logros (antes Coleccionables): filtros en listas desplegables (grupo, cuáles mostrar y orden).
 let grupoColeccion = 'todas'; let mostrarColeccion = 'todas'; let ordenColeccion = 'ganadas';
 const DIFICULTAD = { 1: 'Muy fácil', 2: 'Fácil', 3: 'Media', 4: 'Difícil', 5: 'Muy difícil', 6: 'Legendaria' };
 async function pintarColeccion(grupo = grupoColeccion) {
@@ -325,7 +325,7 @@ async function pintarColeccion(grupo = grupoColeccion) {
     xp: (a, b) => b.xp - a.xp,
   }[ordenColeccion];
   const lista = COLECCIONABLES.filter((x) => (grupo === 'todas' || x.grupo === grupo) && (mostrarColeccion === 'todas' || (mostrarColeccion === 'ganadas') === Boolean(ganados[x.id]))).sort(comparar);
-  if (!lista.length) c.append(el('p', { className: 'sub', textContent: mostrarColeccion === 'ganadas' ? 'Aún no ganas insignias aquí.' : '¡Ya tienes todas!' }));
+  if (!lista.length) c.append(el('p', { className: 'sub', textContent: mostrarColeccion === 'ganadas' ? 'Aún no tienes logros aquí.' : '¡Ya tienes todas!' }));
   for (const x of lista) {
     const tiene = Boolean(ganados[x.id]);
     const d = el('div', { className: `insignia${tiene ? ' alcanzada' : ' bloqueada'}` });

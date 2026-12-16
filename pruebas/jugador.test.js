@@ -30,10 +30,14 @@ globalThis.fetch = async (url, op = {}) => {
     ];
     const lista = todas.filter((x) => !cuerpo.filtro || x.grupos[cuerpo.filtro]);
     json = { activo: true, usuarios: lista, total: lista.length, cuentas: { conducta: 1, escritores: 1, desarrolladores: 1 }, fundador: true };
+  } else if (u.includes('bazar=pieza')) {
+    json = { activo: true, pieza: { id: 55, dueno: ID, duenoNombre: 'PLAYER1' }, historial: [{ fecha: '2026-12-16T18:00:00Z', tipo: 'primera', vendedor: ID, vendedorNombre: 'PLAYER1', comprador: 'otro', compradorNombre: 'PLAYER2', moneda: 'comun', precio: 20, regalia: 0 }, { fecha: '2026-12-16T19:00:00Z', tipo: 'reventa', vendedor: 'otro', vendedorNombre: 'PLAYER2', comprador: ID, compradorNombre: 'PLAYER1', moneda: 'comun', precio: 40, regalia: 2 }] };
   } else if (u.includes('bazar=1')) {
     json = { activo: true, cuenta: true, nino: false, comision: 0.02, saldos: { comun: 80, dorada: 2, diamante: null, bq: 0.5 }, bolsaInterna: globalThis.sinBolsa ? null : { comun: 12, dorada: 1, diamante: 20000, bq: 0 },
       ventas: [{ id: 1, moneda: 'bq', precio: 0.25, vendedor: 'PLAYER1', vendedorId: ID, mia: false, objeto: { id: 'torre-oro', juego: 'torre', nombre: 'Bloque de oro', rareza: 'rara' } },
-        { id: 2, moneda: 'comun', precio: 30, vendedor: 'PLAYER1', vendedorId: ID, mia: false, objeto: { id: 'nave-x', juego: 'galactica', nombre: 'Nave X', rareza: 'magnifica' } }],
+        { id: 2, moneda: 'comun', precio: 30, vendedor: 'PLAYER1', vendedorId: ID, mia: false, objeto: { id: 'nave-x', juego: 'galactica', nombre: 'Nave X', rareza: 'magnifica' } },
+        { id: 3, moneda: 'comun', precio: 40, vendedor: 'PLAYER1', vendedorId: ID, mia: false, pieza: 55, objeto: { id: 'arte-12', juego: 'arte', nombre: 'Dragón', rareza: 'rara' }, coleccionable: { obra: 12, tipo: 'imagen', ejemplar: 7, copias: 100, codigo: 'GEN-P12-7', autor: ID, autorNombre: 'PLAYER1' } }],
+      regalia: 0.05, monedas: ['comun', 'dorada', 'diamante', 'bq'],
       bolsaDeObjetos: [{ id: 9, origen: 'crafteo', objeto: { id: 'salto-capa', juego: 'salto', nombre: 'Capa', rareza: 'comun' }, venta: null }] };
   } else if (u.startsWith('/api/biblioteca') && cuerpo) json = { activo: true, ok: true };
   else if (u.startsWith('/api/creadores') && !cuerpo) json = { activo: true, equipo: true, permisos: { admin: true, fundador: true }, porRevisar: [], codigos: [], temporada: globalThis.temporadaPrueba || null };
@@ -48,7 +52,7 @@ globalThis.fetch = async (url, op = {}) => {
   w.localStorage.setItem('genesis.sesion', JSON.stringify({ access_token: 't', expira: Date.now() / 1000 + 3600, perfil: { id: 'otro', nombre: 'PLAYER2' } }));
   await import(`../comun/jugador.js?a=1`); await espera(); await espera();
   const t = w.document.getElementById('jugador').textContent;
-  for (const x of ['PLAYER1', 'Nivel', 'Días de racha', 'Insignias', '«Hago juegos de plataformas»', 'PRO · Élite B', 'JUGANDO AHORA', 'Activo hoy', 'JUEGOS MÁS JUGADOS', '120 partidas', 'ACTIVIDAD RECIENTE', 'Logro: «Leyenda de Torre»', 'SOBRE MÍ', 'EL SALÓN DE PLAYER1', 'Sus juegos', 'Repeticiones', 'Hago juegos de plataformas', 'Hacer juegos', 'LOGROS DESTACADOS', 'Leyenda de Torre', 'EN VENTA', '5% de Luna Run', 'Luna Run', 'Ya casi sale la demo', '12', 'PLAYER2']) ok(t.includes(x), `perfil público sin «${x}»`);
+  for (const x of ['PLAYER1', 'Nivel', 'Días de racha', 'Logros', '«Hago juegos de plataformas»', 'PRO · Élite B', 'JUGANDO AHORA', 'Activo hoy', 'JUEGOS MÁS JUGADOS', '120 partidas', 'ACTIVIDAD RECIENTE', 'Logro: «Leyenda de Torre»', 'SOBRE MÍ', 'EL SALÓN DE PLAYER1', 'Sus juegos', 'Repeticiones', 'Hago juegos de plataformas', 'Hacer juegos', 'LOGROS DESTACADOS', 'Leyenda de Torre', 'EN VENTA', '5% de Luna Run', 'Luna Run', 'Ya casi sale la demo', '12', 'PLAYER2']) ok(t.includes(x), `perfil público sin «${x}»`);
   ok(!/Publicar/.test(t), 'en un perfil ajeno no se publica');
   const boton = (txt) => [...w.document.querySelectorAll('#jugador button')].find((b) => b.textContent === txt);
   ok(boton('Hacerme fan') && boton('Reportar conducta'), 'faltan Hacerme fan o Reportar conducta');
@@ -144,6 +148,9 @@ globalThis.fetch = async (url, op = {}) => {
   const d = w.document; const t = () => d.getElementById('bazar-cuerpo').textContent;
   ok(/Bloque de oro/.test(t()) && /Nave X/.test(t()) && /Magnífica/.test(t()) && /TU BOLSA DE OBJETOS/.test(t()) && /BOLSA DE GENESIS/.test(t()) && /2 %/.test(t()), 'el Bazar no muestra ventas, tu bolsa o la bolsa de Genesis: ' + t().slice(0, 200));
   ok(d.querySelector('#bazar-cuerpo img.ico-bq') && /20,000|20 000|20000/.test(t()), 'falta el ícono de BQ o los 20 000 diamantes de la bolsa');
+  ok(/7\/100/.test(t()) && /GEN-P12-7/.test(t()) && /Coleccionable/.test(t()) && /5 %/.test(t()), 'el coleccionable no muestra su número, código o el 5 %');
+  [...d.querySelectorAll('#bazar-cuerpo button')].find((b) => b.textContent === 'Historial').click(); await espera(); await espera();
+  ok(/Primera venta/.test(t()) && /Reventa/.test(t()) && /al autor/.test(t()) && /Hoy es de/.test(t()), 'el historial de la pieza no se ve: ' + d.querySelector('.coleccionable-historial').textContent);
   globalThis.sinBolsa = true; await M.pintarBazar(); await espera();
   ok(!/BOLSA DE GENESIS/.test(t()) && /Bloque de oro/.test(t()), 'la Bolsa de Genesis se ve sin ser fundador');
   globalThis.sinBolsa = false; await M.pintarBazar(); await espera();

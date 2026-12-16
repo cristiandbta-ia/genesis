@@ -1169,3 +1169,67 @@ end $$;
 
 revoke execute on function public.arte_pagar(uuid, text, numeric), public.arte_cobrar(uuid, text, numeric), public.arte_comprar(bigint, uuid), public.baz_comprar(bigint, uuid) from public, anon, authenticated;
 grant execute on function public.arte_pagar(uuid, text, numeric), public.arte_cobrar(uuid, text, numeric), public.arte_comprar(bigint, uuid), public.baz_comprar(bigint, uuid) to service_role;
+
+-- ===== Coleccionables numerados (16 dic, migración coleccionables_numerados) =====
+-- Coleccionables: cada copia de una obra es un ejemplar numerado (n de N) con un código que la liga a su obra y a su autor.
+-- Regalía del 5 % al autor en cada reventa (no en la primera venta). Historial de dueños y precios por pieza.
+alter table public.inventario add column if not exists ejemplar int check (ejemplar is null or ejemplar >= 1);
+alter table public.inventario add column if not exists codigo text;
+create unique index if not exists inventario_codigo on public.inventario (codigo) where codigo is not null;
+alter table public.baz_operaciones add column if not exists inventario bigint references public.inventario(id) on delete set null;
+create index if not exists baz_operaciones_inventario on public.baz_operaciones (inventario);
+
+-- Código de un ejemplar: GEN-P12-7 = imagen (Pegaso) de la obra 12, ejemplar 7; N = audio (Nigromante).
+create or replace function public.arte_codigo(p_tipo text, p_obra bigint, p_ejemplar int) returns text
+language sql immutable as $$ select 'GEN-' || case when p_tipo = 'audio' then 'N' else 'P' end || p_obra || '-' || p_ejemplar $$;
+
+-- Compra de un ejemplar nuevo al autor: 2 % a la bolsa interna y el resto al autor (sin regalía); recibe su número.
+create or replace function public.arte_comprar(p_obra bigint, p_comprador uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare o record; comision numeric; inv bigint; n int; cod text;
+begin
+  select * into o from arte_obras where id = p_obra for update;
+  if o.id is null or o.estado <> 'aprobada' or o.objeto is null then raise exception 'obra'; end if;
+  if o.autor = p_comprador then raise exception 'propia'; end if;
+  if o.vendidas >= o.copias then raise exception 'agotada'; end if;
+  comision := round(o.precio * 0.02, 8);
+  n := o.vendidas + 1; cod := arte_codigo(o.tipo, o.id, n);
+  perform arte_cobrar(p_comprador, o.moneda, o.precio);
+  perform arte_pagar(o.autor, o.moneda, o.precio - comision);
+  perform bolsa_sumar(o.moneda, comision, 'comision arte');
+  insert into inventario (objeto, dueno, origen, ejemplar, codigo) values (o.objeto, p_comprador, 'arte', n, cod) returning id into inv;
+  update arte_obras set vendidas = n where id = o.id;
+  insert into baz_operaciones (venta, objeto, vendedor, comprador, moneda, precio, comision, inventario) values (null, o.objeto, o.autor, p_comprador, o.moneda, o.precio, comision, inv);
+  return jsonb_build_object('precio', o.precio, 'moneda', o.moneda, 'objeto', o.objeto, 'inventario', inv, 'autor', o.autor, 'tipo', o.tipo, 'vendidas', n, 'ejemplar', n, 'copias', o.copias, 'codigo', cod);
+end $$;
+
+-- Reventa en el Bazar: 2 % a la bolsa interna y, si es un coleccionable, 5 % a su autor (si no es quien vende).
+create or replace function public.baz_comprar(p_venta bigint, p_comprador uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v record; inv record; precio numeric; comision numeric; regalia numeric := 0; neto numeric; autor uuid;
+begin
+  select * into v from baz_ventas where id = p_venta for update;
+  if v.id is null or not v.activa then raise exception 'venta'; end if;
+  if v.vendedor = p_comprador then raise exception 'propia'; end if;
+  select * into inv from inventario where id = v.inventario for update;
+  if inv.id is null or inv.dueno <> v.vendedor then raise exception 'objeto'; end if;
+  precio := v.precio; comision := round(precio * 0.02, 8);
+  select a.autor into autor from arte_obras a where a.objeto = inv.objeto;
+  if autor is not null and autor <> v.vendedor then regalia := round(precio * 0.05, 8); end if;
+  neto := precio - comision - regalia;
+  perform arte_cobrar(p_comprador, v.moneda, precio);
+  if v.moneda = 'diamante' then
+    perform 1 from creadores where usuario_id = v.vendedor for update;
+    if not found then raise exception 'vendedor'; end if;
+  end if;
+  perform arte_pagar(v.vendedor, v.moneda, neto);
+  if regalia > 0 then perform arte_pagar(autor, v.moneda, regalia); end if;
+  perform bolsa_sumar(v.moneda, comision, 'comision bazar');
+  update inventario set dueno = p_comprador where id = inv.id;
+  update baz_ventas set activa = false where id = v.id;
+  insert into baz_operaciones (venta, objeto, vendedor, comprador, moneda, precio, comision, regalia, inventario) values (v.id, inv.objeto, v.vendedor, p_comprador, v.moneda, precio, comision, regalia, inv.id);
+  return jsonb_build_object('precio', precio, 'comision', comision, 'regalia', regalia, 'moneda', v.moneda, 'objeto', inv.objeto, 'codigo', inv.codigo);
+end $$;
+
+revoke execute on function public.arte_codigo(text, bigint, int), public.arte_comprar(bigint, uuid), public.baz_comprar(bigint, uuid) from public, anon, authenticated;
+grant execute on function public.arte_codigo(text, bigint, int), public.arte_comprar(bigint, uuid), public.baz_comprar(bigint, uuid) to service_role;

@@ -100,8 +100,8 @@ export function avisarProgreso(r) {
   if (!r) return;
   const insignias = r.insignias || [];
   const otros = (r.detalle || []).filter(([, x]) => x > 0);
-  if (r.xp > 0) aviso(`+${r.xp} XP`, { tipo: 'xp', detalle: otros.length ? otros.map(([t]) => t).join(' · ') : insignias.length ? 'por tus insignias' : '' });
+  if (r.xp > 0) aviso(`+${r.xp} XP`, { tipo: 'xp', detalle: otros.length ? otros.map(([t]) => t).join(' · ') : insignias.length ? 'por tus logros' : '' });
   for (const [t, x] of r.detalle || []) if (!x) aviso(t, { tipo: 'insignia', icono: '●' });
-  for (const b of insignias) aviso(`Insignia: ${b.nombre}`, { tipo: 'insignia', detalle: `+${b.xp} XP`, icono: '★' });
+  for (const b of insignias) aviso(`Logro: ${b.nombre}`, { tipo: 'insignia', detalle: `+${b.xp} XP`, icono: '★' });
   if (r.ahora && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('genesis:nivel', { detail: { nivel: r.ahora.nivel, xp: fraccionesDe(r) } }));
 }

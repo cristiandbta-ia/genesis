@@ -1,6 +1,7 @@
 // Arte (imágenes JPG) y audio (MP3) a la venta por copias: roles Pegaso y Nigromante. Desde nivel 16; niños no.
 // El equipo aprueba cada obra antes de que se venda. Cada copia comprada es un objeto en la bolsa del Bazar;
-// en cada reventa el autor recibe el 1 % (lo hace la base en baz_comprar). Del audio solo se oye una muestra de 30 s.
+// cada copia es un coleccionable numerado (ejemplar 7/100, código GEN-P12-7) y en cada reventa el autor recibe el 5 %
+// (lo hace la base en baz_comprar; en la primera venta no hay regalía). Del audio solo se oye una muestra de 30 s.
 //   GET  ?arte=1                    → obras a la venta (con imagen o muestra)
 //   GET  ?arte=mias                 → tus obras y cuántas vendiste
 //   GET  ?arte=muestra&id=          → los primeros 30 segundos del audio (sin el archivo completo)
@@ -12,6 +13,7 @@
 //   POST { accion: 'arte-revisar', id, decision, nota } → solo el equipo
 import { sb, enlaceSubida, enlaceLectura } from './supabase.js';
 import { permisosDe } from './permisos.js';
+import { monedasPara } from './bazar.js';
 import { cambiarProgresoDe, ahoraMexico } from './progreso.js';
 import { nivelDe, registrarObraEnVenta, registrarVentaArte, registrarCompraBazar } from '../../comun/progreso.js';
 
@@ -30,7 +32,9 @@ async function nombres(ids) {
   return Object.fromEntries(f.map((x) => [x.id, x.nombre_visible]));
 }
 const verImagen = (o) => (o.tipo === 'imagen' && o.archivo ? enlaceLectura('obras', o.archivo, 900).catch(() => null) : null);
-const publica = async (o, n) => ({
+// Serie de la obra: cada ejemplar suma su número (GEN-P12-7). P = imagen (Pegaso), N = audio (Nigromante).
+const serieDe = (o) => `GEN-${o.tipo === 'audio' ? 'N' : 'P'}${o.id}`;
+const publica = async (o, n) => ({ serie: serieDe(o), siguiente: o.vendidas < o.copias ? o.vendidas + 1 : null,
   id: o.id, tipo: o.tipo, nombre: o.nombre, descripcion: o.descripcion, duracion: o.duracion, copias: o.copias, vendidas: o.vendidas,
   moneda: o.moneda, precio: Number(o.precio), autor: o.autor, autorNombre: n[o.autor] || 'Jugador', estado: o.estado, nota: o.estado === 'rechazada' ? o.nota : undefined,
   imagen: await verImagen(o), muestra: o.tipo === 'audio' ? `/api/creadores?arte=muestra&id=${o.id}` : null,
@@ -78,9 +82,10 @@ export async function arte(req, res, u) {
         const [prog] = await sb(`progreso?select=xp&usuario_id=eq.${u.id}`);
         const [yo] = await sb(`perfiles?select=tipo&id=eq.${u.id}`);
         const n = await nombres([u.id]);
-        return res.status(200).json({ activo: true, nivel: nivelDe(prog ? prog.xp : 0).nivel, nivelMinimo: NIVEL_ARTE, nino: Boolean(yo && yo.tipo === 'nino'), limites: LIMITES, obras: await Promise.all(mias.map((o) => publica(o, n))) });
+        return res.status(200).json({ activo: true, monedas: monedasPara((await permisosDe(u)).fundador), nivel: nivelDe(prog ? prog.xp : 0).nivel, nivelMinimo: NIVEL_ARTE, nino: Boolean(yo && yo.tipo === 'nino'), limites: LIMITES, obras: await Promise.all(mias.map((o) => publica(o, n))) });
       }
-      const lista = await sb('arte_obras?select=*&estado=eq.aprobada&order=aprobado.desc&limit=100');
+      const permitidas = monedasPara(u ? (await permisosDe(u)).fundador : false);
+      const lista = (await sb('arte_obras?select=*&estado=eq.aprobada&order=aprobado.desc&limit=100')).filter((o) => permitidas.includes(o.moneda));
       const n = await nombres([...new Set(lista.map((o) => o.autor))]);
       return res.status(200).json({ activo: true, obras: await Promise.all(lista.map((o) => publica(o, n))) });
     }
@@ -103,6 +108,7 @@ export async function arte(req, res, u) {
       const nombre = limpio(b.nombre, 40); if (nombre.length < 2) return err(res, 400, 'Ponle nombre.');
       const copias = Math.round(Number(b.copias)); if (!(copias >= 1 && copias <= 1000)) return err(res, 400, 'Elige de 1 a 1000 copias.');
       const moneda = MONEDAS.includes(b.moneda) ? b.moneda : null; if (!moneda) return err(res, 400, 'Elige la moneda.');
+      if (!monedasPara((await permisosDe(u)).fundador).includes(moneda)) return err(res, 400, 'BitQuest aún no está abierto.');
       const precio = Math.round(Number(b.precio) * 1e4) / 1e4; if (!(precio > 0 && precio <= 1e6)) return err(res, 400, 'Pon un precio mayor que 0.');
       const pend = await sb(`arte_obras?select=id&autor=eq.${u.id}&estado=in.(subiendo,revision)`);
       if (pend.length >= 10) return err(res, 429, 'Tienes 10 obras esperando revisión. Espera a que el equipo las revise.');
@@ -127,6 +133,7 @@ export async function arte(req, res, u) {
       return res.status(200).json({ activo: true, ok: true, estado: 'revision' });
     }
     if (b.accion === 'arte-comprar') {
+      if (!monedasPara((await permisosDe(u)).fundador).includes(o.moneda)) return err(res, 400, 'BitQuest aún no está abierto.');
       let r;
       try { r = await sb('rpc/arte_comprar', { method: 'POST', body: JSON.stringify({ p_obra: id, p_comprador: u.id }) }); }
       catch (e) {

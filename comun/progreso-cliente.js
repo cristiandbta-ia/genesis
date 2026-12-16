@@ -98,6 +98,6 @@ export function mostrarPremios(contenedor, r) {
     const fila = el('div', { className: 'premio' }, [medalla(b), el('span', { className: 'premio-texto' }, [el('strong', { textContent: b.nombre }), el('small', { textContent: b.como })]), el('span', { className: 'premio-xp', textContent: `+${b.xp} XP` })]);
     fila.style.animationDelay = `${0.6 + i * 0.35}s`; lista.append(fila);
   });
-  if ((r.insignias || []).length) lista.prepend(el('p', { className: 'etiqueta premios-titulo', textContent: r.insignias.length === 1 ? 'INSIGNIA NUEVA' : `${r.insignias.length} INSIGNIAS NUEVAS` }));
+  if ((r.insignias || []).length) lista.prepend(el('p', { className: 'etiqueta premios-titulo', textContent: r.insignias.length === 1 ? 'LOGRO NUEVO' : `${r.insignias.length} LOGROS NUEVOS` }));
 }
 export { porId };

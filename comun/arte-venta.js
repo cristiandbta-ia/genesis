@@ -42,10 +42,10 @@ export async function pintarVenderArte(idCaja = 'arte-vender') {
   let d; try { d = await api('/api/creadores?arte=mias'); } catch (_) { return; }
   if (!d || !d.activo || d.nino || !Array.isArray(d.obras)) return;
   const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'VENDE TU ARTE Y AUDIO' }),
-    el('p', { className: 'sub', textContent: 'Imágenes en JPG (Pegaso) y audios en MP3 (Nigromante). Vendes copias; si alguien revende una, recibes el 1 %.' }));
+    el('p', { className: 'sub', textContent: 'Imágenes en JPG (Pegaso) y audios en MP3 (Nigromante). Cada copia es un coleccionable numerado (1/100) con tu nombre; si alguien revende una, recibes el 5 %.' }));
   c.append(t);
   if (d.nivel < d.nivelMinimo) { t.append(el('p', { textContent: `Se abre en el nivel ${d.nivelMinimo}. Vas en el nivel ${d.nivel}.` })); }
-  else t.append(formularioArte(d.limites, idCaja));
+  else t.append(formularioArte(d.limites, idCaja, d.monedas));
   if (d.obras.length) {
     const lista = el('div', { className: 'arte-lista' });
     for (const o of d.obras) {
@@ -53,27 +53,27 @@ export async function pintarVenderArte(idCaja = 'arte-vender') {
       if (quitar) quitar.addEventListener('click', async () => { if (!confirm('¿Dejar de vender esta obra? Las copias vendidas siguen siendo de quien las compró.')) return; quitar.disabled = true; try { await api('/api/creadores', { accion: 'arte-retirar', id: o.id }); pintarVenderArte(idCaja); } catch (_) { quitar.disabled = false; } });
       lista.append(el('div', { className: 'arte-obra' }, vistaObra(o, true),
         el('strong', { textContent: o.nombre }),
-        el('span', { className: 'sub', textContent: `${ESTADO[o.estado] || o.estado} · ${o.vendidas} de ${o.copias} vendidas · ${o.precio} ${nombreMoneda(o.moneda)}` }),
+        el('span', { className: 'sub', textContent: `${ESTADO[o.estado] || o.estado} · ${o.vendidas} de ${o.copias} vendidas · ${o.precio} ${nombreMoneda(o.moneda)}${o.estado === 'aprobada' ? ` · serie ${o.serie}` : ''}` }),
         o.nota ? el('span', { className: 'sub', textContent: `Nota del equipo: ${o.nota}` }) : null, quitar));
     }
     c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'TUS OBRAS A LA VENTA' }), lista));
   }
 }
 
-function formularioArte(limites, idCaja) {
+function formularioArte(limites, idCaja, permitidas) {
   const tipo = el('select', {}, el('option', { value: 'imagen', textContent: 'Imagen (JPG, hasta 5 MB)' }), el('option', { value: 'audio', textContent: 'Audio (MP3, hasta 10 MB y 5 min)' }));
   const archivo = el('input', { type: 'file', accept: '.jpg,.jpeg,image/jpeg' });
   const nombre = el('input', { maxLength: 40, required: true, placeholder: 'Nombre de la obra' });
   const desc = el('textarea', { maxLength: 300, rows: 2, placeholder: 'Descripción (opcional)' });
   const copias = el('input', { type: 'number', min: 1, max: 1000, value: 10, required: true });
-  const moneda = el('select', {}, ...MONEDAS.map(([v, t]) => el('option', { value: v, textContent: t })));
+  const moneda = el('select', {}, ...MONEDAS.filter(([v]) => !permitidas || permitidas.includes(v)).map(([v, t]) => el('option', { value: v, textContent: t })));
   const precio = el('input', { type: 'number', min: 0.0001, step: 'any', value: 5, required: true });
   const av = el('p', { className: 'sub', role: 'status' });
   tipo.addEventListener('change', () => { archivo.accept = tipo.value === 'imagen' ? '.jpg,.jpeg,image/jpeg' : '.mp3,audio/mpeg'; archivo.value = ''; });
   const medir = (f) => new Promise((ok) => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { ok(Math.round(a.duration)); URL.revokeObjectURL(a.src); }; a.onerror = () => ok(0); a.src = URL.createObjectURL(f); });
   const f = el('form', { className: 'formulario' },
     el('label', {}, '¿Qué vendes?', tipo), el('label', {}, 'Archivo', archivo), el('label', {}, 'Nombre', nombre), el('label', {}, 'Descripción', desc),
-    el('label', {}, 'Copias a la venta (1 = única)', copias), el('label', {}, 'Moneda', moneda), el('label', {}, 'Precio por copia', precio),
+    el('label', {}, 'Ejemplares a la venta (1 = única)', copias), el('label', {}, 'Moneda', moneda), el('label', {}, 'Precio por ejemplar', precio),
     el('p', { className: 'sub', textContent: 'Sube solo obras tuyas. El equipo las revisa antes de ponerlas a la venta.' }),
     el('button', { type: 'submit', className: 'boton', textContent: 'Enviar a revisión' }), av);
   f.addEventListener('submit', async (ev) => {
@@ -112,17 +112,18 @@ export async function pintarArteBazar(idCaja = 'arte-bazar') {
     const quedan = o.copias - o.vendidas;
     const comprar = el('button', { type: 'button', className: 'boton chico', textContent: quedan > 0 ? `Comprar · ${o.precio} ${nombreMoneda(o.moneda)}` : 'Agotada', disabled: quedan <= 0 || !cuenta.actual() });
     comprar.addEventListener('click', async () => {
-      if (!confirm(`¿Comprar una copia de «${o.nombre}» por ${o.precio} ${nombreMoneda(o.moneda)}?`)) return;
+      if (!confirm(`¿Comprar el ejemplar ${o.siguiente}/${o.copias} de «${o.nombre}» por ${o.precio} ${nombreMoneda(o.moneda)}?`)) return;
       comprar.disabled = true; av.textContent = 'Comprando…';
-      try { await api('/api/creadores', { accion: 'arte-comprar', id: o.id }); av.textContent = `Ya es tuya una copia de «${o.nombre}». Está en tu bolsa del Bazar.`; pintarArteBazar(idCaja); } catch (err) { av.textContent = err.message; comprar.disabled = false; }
+      try { const r = await api('/api/creadores', { accion: 'arte-comprar', id: o.id }); const k = (r && r.compra) || {}; av.textContent = `Ya es tuyo el ejemplar ${k.ejemplar || o.siguiente}/${o.copias} de «${o.nombre}» (${k.codigo || `${o.serie}-${o.siguiente}`}). Está en tu bolsa del Bazar.`; pintarArteBazar(idCaja); } catch (err) { av.textContent = err.message; comprar.disabled = false; }
     });
     lista.append(el('div', { className: 'arte-obra' }, vistaObra(o),
       el('strong', { textContent: o.nombre }),
       el('span', { className: 'sub' }, 'De ', el('a', { href: `/jugador/?u=${o.autor}`, textContent: o.autorNombre }), ` · ${o.tipo === 'imagen' ? 'Imagen' : 'Audio'} · quedan ${quedan} de ${o.copias}`),
+      el('span', { className: 'sub arte-serie', textContent: quedan > 0 ? `Sigue el ejemplar ${o.siguiente}/${o.copias} · ${o.serie}-${o.siguiente}` : `Serie ${o.serie} completa` }),
       o.descripcion ? el('span', { textContent: o.descripcion }) : null, comprar));
   }
-  c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'ARTE Y AUDIO DE LA COMUNIDAD' }),
-    el('p', { className: 'sub', textContent: 'Compra una copia para tu colección. El autor conserva sus derechos y gana el 1 % si la revendes.' }), lista, av));
+  c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'COLECCIONABLES · ARTE Y AUDIO' }),
+    el('p', { className: 'sub', textContent: 'Cada ejemplar es único: lleva su número (1/100) y un código que lo liga a su autor. El autor conserva sus derechos y gana el 5 % cada vez que se revende.' }), lista, av));
 }
 
 // ---------- Revisar (Equipo › Obras) ----------

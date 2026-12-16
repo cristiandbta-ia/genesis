@@ -44,7 +44,7 @@ export function abrirMercado(chips, p = parte) {
 const RAREZA = { comun: ['Común', 'var(--suave)'], 'poco-comun': ['Poco común', 'var(--acento)'], rara: ['Rara', 'var(--a2)'], especial: ['Especial', 'var(--a1)'], unica: ['Única', 'var(--a3)'], magnifica: ['Magnífica', '#FFD84A'] };
 const MONEDA = { comun: ['Comunes', 'moneda común'], dorada: ['Doradas', 'moneda dorada'], diamante: ['Diamantes', 'diamante'], bq: ['BitQuest (BQ)', 'BQ'] };
 const filtrosBazar = { juego: '', rareza: '', moneda: '', orden: 'recientes' };
-const nombreJuego = (id) => ([...JUEGOS, ...MULTI].find((j) => j.id === id) || { nombre: id === 'otro' ? 'Otro' : id }).nombre;
+const nombreJuego = (id) => ([...JUEGOS, ...MULTI].find((j) => j.id === id) || { nombre: { otro: 'Otro', arte: 'Arte (Pegaso)', audio: 'Audio (Nigromante)' }[id] || id }).nombre;
 function icoMoneda(m) {
   if (m === 'bq') return el('img', { className: 'ico-bq', src: '/comun/img/bq.png', alt: '' });
   if (m === 'diamante') return el('span', { className: 'ico-diamante', 'aria-hidden': 'true', textContent: '💎' });
@@ -52,6 +52,27 @@ function icoMoneda(m) {
 }
 const cifra = (n, m) => Number(n).toLocaleString('es-MX', { maximumFractionDigits: m === 'bq' ? 8 : 2 });
 const precioDe = (n, m) => el('span', { className: 'precio-baz', title: `${cifra(n, m)} ${MONEDA[m][1]}` }, icoMoneda(m), ` ${cifra(n, m)}`);
+// Coleccionable: número de ejemplar, código y autor; «Historial» muestra dueños y precios de la pieza.
+function datosColeccionable(x, pieza) {
+  if (!x) return null;
+  const caja = el('div', { className: 'coleccionable' },
+    el('span', { className: 'coleccionable-num', textContent: x.ejemplar ? `${x.ejemplar}/${x.copias}` : `de ${x.copias}` }),
+    el('span', { className: 'sub' }, `Coleccionable${x.codigo ? ` · ${x.codigo}` : ''} · de `, el('a', { href: `/jugador/?u=${x.autor}`, textContent: x.autorNombre })));
+  const hist = el('div', { className: 'coleccionable-historial', hidden: true });
+  const b = el('button', { type: 'button', className: 'boton secundario chico', textContent: 'Historial' });
+  b.addEventListener('click', async () => {
+    if (!hist.hidden) { hist.hidden = true; return; }
+    hist.hidden = false; hist.textContent = 'Un momento…';
+    try {
+      const d = await api(`/api/biblioteca?bazar=pieza&id=${pieza}`); hist.textContent = '';
+      if (!d.historial.length) hist.append(el('p', { className: 'sub', textContent: 'Aún no cambia de dueño.' }));
+      for (const h of d.historial) hist.append(el('p', { className: 'sub' }, `${new Date(h.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })} · ${h.tipo === 'primera' ? 'Primera venta' : 'Reventa'}: `, el('a', { href: `/jugador/?u=${h.vendedor}`, textContent: h.vendedorNombre }), ' → ', el('a', { href: `/jugador/?u=${h.comprador}`, textContent: h.compradorNombre }), ' · ', precioDe(h.precio, h.moneda), h.regalia ? ` · ${cifra(h.regalia, h.moneda)} al autor` : ''));
+      hist.append(el('p', { className: 'sub' }, 'Hoy es de ', el('a', { href: `/jugador/?u=${d.pieza.dueno}`, textContent: d.pieza.duenoNombre }), '.'));
+    } catch (err) { hist.textContent = err.message; }
+  });
+  caja.append(b, hist);
+  return caja;
+}
 const etiquetaRareza = (r) => { const [t, c] = RAREZA[r] || RAREZA.comun; const s = el('span', { className: 'rareza', textContent: t }); s.style.setProperty('--color', c); return s; };
 
 export async function pintarBazar() {
@@ -72,14 +93,14 @@ export async function pintarBazar() {
   };
   const filtros = el('div', { className: 'filtros filtros-cuentas' },
     select('juego', opcionesJuego, 'Juego'), select('rareza', [['', 'Todas'], ...Object.entries(RAREZA).map(([k, [t]]) => [k, t])], 'Rareza'),
-    select('moneda', [['', 'Todas'], ...Object.entries(MONEDA).map(([k, [t]]) => [k, t])], 'Moneda'),
+    select('moneda', [['', 'Todas'], ...Object.entries(MONEDA).filter(([k]) => !d.monedas || d.monedas.includes(k)).map(([k, [t]]) => [k, t])], 'Moneda'),
     select('orden', [['recientes', 'Más nuevos'], ['barato', 'Precio menor'], ['caro', 'Precio mayor'], ['rareza', 'Más raros']], 'Ordenar'));
   const pasa = (o) => (!filtrosBazar.juego || o.juego === filtrosBazar.juego) && (!filtrosBazar.rareza || o.rareza === filtrosBazar.rareza);
   const orden = Object.keys(RAREZA);
   let ventas = d.ventas.filter((v) => pasa(v.objeto) && (!filtrosBazar.moneda || v.moneda === filtrosBazar.moneda));
   if (filtrosBazar.orden === 'barato') ventas.sort((a, b) => a.precio - b.precio); else if (filtrosBazar.orden === 'caro') ventas.sort((a, b) => b.precio - a.precio);
   else if (filtrosBazar.orden === 'rareza') ventas.sort((a, b) => orden.indexOf(b.objeto.rareza) - orden.indexOf(a.objeto.rareza));
-  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BAZAR' }), el('p', { className: 'sub', textContent: `Objetos de los juegos. Genesis se queda el ${Math.round(d.comision * 100)} % de cada venta.` }), filtros);
+  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BAZAR' }), el('p', { className: 'sub', textContent: `Objetos de los juegos y coleccionables. Genesis se queda el ${Math.round(d.comision * 100)} % de cada venta; en la reventa de un coleccionable, su autor recibe el ${Math.round((d.regalia || 0.05) * 100)} %. Lo que está a la venta no se puede mover ni vender dos veces.` }), filtros);
   if (d.saldos) t.append(el('p', { className: 'saldos-baz' }, 'Tienes: ', ...Object.keys(MONEDA).filter((m) => d.saldos[m] !== null).flatMap((m, i) => [i ? ' · ' : '', precioDe(d.saldos[m], m)])));
   const aviso = el('p', { className: 'sub', role: 'status' });
   if (!ventas.length) t.append(el('p', { className: 'sub', textContent: d.ventas.length ? 'Nada coincide con estos filtros.' : 'Aún no hay objetos a la venta.' }));
@@ -88,7 +109,7 @@ export async function pintarBazar() {
     const fila = el('div', { className: 'objeto-baz' },
       el('div', {}, el('strong', { textContent: v.objeto.nombre }), ' ', etiquetaRareza(v.objeto.rareza),
         el('p', { className: 'sub', textContent: `${nombreJuego(v.objeto.juego)} · vende ` }, el('a', { href: `/jugador/?u=${v.vendedorId}`, textContent: v.vendedor })),
-        v.objeto.descripcion ? el('p', { className: 'sub', textContent: v.objeto.descripcion }) : null),
+        v.objeto.descripcion ? el('p', { className: 'sub', textContent: v.objeto.descripcion }) : null, datosColeccionable(v.coleccionable, v.pieza)),
       el('div', { className: 'objeto-baz-precio' }, precioDe(v.precio, v.moneda)));
     if (v.mia) fila.lastChild.append(botonBazar('Quitar', { accion: 'bazar-quitar', venta: v.id }, aviso));
     else if (d.cuenta) fila.lastChild.append(botonBazar('Comprar', { accion: 'bazar-comprar', venta: v.id }, aviso, 'boton'));
@@ -103,10 +124,10 @@ export async function pintarBazar() {
     if (!mios.length) tb.append(el('p', { className: 'sub', textContent: d.bolsaDeObjetos.length ? 'Nada coincide con estos filtros.' : 'Aún no tienes objetos. Se consiguen crafteando en los juegos.' }));
     const av = el('p', { className: 'sub', role: 'status' });
     for (const x of mios) {
-      const fila = el('div', { className: 'objeto-baz' }, el('div', {}, el('strong', { textContent: x.objeto.nombre }), ' ', etiquetaRareza(x.objeto.rareza), el('p', { className: 'sub', textContent: nombreJuego(x.objeto.juego) })));
-      if (x.venta) fila.append(el('div', { className: 'objeto-baz-precio' }, el('span', { className: 'sub', textContent: 'En venta' }), botonBazar('Quitar', { accion: 'bazar-quitar', venta: x.venta }, av)));
+      const fila = el('div', { className: 'objeto-baz' }, el('div', {}, el('strong', { textContent: x.objeto.nombre }), ' ', etiquetaRareza(x.objeto.rareza), el('p', { className: 'sub', textContent: nombreJuego(x.objeto.juego) }), datosColeccionable(x.coleccionable, x.id)));
+      if (x.venta) fila.append(el('div', { className: 'objeto-baz-precio' }, el('span', { className: 'sub', textContent: 'En venta · bloqueado' }), botonBazar('Quitar', { accion: 'bazar-quitar', venta: x.venta }, av)));
       else {
-        const moneda = el('select', { 'aria-label': `Moneda para ${x.objeto.nombre}` }, ...Object.entries(MONEDA).map(([k, [t2]]) => el('option', { value: k, textContent: t2 })));
+        const moneda = el('select', { 'aria-label': `Moneda para ${x.objeto.nombre}` }, ...Object.entries(MONEDA).filter(([k]) => !d.monedas || d.monedas.includes(k)).map(([k, [t2]]) => el('option', { value: k, textContent: t2 })));
         const precio = el('input', { type: 'number', min: 0.00000001, step: 'any', placeholder: 'Precio', 'aria-label': `Precio de ${x.objeto.nombre}` });
         const vender = el('button', { type: 'button', className: 'boton secundario', textContent: 'Vender' });
         vender.addEventListener('click', () => accionBazar({ accion: 'bazar-vender', objeto: x.id, moneda: moneda.value, precio: Number(precio.value) }, av, vender));
@@ -324,7 +345,7 @@ function filaUsuario(u, esFundador, recargar) {
   mas.addEventListener('click', () => { detalle.hidden = !detalle.hidden; mas.textContent = detalle.hidden ? 'Ver más' : 'Ver menos'; mas.setAttribute('aria-expanded', String(!detalle.hidden)); });
   const ultima = u.ultima ? new Date(`${u.ultima}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) : 'nunca';
   detalle.append(
-    el('p', { className: 'sub', textContent: `${n(u.xp)} XP · ${n(u.partidas)} partidas · ${u.insignias} insignias · jugó por última vez: ${ultima}${u.tipo === 'nino' ? ' · cuenta de niño' : ''}${u.admin ? ' · administra' : ''}` }),
+    el('p', { className: 'sub', textContent: `${n(u.xp)} XP · ${n(u.partidas)} partidas · ${u.insignias} logros · jugó por última vez: ${ultima}${u.tipo === 'nino' ? ' · cuenta de niño' : ''}${u.admin ? ' · administra' : ''}` }),
     el('p', { className: 'sub', textContent: `${n(u.monedas)} monedas · ${u.doradasExtra} doradas guardadas · ${u.premiosSemana} premios semanales · ${u.premiosTemporada} de temporada · ${u.canjes.length} códigos canjeados${u.qa ? ` · ${u.qa} errores confirmados` : ''}` }));
   if (u.alertas.length) detalle.append(el('p', { className: 'alerta-cuenta', textContent: `Revisar: ${u.alertas.join(' · ')}` }));
   if (esFundador) {
