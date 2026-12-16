@@ -99,7 +99,7 @@ export function dibujar(g, e, C, f, yo = 0, nombres = []) {
   texto(g, C, f, `NIVEL ${e.nivel}`, ANCHO - 34, 22, C.a2, 13, 'right');
   if (e.lluvia > 0) texto(g, C, f, '¡LLUVIA DE METEOROS!', CX, 52, (t >> 3) % 2 ? '#FF5A3D' : '#FFD84A', 15);
   if (t < 300) {
-    texto(g, C, f, 'Mueve tu mira con el control de la izquierda', CX, 380, C.tinta, 13);
+    texto(g, C, f, 'Apunta con el control redondo', CX, 380, C.tinta, 13);
     texto(g, C, f, 'Mantén DISPARAR · MISIL revienta', CX, 402, '#FFFFFF', 13);
     texto(g, C, f, 'Los grandes se parten: no dejes pedazos', CX, 424, C.a2, 13);
   }
