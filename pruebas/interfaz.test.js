@@ -236,7 +236,7 @@ for (const m of MULTI) {
   if (!/de 147/.test(d.getElementById('coleccion-cuenta').textContent)) throw new Error('coleccionables: no dice cuántos hay: ' + d.getElementById('coleccion-cuenta').textContent);
   if (!/^Nivel \d+$/.test(d.getElementById('nivel-numero').textContent)) throw new Error('perfil sin nivel');
   if (d.querySelectorAll('#coleccion-grupo option').length !== 5 || d.querySelectorAll('#coleccion-orden option').length !== 5) throw new Error('coleccionables sin listas de grupo u orden');
-  if (/Ganada el/.test(d.getElementById('coleccion').textContent) || !d.querySelector('#coleccion .insignia .logro')) throw new Error('las insignias ganadas deben mostrar el logro, no la fecha');
+  if (/Ganada el/.test(d.getElementById('coleccion').textContent) || !d.querySelector('#coleccion .insignia.alcanzada .logro') || /^✓/.test(d.querySelector('#coleccion .insignia.alcanzada .logro').textContent)) throw new Error('las insignias ganadas deben mostrar lo que piden, iluminadas');
   const orden = d.getElementById('coleccion-orden'); orden.value = 'dificil'; orden.dispatchEvent(new w.Event('change')); await espera(); await espera();
   const difs = [...d.querySelectorAll('#coleccion .insignia-xp')].map((x) => x.textContent);
   if (!/Legendaria/.test(difs[0])) throw new Error('ordenar por dificultad no pone primero las legendarias: ' + difs[0]);

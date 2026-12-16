@@ -6,7 +6,7 @@ import { banner } from './anuncios.js';
 import { abrirIncubadora, pintarApoyos } from './incubadora.js';
 import { avisarProgreso } from './avisos.js';
 import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, etiquetaDe } from './progreso.js';
-import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla } from './progreso-cliente.js';
+import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 
@@ -260,10 +260,11 @@ async function pintarColeccion(grupo = grupoColeccion) {
   if (!lista.length) c.append(el('p', { className: 'sub', textContent: mostrarColeccion === 'ganadas' ? 'Aún no ganas insignias aquí.' : '¡Ya tienes todas!' }));
   for (const x of lista) {
     const tiene = Boolean(ganados[x.id]);
-    const d = el('div', { className: `insignia${tiene ? '' : ' bloqueada'}` });
-    // Ganada: muestra el logro alcanzado. Por ganar: cómo se consigue.
+    const d = el('div', { className: `insignia${tiene ? ' alcanzada' : ' bloqueada'}` });
+    d.style.setProperty('--color', COLOR_DIFICULTAD[x.dificultad] || 'var(--a1)');
+    // Siempre dice lo que pide; la ganada se ilumina.
     d.append(medalla(x, tiene), el('strong', { textContent: x.nombre }),
-      el('span', { className: tiene ? 'logro' : 'vacia', textContent: tiene ? `✓ ${x.como}` : x.pronto ? `Próximamente · ${x.como}` : x.otorga ? `La otorga el equipo · ${x.como}` : x.como }),
+      el('span', { className: tiene ? 'logro' : 'vacia', textContent: !tiene && x.pronto ? `Próximamente · ${x.como}` : !tiene && x.otorga ? `La otorga el equipo · ${x.como}` : x.como }),
       el('span', { className: 'insignia-xp', textContent: `${DIFICULTAD[x.dificultad] || ''} · +${x.xp} XP` }));
     c.append(d);
   }
