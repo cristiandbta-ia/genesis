@@ -27,7 +27,7 @@ export function pasosRegistro(id, entrada) {
     `1. juegos/catalogo.js: agrega a JUEGOS esta entrada:\n  ${JSON.stringify(entrada)},`,
     `2. api/_lib/juegos.js: agrega\n  import * as ${v} from '../../juegos/${id}/sim.js';\n  y suma ${id === v ? v : `'${id}': ${v}`} a SIMS y ${id === v ? id : `'${id}'`}: { 1: ${v} } a VERSIONES.`,
     `3. Prueba: node kit/genesis-kit.mjs probar ${id}  y  npm run probar`,
-    '4. Juega en la vista previa (rama de tu avance). Nada pasa a main sin el sí de Cristian.',
+    '4. Juega en la vista previa (rama de tu avance). Nada pasa a main sin el sí de un fundador.',
   ].join('\n');
 }
 
@@ -41,9 +41,9 @@ export function nuevo(id, nombre, genero = 'Arcade') {
   const sim = readFileSync(join(KIT, 'plantilla/sim.js'), 'utf8').replace("export const ID = 'plantilla'", `export const ID = '${id}'`);
   writeFileSync(join(destino, 'sim.js'), sim);
   writeFileSync(join(destino, 'dibujo.js'), readFileSync(join(KIT, 'plantilla/dibujo.js'), 'utf8'));
-  // La página sale de una máquina actual (Torre), con la barra de arriba de hoy.
-  const pagina = readFileSync(join(RAIZ, 'juegos/torre/index.html'), 'utf8')
-    .replace(/data-juego="torre"/g, `data-juego="${id}"`).replace(/TORRE/g, nombre.toUpperCase()).replace(/Torre/g, nombre);
+  // La página sale de la plantilla, con la barra de arriba del salón.
+  const pagina = readFileSync(join(KIT, 'plantilla/index.html'), 'utf8')
+    .replace(/__ID__/g, id).replace(/__NOMBRE_MAYUS__/g, nombre.toUpperCase()).replace(/__NOMBRE__/g, nombre);
   writeFileSync(join(destino, 'index.html'), pagina);
   const entrada = { ...JSON.parse(readFileSync(join(KIT, 'plantilla/catalogo.json'), 'utf8')), id, nombre, genero };
   // Copia de la entrada mientras no está en el catálogo: la usan «probar» y «ficha».

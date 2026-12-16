@@ -1,23 +1,23 @@
 # Kit de desarrolladores de Genesis
 
-Guía de trabajo para personas y agentes de código (Claude Code, Codex, Cursor) que hacen juegos con Genesis. Sirve para entender e inspirarse en la filosofía y las mecánicas de Genesis: cómo es una máquina, cómo se conecta con la economía y cómo avanza un juego en la Incubadora.
+Guía para que la IA y los desarrolladores (Claude Code, Codex, Cursor) hagan juegos que se acoplen bien a Genesis. Es inspiración y guía: la filosofía y las mecánicas de la plataforma, cómo es una máquina, cómo se conecta con la economía y cómo avanza un juego en la Incubadora. No describe ni comparte los juegos que ya están en Genesis.
 
-**Privado.** Este kit vive solo en el repositorio privado de Genesis. No se publica en npm ni en ningún sitio, y no abre nada en internet. No lo compartas fuera del equipo.
+**Privado.** Este kit no se publica en npm ni en ningún sitio, y no abre nada en internet. No lo compartas fuera del equipo.
 
-Lo marcado como **(propuesta)** todavía no lo decide Cristian: sirve mientras tanto y puede cambiar.
+Lo marcado como **(propuesta)** todavía no lo deciden los fundadores: sirve mientras tanto y puede cambiar.
 
 ## 1. La filosofía
 
 - **Comunidad latina primero.** Un lugar para jugar, crear, aprender y compartir, en español, en el celular y la tableta. Primero identidad y valores; ganar dinero no es la prioridad.
 - **Seguro y familiar.** Juegos familiares y cooperativos. Hay perfiles de niño con control parental, y el sitio de niños irá aparte, sin anuncios ni texto libre.
 - **Gratis para jugar, sin ventaja por dinero real.** Las monedas se ganan jugando; nadie compra puntos.
-- **Respeto a los derechos de autor.** Todo juego declara su inspiración. Se usa solo arte propio: el de los juegos de Cristian (Aldea Shinobi, las máquinas de Genesis) y el que haga tu equipo. Nada de arte, personajes, nombres ni música de juegos de otras empresas, ni siquiera de inspiración.
+- **Respeto a los derechos de autor.** Todo juego declara su inspiración. Se usa solo arte, música y nombres que haga tu equipo. Nada de arte, personajes, nombres ni música de otros juegos, ni siquiera de inspiración.
 - **Innovación con huella latina.** Partidas cortas tipo arcade, cada máquina con una mecánica propia y fácil de explicar.
 - **Menos texto.** Cada pantalla dice solo lo que un jugador necesita. Entre menos, mejor.
 
 ## 2. Cómo trabajamos
 
-- `main` es la versión oficial. Solo cambia cuando Cristian dice que sí.
+- `main` es la versión oficial. Solo cambia cuando un fundador dice que sí.
 - Cada avance va en su rama. Vercel la despliega como vista previa privada.
 - Antes de dar algo por terminado: `node kit/genesis-kit.mjs probar <id>` y `npm run probar`.
 - Dos nombres para los prototipos: **prueba de concepto** (cómo se ve) y **prueba de mecánica** (cómo se juega). Si una prueba de concepto parece buena idea, primero se propone y se espera el sí.
@@ -52,10 +52,10 @@ Las revisa el probador.
 2. **Una acción por paso**, guardada como `[paso, accion]`. `0` es «no hizo nada».
 3. **Partidas cortas:** 90 s como máximo, o `sinLimite` mientras aguantes con tope de 20 min.
 4. **Pantalla vertical** de 360×640, pensada para el celular.
-5. **Controles táctiles** de tres tipos: `mitades` (izquierda y derecha), `uno` (un toque) o `tablero` (carril y franja, como Ritmo). Los botones van en fila y tocar la pantalla también juega. Para notas que se mantienen, el control lleva `soltar`.
+5. **Controles táctiles** de tres tipos: `mitades` (izquierda y derecha), `uno` (un toque) o `tablero` (carril y franja de la pantalla). Los botones van en fila y tocar la pantalla también juega. Para notas que se mantienen, el control lleva `soltar`.
 6. **La simulación no toca el navegador ni la red:** también corre en el servidor.
 7. **Paleta Neón violeta.** Usa los colores que llegan en `C` (vienen de `comun/estilo.css`): fondo #2A1A4A, panel #5B3A8C, magenta #FF3DCB, cian #2EE6E6, lima #7CFF4F, naranja #FF8A1F, texto #F3EAFF.
-8. **Sonido con el motor de Genesis** (`comun/musica.js`, el mismo de Aldea Shinobi): `pulso` para el acompañamiento, `nota` para los aciertos y `efecto` (moneda, estrella, fallo, sección, nivel, fin). Suena solo después del primer toque del jugador.
+8. **Sonido con el motor de Genesis** (`comun/musica.js`): `pulso` para el acompañamiento, `nota` para los aciertos y `efecto` (moneda, estrella, fallo, sección, nivel, fin). Suena solo después del primer toque del jugador.
 9. **Solo arte propio**, dentro de la carpeta del juego. Nada cargado de internet.
 10. **Ayuda corta:** hasta 200 letras **(propuesta)**.
 11. **Peso:** hasta 500 KB por juego, sin contar lo común **(propuesta)**.
@@ -75,7 +75,7 @@ La Incubadora es donde un juego nace como idea y llega a lanzarse con la comunid
 | 5. QA | Un fundador | Lo mismo que en la demo: se pulen errores y mejoras antes del lanzamiento |
 | 6. Lanzamiento | Un fundador | El juego se compra o se juega gratis, y el mercado sigue abierto |
 
-Hoy el creador avanza hasta producción y un fundador autoriza demo, QA y lanzamiento (así quedó construido; Cristian puede cambiarlo). Las etapas solo avanzan una a la vez. Cada cambio de etapa se publica como novedad y avisa a quienes siguen el proyecto (wishlist, Hype y equipo).
+Hoy el creador avanza hasta producción y un fundador autoriza demo, QA y lanzamiento (así quedó construido; los fundadores pueden cambiarlo). Las etapas solo avanzan una a la vez. Cada cambio de etapa se publica como novedad y avisa a quienes siguen el proyecto (wishlist, Hype y equipo).
 
 ### 1. Iniciar una idea
 
