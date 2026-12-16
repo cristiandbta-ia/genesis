@@ -19,7 +19,10 @@ const llamadas = [];
 globalThis.fetch = async (url, op = {}) => {
   llamadas.push([String(url), op.body ? JSON.parse(op.body) : null]);
   const u = String(url);
-  const json = u.includes('mios=1') ? { activo: true, cuenta: true, proyectos: [{ id: 7, titulo: 'Luna Run', etapa: 'prototipo', creador: true, postulantes: 1, likes: 3, wishlist: 2, hypes: 0, generado: 0, comentariosSemana: 1 }] }
+  const json = u.includes('mercado=1') ? { activo: true, cuenta: true, proyectos: [{ id: 7, titulo: 'Luna Run', etapa: 'demo', ultimoPrecio: 4 }, { id: 9, titulo: 'Sol', etapa: 'qa', ultimoPrecio: null }],
+      ventas: [{ id: 1, proyecto: 7, titulo: 'Luna Run', etapa: 'demo', restante: 5, precio: 4, vendedor: 'PLAYER1', mia: false }, { id: 2, proyecto: 9, titulo: 'Sol', etapa: 'qa', restante: 2, precio: 9, vendedor: 'PLAYER2', mia: true }],
+      mias: [{ proyecto: 9, titulo: 'Sol', etapa: 'qa', pct: 10, libre: 8, ultimoPrecio: null, generado: 0 }] }
+    : u.includes('mios=1') ? { activo: true, cuenta: true, proyectos: [{ id: 7, titulo: 'Luna Run', etapa: 'prototipo', creador: true, postulantes: 1, likes: 3, wishlist: 2, hypes: 0, generado: 0, comentariosSemana: 1 }] }
     : u.includes('id=7') ? { activo: true, proyecto }
     : u.startsWith('/api/incubadora') ? { activo: true, cuenta: true, proyectos: [{ id: 7, titulo: 'Luna Run', descripcion: 'Corre por la luna', etapa: 'idea', creador: 'PLAYER2', likes: 3, wishlist: 2, hypes: 0 }], generos: ['Arcade', 'Otro'] }
     : { activo: false };
@@ -30,7 +33,7 @@ const chips = (c, opciones, activo, alElegir) => { c.textContent = ''; for (cons
 const I = await import('../comun/incubadora.js');
 await I.abrirIncubadora(chips); await espera();
 const d = w.document; const texto = () => d.getElementById('incubadora-cuerpo').textContent;
-ok(d.querySelectorAll('#incubadora-modo .chip').length === 2, 'faltan Explorar y Mis proyectos');
+ok(d.querySelectorAll('#incubadora-modo .chip').length === 3, 'faltan Explorar, Mis proyectos y Mercado');
 ok(/Iniciar una idea/.test(texto()) && /Luna Run/.test(texto()), 'explorar sin proyectos o sin botón para iniciar');
 // Iniciar una idea abre el formulario completo.
 [...d.querySelectorAll('#incubadora-cuerpo button')].find((b) => /Iniciar una idea/.test(b.textContent)).click(); await espera();
@@ -51,4 +54,14 @@ d.querySelectorAll('#incubadora-cuerpo .chips .chip')[0].click(); await espera()
 ok(llamadas.some(([, b]) => b && b.accion === 'borrar-comentario' && b.comentario === 1), 'no se pudo borrar una publicación');
 [...d.querySelectorAll('#incubadora-cuerpo button')].find((b) => b.textContent === 'Ver como jugador').click(); await espera(); await espera();
 ok(/Luna Run/.test(texto()) && /Wishlist/.test(texto()) && /COMENTARIOS/.test(texto()) && /Gestionar/.test(texto()), 'la página pública del proyecto no se pintó bien');
-console.log('incubadora ok · explorar, iniciar idea, mis proyectos y gestión (publicaciones, avances, equipo, datos)');
+// Mercado de participaciones: ventas de proyectos en demo, QA o lanzamiento, filtro por proyecto y vender lo tuyo.
+d.querySelectorAll('#incubadora-modo .chip')[2].click(); await espera(); await espera();
+ok(/MERCADO DE PARTICIPACIONES/.test(texto()) && /Luna Run/.test(texto()) && /Sol/.test(texto()) && /TUS PARTICIPACIONES/.test(texto()), 'el mercado no muestra las ventas o tus participaciones');
+[...d.querySelectorAll('#incubadora-cuerpo button')].find((b) => b.textContent === 'Comprar').click(); await espera();
+ok(llamadas.some(([, b]) => b && b.accion === 'comprar' && b.id === 7 && b.orden === 1 && b.pct === 5), 'comprar desde el mercado no llamó a la API');
+const sel = d.getElementById('mercado-proyecto'); sel.value = '9'; sel.dispatchEvent(new w.Event('change')); await espera(); await espera();
+ok(!/Luna Run · Demo[\s\S]*vende PLAYER1/.test(texto()) && /Quitar venta/.test(texto()), 'el filtro por proyecto no filtró');
+const ins = d.querySelectorAll('#incubadora-cuerpo .mercado-fila input'); ins[ins.length - 2].value = '3'; ins[ins.length - 1].value = '6';
+[...d.querySelectorAll('#incubadora-cuerpo button')].find((b) => b.textContent === 'Vender').click(); await espera();
+ok(llamadas.some(([, b]) => b && b.accion === 'vender' && b.id === 9 && b.pct === 3 && b.precio === 6), 'vender desde el mercado no llamó a la API');
+console.log('incubadora ok · explorar, iniciar idea, mis proyectos, gestión (publicaciones, avances, equipo, datos) y mercado de participaciones');

@@ -21,6 +21,8 @@ async function api(cuerpo, consulta = '') {
 const n2 = (x) => Number(x || 0).toLocaleString('es-MX', { maximumFractionDigits: 2 });
 const monedas = (x) => `${Math.floor(Number(x || 0) + 1e-9).toLocaleString('es-MX')} monedas`;
 export const ETAPAS = [['idea', 'Ideas'], ['prototipo', 'Prototipo'], ['produccion', 'Producción'], ['demo', 'Demo'], ['qa', 'QA'], ['lanzamiento', 'Lanzados']];
+// Etapas con mercado de participaciones (desde aquí el reparto del equipo queda fijo).
+const CON_MERCADO = ['demo', 'qa', 'lanzamiento'];
 const NOMBRE_ETAPA = { idea: 'Idea', prototipo: 'Prototipo', produccion: 'Producción', demo: 'Demo', qa: 'QA', lanzamiento: 'Lanzado' };
 const TIPO_COMENTARIO = { comentario: '', mejora: 'Mejora', bug: 'Error', esbozo: 'Esbozo', equipo: 'Equipo Genesis', novedad: 'Novedad' };
 const boton = (texto, alTocar, clase = 'boton secundario') => { const b = el('button', { type: 'button', className: clase, textContent: texto }); b.addEventListener('click', alTocar); return b; };
@@ -53,8 +55,9 @@ export async function abrirIncubadora(chips) {
   if (gestion) return pintarGestion(gestion.id, chips);
   if (abierto) return pintarProyecto(abierto, chips);
   const m = $('incubadora-modo');
-  if (m) { m.classList.remove('oculto'); chips(m, [['explorar', 'Explorar'], ['mios', 'Mis proyectos']], modo, (v) => { modo = v; abrirIncubadora(chips); }); }
+  if (m) { m.classList.remove('oculto'); chips(m, [['explorar', 'Explorar'], ['mios', 'Mis proyectos'], ['mercado', 'Mercado']], modo, (v) => { modo = v; abierto = null; gestion = null; abrirIncubadora(chips); }); }
   if (modo === 'mios') return pintarMios(chips);
+  if (modo === 'mercado') return pintarMercado(chips);
   chips($('incubadora-etapas'), ETAPAS, etapa, (v) => { etapa = v; abrirIncubadora(chips); });
   $('incubadora-etapas').classList.remove('oculto');
   c.textContent = ''; c.append(el('p', { className: 'sub', textContent: 'Cargando…' }));
@@ -177,8 +180,8 @@ async function pintarProyecto(id, chips) {
   if (p.beta && p.beta.length) te.append(el('p', { className: 'sub', textContent: `Jugadores Beta: ${p.beta.join(', ')}` }));
   c.append(te);
 
-  // Participaciones y mercado (incubación semilla, desde QA).
-  if (['qa', 'lanzamiento'].includes(p.etapa) || p.generado > 0) c.append(panelParticipaciones(p, otra));
+  // Participaciones y mercado (en demo, QA y lanzamiento).
+  if (CON_MERCADO.includes(p.etapa) || p.generado > 0) c.append(panelParticipaciones(p, otra));
 
   // Comentarios, mejoras, errores y esbozos.
   c.append(panelComentarios(p, otra));
@@ -214,7 +217,7 @@ function panelParticipaciones(p, otra) {
   for (const x of p.participaciones) { const tr = tb.insertRow(); tr.insertCell().textContent = `${x.nombre}${x.mio ? ' (tú)' : ''}`; tr.insertCell().textContent = `${n2(x.pct)} %`; }
   if (p.sinDueno > 0) { const tr = tb.insertRow(); tr.insertCell().textContent = 'Sin dueño aún'; tr.insertCell().textContent = `${n2(p.sinDueno)} %`; }
   t.append(tb);
-  if (!['qa', 'lanzamiento'].includes(p.etapa)) return t;
+  if (!CON_MERCADO.includes(p.etapa)) return t;
   t.append(el('p', { className: 'sub', textContent: `Precio por 1 %: compra promedio ${p.promedioCompra !== null ? n2(p.promedioCompra) : '—'} · venta promedio ${p.promedioVenta !== null ? n2(p.promedioVenta) : '—'}` }));
   for (const o of p.ordenes) {
     const cant = el('input', { type: 'number', min: 0.0001, step: 0.0001, max: o.restante, value: o.restante, 'aria-label': 'Porcentaje a comprar' });
@@ -330,7 +333,7 @@ function secEquipo(p, otra) {
     t.append(el('div', { className: 'obra' }, el('p', {}, el('strong', { textContent: x.nombre }), x.rol ? ` · ${x.rol}` : ''), x.resumen ? el('p', { className: 'sub', textContent: x.resumen }) : null,
       el('div', { className: 'acciones' }, boton('Aceptar', hacer(a, { accion: 'decidir', id: p.id, usuario: x.id, aceptar: true }, otra)), boton('No', hacer(a, { accion: 'decidir', id: p.id, usuario: x.id, aceptar: false }, otra)))));
   }
-  if (!['qa', 'lanzamiento'].includes(p.etapa)) {
+  if (!CON_MERCADO.includes(p.etapa)) {
     const f = el('form', { className: 'formulario' }); const filas = [];
     f.append(el('p', { className: 'etiqueta', textContent: 'REPARTO DEL 75 %' }));
     for (const m of p.equipo) {
@@ -400,6 +403,50 @@ async function pintarGestion(id, chips) {
 }
 
 // Mis proyectos: lo que creaste o donde estás en el equipo, con lo pendiente de cada uno.
+// Mercado de participaciones: todas las ventas abiertas de proyectos en demo, QA o lanzamiento,
+// filtradas por proyecto, y tus participaciones para ponerlas a la venta.
+let filtroMercado = '';
+async function pintarMercado(chips) {
+  const c = $('incubadora-cuerpo'); $('incubadora-etapas').classList.add('oculto');
+  c.textContent = ''; c.append(el('p', { className: 'sub', textContent: 'Cargando…' }));
+  let d; try { d = await api(null, '?mercado=1'); } catch (err) { c.textContent = ''; c.append(el('p', { className: 'sub', textContent: err.message })); return; }
+  c.textContent = '';
+  const otra = () => pintarMercado(chips);
+  const a = aviso();
+  const proyectos = d.proyectos || [];
+  if (!proyectos.length) { c.append(tarjeta('MERCADO DE PARTICIPACIONES', el('p', { className: 'sub', textContent: 'El mercado abre cuando un proyecto llega a la demo. Aún no hay ninguno.' }))); return; }
+  // Filtro por proyecto.
+  const sel = el('select', { id: 'mercado-proyecto' }, el('option', { value: '', textContent: 'Todos los proyectos' }), ...proyectos.map((x) => el('option', { value: String(x.id), textContent: `${x.titulo} · ${NOMBRE_ETAPA[x.etapa]}`, selected: String(x.id) === filtroMercado })));
+  sel.addEventListener('change', () => { filtroMercado = sel.value; otra(); });
+  const filtra = (id) => !filtroMercado || String(id) === filtroMercado;
+  const t = tarjeta('MERCADO DE PARTICIPACIONES', el('p', { className: 'sub', textContent: 'Compra parte de las ganancias de un juego en demo, QA o ya lanzado. El precio es por cada 1 %.' }), el('div', { className: 'filtros filtros-uno' }, el('label', {}, 'Proyecto', sel)));
+  const ventas = d.ventas.filter((o) => filtra(o.proyecto));
+  if (!ventas.length) t.append(el('p', { className: 'sub', textContent: 'No hay participaciones en venta.' }));
+  for (const o of ventas) {
+    const cant = el('input', { type: 'number', min: 0.0001, step: 0.0001, max: o.restante, value: o.restante, 'aria-label': `Porcentaje a comprar de ${o.titulo}` });
+    const ver = el('a', { href: `/#incubadora-${o.proyecto}`, textContent: o.titulo });
+    const fila = el('div', { className: 'obra mercado-fila' }, el('p', {}, el('strong', {}, ver), ` · ${NOMBRE_ETAPA[o.etapa]}`), el('p', { className: 'sub', textContent: `${n2(o.restante)} % a ${n2(o.precio)} monedas por 1 % · vende ${o.vendedor}` }));
+    if (o.mia) fila.append(el('div', { className: 'acciones' }, boton('Quitar venta', hacer(a, { accion: 'cancelar-orden', id: o.proyecto, orden: o.id }, otra))));
+    else if (d.cuenta) fila.append(el('div', { className: 'acciones' }, cant, boton('Comprar', () => hacer(a, { accion: 'comprar', id: o.proyecto, orden: o.id, pct: Number(cant.value) }, otra)())));
+    t.append(fila);
+  }
+  t.append(a); c.append(t);
+  // Tus participaciones: cuánto tienes y cuánto puedes vender.
+  if (!d.cuenta) { c.append(tarjeta('TUS PARTICIPACIONES', el('p', { className: 'sub', textContent: 'Entra a tu cuenta para comprar y vender.' }))); return; }
+  const mias = d.mias.filter((x) => filtra(x.proyecto));
+  const tm = tarjeta('TUS PARTICIPACIONES'); const am = aviso();
+  if (!mias.length) tm.append(el('p', { className: 'sub', textContent: 'Aún no tienes participaciones en estos proyectos.' }));
+  for (const x of mias) {
+    const pct = el('input', { type: 'number', min: 0.0001, step: 0.0001, max: x.libre, placeholder: '%', 'aria-label': `Porcentaje a vender de ${x.titulo}` });
+    const precio = el('input', { type: 'number', min: 0.0001, step: 0.0001, placeholder: 'Monedas por 1 %', value: x.ultimoPrecio || '', 'aria-label': `Precio por 1 % de ${x.titulo}` });
+    tm.append(el('div', { className: 'obra mercado-fila' },
+      el('p', {}, el('strong', { textContent: x.titulo }), ` · ${n2(x.pct)} %${x.libre < x.pct ? ` (${n2(x.pct - x.libre)} % en venta)` : ''}`),
+      el('p', { className: 'sub', textContent: `Último precio: ${x.ultimoPrecio !== null ? `${n2(x.ultimoPrecio)} por 1 %` : 'sin ventas aún'}` }),
+      x.libre > 0 ? el('div', { className: 'acciones' }, pct, precio, boton('Vender', () => hacer(am, { accion: 'vender', id: x.proyecto, pct: Number(pct.value), precio: Number(precio.value) }, otra)())) : null));
+  }
+  tm.append(am); c.append(tm);
+}
+
 async function pintarMios(chips) {
   const c = $('incubadora-cuerpo'); $('incubadora-etapas').classList.add('oculto');
   c.textContent = ''; c.append(el('p', { className: 'sub', textContent: 'Cargando…' }));

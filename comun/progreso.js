@@ -93,7 +93,7 @@ export const ROLES = {
 };
 export const PERSONAJES = {
   jugador: 'Ninja', competitivo: 'Caza demonios', qa: 'Juez', streamer: 'Señor de los Dragones', creador: 'Elfo bardo', desarrollador: 'Mago',
-  escritor: 'Árbol sabio', lector: 'Alma elemental', interesado: 'Visionario', mecenas: 'Mecenas', inversionista: 'Criador de bestias',
+  escritor: 'Árbol sabio', lector: 'Alma elemental', interesado: 'Visionario', mecenas: 'Mercader del desierto', inversionista: 'Criador de bestias',
 };
 const n = (s, k) => (s.cont && s.cont[k]) || 0;
 const largo = (s, k) => ((s.cont && s.cont[k]) || []).length;

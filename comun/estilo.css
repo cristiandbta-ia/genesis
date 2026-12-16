@@ -306,3 +306,5 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 @keyframes nivel-chispa{from{opacity:1;transform:rotate(var(--ang)) translateX(0) scale(1)}to{opacity:0;transform:rotate(var(--ang)) translateX(var(--dist)) scale(.3)}}
 @keyframes nivel-pop{0%{transform:scale(1)}45%{transform:scale(1.25)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.pantalla-nivel-relleno,.pantalla-nivel-relleno::after,.pantalla-nivel-barra.llena,.pantalla-nivel-destellos i,.pantalla-nivel-a.pop{animation:none}}
+.filtros-uno{grid-template-columns:1fr}
+.mercado-fila .acciones input{width:96px;min-width:0}

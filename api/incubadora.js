@@ -16,6 +16,8 @@ import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 
 export const ETAPAS = ['idea', 'prototipo', 'produccion', 'demo', 'qa', 'lanzamiento'];
+// Etapas con mercado de participaciones (y desde las que el reparto del equipo queda fijo).
+export const CON_MERCADO = ['demo', 'qa', 'lanzamiento'];
 const CREADORES = 75; const BETA = 10; const FUNDADORES = 15;
 export const GENEROS = ['Arcade', 'Acción', 'Aventura', 'Plataformas', 'Puzzle', 'Ritmo', 'Estrategia', 'Deportes', 'Carreras', 'RPG', 'Simulación', 'Narrativo', 'Multijugador', 'Otro'];
 const NOMBRE_ETAPA = { idea: 'Idea', prototipo: 'Prototipo', produccion: 'Producción', demo: 'Demo', qa: 'QA', lanzamiento: 'Lanzamiento' };
@@ -133,6 +135,27 @@ export default async function handler(req, res) {
       if (q.id) {
         const d = await detalle(Number(q.id) || 0, u, yo);
         return d ? res.status(200).json({ activo: true, proyecto: d }) : res.status(404).json({ error: 'Ese proyecto no existe.' });
+      }
+      // Mercado de participaciones: ventas abiertas de proyectos en demo, QA o lanzamiento, y lo que tienes tú.
+      if (q.mercado) {
+        const proys = await sb(`inc_proyectos?select=id,titulo,etapa,generado&etapa=in.(${CON_MERCADO.join(',')})&order=actualizado.desc&limit=200`);
+        const ids = proys.map((x) => x.id);
+        if (!ids.length) return res.status(200).json({ activo: true, cuenta: Boolean(u), ventas: [], mias: [] });
+        const [ordenes, ops, mias] = await Promise.all([
+          sb(`inc_ordenes?select=id,proyecto,vendedor,restante,precio,creado&activa=eq.true&restante=gt.0&proyecto=in.(${ids.join(',')})&order=precio.asc&limit=300`),
+          sb(`inc_operaciones?select=proyecto,precio&proyecto=in.(${ids.join(',')})&order=creado.desc&limit=500`),
+          u ? sb(`inc_participaciones?select=proyecto,pct&usuario_id=eq.${u.id}&proyecto=in.(${ids.join(',')})`) : [],
+        ]);
+        const vendedores = [...new Set(ordenes.map((o) => o.vendedor))];
+        const nombres = vendedores.length ? await sb(`perfiles?select=id,nombre_visible&id=in.(${vendedores.join(',')})`) : [];
+        const proy = (id) => proys.find((x) => x.id === id) || {};
+        const ultimo = (id) => { const x = ops.find((o) => o.proyecto === id); return x ? Number(x.precio) : null; };
+        const ventas = ordenes.map((o) => ({ id: o.id, proyecto: o.proyecto, titulo: proy(o.proyecto).titulo, etapa: proy(o.proyecto).etapa, restante: Number(o.restante), precio: Number(o.precio),
+          vendedor: (nombres.find((x) => x.id === o.vendedor) || {}).nombre_visible || 'Jugador', vendedorId: o.vendedor, mia: Boolean(u && o.vendedor === u.id) }));
+        const porProyecto = {}; for (const x of mias) porProyecto[x.proyecto] = r4((porProyecto[x.proyecto] || 0) + Number(x.pct));
+        const misVentas = (id) => ordenes.filter((o) => u && o.vendedor === u.id && o.proyecto === id).reduce((t, o) => t + Number(o.restante), 0);
+        const propias = Object.entries(porProyecto).filter(([, pct]) => pct > 0).map(([id, pct]) => ({ proyecto: Number(id), titulo: proy(Number(id)).titulo, etapa: proy(Number(id)).etapa, pct, libre: r4(pct - misVentas(Number(id))), ultimoPrecio: ultimo(Number(id)), generado: Number(proy(Number(id)).generado || 0) }));
+        return res.status(200).json({ activo: true, cuenta: Boolean(u), ventas, mias: propias, proyectos: proys.map((x) => ({ id: x.id, titulo: x.titulo, etapa: x.etapa, ultimoPrecio: ultimo(x.id) })) });
       }
       // Mis proyectos: los que creaste o en los que estás en el equipo, con lo que tienes pendiente.
       if (q.mios) {
@@ -316,7 +339,7 @@ export default async function handler(req, res) {
     // Equipo y porcentajes: el creador reparte el 75 % entre su equipo. Se fija hasta QA (después son participaciones).
     if (b.accion === 'equipo') {
       if (!esCreador) return res.status(403).json({ error: 'Solo el creador reparte el 75 %.' });
-      if (['qa', 'lanzamiento'].includes(p.etapa)) return res.status(400).json({ error: 'En QA el reparto ya quedó fijo.' });
+      if (CON_MERCADO.includes(p.etapa)) return res.status(400).json({ error: 'Desde la demo el reparto ya quedó fijo: ahora son participaciones.' });
       const lista = Array.isArray(b.equipo) ? b.equipo.slice(0, 20) : [];
       const conPct = lista.map((m) => ({ usuario_id: String(m.id || ''), rol: texto(m.rol, 30) || 'Equipo', pct: numero(m.pct, CREADORES) }));
       if (conPct.some((m) => m.pct === null || !equipo.some((e) => e.usuario_id === m.usuario_id))) return res.status(400).json({ error: 'Revisa los porcentajes (0 a 75) y que todos sean del equipo.' });
@@ -367,9 +390,9 @@ export default async function handler(req, res) {
       return ok({ saldo });
     }
 
-    // Participaciones: se venden y se compran desde QA (incubación semilla) y también ya lanzado.
+    // Participaciones: se venden y se compran en demo, QA y lanzamiento.
     if (b.accion === 'vender') {
-      if (!['qa', 'lanzamiento'].includes(p.etapa)) return res.status(400).json({ error: 'Las participaciones se venden desde QA.' });
+      if (!CON_MERCADO.includes(p.etapa)) return res.status(400).json({ error: 'Las participaciones se venden desde la demo.' });
       const pct = numero(b.pct, 100); const precio = numero(b.precio, 1000000);
       if (!pct || pct < 0.0001) return res.status(400).json({ error: 'Indica qué porcentaje vendes.' });
       if (!precio || precio <= 0) return res.status(400).json({ error: 'Indica el precio por cada 1 %.' });
@@ -385,6 +408,7 @@ export default async function handler(req, res) {
       return ok();
     }
     if (b.accion === 'comprar') {
+      if (!CON_MERCADO.includes(p.etapa)) return res.status(400).json({ error: 'El mercado abre en la demo.' });
       const [o] = await sb(`inc_ordenes?select=id,vendedor,restante,precio,activa&id=eq.${Number(b.orden) || 0}&proyecto=eq.${id}`);
       if (!o || !o.activa) return res.status(400).json({ error: 'Esa venta ya no está disponible.' });
       if (o.vendedor === u.id) return res.status(400).json({ error: 'Es tu propia venta.' });

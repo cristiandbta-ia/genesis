@@ -78,7 +78,7 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
   { const s2 = estadoVacio(); for (let k = 0; k < 3; k += 1) sumarProyecto(s2, 'wishProy', 7); sumarProyecto(s2, 'comentProy', 7); sumarProyecto(s2, 'wishProy', 8);
     ok(s2.cont.wishProy.length === 2 && rolDe(s2) === 'interesado' && personajeDe('interesado') === 'Visionario', 'Interesado: cada proyecto cuenta una vez'); }
   ok(rolDe({ ...estadoVacio(), insignias: { 'rol-streamer': '2026-12-16' } }) === 'streamer' && personajeDe('streamer') === 'Señor de los Dragones', 'Streamer');
-  ok(personajeDe('jugador') === 'Ninja' && personajeDe('qa') === 'Juez' && personajeDe('lector') === 'Alma elemental' && personajeDe('escritor') === 'Árbol sabio' && personajeDe('inversionista') === 'Criador de bestias', 'personajes de los roles');
+  ok(personajeDe('jugador') === 'Ninja' && personajeDe('qa') === 'Juez' && personajeDe('lector') === 'Alma elemental' && personajeDe('escritor') === 'Árbol sabio' && personajeDe('inversionista') === 'Criador de bestias' && personajeDe('mecenas') === 'Mercader del desierto', 'personajes de los roles');
   ok(Object.keys(ROLES).every((k) => PERSONAJES[k]), 'cada rol tiene personaje');
   ok(Object.keys(TITULOS).length === 6 && TITULOS.pro === 'PRO' && !TITULOS.elite, 'títulos');
   ok(etiquetaDe('fundador', 'C') === 'Fundador · Élite C' && etiquetaDe(null, 'S') === 'Élite S' && etiquetaDe(null, null) === '', 'etiqueta de título y élite'); }
