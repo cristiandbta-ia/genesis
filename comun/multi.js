@@ -165,6 +165,46 @@ function armarPalanca() {
     botones.append(b);
   }
   capa.append(base, botones); caja.append(capa);
+  if (sim.palanca.modo === 'posicion') {
+  // La palanca mueve la mira en proporción a cuánto la empujas: media palanca = media distancia, y al soltar se
+  // queda quieta donde está (no sigue de largo). Solo al tope, pegada al borde, sigue avanzando despacio y parejo
+  // para llegar a lo que quede lejos.
+  const ALCANCE = sim.palanca.alcance || 0.45; // fracción del ancho que recorre la mira con la palanca al tope
+  const BORDE = sim.palanca.borde || 0.5;      // pantallas por segundo al tope, siempre igual (sin acelerar)
+  const topeY = 1 - sim.palanca.alto; const ratio = ANCHO_LIENZO() / ALTO_LIENZO();
+  let dedo = null; let fx = 0; let fy = 0; let tope = false; let bx = 0.5; let by = 0.4; let ax = 0.5; let ay = 0.4; let previo = 0; let conocida = false;
+  const desdeEstado = () => { if (conocida) return; const m = estadoActual && sim.palanca.mira(estadoActual, yo); if (m) { ax = m[0]; ay = m[1]; conocida = true; } };
+  desdeEstado();
+  const fijar = (x, y) => { ax = Math.max(0, Math.min(1, x)); ay = Math.max(0, Math.min(topeY, y)); verMiraPropia(ax, ay); enviarMira(sim.apuntar(ax, ay)); };
+  const mover = (ev) => {
+    const r = base.getBoundingClientRect(); const radio = r.width / 2 || 1;
+    let dx = ev.clientX - (r.left + radio); let dy = ev.clientY - (r.top + radio);
+    const d = Math.hypot(dx, dy); if (d > radio) { dx = (dx / d) * radio; dy = (dy / d) * radio; }
+    perilla.style.transform = `translate(${dx}px, ${dy}px)`;
+    fx = dx / radio; fy = dy / radio; tope = d >= radio * 0.95;
+    if (jugando) fijar(bx + fx * ALCANCE, by + fy * ALCANCE * ratio);
+  };
+  // Al tocar, la mira se ancla donde está; al soltar, se queda ahí.
+  const soltar = () => { dedo = null; fx = 0; fy = 0; tope = false; perilla.style.transform = ''; base.classList.remove('activa'); };
+  base.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (base.setPointerCapture) try { base.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } dedo = ev.pointerId; base.classList.add('activa'); desdeEstado(); bx = ax; by = ay; mover(ev); });
+  base.addEventListener('pointermove', (ev) => { if (ev.pointerId === dedo) { ev.preventDefault(); mover(ev); } });
+  for (const t of ['pointerup', 'pointercancel']) base.addEventListener(t, (ev) => { if (ev.pointerId === dedo) soltar(); });
+  const vuelta = ++palancaVuelta;
+  const cuadro = (ahora) => {
+    if (vuelta !== palancaVuelta || !document.getElementById('palanca-capa')) return;
+    const dt = previo ? Math.min(0.05, (ahora - previo) / 1000) : 0; previo = ahora;
+    if (jugando && dedo !== null && tope) {
+      // Al tope el ancla avanza a velocidad fija en esa dirección.
+      const l = Math.hypot(fx, fy) || 1;
+      bx = Math.max(-ALCANCE, Math.min(1 + ALCANCE, bx + (fx / l) * BORDE * dt)); by = Math.max(-ALCANCE, Math.min(topeY + ALCANCE, by + (fy / l) * BORDE * dt * ratio));
+      fijar(bx + fx * ALCANCE, by + fy * ALCANCE * ratio);
+    }
+    requestAnimationFrame(cuadro);
+  };
+  requestAnimationFrame(cuadro);
+  return true;
+  }
+  // Modo velocidad (La nave): la palanca da velocidad a la mira.
   // La mira propia empieza donde la tiene la partida; la palanca le da velocidad.
   let dedo = null; let vx = 0; let vy = 0; let ax = 0.5; let ay = 0.4; let previo = 0;
   const desdeEstado = () => { const m = estadoActual && sim.palanca.mira(estadoActual, yo); if (m) { ax = m[0]; ay = m[1]; } };
