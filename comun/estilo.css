@@ -477,8 +477,11 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .grupo-miembros{list-style:none;padding:0;margin:0 0 8px}
 .grupo-miembros li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--linea)}
 .grupo-miembros li .boton.chico{margin:0 0 0 auto}
-.grupo-crear{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.grupo-crear input{flex:1 1 140px}
+.grupo-crear{display:flex;flex-direction:row;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.grupo-crear input{flex:1 1 140px;min-width:0}
+.grupo-crear .boton{flex:none}
+.formulario select,.grupo-crear select{appearance:none;-webkit-appearance:none;min-height:44px;padding:0 28px 0 10px;border:2px solid var(--linea);border-radius:8px;background:var(--fondo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b9a8d9' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 9px center;color:var(--tinta);font:16px var(--texto)}
+.formulario textarea{padding:10px 12px;border-radius:8px;border:2px solid var(--linea);background:var(--fondo);color:var(--tinta);font:16px var(--texto)}
 .rol-elegir{display:grid;gap:4px;margin:8px 0}
 .rol-rango{font-weight:700;margin:6px 0 4px}
 .rol-barra{height:10px;border-radius:999px;background:rgba(0,0,0,.3);border:1px solid var(--linea);overflow:hidden}
