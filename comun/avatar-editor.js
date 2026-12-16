@@ -64,5 +64,5 @@ export function abrirEditorAvatar(actual, id, alGuardar = () => {}) {
   });
   pintar();
   document.body.append(capa);
-  guardar.focus();
+  guardar.focus({ preventScroll: true }); capa.querySelector('.avatar-panel').scrollTop = 0;
 }
