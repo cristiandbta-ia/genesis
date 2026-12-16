@@ -39,7 +39,7 @@ const PPS = sim.PASOS_POR_SEGUNDO;
 
 document.title = `${info.nombre} · Genesis`;
 $('titulo').textContent = `${info.nombre.toUpperCase()} · ${info.genero}`;
-$('volver').href = salon; $('al-salon').href = salon;
+$('volver').href = `${salon.split('#')[0]}#genesis`; $('al-salon').href = salon;
 lienzo.setAttribute('aria-label', `Juego ${info.nombre}. ${info.ayuda}`);
 
 // ---------- Controles ----------
