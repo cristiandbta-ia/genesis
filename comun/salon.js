@@ -72,7 +72,7 @@ async function pintarSalon() {
   const m = $('maquinas'); m.textContent = '';
   for (const j of JUEGOS) m.append(maquina(j));
   $('equipo').textContent = ''; $('duelos').textContent = '';
-  for (const j of MULTI) $(j.tipo === 'duelo' ? 'duelos' : 'equipo').append(maquina(j, true));
+  for (const j of MULTI.filter((x) => !x.prueba)) $(j.tipo === 'duelo' ? 'duelos' : 'equipo').append(maquina(j, true));
   pintarUltimos();
 }
 // Últimos juegos jugados: arriba del Salón para volver a ellos rápido (de tu cuenta o de este teléfono).
@@ -380,7 +380,7 @@ async function pintarNumeros() {
   }
   const tb = el('table', { className: 'tabla' });
   const cab = tb.insertRow(); ['Máquina', 'Partidas', 'Mejor'].forEach((x) => { const th = el('th', { textContent: x }); cab.append(th); });
-  for (const j of [...JUEGOS, ...MULTI.filter((m) => m.tipo === 'equipo')]) { const x = t[j.id] || { partidas: 0, mejor: 0 }; const tr = tb.insertRow(); tr.insertCell().textContent = j.nombre; tr.insertCell().textContent = x.partidas; tr.insertCell().textContent = x.partidas ? x.mejor : '—'; }
+  for (const j of [...JUEGOS, ...MULTI.filter((m) => m.tipo === 'equipo' && !m.prueba)]) { const x = t[j.id] || { partidas: 0, mejor: 0 }; const tr = tb.insertRow(); tr.insertCell().textContent = j.nombre; tr.insertCell().textContent = x.partidas; tr.insertCell().textContent = x.partidas ? x.mejor : '—'; }
   const srv = await monedasDeCuenta();
   c.textContent = '';
   c.append(el('p', { textContent: `${srv ? srv.saldo : bolsa().saldo} monedas esta semana · moneda dorada ${(srv ? srv.dorada : dorada.disponible()) ? 'disponible' : 'usada hoy'}${srv ? ' · se guardan en tu cuenta' : ''}` }));

@@ -176,7 +176,7 @@ function armarPalanca() {
   base.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (base.setPointerCapture) try { base.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } dedo = ev.pointerId; base.classList.add('activa'); desdeEstado(); mover(ev); });
   base.addEventListener('pointermove', (ev) => { if (ev.pointerId === dedo) { ev.preventDefault(); mover(ev); } });
   for (const t of ['pointerup', 'pointercancel']) base.addEventListener(t, (ev) => { if (ev.pointerId === dedo) soltar(); });
-  const vuelta = ++palancaVuelta; const VEL = 0.9; // pantallas por segundo con la palanca al tope
+  const vuelta = ++palancaVuelta; const VEL = sim.palanca.vel || 0.9; // pantallas por segundo con la palanca al tope
   const cuadro = (ahora) => {
     if (vuelta !== palancaVuelta || !document.getElementById('palanca-capa')) return;
     const dt = previo ? Math.min(0.05, (ahora - previo) / 1000) : 0; previo = ahora;

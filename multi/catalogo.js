@@ -6,6 +6,9 @@ export const MULTI = [
     ayuda: 'Cada quien con su nave: dispara sola y tú te mueves y activas tu escudo. Juntos en un carril hacen un rayo doble para los meteoros grandes. Protejan a la Galactica y reparen a quien quede averiado poniéndose en su carril.' },
   { id: 'tripulacion2', nombre: 'Tripulación 2', tipo: 'equipo', min: 1, max: 4, genero: 'Artilleros en equipo', color: '--a3', practicaConBanda: true,
     ayuda: 'Todos en la misma nave, vista de frente. Mueve tu mira con el control redondo de la izquierda, mantén DISPARAR y guarda los misiles para los grandes. Los meteoros se parten en pedazos más chicos: no dejen que lleguen.' },
+  // Prueba de mecánica: no sale en el Salón, se entra desde el mapa de la G.
+  { id: 'nave', nombre: 'Tripulación 2 · La nave', tipo: 'equipo', min: 1, max: 4, genero: 'Prueba de mecánica', color: '--a2', prueba: true, practicaConBanda: true,
+    ayuda: 'Toda la tripulación dentro de la nave. Camina con el thumbstick o tocando un cuarto y mantén USAR para operarlo: puente, radar, artillería, eléctrico, reactor, trajes y comedor. Apaguen incendios, tapen fugas y no dejen que el reactor se caliente.' },
   { id: 'vitral', nombre: 'Vitral', tipo: 'equipo', min: 1, max: 4, genero: 'Armar en equipo', color: '--a1',
     ayuda: 'Juntos arman un vitral. Atrapa con tu canasta los vidrios de tu color con las figuras que te faltan; lo que no sirve rebota y lo que se escapa no quita nada. Las doradas ayudan a quien más le falta. Son 5 vitrales: mientras más rápido, más puntos.' },
   { id: 'banda', nombre: 'Banda', tipo: 'equipo', min: 1, max: 4, genero: 'Ritmo en grupo', color: '--acento', practicaConBanda: true,
