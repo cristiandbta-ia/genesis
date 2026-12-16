@@ -64,10 +64,10 @@ function ropa(tipo, color, luz) {
 function cuello(tipo, color) {
   const s = sombra(color);
   if (tipo === 1) return `<path d="M44 92 Q60 102 76 92 L78 100 Q60 110 42 100 Z" fill="${color}"/><path d="M68 100 L72 124 L64 122 Z" fill="${s}"/>`;
-  if (tipo === 2) return `<path d="M50 94 Q60 104 70 94" stroke="${color}" stroke-width="2" fill="none"/><path d="M60 100 L64 106 L60 112 L56 106 Z" fill="${color}"/>`;
-  if (tipo === 3) return `<path d="M50 96 L58 100 L50 105 Z M70 96 L62 100 L70 105 Z" fill="${color}"/><circle cx="60" cy="100" r="3" fill="${s}"/>`;
+  if (tipo === 2) return `<path d="M48 94 Q60 108 72 94" stroke="${color}" stroke-width="3" fill="none"/><path d="M60 104 L66 111 L60 118 L54 111 Z" fill="${color}" stroke="${s}" stroke-width="1.5"/>`;
+  if (tipo === 3) return `<path d="M46 94 L58 100 L46 107 Z M74 94 L62 100 L74 107 Z" fill="${color}" stroke="${s}" stroke-width="1.5"/><circle cx="60" cy="100" r="4" fill="${s}"/>`;
   if (tipo === 4) return `<path d="M46 94 L74 94 L60 114 Z" fill="${color}"/><path d="M46 94 L74 94" stroke="${s}" stroke-width="3"/>`;
-  if (tipo === 5) return `<path d="M48 94 Q60 108 72 94" stroke="#FFD84A" stroke-width="3" stroke-dasharray="3 2" fill="none"/><circle cx="60" cy="104" r="3" fill="${color}"/>`;
+  if (tipo === 5) return `<path d="M46 94 Q60 112 74 94" stroke="#FFD84A" stroke-width="4" stroke-dasharray="4 2" fill="none"/><circle cx="60" cy="108" r="5" fill="${color}" stroke="#FFD84A" stroke-width="2"/>`;
   return '';
 }
 
@@ -140,8 +140,8 @@ ${cabelloFrente(c.cabello, pelo)}
 ${ojos(o)}${boca(b)}
 <circle cx="43" cy="69" r="4" fill="#FF7AB8" opacity=".4"/><circle cx="77" cy="69" r="4" fill="#FF7AB8" opacity=".4"/>
 ${sombrero(c.sombrero, COLORES[c.sombreroColor])}
-<rect x="38" y="104" width="44" height="18" rx="9" fill="${OSCURO}" stroke="${luz}" stroke-width="2"/>
-<rect x="45" y="111" width="8" height="3" fill="${luz}"/><rect x="47.5" y="108.5" width="3" height="8" fill="${luz}"/>
-<circle cx="71" cy="110" r="2.5" fill="#FF3DCB"/><circle cx="76" cy="115" r="2.5" fill="#7CFF4F"/>
+<rect x="42" y="121" width="36" height="15" rx="7.5" fill="${OSCURO}" stroke="${luz}" stroke-width="2"/>
+<rect x="47" y="127" width="7" height="2.5" fill="${luz}"/><rect x="49.25" y="124.75" width="2.5" height="7" fill="${luz}"/>
+<circle cx="68" cy="126" r="2.2" fill="#FF3DCB"/><circle cx="72.5" cy="130" r="2.2" fill="#7CFF4F"/>
 </svg>`;
 }
