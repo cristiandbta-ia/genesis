@@ -36,13 +36,25 @@ export const XP = {
 };
 
 // Premios al cerrar la semana, por lugar en el top semanal de cada máquina arcade.
+// 11 escalones. Desde el último lugar (210 monedas, 20 XP y 1 moneda dorada) cada escalón sube poco a poco,
+// cerca de 20 a 25 % en monedas y XP.
+export const ESCALERA_SEMANA = [
+  // [hasta el lugar, monedas, xp, doradas]
+  [1, 1750, 160, 5],
+  [2, 1400, 135, 4],
+  [3, 1150, 115, 4],
+  [4, 950, 95, 3],
+  [5, 780, 75, 3],
+  [7, 620, 60, 2],
+  [10, 500, 48, 2],
+  [15, 400, 38, 2],
+  [20, 320, 30, 1],
+  [25, 260, 25, 1],
+  [30, 210, 20, 1],
+];
 export function premioDeLugar(lugar) {
-  if (lugar === 1) return { monedas: 70, xp: 150, doradas: 1 };
-  if (lugar === 2) return { monedas: 50, xp: 100, doradas: 0 };
-  if (lugar === 3) return { monedas: 35, xp: 75, doradas: 0 };
-  if (lugar <= 10) return { monedas: 20, xp: 40, doradas: 0 };
-  if (lugar <= 30) return { monedas: 10, xp: 20, doradas: 0 };
-  return null;
+  const e = ESCALERA_SEMANA.find(([hasta]) => lugar >= 1 && lugar <= hasta);
+  return e ? { monedas: e[1], xp: e[2], doradas: e[3] } : null;
 }
 // Premios al cerrar una temporada de la moneda dorada, por lugar en el top 100 de cada máquina.
 // 14 escalones. Monedas: al menos 70 veces la primera tabla. Doradas: 10 o más para todo el top 100.
