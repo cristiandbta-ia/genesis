@@ -386,6 +386,8 @@ export default async function handler(req, res) {
       if (!cobro.cobrada) return res.status(409).json({ error: `Necesitas ${Math.ceil(total)} monedas.`, sinMonedas: true });
       try { await llamar('inc_comprar', { p_orden: o.id, p_comprador: u.id, p_pct: pct }); }
       catch { await sumarMonedas(u, { monedas: total }); return res.status(400).json({ error: 'No se pudo comprar. Te devolvimos tus monedas.' }); }
+      // Rol de Mecenas: cuenta compras y ventas (aquí y, cuando abra, en el Bazar).
+      try { await cambiarProgresoDe(u.id, (x) => { x.cont.compras = (x.cont.compras || 0) + 1; }); await cambiarProgresoDe(o.vendedor, (x) => { x.cont.ventas = (x.cont.ventas || 0) + 1; }); } catch (_) {}
       return ok({ saldo: cobro.saldo, total });
     }
 

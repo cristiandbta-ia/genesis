@@ -60,6 +60,8 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
 { ok(rolDe(estadoVacio()) === 'jugador', 'rol de una cuenta nueva');
   // Jugador ya no sube por jugar mucho: 300 partidas sueltas no le ganan a 2 libros terminados.
   ok(rolDe({ ...estadoVacio(), partidas: 300, doradas: 20, cont: { libros: { terminados: 2 } } }) === 'lector', 'jugar muchas partidas no debe sumar al rol de Jugador');
+  ok(rolDe({ ...estadoVacio(), cont: { ventas: 3, compras: 2, libros: { comprados: 2 } } }) === 'mecenas', 'vender y comprar debe dar Mecenas');
+  ok(rolDe({ ...estadoVacio(), cont: { libros: { comprados: 4 } } }) === 'lector', 'comprar libros ya es de Lector');
   ok(rolDe({ ...estadoVacio(), partidas: 60, mejorRachaJuego: 7, cont: { seguidas5: 6, diasRacha: 6, libros: { terminados: 2 } } }) === 'jugador', 'las rachas sí suman al rol de Jugador');
   { const s = estadoVacio(); for (let k = 0; k < 10; k += 1) registrarPartida(s, { juego: 'torre', e: { puntos: 1 }, modo: 'libre', fecha: '2026-12-14' });
     registrarPartida(s, { juego: 'salto', e: { puntos: 1 }, modo: 'libre', fecha: '2026-12-15' }); registrarPartida(s, { juego: 'salto', e: { puntos: 1 }, modo: 'libre', fecha: '2026-12-16' });

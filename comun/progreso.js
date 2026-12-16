@@ -97,7 +97,8 @@ export function rolDe(s) {
     jugador: 5 * ((s.cont && s.cont.seguidas5) || 0) + 6 * ((s.cont && s.cont.diasRacha) || 0) + 3 * (s.mejorRachaJuego || 0),
     lector: 15 * (l.comprados || 0) + 5 * (l.terminados || 0),
     creador: 60 * ((s.cont && s.cont.publicadas) || 0),
-    mecenas: 12 * (l.comprados || 0),
+    // Mecenas: comprar y vender (participaciones de la Incubadora y, cuando abra, el Bazar). Vender pesa más.
+    mecenas: 12 * ((s.cont && s.cont.ventas) || 0) + 6 * ((s.cont && s.cont.compras) || 0),
     coleccionista: insignias >= 25 ? 2 * insignias : 0,
     espectador: 2 * ((s.cont && s.cont['ver-repeticion']) || 0),
     qa: 10 * ((s.cont && s.cont.qa) || 0), // 1 punto por cada error que el equipo confirma
