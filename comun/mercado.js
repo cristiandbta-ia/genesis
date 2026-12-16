@@ -165,7 +165,7 @@ function panelReportes() {
 
 // ---------- Usuarios (administradores) y títulos (fundadores) ----------
 const TITULOS_EQUIPO = [['', 'Sin título'], ['fundador', 'Fundador'], ['asociado', 'Asociado'], ['interno', 'Interno'], ['pro', 'PRO'], ['colega', 'Colega'], ['administrador', 'Administrador']];
-const ROLES_EQUIPO = { jugador: 'Jugador', lector: 'Lector', creador: 'Creador', mecenas: 'Mecenas', coleccionista: 'Coleccionista', espectador: 'Espectador', qa: 'QA' };
+const ROLES_EQUIPO = { jugador: 'Jugador', lector: 'Lector', creador: 'Creador', mecenas: 'Mecenas', inversionista: 'Inversionista', coleccionista: 'Coleccionista', espectador: 'Espectador', qa: 'QA' };
 // Filtros para buscar a las personas que hacen falta. Los primeros los pidió el fundador; el resto son ideas extra.
 const FILTROS_CUENTAS = [['', 'Todas las cuentas'], ['conducta', 'Con reportes de conducta'], ['alertas', 'Con alertas'], ['escritores', 'Escritores'], ['desarrolladores', 'Desarrolladores'], ['streamers', 'Streamers'],
   ['artistas', 'Artistas'], ['musicos', 'Músicos'], ['elite', 'Élite (C, B, A o S)'], ['qa', 'QA con errores confirmados'], ['beta', 'Jugadores Beta (dieron Hype)'], ['revision', 'Creadores con obras en revisión'],

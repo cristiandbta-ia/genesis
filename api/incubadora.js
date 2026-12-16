@@ -331,6 +331,8 @@ export default async function handler(req, res) {
       try { await llamar('inc_dar_hype', { p_proyecto: id, p_usuario: u.id }); }
       catch (err) { await sumarMonedas(u, { monedas: 1 }); return res.status(400).json({ error: err.estado === 409 ? 'Ya diste Hype a este juego.' : 'No se pudo dar Hype.' }); }
       await repartir(p, 1, 'Hype');
+      // Rol de Inversionista: cada Hype dado.
+      try { await cambiarProgresoDe(u.id, (x) => { x.cont.hypes = (x.cont.hypes || 0) + 1; }); } catch (_) {}
       return ok({ saldo: cobro.saldo });
     }
 
@@ -386,8 +388,8 @@ export default async function handler(req, res) {
       if (!cobro.cobrada) return res.status(409).json({ error: `Necesitas ${Math.ceil(total)} monedas.`, sinMonedas: true });
       try { await llamar('inc_comprar', { p_orden: o.id, p_comprador: u.id, p_pct: pct }); }
       catch { await sumarMonedas(u, { monedas: total }); return res.status(400).json({ error: 'No se pudo comprar. Te devolvimos tus monedas.' }); }
-      // Rol de Mecenas: cuenta compras y ventas (aquí y, cuando abra, en el Bazar).
-      try { await cambiarProgresoDe(u.id, (x) => { x.cont.compras = (x.cont.compras || 0) + 1; }); await cambiarProgresoDe(o.vendedor, (x) => { x.cont.ventas = (x.cont.ventas || 0) + 1; }); } catch (_) {}
+      // Rol de Mecenas: cuenta compras y ventas (aquí y, cuando abra, en el Bazar). Inversionista: participaciones compradas.
+      try { await cambiarProgresoDe(u.id, (x) => { x.cont.compras = (x.cont.compras || 0) + 1; x.cont.participaciones = (x.cont.participaciones || 0) + 1; }); await cambiarProgresoDe(o.vendedor, (x) => { x.cont.ventas = (x.cont.ventas || 0) + 1; }); } catch (_) {}
       return ok({ saldo: cobro.saldo, total });
     }
 
