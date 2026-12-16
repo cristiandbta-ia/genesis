@@ -37,7 +37,11 @@ const velocidad = () => { try { return Number(localStorage.getItem(VEL)) || 0; }
 const guardarVelocidad = (v) => { try { localStorage.setItem(VEL, String(Math.round(v))); } catch (_) { /* sin guardado */ } };
 
 async function cargar() {
-  try { datos = await api(); } catch (e) { $('bq-cuerpo').textContent = e.message; return; }
+  try { datos = await api(); } catch (e) {
+    const c = $('bq-cuerpo'); c.textContent = '';
+    if (e.soloFundadores) { $('bq-pestanas').textContent = ''; c.append(tarjeta('BITQUEST', el('p', { textContent: 'BitQuest es solo para fundadores de Genesis por ahora. Más adelante se podrá minar dentro de un juego.' }), el('a', { className: 'boton', href: '/', textContent: 'Volver al salón' }))); return; }
+    c.textContent = e.message; return;
+  }
   pintar();
 }
 function pestanas() {
@@ -252,7 +256,7 @@ function pintarRed(c) {
     el('p', { textContent: 'Cada bloque guarda el hash del anterior. Si alguien cambiara un bloque viejo, su hash cambiaría y la cadena dejaría de cuadrar: así se nota cualquier trampa.' })));
 }
 
-// ---------- Monitoreo (fundadores y administradores) ----------
+// ---------- Monitoreo (fundadores) ----------
 async function pintarAdmin(c) {
   c.append(el('p', { className: 'sub', textContent: 'Cargando el monitoreo…' }));
   let a; try { a = await api(null, 'bq=admin'); } catch (e) { c.textContent = e.message; return; }

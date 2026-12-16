@@ -949,3 +949,7 @@ grant execute on function bq_wallet(uuid), bq_boleto(uuid, int), bq_minar(uuid, 
 
 -- La Bolsa de Genesis: solo el servidor la lee (y la muestra a fundadores).
 revoke all on bolsa_interna, bolsa_movimientos from anon, authenticated;
+
+-- Incubadora: estudio y link oficial del juego (16 dic 2026).
+alter table inc_proyectos add column if not exists estudio text;
+alter table inc_proyectos add column if not exists enlace_oficial text;

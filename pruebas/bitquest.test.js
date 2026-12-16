@@ -86,12 +86,12 @@ console.log('bitquest ok · página: minar con Workers y boleto, celebrar el blo
 process.env.SUPABASE_URL = 'https://sb.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'k';
 const { bitquest } = await import('../api/_lib/bitquest.js');
 const pedidos = [];
-let fallo = null;
+let fallo = null; let titulo = 'fundador';
 globalThis.fetch = async (url, op = {}) => {
   const u = decodeURIComponent(String(url).replace('https://sb.test/rest/v1/', '')); pedidos.push([u, op.body ? JSON.parse(op.body) : null]);
   const r = (j, s = 200) => ({ ok: s < 400, status: s, text: async () => JSON.stringify(j) });
   if (u.startsWith('perfiles?select=tipo')) return r([{ tipo: 'adulto', nombre_visible: 'PLAYER2' }]);
-  if (u.startsWith('titulos')) return r([]);
+  if (u.startsWith('titulos')) return r(titulo ? [{ titulo, admin: false, elite: null }] : []);
   if (u.startsWith('perfiles?select=id,tipo&nombre_visible=ilike.')) return r(u.includes('Dos') ? [{ id: 'x', tipo: 'adulto' }, { id: 'y', tipo: 'adulto' }] : u.includes('Nino') ? [{ id: 'n', tipo: 'nino' }] : [{ id: 'p1', tipo: 'adulto' }]);
   if (u.startsWith('bq_wallets?select=usuario_id&direccion=eq.')) return r([{ usuario_id: 'p1' }]);
   if (u.startsWith('rpc/')) { if (fallo) return r({ code: 'P0001', message: fallo }, 400); return r({ tx: 1, monto: 1, comision: 0.01, para: 'BQ2' }); }
@@ -110,8 +110,13 @@ fallo = 'prueba'; o = await llamar({ accion: 'bq-bloque', boleto: 3, nonce: '99'
 fallo = null;
 o = await llamar({ accion: 'bq-bloque', boleto: 3, nonce: '9x' }); ok(o.s === 400, 'nonce con letras');
 o = await llamar({ accion: 'bq-boleto', nivel: 6 }); ok(o.s === 400, 'nivel 6');
-o = await llamar({ accion: 'bq-validar' }); ok(o.s === 403, 'validar solo equipo');
-o = await llamar({ accion: 'bq-pausa', pausar: true }); ok(o.s === 403, 'pausar solo equipo');
-o = await llamar(null, { bq: 'admin' }); ok(o.s === 403, 'monitoreo solo equipo');
-console.log('bitquest ok · servidor: enviar por nombre o dirección, nombres repetidos, niños, fondos, espera, prueba inválida y monitoreo solo del equipo');
+// Todo BitQuest es solo para fundadores: un administrador o un jugador no mina, no envía ni lee la cadena.
+for (const t of ['administrador', null]) {
+  titulo = t;
+  for (const [body, q] of [[null, {}], [null, { bq: 'admin' }], [{ accion: 'bq-boleto', nivel: 1 }, {}], [{ accion: 'bq-enviar', para: 'PLAYER1', monto: 1, comision: 0.01 }, {}], [{ accion: 'bq-validar' }, {}], [{ accion: 'bq-pausa', pausar: true }, {}]]) {
+    o = await llamar(body, q); ok(o.s === 403 && o.j.soloFundadores, `solo fundadores (${t || 'jugador'} ${body ? body.accion : q.bq || 'red'})`);
+  }
+}
+o = await llamar('anon'); ok(o.s === 401 && o.j.soloFundadores, 'sin cuenta no entra');
+console.log('bitquest ok · servidor: enviar por nombre o dirección, nombres repetidos, niños, fondos, espera, prueba inválida; todo BitQuest solo para fundadores');
 process.exit(0);

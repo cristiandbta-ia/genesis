@@ -198,9 +198,11 @@ export function prepararLector(alCambiar) { prepararPantalla(alCambiar); }
 
 // ---------- Equipo (pestaña aparte en Perfil, solo para el equipo) ----------
 export async function esDelEquipo() {
-  if (!cuenta.actual()) return false;
-  try { const d = await api('/api/creadores'); return Boolean(d.activo && d.equipo); } catch (_) { return false; }
+  if (!cuenta.actual()) { mostrarBitQuest(false); return false; }
+  try { const d = await api('/api/creadores'); mostrarBitQuest(Boolean(d.activo && d.permisos && d.permisos.fundador)); return Boolean(d.activo && d.equipo); } catch (_) { mostrarBitQuest(false); return false; }
 }
+// BitQuest es solo para fundadores: sus enlaces (mapa de la G y Bazar) solo se ven con una cuenta fundadora.
+function mostrarBitQuest(si) { document.querySelectorAll('.solo-fundadores').forEach((x) => x.classList.toggle('oculto', !si)); }
 export async function pintarEquipo() {
   const c = $('equipo-cuerpo'); if (!c) return; c.textContent = '';
   let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }

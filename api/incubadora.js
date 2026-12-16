@@ -104,6 +104,7 @@ async function detalle(id, u, yo) {
     id: p.id, titulo: p.titulo, resumen: p.resumen, descripcion: p.descripcion, genero: p.genero, buscamos: p.buscamos, portada: imagenes[p.portada] || null, etapa: p.etapa, abierto: p.abierto, creador: nom(p.creador_id),
     wishlist: wishlist.length, enWishlist: Boolean(u && wishlist.some((x) => x.usuario_id === u.id)),
     inspiracion: { tipo: p.inspiracion_tipo, nombre: p.inspiracion }, plataforma: p.plataforma, plataformaNombre: p.plataforma_nombre,
+    estudio: p.estudio || null, enlaceOficial: p.enlace_oficial || null,
     fechaDemo: p.fecha_demo, fechaLanzamiento: p.fecha_lanzamiento, precioDemo: Number(p.precio_demo), precioJuego: Number(p.precio_juego), demoHasta: p.demo_hasta,
     enlaceDemo: veDemo ? p.enlace_demo : null, enlaceJuego: veJuego ? p.enlace_juego : null,
     generado: Number(p.generado), distribuido: Number(p.distribuido), retenido: Number(p.retenido),
@@ -216,9 +217,11 @@ export default async function handler(req, res) {
       let inspiracion = texto(b.inspiracion, 80) || null;
       if (tipo === 'interna') { const j = [...JUEGOS, ...MULTI].find((x) => x.id === b.inspiracion); if (!j) return res.status(400).json({ error: 'Elige el juego de Genesis que te inspiró.' }); inspiracion = j.nombre; }
       if (tipo === 'externa' && !inspiracion) return res.status(400).json({ error: 'Escribe cómo se llama el juego que te inspiró.' });
+      const enlaceOficial = b.enlaceOficial ? enlace(b.enlaceOficial) : null;
+      if (b.enlaceOficial && !enlaceOficial) return res.status(400).json({ error: 'El link oficial debe empezar con https://' });
       const recientes = await sb(`inc_proyectos?select=id&creador_id=eq.${u.id}&creado=gte.${new Date(Date.now() - 86400000).toISOString()}`);
       if (recientes.length >= 3) return res.status(429).json({ error: 'Puedes postular hasta 3 ideas al día.' });
-      const [p] = await sb('inc_proyectos', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ creador_id: u.id, titulo, resumen, descripcion, genero: b.genero, buscamos: b.abierto ? texto(b.buscamos, 120) || null : null, plataforma: ['genesis', 'externo', 'exclusivo'].includes(b.plataforma) ? b.plataforma : null, abierto: Boolean(b.abierto), inspiracion_tipo: tipo, inspiracion: tipo === 'ninguna' ? null : inspiracion }) });
+      const [p] = await sb('inc_proyectos', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ creador_id: u.id, titulo, resumen, descripcion, genero: b.genero, buscamos: b.abierto ? texto(b.buscamos, 120) || null : null, plataforma: ['genesis', 'externo', 'exclusivo'].includes(b.plataforma) ? b.plataforma : null, abierto: Boolean(b.abierto), inspiracion_tipo: tipo, inspiracion: tipo === 'ninguna' ? null : inspiracion, estudio: texto(b.estudio, 60) || null, enlace_oficial: enlaceOficial }) });
       // Reparto inicial: 75 % al creador, 15 % a los fundadores en partes iguales. El 10 % Beta llega con el Hype.
       await sb('inc_equipo', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ proyecto: p.id, usuario_id: u.id, rol: 'Creador', pct: CREADORES }) });
       await sincronizarCreadores(p.id);
@@ -247,6 +250,8 @@ export default async function handler(req, res) {
       if (b.portada !== undefined) { c.portada = b.portada ? rutaValida(id, b.portada) : null; if (b.portada && !c.portada) return res.status(400).json({ error: 'Imagen no válida.' }); }
       if (b.plataforma !== undefined) c.plataforma = ['genesis', 'externo', 'exclusivo'].includes(b.plataforma) ? b.plataforma : null;
       if (b.plataformaNombre !== undefined) c.plataforma_nombre = texto(b.plataformaNombre, 40) || null;
+      if (b.estudio !== undefined) c.estudio = texto(b.estudio, 60) || null;
+      if (b.enlaceOficial !== undefined) { c.enlace_oficial = b.enlaceOficial ? enlace(b.enlaceOficial) : null; if (b.enlaceOficial && !c.enlace_oficial) return res.status(400).json({ error: 'El link oficial debe empezar con https://' }); }
       if (b.fechaDemo !== undefined) c.fecha_demo = fechaValida(b.fechaDemo);
       if (b.fechaLanzamiento !== undefined) c.fecha_lanzamiento = fechaValida(b.fechaLanzamiento);
       if (b.demoHasta !== undefined) c.demo_hasta = fechaValida(b.demoHasta);

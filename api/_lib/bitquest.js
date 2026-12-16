@@ -1,7 +1,7 @@
 // BitQuest (BQ): la cadena de bloques simulada de Genesis. Moneda interna del juego, sin valor en dinero.
 // Las reglas, la prueba de trabajo, el enlace entre bloques y el suministro se validan en la base (funciones bq_*).
 //   GET  ?bq=1                                   → reglas, tu wallet, tu historial, la red y los últimos bloques
-//   GET  ?bq=admin                               → monitoreo (fundadores y administradores)
+//   GET  ?bq=admin                               → monitoreo (fundadores; todo BitQuest es solo para fundadores)
 //   POST { accion: 'bq-boleto', nivel }          → boleto para minar en esa dificultad (D1 a D5)
 //   POST { accion: 'bq-bloque', boleto, nonce }  → entrega la prueba de trabajo; si vale, se agrega el bloque
 //   POST { accion: 'bq-enviar', para, monto, comision } → transacción a la mempool (para: nombre o dirección)
@@ -59,8 +59,11 @@ export async function bitquest(req, res, u) {
   const nino = Boolean(yo && yo.tipo === 'nino');
   const permisos = await permisosDe(u);
   const q = req.query || {};
+  // Todo BitQuest (minar, wallet, envíos, historial, red y monitoreo) es solo para fundadores.
+  // Los jugadores minarán más adelante dentro de un juego.
+  if (!u) return res.status(401).json({ error: 'BitQuest es solo para fundadores. Entra con tu cuenta.', soloFundadores: true });
+  if (!permisos.fundador) return res.status(403).json({ error: 'BitQuest es solo para fundadores de Genesis.', soloFundadores: true });
   if (req.method === 'GET' && q.bq === 'admin') {
-    if (!permisos.admin) return res.status(403).json({ error: 'Solo fundadores y administradores ven el monitoreo.' });
     const [rg, estado, wallets, txs, bloques, auditoria] = await Promise.all([
       reglas(), red(),
       sb('bq_wallets?select=usuario_id,direccion,hardware,bloques,ultimo_bloque,creado&order=bloques.desc&limit=500'),
@@ -97,7 +100,7 @@ export async function bitquest(req, res, u) {
     }
     const nombres = await nombresDe([...ultimos.map((b) => b.minero), ...mios.flatMap((t) => [t.de, t.para])]);
     return res.status(200).json({
-      activo: true, cuenta: Boolean(u), nino, admin: permisos.admin, reglas: rg, red: estado, wallet,
+      activo: true, cuenta: Boolean(u), nino, admin: permisos.fundador, reglas: rg, red: estado, wallet,
       pagos: rg.niveles.map((n) => ({ nivel: n.nivel, pago: pagoEn(rg, estado.altura + 1, n.nivel, estado.emitido) })),
       ultimos: ultimos.map((b) => bloquePublico(b, nombres)),
       historial: mios.map((t) => ({ id: t.id, tipo: t.de === u.id ? 'salida' : 'entrada', con: t.de === u.id ? (nombres[t.para] || 'Jugador') : (nombres[t.de] || 'Jugador'), dir: t.de === u.id ? t.para_dir : t.de_dir, monto: num(t.monto), comision: t.de === u.id ? num(t.comision) : 0, estado: t.estado, bloque: t.bloque, creado: t.creado })),
@@ -138,7 +141,7 @@ export async function bitquest(req, res, u) {
       return res.status(200).json({ ok: true, ...(await rpc('bq_cancelar', { p_de: u.id, p_tx: tx })) });
     }
     if (b.accion === 'bq-validar' || b.accion === 'bq-pausa') {
-      if (!permisos.admin) return res.status(403).json({ error: 'Solo fundadores y administradores.' });
+      if (!permisos.fundador) return res.status(403).json({ error: 'Solo fundadores.' });
       if (b.accion === 'bq-validar') return res.status(200).json({ ok: true, ...(await rpc('bq_validar', { p_usuario: u.id })) });
       return res.status(200).json({ ok: true, ...(await rpc('bq_pausar', { p_usuario: u.id, p_pausar: Boolean(b.pausar) })) });
     }

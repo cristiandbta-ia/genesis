@@ -95,10 +95,15 @@ function formularioIdea(chips, conCuenta) {
   const a = aviso();
   const genero = el('select', { name: 'genero', required: true }); genero.append(el('option', { value: '', textContent: 'Elige…' })); for (const g of generos) genero.append(el('option', { value: g, textContent: g }));
   const plataforma = el('select', { name: 'plataforma' }); for (const [v, x] of [['', 'Aún no sé'], ['genesis', 'En Genesis'], ['exclusivo', 'Exclusivo de Genesis'], ['externo', 'Solo fuera de Genesis (sin Hype)']]) plataforma.append(el('option', { value: v, textContent: x }));
+  const oficialSi = el('select', { name: 'tieneOficial' }); for (const [v, x] of [['no', 'No'], ['si', 'Sí']]) oficialSi.append(el('option', { value: v, textContent: x }));
+  const campoOficial = el('label', {}, 'Link oficial del juego', el('input', { name: 'enlaceOficial', type: 'url', placeholder: 'https://' }));
+  const verOficial = () => { campoOficial.hidden = oficialSi.value !== 'si'; }; oficialSi.addEventListener('change', verOficial); verOficial();
   const abiertoBox = el('input', { type: 'checkbox', name: 'abierto' });
   const roles = el('label', {}, 'Qué roles buscas', el('input', { name: 'buscamos', maxLength: 120, placeholder: 'Ej.: arte, música, programación' }));
   const verRoles = () => { roles.hidden = !abiertoBox.checked; }; abiertoBox.addEventListener('change', verRoles); verRoles();
   f.append(el('label', {}, 'Nombre del juego', el('input', { name: 'titulo', required: true, minLength: 3, maxLength: 60 })),
+    el('label', {}, 'Nombre del estudio', el('input', { name: 'estudio', maxLength: 60, placeholder: 'Si trabajas solo, puedes dejarlo vacío' })),
+    el('label', {}, '¿Tiene link oficial del juego?', oficialSi), campoOficial,
     el('label', {}, 'La idea en una frase', el('input', { name: 'resumen', required: true, minLength: 10, maxLength: 160 })),
     el('label', {}, 'Cómo se juega', el('textarea', { name: 'descripcion', required: true, minLength: 10, maxLength: 1500, rows: 4 })),
     el('label', {}, 'Género', genero),
@@ -109,7 +114,7 @@ function formularioIdea(chips, conCuenta) {
   f.addEventListener('submit', async (ev) => {
     ev.preventDefault(); const d = Object.fromEntries(new FormData(f)); a.textContent = 'Enviando…';
     try {
-      const r = await api({ accion: 'crear', titulo: d.titulo, resumen: d.resumen, descripcion: d.descripcion, genero: d.genero, plataforma: d.plataforma, buscamos: d.buscamos, abierto: Boolean(d.abierto), inspiracionTipo: d.inspiracionTipo, inspiracion: d.inspiracionTipo === 'interna' ? d.inspiracionInterna : d.inspiracionExterna });
+      const r = await api({ accion: 'crear', titulo: d.titulo, resumen: d.resumen, descripcion: d.descripcion, genero: d.genero, plataforma: d.plataforma, buscamos: d.buscamos, abierto: Boolean(d.abierto), inspiracionTipo: d.inspiracionTipo, inspiracion: d.inspiracionTipo === 'interna' ? d.inspiracionInterna : d.inspiracionExterna, estudio: d.estudio, enlaceOficial: d.tieneOficial === 'si' ? d.enlaceOficial : '' });
       modo = 'mios'; gestion = { id: r.id }; seccionGestion = 'datos'; pintarGestion(r.id, chips);
     } catch (err) { a.textContent = err.message; }
   });
@@ -132,9 +137,10 @@ async function pintarProyecto(id, chips) {
     p.portada ? el('img', { className: 'proyecto-portada', src: p.portada, alt: `Portada de ${p.titulo}` }) : null,
     el('h2', { className: 'proyecto-titulo', textContent: p.titulo }),
     p.resumen ? el('p', { className: 'proyecto-resumen', textContent: p.resumen }) : null,
-    el('p', { className: 'sub', textContent: `De ${p.creador}${p.genero ? ` · ${p.genero}` : ''}${p.inspiracion.tipo !== 'ninguna' && p.inspiracion.nombre ? ` · inspirado en ${p.inspiracion.nombre}${p.inspiracion.tipo === 'interna' ? ' (Genesis)' : ''}` : ''}` }),
+    el('p', { className: 'sub', textContent: `De ${p.creador}${p.estudio ? ` · ${p.estudio}` : ''}${p.genero ? ` · ${p.genero}` : ''}${p.inspiracion.tipo !== 'ninguna' && p.inspiracion.nombre ? ` · inspirado en ${p.inspiracion.nombre}${p.inspiracion.tipo === 'interna' ? ' (Genesis)' : ''}` : ''}` }),
     el('p', { textContent: p.descripcion }),
-    p.abierto && p.buscamos ? el('p', { className: 'sub', textContent: `Buscamos: ${p.buscamos}` }) : null);
+    p.abierto && p.buscamos ? el('p', { className: 'sub', textContent: `Buscamos: ${p.buscamos}` }) : null,
+    p.enlaceOficial ? el('p', {}, el('a', { href: p.enlaceOficial, target: '_blank', rel: 'noopener noreferrer', textContent: 'Sitio oficial del juego ↗' })) : null);
   const acciones = el('div', { className: 'acciones' });
   if (p.yo.cuenta) acciones.append(boton(`${p.meGusta ? '♥' : '♡'} ${p.likes}`, hacer(a, { accion: 'like', id, quitar: p.meGusta }, otra)), boton(`${p.enWishlist ? '★ En tu wishlist' : '☆ Wishlist'} · ${p.wishlist}`, hacer(a, { accion: 'wishlist', id, quitar: p.enWishlist }, otra)));
   else acciones.append(el('span', { className: 'sub', textContent: `♥ ${p.likes}` }));
@@ -282,6 +288,8 @@ function secAvances(p, otra) {
   const plat = el('select'); for (const [v, x] of [['', 'Sin definir'], ['genesis', 'En Genesis'], ['exclusivo', 'Exclusivo de Genesis'], ['externo', 'Fuera de Genesis (Steam u otra)']]) plat.append(el('option', { value: v, textContent: x, selected: (p.plataforma || '') === v }));
   campo('plataforma', 'Dónde se publica', plat);
   campo('plataformaNombre', 'Tienda externa', el('input', { value: p.plataformaNombre || '', maxLength: 40 }));
+  campo('estudio', 'Nombre del estudio', el('input', { value: p.estudio || '', maxLength: 60 }));
+  campo('enlaceOficial', 'Link oficial del juego', el('input', { type: 'url', placeholder: 'https://', value: p.enlaceOficial || '' }));
   campo('fechaDemo', 'Fecha de la demo', el('input', { type: 'date', value: p.fechaDemo || '' }));
   campo('fechaLanzamiento', 'Fecha de lanzamiento', el('input', { type: 'date', value: p.fechaLanzamiento || '' }));
   if (['produccion', 'demo', 'qa', 'lanzamiento'].includes(p.etapa)) {
