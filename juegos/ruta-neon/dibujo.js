@@ -509,37 +509,47 @@ function minimapa(g, M, e, x0, y0, w, h) {
   const [px, py] = en(e.dist); g.fillStyle = '#ff3c96'; g.fillRect(px - 4, py - 4, 8, 8); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(px - 4, py - 4, 8, 8);
 }
 
+// Zonas de la palanca y del botón de nitro del motor (comun/maquina.css): el HUD las deja libres.
+const PALANCA = { x: 180, y: 591, r: 43 }, BOTON = { x: 310, y: 594, r: 36 };
+// Anillo de carga alrededor del botón translúcido de nitro (también se ve en la repetición).
+function anilloNitro(g, e, paso, listo) {
+  const { x, y, r } = BOTON, activo = e.turboT > 0, lleno = listo || (e.turbo >= 100 && !activo);
+  const k = activo ? e.turboT / NITRO_PASOS : lleno ? 1 : e.turbo / 100, brilla = (lleno || activo) && (paso >> 3) % 2 === 0;
+  g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,0.14)'; g.beginPath(); g.arc(x, y, r + 5, 0, Math.PI * 2); g.stroke();
+  if (brilla) { g.shadowColor = '#ff961e'; g.shadowBlur = 14; }
+  g.strokeStyle = activo || lleno ? '#ff961e' : '#2EE6E6'; g.beginPath(); g.arc(x, y, r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); g.stroke();
+  g.shadowBlur = 0;
+  const s = 0.7; poli(g, [[x, y - 30], [x + 6 * s + 2, y - 20], [x + 3, y - 12], [x - 3, y - 12], [x - 6 * s - 2, y - 20]], lleno || activo ? '#ff6e1e' : 'rgba(255,110,30,0.5)');
+}
+
 function hud(g, e, C, f) {
   const M = MAPAS[e.mapa], A = AUTOS[e.auto], L = largoMapa(M), parpadeo = (e.paso >> 3) % 2 === 0;
-  letra(g, f, `${M.nombre} · ${A.nombre}`, 12, 12, 12, C.suave || '#b9a6d9');
-  for (let v = 0; v < 3; v += 1) { g.fillStyle = v < e.vidas ? (C.a1 || '#FF3DCB') : 'rgba(255,255,255,0.15)'; g.fillRect(ANCHO - 26 - v * 22, 12, 14, 14); }
-  minimapa(g, M, e, 8, 500, 96, 70);
-  const destello = e.ultimo === 'adelanto';
-  caja(g, 8, 576, 124, 56, destello ? '#ffe23c' : (C.a1 || '#FF3DCB'));
-  letra(g, f, 'PUNTOS', 18, 582, 11, '#c8bee6');
-  letra(g, f, String(e.puntos), 18, 596, 28, destello ? '#ffe23c' : '#fff');
-  letra(g, f, `${e.adel} REB.`, 124, 614, 10, '#c8bee6', 'right');
-  // estado: pits, daño o nitro (como la caja de NITRO del video)
-  const lleno = e.turbo >= 100 && e.turboT === 0, activo = e.turboT > 0, danado = e.vidas < 3 && e.pit === 0;
-  const aPits = danado && mod(M.pits[0] - e.dist, L) < 7000;
-  let borde = '#8c78be';
-  if (e.pit) borde = e.pit === 2 && parpadeo ? '#5aff82' : '#3ce6ff';
-  else if (aPits && !activo) borde = parpadeo ? '#ff4646' : '#8c283c';
-  else if (activo || lleno) borde = !activo || parpadeo ? '#ff961e' : '#8c78be';
-  else if (danado) borde = parpadeo ? '#ff4646' : '#8c283c';
-  caja(g, 228, 538, 124, 34, borde); llama(g, 236, 544);
-  if (e.pit === 2) { letra(g, f, 'PITS', 256, 541, 11, '#5ae6ff'); g.fillStyle = '#3a2a5e'; g.fillRect(256, 556, 84, 8); g.fillStyle = '#5aff82'; g.fillRect(256, 556, (84 * (PARADA - e.pitT)) / PARADA, 8); }
-  else if (e.pit) letra(g, f, 'PITS', 256, 546, 16, '#5ae6ff');
-  else if (activo) letra(g, f, 'NITRO', 256, 546, 16, '#ffbe46');
-  else if (aPits) letra(g, f, parpadeo ? 'PITS ▶' : 'DAÑO', 256, 546, 16, '#ff6464');
-  else if (lleno) letra(g, f, '¡NITRO!', 256, 546, 16, '#ffbe46');
-  else { g.fillStyle = '#3a2a5e'; g.fillRect(256, 550, 84, 10); g.fillStyle = C.a2 || '#2EE6E6'; g.fillRect(256, 550, (84 * e.turbo) / 100, 10); }
+  // arriba a la izquierda: carrera y auto, y el minimapa; arriba a la derecha: vidas y marcha
+  letra(g, f, `${M.nombre} · ${A.nombre}`, 10, 8, 11, C.suave || '#b9a6d9');
+  minimapa(g, M, e, 8, 26, 96, 70);
+  for (let v = 0; v < 3; v += 1) { g.fillStyle = v < e.vidas ? (C.a1 || '#FF3DCB') : 'rgba(255,255,255,0.15)'; g.fillRect(ANCHO - 24 - v * 20, 8, 12, 12); }
   const kmh = Math.floor(e.vel * 6.5), marcha = kmh > 3 ? Math.min(6, 1 + Math.floor(kmh / 55)) : 0;
-  caja(g, 228, 576, 124, 56, C.a2 || '#2EE6E6');
-  letra(g, f, 'MARCHA', 238, 582, 11, '#c8bee6');
-  letra(g, f, marcha ? String(marcha) : 'N', 238, 596, 28, '#fff');
-  letra(g, f, String(kmh), 270, 598, 16, activo ? '#ffb43c' : (C.a2 || '#2EE6E6'));
-  letra(g, f, 'KM/H', 270, 616, 10, '#c8bee6');
+  caja(g, 256, 26, 96, 52, C.a2 || '#2EE6E6');
+  letra(g, f, 'MARCHA', 264, 31, 10, '#c8bee6');
+  letra(g, f, marcha ? String(marcha) : 'N', 264, 44, 26, '#fff');
+  letra(g, f, String(kmh), 344, 46, 15, e.turboT > 0 ? '#ffb43c' : (C.a2 || '#2EE6E6'), 'right');
+  letra(g, f, 'KM/H', 344, 62, 9, '#c8bee6', 'right');
+  // arriba al centro: estado (pits o daño), solo cuando hay algo que avisar
+  const danado = e.vidas < 3 && e.pit === 0, aPits = danado && mod(M.pits[0] - e.dist, L) < 7000;
+  if (e.pit || danado) {
+    caja(g, 116, 26, 132, 30, e.pit ? (e.pit === 2 && parpadeo ? '#5aff82' : '#3ce6ff') : parpadeo ? '#ff4646' : '#8c283c');
+    if (e.pit === 2) { letra(g, f, 'PITS', 126, 34, 12, '#5ae6ff'); g.fillStyle = '#3a2a5e'; g.fillRect(170, 36, 68, 10); g.fillStyle = '#5aff82'; g.fillRect(170, 36, (68 * (PARADA - e.pitT)) / PARADA, 10); }
+    else letra(g, f, e.pit ? 'PITS' : aPits && parpadeo ? 'PITS ▶' : 'DAÑO', 182, 32, 16, e.pit ? '#5ae6ff' : '#ff6464', 'center');
+  }
+  // abajo a la izquierda: puntos (a un lado de la palanca)
+  const destello = e.ultimo === 'adelanto';
+  caja(g, 8, 562, 116, 56, destello ? '#ffe23c' : (C.a1 || '#FF3DCB'));
+  letra(g, f, 'PUNTOS', 18, 568, 10, '#c8bee6');
+  letra(g, f, String(e.puntos), 18, 581, 26, destello ? '#ffe23c' : '#fff');
+  letra(g, f, `${e.adel} REB.`, 116, 604, 9, '#c8bee6', 'right');
+  // abajo a la derecha: carga del nitro alrededor del botón
+  anilloNitro(g, e, e.paso, false);
+  if (e.turbo >= 100 && e.turboT === 0 && parpadeo) letra(g, f, '¡NITRO!', BOTON.x, BOTON.y - BOTON.r - 26, 12, '#ffbe46', 'center');
 }
 
 
@@ -583,12 +593,15 @@ function menu(g, e, C, f) {
     barra(g, f, 'ACELERACIÓN', 30, 182, (A.acel - 0.25) / 0.5, '#5aff82');
     barra(g, f, 'AGARRE', 30, 204, (A.agarre - 40) / 40, C.a2 || '#2EE6E6');
   }
-  // abajo: cómo elegir y cuánto falta para que elija solo
-  caja(g, 8, 560, 168, 72, '#8c78be'); caja(g, 184, 560, 168, 72, '#ff961e');
-  letra(g, f, '◀  ▶', 92, 572, 22, '#fff', 'center'); letra(g, f, 'CAMBIA', 92, 604, 12, '#c8bee6', 'center');
-  llama(g, 210, 574); letra(g, f, 'NITRO', 278, 574, 18, '#ffbe46', 'center'); letra(g, f, 'ELIGE', 278, 604, 12, '#c8bee6', 'center');
-  g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(8, 548, ANCHO - 16, 4);
-  g.fillStyle = color; g.fillRect(8, 548, Math.round((ANCHO - 16) * (1 - e.menuT / MENU_PASOS)), 4);
+  // cuánto falta para que elija solo (al pie del panel)
+  const pie = esMapa ? 248 : 230;
+  g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(0, pie - 4, ANCHO, 4);
+  g.fillStyle = color; g.fillRect(0, pie - 4, Math.round(ANCHO * (1 - e.menuT / MENU_PASOS)), 4);
+  // abajo: la palanca cambia y el botón de nitro elige
+  caja(g, 8, 562, 116, 56, '#8c78be');
+  letra(g, f, '◀  ▶', 66, 570, 18, '#fff', 'center'); letra(g, f, 'CAMBIA', 66, 596, 11, '#c8bee6', 'center');
+  anilloNitro(g, e, e.paso, true);
+  letra(g, f, 'ELIGE', BOTON.x, BOTON.y - BOTON.r - 26, 12, '#ffbe46', 'center');
 }
 
 // Cuenta regresiva en la parrilla y «¡YA!» al salir.

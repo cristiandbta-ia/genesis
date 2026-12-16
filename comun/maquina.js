@@ -74,6 +74,42 @@ const TECLAS = {
 document.addEventListener('keydown', (ev) => { const a = TECLAS[info.toque][ev.key]; if (a !== undefined && jugando) { ev.preventDefault(); if (!ev.repeat) accion(a); } });
 document.addEventListener('keyup', (ev) => { const a = TECLAS[info.toque][ev.key]; const c = info.controles.find((x) => x.accion === a); if (c?.soltar && jugando) accion(c.soltar); });
 
+// ---------- Palanca sobre la pantalla (opcional: «palanca» en el catálogo) ----------
+// Thumbstick translúcido abajo al centro de la pantalla: empujarlo a un lado manda -1 o 1, y si lo mantienes repite
+// (por ejemplo, cambiar de carril). Los controles con «palanca: true» van como botones translúcidos abajo a la derecha.
+// El juego deja libre esa franja en su dibujo. Solo se ve mientras se juega; los botones de abajo siguen igual.
+function armarPalanca() {
+  const capa = document.createElement('div'); capa.className = 'palanca-capa sobre-pantalla oculto';
+  const base = document.createElement('div'); base.className = 'palanca'; base.setAttribute('role', 'slider'); base.setAttribute('aria-label', 'Mover a la izquierda o a la derecha');
+  const perilla = document.createElement('div'); perilla.className = 'palanca-perilla'; base.append(perilla);
+  const botones = document.createElement('div'); botones.className = 'palanca-botones';
+  for (const c of info.controles.filter((x) => x.palanca)) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'palanca-boton principal'; b.textContent = c.etiqueta; b.setAttribute('aria-label', c.aria);
+    b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); b.classList.add('apretado'); accion(c.accion); });
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => b.classList.remove('apretado'));
+    botones.append(b);
+  }
+  capa.append(base, botones); lienzo.parentElement.append(capa);
+  const PRIMERA = info.palanca.primera || 380, REPITE = info.palanca.repetir || 230;
+  let dedo = null; let lado = 0; let reloj = null;
+  const quieto = () => { lado = 0; clearTimeout(reloj); reloj = null; };
+  const repetir = (espera) => { reloj = setTimeout(() => { if (lado) { accion(lado); repetir(REPITE); } }, espera); };
+  const mover = (ev) => {
+    const r = base.getBoundingClientRect(); const radio = r.width / 2 || 1;
+    const dx = Math.max(-radio, Math.min(radio, ev.clientX - (r.left + radio)));
+    perilla.style.transform = `translate(${dx}px, 0)`;
+    const f = dx / radio; const nuevo = f > 0.45 ? 1 : f < -0.45 ? -1 : 0;
+    if (nuevo && nuevo !== lado) { quieto(); lado = nuevo; accion(lado); repetir(PRIMERA); }
+    else if (lado && Math.abs(f) < 0.25) quieto(); // de vuelta al centro: se puede empujar otra vez
+  };
+  const soltar = () => { dedo = null; perilla.style.transform = ''; base.classList.remove('activa'); quieto(); };
+  base.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (base.setPointerCapture) try { base.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } dedo = ev.pointerId; base.classList.add('activa'); mover(ev); });
+  base.addEventListener('pointermove', (ev) => { if (ev.pointerId === dedo) { ev.preventDefault(); mover(ev); } });
+  for (const t of ['pointerup', 'pointercancel']) base.addEventListener(t, (ev) => { if (ev.pointerId === dedo) soltar(); });
+  return capa;
+}
+const palanca = info.palanca ? armarPalanca() : null;
+
 // ---------- Sonido (solo si la máquina lo trae; nace con un toque del jugador) ----------
 let audio = null;
 function encenderSonido() { if (!pantalla.sonar || audio) return; try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { audio = null; } }
@@ -104,7 +140,7 @@ function marcaDeAgua() {
 function jugar(semilla) {
   const e = sim.crear(semilla); const entradas = []; cola = []; jugando = true;
   const pasos = reloj();
-  $('mandos').classList.remove('oculto');
+  $('mandos').classList.remove('oculto'); if (palanca) palanca.classList.remove('oculto');
   return animar((ahora) => {
     for (let n = pasos(ahora); n > 0 && !e.fin; n -= 1) {
       const a = cola.length ? cola.shift() : 0;
@@ -114,7 +150,7 @@ function jugar(semilla) {
     }
     pantalla.dibujar(g, e, C, fuente);
     return !e.fin;
-  }).then(() => { jugando = false; $('mandos').classList.add('oculto'); return { e, entradas }; });
+  }).then(() => { jugando = false; $('mandos').classList.add('oculto'); if (palanca) palanca.classList.add('oculto'); return { e, entradas }; });
 }
 
 // ---------- Repetición (vertical, con marca de agua) ----------

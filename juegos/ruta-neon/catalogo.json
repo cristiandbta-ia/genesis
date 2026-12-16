@@ -16,12 +16,17 @@
     {
       "etiqueta": "NITRO",
       "accion": 2,
-      "aria": "Nitro"
+      "aria": "Nitro",
+      "palanca": true
     },
     {
       "etiqueta": "▶",
       "accion": 1,
       "aria": "Mover a la derecha"
     }
-  ]
+  ],
+  "palanca": {
+    "primera": 380,
+    "repetir": 230
+  }
 }
