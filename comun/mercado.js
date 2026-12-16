@@ -3,6 +3,8 @@ import { cuenta } from './genesis.js';
 import { avisarProgreso, aviso } from './avisos.js';
 import { refrescarBarra } from './barra.js';
 import { abrir as abrirLibro, prepararPantalla } from './lector.js';
+import { JUEGOS } from '../juegos/catalogo.js';
+import { MULTI } from '../multi/catalogo.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...hijos) => {
@@ -37,7 +39,7 @@ async function pintarBiblioteca() {
   let b; try { b = await api('/api/biblioteca'); } catch (_) { b = null; }
   c.textContent = '';
   if (!b || !b.activo) { c.append(el('p', { className: 'sub', textContent: 'La Biblioteca no está disponible ahora.' })); return; }
-  if (!b.libros.length) { c.append(el('p', { className: 'sub', textContent: 'Todavía no hay libros publicados. Los creadores los postulan en Perfil › Creadores.' })); return; }
+  if (!b.libros.length) { c.append(el('p', { className: 'sub', textContent: 'Pronto habrá libros.' })); return; }
   for (const l of b.libros) {
     const info = el('div', {},
       el('p', {}, el('strong', { textContent: l.titulo })),
@@ -108,8 +110,33 @@ export async function pintarEquipo() {
   let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }
   if (!d || !d.activo || !d.equipo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'Esta parte es solo para el equipo de Genesis.' }))); return; }
   const permisos = d.permisos || {};
-  c.append(panelUsuarios(permisos), panelRevision(d.porRevisar), panelCodigos(d.codigos));
+  c.append(panelReportes(), panelUsuarios(permisos), panelRevision(d.porRevisar), panelCodigos(d.codigos));
   if (permisos.fundador) c.append(panelTemporada(d.temporada));
+}
+
+// ---------- Errores reportados por los jugadores ----------
+const LUGARES = { salon: 'Salón', tabla: 'Gran Tabla', tv: 'TV', mercado: 'Mercado', perfil: 'Perfil', otro: 'Otro' };
+function panelReportes() {
+  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'EQUIPO · ERRORES REPORTADOS' }));
+  let estado = 'nuevo';
+  const filtros = el('div', { className: 'acciones' }); const lista = el('div', { 'aria-live': 'polite' });
+  const boton = (v, x) => { const b = el('button', { type: 'button', className: 'boton secundario', textContent: x }); b.addEventListener('click', () => { estado = v; cargar(); }); return b; };
+  filtros.append(boton('nuevo', 'Nuevos'), boton('revisado', 'Revisados'));
+  const cargar = async () => {
+    lista.textContent = ''; lista.append(el('p', { className: 'sub', textContent: 'Cargando…' }));
+    let r; try { r = await api('/api/creadores', { accion: 'reportes', estado }); } catch (err) { lista.textContent = ''; lista.append(el('p', { className: 'sub', textContent: err.message })); return; }
+    lista.textContent = '';
+    if (!r.reportes.length) { lista.append(el('p', { className: 'sub', textContent: estado === 'nuevo' ? 'No hay errores nuevos.' : 'Aún no hay revisados.' })); return; }
+    for (const x of r.reportes) {
+      const marcar = el('button', { type: 'button', className: 'boton secundario', textContent: estado === 'nuevo' ? 'Marcar revisado' : 'Volver a nuevos' });
+      marcar.addEventListener('click', async () => { marcar.disabled = true; try { await api('/api/creadores', { accion: 'reporte-revisado', id: x.id, reabrir: estado !== 'nuevo' }); cargar(); } catch (_) { marcar.disabled = false; } });
+      lista.append(el('div', { className: 'obra' },
+        el('p', {}, el('strong', { textContent: LUGARES[x.juego] || ([...JUEGOS, ...MULTI].find((j) => j.id === x.juego) || { nombre: x.juego }).nombre }), ` · ${x.quien} · ${new Date(x.creado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}`),
+        el('p', { textContent: x.texto }), el('div', { className: 'acciones' }, marcar)));
+    }
+  };
+  t.append(filtros, lista); cargar();
+  return t;
 }
 
 // ---------- Usuarios (administradores) y títulos (fundadores) ----------
@@ -128,7 +155,7 @@ function panelUsuarios(permisos) {
     for (const u of r.usuarios) lista.append(filaUsuario(u, r.fundador, cargar));
   };
   f.addEventListener('submit', (ev) => { ev.preventDefault(); cargar(); });
-  t.append(el('p', { className: 'sub', textContent: 'Desempeño, premios recibidos y señales de posible trampa de cada cuenta. No se muestran correos ni datos privados.' }), f, lista);
+  t.append(el('p', { className: 'sub', textContent: 'Desempeño, premios y alertas. Sin datos privados.' }), f, lista);
   cargar();
   return t;
 }
@@ -191,7 +218,7 @@ export async function pintarCreadores() {
 function formularioAlta(cr) {
   const f = el('form', { className: 'tarjeta formulario' });
   f.append(el('p', { className: 'etiqueta', textContent: cr ? 'TU PERFIL DE CREADOR' : 'DARTE DE ALTA COMO CREADOR' }));
-  if (!cr) f.append(el('p', { className: 'sub', textContent: 'Publica libros, juegos o arte en Genesis. Tu obra queda ligada a tu cuenta desde el inicio y recibes el 80 % de lo que se gaste en ella.' }));
+  if (!cr) f.append(el('p', { className: 'sub', textContent: 'Publica tus libros, juegos y arte. Recibes el 80 % de lo que se gaste en tu obra.' }));
   const nombre = el('input', { name: 'nombre', required: true, minLength: 3, maxLength: 24, value: cr ? cr.nombre : '' });
   f.append(campo('Nombre de creador (público)', nombre));
   const casillas = el('div', { className: 'casillas' });
@@ -204,10 +231,10 @@ function formularioAlta(cr) {
   if (!cr) {
     f.append(el('p', { className: 'etiqueta', textContent: 'REGLAS DE CREADORES' }), el('ul', { className: 'reglas' },
       el('li', { textContent: 'Subes solo obras tuyas o con permiso de sus autores.' }),
-      el('li', { textContent: 'Todo pasa por revisión del equipo antes de publicarse, y debe ser apto para su edad.' }),
+      el('li', { textContent: 'El equipo revisa cada obra antes de publicarla.' }),
       el('li', { textContent: 'Dices si usaste inteligencia artificial para crearla.' }),
       el('li', { textContent: 'Recibes el 80 % de lo que se gaste en tu obra, en monedas de Genesis.' }),
-      el('li', { textContent: 'No pedimos tu nombre legal, dirección, identificación ni datos bancarios.' })));
+      el('li', { textContent: 'No pedimos datos personales.' })));
     f.append(el('label', { className: 'casilla' }, el('input', { type: 'checkbox', name: 'acepto', required: true }), ' Acepto las reglas de creadores'));
   }
   const aviso = el('p', { className: 'sub', role: 'status' });
@@ -257,7 +284,7 @@ function formularioObra() {
         if (!s.ok) throw new Error('No se pudo subir el archivo. Inténtalo de nuevo.');
         await api('/api/creadores', { accion: 'listo', id: r.id });
       }
-      aviso.textContent = 'Listo: tu obra está en revisión. El equipo te avisa aquí cuando la apruebe.';
+      aviso.textContent = 'Listo: tu obra está en revisión.';
       f.reset(); setTimeout(pintarCreadores, 1200);
     } catch (err) { aviso.textContent = err.message; }
     enviar.disabled = false;

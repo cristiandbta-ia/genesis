@@ -282,3 +282,17 @@ alter table titulos drop constraint if exists titulos_elite_check;
 alter table titulos add constraint titulos_elite_check check (elite in ('C','B','A','S'));
 alter table titulos drop constraint if exists titulos_titulo_check;
 alter table titulos add constraint titulos_titulo_check check (titulo in ('fundador','asociado','interno','pro','colega','administrador'));
+
+-- Errores que reportan los jugadores (dic 2026): dónde pasó y qué pasó. Los ven los administradores en Perfil › Equipo.
+create table if not exists reportes (
+  id bigint generated always as identity primary key,
+  usuario_id uuid references perfiles(id) on delete set null,
+  juego text not null,
+  texto text not null check (char_length(texto) between 10 and 600),
+  version text,
+  estado text not null default 'nuevo' check (estado in ('nuevo','revisado')),
+  revisado_por uuid references perfiles(id) on delete set null,
+  creado timestamptz default now()
+);
+create index if not exists reportes_estado on reportes (estado, creado desc);
+alter table reportes enable row level security;

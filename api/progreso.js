@@ -9,6 +9,9 @@ import { semanaDe } from './_lib/juegos.js';
 import { cargar, guardar, respuesta, ahoraMexico, insigniasDeCierreDeMes, premiosDeSemana } from './_lib/progreso.js';
 import { sumarMonedas } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
+import { JUEGOS } from '../juegos/catalogo.js';
+import { MULTI } from '../multi/catalogo.js';
+const LUGARES_REPORTE = [...JUEGOS.map((j) => j.id), ...MULTI.map((m) => m.id), 'salon', 'tabla', 'tv', 'mercado', 'perfil', 'otro'];
 import { rolDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA } from '../comun/progreso.js';
 
 export default async function handler(req, res) {
@@ -57,6 +60,16 @@ export default async function handler(req, res) {
     } else if (b.accion === 'unir' && b.invitado && typeof b.invitado === 'object') {
       if (s.cont.unido) return res.status(200).json({ activo: true, ...respuesta(s, { xp: 0, insignias: [], detalle: [] }, xp0) });
       s.cont.unido = fecha; r = unir(s, b.invitado, fecha);
+    } else if (b.accion === 'reportar') {
+      // Reporte de error de un jugador: dónde pasó y qué pasó. Hasta 5 al día por cuenta.
+      const donde = String(b.juego || ''); const texto = String(b.texto || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+      if (!LUGARES_REPORTE.includes(donde)) return res.status(400).json({ error: 'Elige dónde pasó.' });
+      if (texto.length < 10) return res.status(400).json({ error: 'Cuéntanos un poco más.' });
+      const hoyN = s.cont.reporteFecha === fecha ? s.cont.reportes || 0 : 0;
+      if (hoyN >= 5) return res.status(429).json({ error: 'Ya enviaste 5 reportes hoy. Gracias.' });
+      await sb('reportes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ usuario_id: u.id, juego: donde, texto, version: String(b.version || '').slice(0, 20) || null }) });
+      s.cont.reporteFecha = fecha; s.cont.reportes = hoyN + 1; await guardar(u, s);
+      return res.status(200).json({ activo: true, ok: true });
     } else if (b.accion === 'canjear') {
       // Códigos promocionales: uno por cuenta, con límite de intentos fallidos al día.
       const codigo = String(b.codigo || '').toUpperCase().replace(/\s+/g, '');

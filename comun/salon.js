@@ -13,7 +13,7 @@ const el = (tag, props = {}, ...hijos) => { const n = document.createElement(tag
 const nombreDe = (id) => (juegoPorId(id) || MULTI.find((m) => m.id === id) || { nombre: id }).nombre;
 
 // ---------- Pestañas ----------
-const PESTANAS = ['genesis', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'];
+const PESTANAS = ['genesis', 'reportar', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'];
 const alAbrir = { tabla: () => { cargarTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarRepeticiones(); pintarVistas(); }, mercado: () => abrirMercado(chips), perfil: () => abrirServicio() };
 // #perfil-libros abre el Perfil en ese servicio (los enlaces del mapa de la G).
 function mostrar() {
@@ -53,9 +53,9 @@ async function pintarSalon() {
   const doradaLibre = srv ? srv.dorada : dorada.disponible();
   const elegir = $('reto-maquinas'); elegir.textContent = '';
   if (!doradaLibre) {
-    $('reto-texto').textContent = 'Ya usaste tu moneda dorada de hoy. Mañana tienes otra para la máquina que quieras.';
+    $('reto-texto').textContent = 'Ya la usaste. Mañana tienes otra.';
   } else {
-    $('reto-texto').textContent = 'Úsala en la máquina que quieras: una sola partida que se graba y entra a la Gran Tabla de hoy de esa máquina.';
+    $('reto-texto').textContent = 'Una partida al día en la máquina que elijas.';
     for (const j of RANKEABLES) elegir.append(el('a', { className: 'boton secundario', href: `/juegos/${j.id}/?modo=reto`, textContent: j.nombre }));
   }
   const m = $('maquinas'); m.textContent = '';
@@ -82,10 +82,10 @@ function chips(contenedor, opciones, activo, alElegir) {
 }
 // Las secciones de la Gran Tabla. Solo Competitivo y Personal traen repetición.
 const MODOS_TABLA = [
-  ['competitivo', 'Competitivo', 'COMPETITIVO', 'Las 100 mejores cuentas con moneda dorada de la temporada, cada una con su repetición. Al cerrar la temporada, cada lugar recibe su premio.'],
-  ['libre', 'Libre', 'MODO LIBRE', 'Las 50 mejores cuentas en modo libre de siempre, con su mejor puntaje.'],
-  ['semana', 'Semanal', 'ESTA SEMANA', 'Las 30 mejores cuentas desde el lunes, con su mejor puntaje.'],
-  ['personal', 'Personal', 'TU MEJOR PUNTAJE', 'Tu mejor partida en cada juego. Toca «Ver» para verla de nuevo.'],
+  ['competitivo', 'Competitivo', 'COMPETITIVO', 'Top 100 de la temporada.'],
+  ['libre', 'Libre', 'MODO LIBRE', 'Top 50 de siempre.'],
+  ['semana', 'Semanal', 'ESTA SEMANA', 'Top 30 de la semana.'],
+  ['personal', 'Personal', 'TU MEJOR PUNTAJE', 'Tu mejor partida en cada juego.'],
 ];
 let modoTabla = 'competitivo';
 let cualSemana = 'actual';
@@ -120,7 +120,7 @@ function personalLocal(c) {
   const filas = RANKEABLES.filter((j) => t[j.id] && t[j.id].mejor > 0).map((j) => ({ juego: j.id, puntos: t[j.id].mejor }));
   if (!filas.length) { c.textContent = ''; c.append(el('p', { textContent: 'Aún no tienes puntajes. ¡Juega una partida!' })); }
   else filasTabla(c, { activa: true, tipo: 'personal', filas }, '');
-  c.prepend(el('p', { className: 'sub', textContent: 'Entra a tu cuenta en Perfil para guardar tus récords en la Gran Tabla y volver a ver tus partidas.' }));
+  c.prepend(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para guardar tus récords.' }));
 }
 async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
   tablaElegida = juego; modoTabla = modo;
@@ -144,7 +144,7 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
   if (modo === 'semana') {
     chips($('tabla-semanas'), [['actual', 'Esta semana'], ['pasada', 'Semana pasada']], cualSemana, (v) => { cualSemana = v; cargarTabla(tablaElegida, 'semana'); });
     $('tabla-titulo').textContent = `${cualSemana === 'pasada' ? 'SEMANA PASADA' : 'ESTA SEMANA'} · ${nombreDe(juego).toUpperCase()}`;
-    $('tabla-sub').textContent = cualSemana === 'pasada' ? 'Cómo cerró la semana pasada y el premio de cada lugar. Los premios llegan al entrar el lunes.' : 'Las 30 mejores cuentas desde el lunes. Al cerrar la semana, cada lugar recibe su premio.';
+    $('tabla-sub').textContent = cualSemana === 'pasada' ? 'Así cerró la semana pasada.' : 'Top 30 de la semana.';
   }
   const t = await leerTabla(`juego=${juego}&tipo=${modo}${modo === 'semana' ? `&cual=${cualSemana}` : ''}${modo === 'competitivo' && temporadaElegida ? `&temporada=${temporadaElegida}` : ''}`);
   if (tablaElegida !== juego || modoTabla !== modo) return;
@@ -153,7 +153,7 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
   if (modo === 'competitivo' && t && t.temporada) {
     chips($('tabla-temporadas'), t.temporadas.map((x) => [String(x.id), `${x.nombre}${x.cerrada ? '' : ' (actual)'}`]), String(t.temporada.id), (v) => { temporadaElegida = v; cargarTabla(tablaElegida, 'competitivo'); });
     $('tabla-titulo').textContent = `${t.temporada.nombre.toUpperCase()} · ${nombreDe(juego).toUpperCase()}`;
-    $('tabla-sub').textContent = t.temporada.cerrada ? `Cerró el ${t.temporada.fin}. Estos fueron los premios de cada lugar.` : `Desde el ${t.temporada.inicio}. Las 100 mejores cuentas con moneda dorada, cada una con su repetición. Al cerrar la temporada, cada lugar recibe su premio.`;
+    $('tabla-sub').textContent = t.temporada.cerrada ? `Cerró el ${t.temporada.fin}.` : `Top 100 desde el ${t.temporada.inicio}.`;
   }
   const vacio = { competitivo: `Nadie ha usado su moneda dorada en ${nombreDe(juego)}. ¿Serás el primero?`, libre: `Aún no hay partidas en ${nombreDe(juego)}. ¿Serás el primero?`, semana: cualSemana === 'pasada' ? 'Nadie jugó esta máquina la semana pasada.' : 'Nadie ha marcado puntos esta semana. ¿Serás el primero?' }[modo];
   filasTabla($('tabla-lista'), t, vacio);
@@ -222,7 +222,7 @@ async function pintarColeccion(grupo = grupoColeccion) {
   const rol = $('nivel-rol'); if (rol) { rol.textContent = p.deCuenta ? [etiquetaDe(p.titulo, p.elite), p.rol && ROLES[p.rol] && `Rol: ${ROLES[p.rol]}`].filter(Boolean).join(' · ') : ''; rol.hidden = !rol.textContent; }
   $('nivel-numero').textContent = `Nivel ${n.nivel}`; $('nivel-xp').textContent = `${p.xp} XP`;
   $('nivel-relleno').style.width = `${Math.round((100 * n.dentro) / n.paraSubir)}%`;
-  $('nivel-sub').textContent = `Te faltan ${n.falta} XP para el nivel ${n.nivel + 1}.${p.racha > 1 ? ` Llevas ${p.racha} días seguidos entrando: cada visita vale ×${Math.min(10, p.racha)}.` : ''}`;
+  $('nivel-sub').textContent = `Te faltan ${n.falta} XP para el nivel ${n.nivel + 1}.${p.racha > 1 ? ` Racha de ${p.racha} días.` : ''}`;
   // Insignias por grupo.
   const total = COLECCIONABLES.filter((x) => ganados[x.id]).length;
   $('coleccion-cuenta').textContent = `Tienes ${total} de ${COLECCIONABLES.length}.`;
@@ -235,7 +235,7 @@ async function pintarColeccion(grupo = grupoColeccion) {
     d.append(medalla(x, tiene), el('strong', { textContent: x.nombre }), el('span', { className: 'vacia', textContent: tiene ? `Ganada el ${ganados[x.id]}` : x.pronto ? `Próximamente · ${x.como}` : x.otorga ? `La otorga el equipo · ${x.como}` : x.como }), el('span', { className: 'insignia-xp', textContent: `+${x.xp} XP` }));
     c.append(d);
   }
-  $('coleccion-donde').textContent = p.deCuenta ? 'Se guardan en tu cuenta.' : 'Se guardan en este teléfono. Al entrar a tu cuenta pasan a ella.';
+  $('coleccion-donde').textContent = p.deCuenta ? '' : 'Entra a tu cuenta para guardarlas.';
 }
 async function pintarVistas() {
   const c = $('vistas-cuerpo'); c.textContent = '';
@@ -304,6 +304,28 @@ pintarSalon();
 pintarPerfil((cuenta.actual() || {}).perfil || null);
 cuenta.perfil().then((p) => pintarPerfil(p)).catch(() => {});
 banner($('banner'));
+// Reportar un error: el jugador elige dónde pasó y cuenta qué pasó.
+{ const sel = $('reporte-juego'); const f = $('f-reporte');
+  if (sel && f) {
+    sel.append(el('option', { value: '', textContent: 'Elige…' }));
+    const grupo = (etiqueta, l) => { const g = el('optgroup', { label: etiqueta }); for (const [v, t] of l) g.append(el('option', { value: v, textContent: t })); sel.append(g); };
+    grupo('Máquinas', JUEGOS.map((j) => [j.id, j.nombre]));
+    grupo('En línea', MULTI.map((m) => [m.id, m.nombre]));
+    grupo('Genesis', [['salon', 'Salón'], ['tabla', 'Gran Tabla'], ['tv', 'TV'], ['mercado', 'Mercado'], ['perfil', 'Perfil'], ['otro', 'Otro']]);
+    f.addEventListener('submit', async (ev) => {
+      ev.preventDefault(); const aviso = $('reporte-aviso');
+      if (!cuenta.actual()) { aviso.textContent = 'Entra a tu cuenta para enviar un reporte.'; return; }
+      const boton = f.querySelector('button'); boton.disabled = true; aviso.textContent = 'Enviando…';
+      try {
+        const d = Object.fromEntries(new FormData(f));
+        const r = await fetch('/api/progreso', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ accion: 'reportar', juego: d.juego, texto: d.texto }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.activo === false) throw new Error(j.error || 'No se pudo enviar. Inténtalo de nuevo.');
+        aviso.textContent = '¡Gracias! Lo revisamos.'; f.reset();
+      } catch (err) { aviso.textContent = err.message; }
+      boton.disabled = false;
+    });
+  } }
 // Mapa de la G: los nombres de los juegos salen del catálogo.
 { const nombres = (l) => { const n = l.map((x) => x.nombre); return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : n.join(''); };
   const poner = (id, l) => { const e = $(id); if (e && l.length) e.textContent = nombres(l); };

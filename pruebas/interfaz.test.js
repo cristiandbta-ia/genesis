@@ -186,7 +186,7 @@ for (const m of MULTI) {
   w.localStorage.removeItem('genesis.visita-dia');
   await import(`${new URL('comun/salon.js', raiz)}?c=${carga += 1}`);
   await espera(); await espera();
-  const vis = () => ['genesis', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'].filter((x) => !d.getElementById(x).classList.contains('oculto'));
+  const vis = () => ['genesis', 'reportar', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'].filter((x) => !d.getElementById(x).classList.contains('oculto'));
   if (vis().join() !== 'salon') throw new Error('salón no es la pestaña inicial: ' + vis());
   await import(`${new URL('comun/barra.js', raiz)}?c=${carga += 1}`); await espera(); await espera();
   if (!d.querySelector('header .marca-g') || !/^\d+$/.test(d.getElementById('hud-monedas').textContent) || !/^[01]$/.test(d.getElementById('hud-doradas').textContent) || !/^Nv \d+$/.test(d.getElementById('hud-nivel').textContent) || d.getElementById('hud-nombre').textContent !== 'Invitado') throw new Error('barra de arriba incompleta: ' + d.querySelector('header').textContent);
@@ -201,7 +201,7 @@ for (const m of MULTI) {
   }
   if (d.querySelector('nav.menu a[data-pestana="perfil"]') || d.querySelectorAll('nav.menu a').length !== 4) throw new Error('el menú de abajo debe tener 4 íconos, sin Perfil');
   if (d.querySelector('header .marca-g').getAttribute('href') !== '/#genesis' || d.getElementById('hud-nombre').getAttribute('href') !== '/#perfil') throw new Error('la G o el nombre no llevan a donde deben');
-  if (d.querySelectorAll('#genesis .mapa-lista li').length < 15 || !/Galactica/.test(d.getElementById('mapa-equipo').textContent)) throw new Error('el mapa de la G está incompleto');
+  if (d.querySelectorAll('#genesis .mapa-lista li').length < 14 || !d.querySelector('#genesis a[href="#reportar"]') || d.querySelectorAll('#reporte-juego option').length < 12 || /títulos/i.test(d.getElementById('genesis').textContent) || !/Galactica/.test(d.getElementById('mapa-equipo').textContent)) throw new Error('el mapa de la G está incompleto');
   w.location.hash = '#perfil-libros'; await new Promise((r) => setTimeout(r, 5)); await espera();
   if (vis().join() !== 'perfil' || d.getElementById('s-libros').classList.contains('oculto')) throw new Error('el mapa no abre Perfil › Libros');
   w.location.hash = '#salon'; await new Promise((r) => setTimeout(r, 5)); await espera();

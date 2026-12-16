@@ -86,6 +86,20 @@ export default async function handler(req, res) {
       });
       return res.status(200).json({ activo: true, usuarios, fundador: yo.fundador });
     }
+    // Errores que reportan los jugadores: los ven los administradores.
+    if (b.accion === 'reportes' || b.accion === 'reporte-revisado') {
+      if (!(await esEquipo(u))) return res.status(403).json({ error: 'Solo administradores ven los reportes.' });
+      if (b.accion === 'reporte-revisado') {
+        const id = Number(b.id); if (!Number.isInteger(id)) return res.status(400).json({ error: 'Reporte desconocido.' });
+        await sb(`reportes?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ estado: b.reabrir ? 'nuevo' : 'revisado', revisado_por: u.id }) });
+        return res.status(200).json({ activo: true, ok: true });
+      }
+      const estado = b.estado === 'revisado' ? 'revisado' : 'nuevo';
+      const lista = await sb(`reportes?select=id,usuario_id,juego,texto,version,estado,creado&estado=eq.${estado}&order=creado.desc&limit=50`);
+      const ids = [...new Set(lista.map((x) => x.usuario_id).filter(Boolean))];
+      const nombres = ids.length ? await sb(`perfiles?select=id,nombre_visible&id=in.(${ids.join(',')})`) : [];
+      return res.status(200).json({ activo: true, reportes: lista.map(({ usuario_id: q, ...x }) => ({ ...x, quien: (nombres.find((n) => n.id === q) || {}).nombre_visible || 'Jugador' })) });
+    }
     if (b.accion === 'titulo') {
       const yo = await permisosDe(u); if (!yo.fundador) return res.status(403).json({ error: 'Solo los fundadores asignan títulos.' });
       const id = String(b.id || ''); if (!/^[0-9a-f-]{36}$/.test(id)) return res.status(400).json({ error: 'Cuenta desconocida.' });
