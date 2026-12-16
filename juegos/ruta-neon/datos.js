@@ -2,11 +2,12 @@
 // Mapa: tramos [largo, curva]. La curva va de -60 (izquierda) a 60 (derecha) y empuja al auto hacia afuera.
 // Auto: vmax (velocidad tope), acel (aceleración por paso), agarre (qué tan rápido cambia de carril).
 export const MAPAS = [
+// pits: [entrada, caja, salida] en la recta de meta (la meta está en 0). Se entra por el carril derecho con el auto dañado.
 // zonas: [desde (fracción de la vuelta), escenario]. El dibujo arma cada escenario (torres, puerto, puente, barrio, sierra).
   { id: 'costa', nombre: 'COSTA', tramos: [[6000, 0], [5000, 28], [4000, 0], [5000, -34], [3000, 0], [6000, 22], [4000, -22]],
-    zonas: [[0, 'torres'], [0.26, 'puerto'], [0.55, 'puente'], [0.76, 'barrio']], cielo: 'atardecer' },
+    zonas: [[0, 'torres'], [0.26, 'puerto'], [0.55, 'puente'], [0.76, 'barrio']], cielo: 'atardecer', pits: [400, 3000, 5600] },
   { id: 'montana', nombre: 'MONTAÑA', tramos: [[3000, 0], [3500, 48], [2500, -52], [3000, 36], [2500, 0], [3500, -44], [2500, 56], [3000, -30]],
-    zonas: [[0, 'sierra'], [0.5, 'desierto']], cielo: 'amanecer' },
+    zonas: [[0, 'sierra'], [0.5, 'desierto']], cielo: 'amanecer', pits: [300, 1500, 2700] },
 ];
 export const AUTOS = [
   { id: 'ligero', nombre: 'LIGERO', vmax: 34, acel: 0.7, agarre: 78, color: '#2EE6E6' },
