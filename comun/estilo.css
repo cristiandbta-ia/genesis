@@ -289,3 +289,20 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .perfil-pub p{margin:0;grid-column:1/-1;overflow-wrap:anywhere}
 .perfil-casillas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;text-align:left}
 .perfil-editar,.perfil-reporte{text-align:left;margin-top:10px}
+/* Barra de XP de la pantalla de nivel: se llena, brilla, revienta en destellos y vuelve a empezar */
+.pantalla-nivel-barra{position:relative;height:18px;margin:4px 0 6px;border-radius:9px;border:2px solid var(--linea);background:color-mix(in srgb,var(--fondo) 70%,transparent);overflow:visible}
+.pantalla-nivel-relleno{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:7px;background:linear-gradient(90deg,var(--a2),var(--acento),var(--a3));background-size:200% 100%;animation:nivel-corre 1.2s linear infinite;box-shadow:0 0 12px color-mix(in srgb,var(--acento) 60%,transparent)}
+.pantalla-nivel-relleno::after{content:"";position:absolute;inset:0;border-radius:7px;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);background-size:220% 100%;animation:nivel-brillo .9s linear infinite}
+.pantalla-nivel-barra.llena{border-color:var(--a3);box-shadow:0 0 22px var(--a3),0 0 44px color-mix(in srgb,var(--a3) 50%,transparent);animation:nivel-llena .42s ease-out}
+.pantalla-nivel-destellos{position:absolute;right:0;top:50%;width:0;height:0;pointer-events:none}
+.pantalla-nivel-destellos i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:2px;background:#FFD84A;box-shadow:0 0 10px #FFD84A;animation:nivel-chispa .6s ease-out forwards}
+.pantalla-nivel-destellos i:nth-child(3n){background:var(--a2);box-shadow:0 0 10px var(--a2)}
+.pantalla-nivel-destellos i:nth-child(3n+1){background:var(--a3);box-shadow:0 0 10px var(--a3)}
+.pantalla-nivel-xp{margin:0 0 10px;font:400 13px var(--pixel);color:var(--acento)}
+.pantalla-nivel-a.pop{animation:nivel-pop .42s cubic-bezier(.2,1.6,.4,1)}
+@keyframes nivel-corre{to{background-position:-200% 0}}
+@keyframes nivel-brillo{from{background-position:120% 0}to{background-position:-120% 0}}
+@keyframes nivel-llena{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes nivel-chispa{from{opacity:1;transform:rotate(var(--ang)) translateX(0) scale(1)}to{opacity:0;transform:rotate(var(--ang)) translateX(var(--dist)) scale(.3)}}
+@keyframes nivel-pop{0%{transform:scale(1)}45%{transform:scale(1.25)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.pantalla-nivel-relleno,.pantalla-nivel-relleno::after,.pantalla-nivel-barra.llena,.pantalla-nivel-destellos i,.pantalla-nivel-a.pop{animation:none}}

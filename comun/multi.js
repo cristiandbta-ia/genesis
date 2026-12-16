@@ -3,7 +3,7 @@
 // Los demás corren la misma simulación con la misma semilla y esos toques, así todos ven lo mismo.
 import { guardado, cuenta, estadisticas } from './genesis.js';
 import { enLinea, mostrarPremios, visitaDelDia } from './progreso-cliente.js';
-import { actualizarBarra, refrescarBarra } from './barra.js';
+import { actualizarBarra, refrescarBarra, fraccionesDe } from './barra.js';
 import { multiPorId, COLORES } from '../multi/catalogo.js';
 import { conectar } from './tiempo-real.js';
 
@@ -277,7 +277,7 @@ function terminar(e) {
   partidasSala += 1;
   const datos = { juego: id, personas: humanos, anfitrion: anfitrion && humanos >= 2, invitado: !anfitrion, revancha: duelo && partidasSala > 1, logros: logrosDe(e) };
   if (duelo && humanos === 2) { datos.gane = e.ganador === yo; datos.perfecto = datos.gane && e.marcador[1 - yo] === 0; }
-  enLinea(datos).then((r) => { mostrarPremios($('final'), r); if (r && r.ahora) actualizarBarra({ nivel: r.ahora.nivel }); }).catch(() => {});
+  enLinea(datos).then((r) => { mostrarPremios($('final'), r); if (r && r.ahora) actualizarBarra({ nivel: r.ahora.nivel }, fraccionesDe(r)); }).catch(() => {});
   $('otra').classList.toggle('oculto', !anfitrion);
   $('otra').textContent = duelo ? 'Revancha' : 'Otra partida';
   $('final-espera').classList.toggle('oculto', anfitrion);

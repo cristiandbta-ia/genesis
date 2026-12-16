@@ -107,14 +107,23 @@ globalThis.fetch = async (url, op = {}) => {
 {
   const w = new JSDOM('<!doctype html><body></body>', { url: 'https://genesis.test/', pretendToBeVisual: true }).window; poner(w);
   const { pantallaNivel } = await import('../comun/avisos.js');
-  pantallaNivel(4, 6); const d = w.document;
+  pantallaNivel(4, 6, { inicio: 0.7, fin: 0.25 }); const d = w.document;
   const p = d.querySelector('.pantalla-nivel');
-  ok(p && /SUBISTE DE NIVEL/.test(p.textContent) && d.querySelector('.pantalla-nivel-de b').textContent === '4' && d.querySelector('.pantalla-nivel-a b').textContent === '6', 'la pantalla de nivel no dice de qué nivel a cuál');
+  ok(p && /SUBISTE DE NIVEL/.test(p.textContent) && d.querySelector('.pantalla-nivel-de b').textContent === '4' && /al nivel 6/.test(d.querySelector('.pantalla-nivel-salto').getAttribute('aria-label')), 'la pantalla de nivel no dice de qué nivel a cuál');
   ok(/2 niveles/.test(p.textContent), 'debe decir que subió 2 niveles');
+  const rel = d.querySelector('.pantalla-nivel-relleno');
+  ok(rel && rel.style.width === '70%', 'la barra debe empezar donde ibas (70 %): ' + (rel && rel.style.width));
+  ok(d.querySelector('.pantalla-nivel-a b').textContent === '4', 'el número sube junto con la barra, no antes');
+  await new Promise((r) => setTimeout(r, 250 + 850 + 120));
+  ok(rel.style.width === '100%' && d.querySelector('.pantalla-nivel-barra').classList.contains('llena') && d.querySelector('.pantalla-nivel-a b').textContent === '5' && d.querySelectorAll('.pantalla-nivel-destellos i').length === 12, 'al llenarse la barra debe brillar, soltar destellos y subir al 5');
+  await new Promise((r) => setTimeout(r, 420 + 850 + 420 + 120));
+  ok(d.querySelector('.pantalla-nivel-a b').textContent === '6', 'debe llegar al nivel 6');
+  await new Promise((r) => setTimeout(r, 200));
+  ok(rel.style.width === '25%' && /Nivel 6/.test(d.querySelector('.pantalla-nivel-xp').textContent), 'al final la barra debe quedar en lo que llevas del nivel 6: ' + rel.style.width);
   ok(!pantallaNivel(6, 6) && d.querySelectorAll('.pantalla-nivel').length === 1, 'sin subir no debe salir otra');
   d.querySelector('.pantalla-nivel-seguir').click(); await new Promise((r) => setTimeout(r, 300));
   ok(!d.querySelector('.pantalla-nivel'), 'Seguir no cerró la pantalla');
-  console.log('subir de nivel ok · pantalla amplia, de qué nivel a cuál, botón Seguir');
+  console.log('subir de nivel ok · la barra de XP se llena por cada nivel, brilla, suelta destellos, sube el número y queda en lo que llevas; botón Seguir');
 }
 console.log('jugador ok');
 process.exit(0);

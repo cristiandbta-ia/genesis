@@ -19,28 +19,78 @@ export function aviso(texto, { tipo = 'xp', detalle = '', icono = '' } = {}) {
 }
 export const avisoNivel = (nivel) => aviso(`¡Subiste al nivel ${nivel}!`, { tipo: 'nivel', icono: '▲' });
 
+// Fracciones de la barra de XP antes y después (r.antes / r.ahora vienen del servidor o del teléfono).
+export const fraccionesDe = (r) => (r && r.antes && r.ahora && r.antes.paraSubir && r.ahora.paraSubir ? { inicio: r.antes.dentro / r.antes.paraSubir, fin: r.ahora.dentro / r.ahora.paraSubir } : null);
+
+// Sonido de la subida (con el mismo motor de música de los juegos). Si el navegador no deja sonar, no pasa nada.
+let audio = null;
+async function sonar(nombre, k = 0) {
+  try {
+    if (typeof window === 'undefined') return;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    if (!audio) audio = new AC(); if (audio.state === 'suspended') audio.resume();
+    const { musica } = await import('./musica.js'); const M = musica(audio); if (!M) return;
+    if (nombre === 'sube') M.efecto('nivel', k * 4); else if (nombre === 'llena') M.efecto('moneda', k * 4);
+  } catch (_) {}
+}
+
 // Subir de nivel: pantalla amplia que dice de qué nivel a cuál subiste, con un botón Seguir.
-// Si sube varios niveles de golpe, se ve el salto completo (por ejemplo, del 4 al 6).
-export function pantallaNivel(desde, hasta) {
+// La barra de experiencia se llena por cada nivel ganado: al llenarse brilla, salta un destello, suena y el
+// número sube; luego vuelve a empezar hasta el nivel nuevo y se queda en lo que ya llevas de él.
+// xp = { inicio, fin }: cuánto llevabas del nivel de antes y cuánto llevas del nuevo (de 0 a 1), si se sabe.
+export const TIEMPOS = { llenar: 850, festejo: 420, final: 600 };
+export function pantallaNivel(desde, hasta, xp = null) {
   if (typeof document === 'undefined' || !document.body || !(hasta > desde)) return null;
   const viejo = document.querySelector('.pantalla-nivel');
-  if (viejo) { desde = Math.min(desde, Number(viejo.dataset.desde) || desde); viejo.remove(); }
+  if (viejo) { desde = Math.min(desde, Number(viejo.dataset.desde) || desde); if (viejo._parar) viejo._parar(); viejo.remove(); }
   const hacer = (tag, clase, texto) => { const n = document.createElement(tag); if (clase) n.className = clase; if (texto != null) n.textContent = texto; return n; };
   const fondo = hacer('div', 'pantalla-nivel'); fondo.dataset.desde = String(desde);
   const caja = hacer('div', 'pantalla-nivel-caja'); caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-modal', 'true'); caja.setAttribute('aria-labelledby', 'pantalla-nivel-titulo');
   const titulo = hacer('p', 'pantalla-nivel-titulo', '¡SUBISTE DE NIVEL!'); titulo.id = 'pantalla-nivel-titulo';
   const salto = hacer('div', 'pantalla-nivel-salto');
   const de = hacer('div', 'pantalla-nivel-de'); de.append(hacer('span', 'pantalla-nivel-pal', 'Nivel'), hacer('b', null, String(desde)));
-  const a = hacer('div', 'pantalla-nivel-a'); a.append(hacer('span', 'pantalla-nivel-pal', 'Nivel'), hacer('b', null, String(hasta)));
+  const numero = hacer('b', null, String(desde));
+  const a = hacer('div', 'pantalla-nivel-a'); a.append(hacer('span', 'pantalla-nivel-pal', 'Nivel'), numero);
   salto.append(de, hacer('span', 'pantalla-nivel-flecha', '→'), a);
   salto.setAttribute('aria-label', `Del nivel ${desde} al nivel ${hasta}`);
+  // La barra: relleno, brillo que la recorre y destellos que saltan al llenarse.
+  const barra = hacer('div', 'pantalla-nivel-barra'); const relleno = hacer('span', 'pantalla-nivel-relleno'); const destellos = hacer('span', 'pantalla-nivel-destellos');
+  barra.append(relleno, destellos); barra.setAttribute('aria-hidden', 'true');
+  const pie = hacer('p', 'pantalla-nivel-xp', `Nivel ${desde}`);
   const detalle = hacer('p', 'pantalla-nivel-sub', hasta - desde > 1 ? `Subiste ${hasta - desde} niveles de una vez.` : 'Sigue jugando para llegar al siguiente.');
   const seguir = hacer('button', 'boton pantalla-nivel-seguir', 'Seguir'); seguir.type = 'button';
-  const cerrar = () => { fondo.classList.add('sale'); setTimeout(() => fondo.remove(), 250); document.removeEventListener('keydown', tecla); };
+  const timers = [];
+  const luego = (ms, f) => timers.push(setTimeout(f, ms));
+  fondo._parar = () => timers.forEach(clearTimeout);
+  const cerrar = () => { fondo._parar(); fondo.classList.add('sale'); setTimeout(() => fondo.remove(), 250); document.removeEventListener('keydown', tecla); };
   const tecla = (ev) => { if (ev.key === 'Escape' || ev.key === 'Enter') { ev.preventDefault(); cerrar(); } };
   seguir.addEventListener('click', cerrar); document.addEventListener('keydown', tecla);
-  caja.append(titulo, salto, detalle, seguir); fondo.append(caja); document.body.append(fondo);
+  caja.append(titulo, salto, barra, pie, detalle, seguir); fondo.append(caja); document.body.append(fondo);
   try { seguir.focus({ preventScroll: true }); } catch (_) {}
+
+  const ancho = (f, suave) => { relleno.style.transition = suave ? `width ${suave}ms cubic-bezier(.3,.1,.3,1)` : 'none'; relleno.style.width = `${Math.max(0, Math.min(1, f)) * 100}%`; };
+  const inicio = xp && Number.isFinite(xp.inicio) ? xp.inicio : 0; const fin = xp && Number.isFinite(xp.fin) ? xp.fin : 0;
+  const quieto = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pasos = hasta - desde;
+  if (quieto) { numero.textContent = String(hasta); ancho(fin); pie.textContent = `Nivel ${hasta}`; return fondo; }
+  // Si sube muchos de golpe, los primeros pasan más rápido para no hacer esperar.
+  const ritmo = pasos > 4 ? 0.45 : 1;
+  ancho(inicio);
+  let t = 250;
+  for (let k = 0; k < pasos; k += 1) {
+    const nivel = desde + k + 1;
+    luego(t, () => { barra.classList.remove('llena'); ancho(1, TIEMPOS.llenar * ritmo); pie.textContent = `Nivel ${nivel - 1} → ${nivel}`; sonar('llena', k); });
+    t += TIEMPOS.llenar * ritmo;
+    luego(t, () => {
+      barra.classList.add('llena'); numero.textContent = String(nivel);
+      a.classList.remove('pop'); void a.offsetWidth; a.classList.add('pop');
+      destellos.textContent = ''; for (let i = 0; i < 12; i += 1) { const s = hacer('i'); s.style.setProperty('--ang', `${i * 30}deg`); s.style.setProperty('--dist', `${26 + (i % 3) * 12}px`); destellos.append(s); }
+      sonar('sube', k);
+    });
+    t += TIEMPOS.festejo;
+    if (k < pasos - 1) luego(t, () => ancho(0));
+  }
+  luego(t, () => { ancho(0); luego(40, () => { ancho(fin, TIEMPOS.final); pie.textContent = `Nivel ${hasta}`; }); });
   return fondo;
 }
 
@@ -53,5 +103,5 @@ export function avisarProgreso(r) {
   if (r.xp > 0) aviso(`+${r.xp} XP`, { tipo: 'xp', detalle: otros.length ? otros.map(([t]) => t).join(' · ') : insignias.length ? 'por tus insignias' : '' });
   for (const [t, x] of r.detalle || []) if (!x) aviso(t, { tipo: 'insignia', icono: '●' });
   for (const b of insignias) aviso(`Insignia: ${b.nombre}`, { tipo: 'insignia', detalle: `+${b.xp} XP`, icono: '★' });
-  if (r.ahora && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('genesis:nivel', { detail: r.ahora.nivel }));
+  if (r.ahora && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('genesis:nivel', { detail: { nivel: r.ahora.nivel, xp: fraccionesDe(r) } }));
 }

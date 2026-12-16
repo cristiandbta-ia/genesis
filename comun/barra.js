@@ -3,7 +3,8 @@
 import { bolsa, dorada, cuenta, guardado, esNinos, monedasDeCuenta } from './genesis.js';
 import { leer } from './progreso-cliente.js';
 import { etiquetaDe } from './progreso.js';
-import { pantallaNivel } from './avisos.js';
+import { pantallaNivel, fraccionesDe } from './avisos.js';
+export { fraccionesDe };
 
 const CLAVE = 'genesis.barra';
 const $ = (id) => document.getElementById(id);
@@ -23,13 +24,14 @@ function pintar(d) {
 }
 const nombreActual = () => ((cuenta.actual() || {}).perfil || {}).nombre || 'Invitado';
 
-export function actualizarBarra(cambios) {
+// xp (opcional): cuánto llevabas del nivel antes y cuánto llevas del nuevo, para llenar la barra al subir.
+export function actualizarBarra(cambios, xp = null) {
   const antes = guardado.leer(CLAVE, null);
   const d = { ...(antes || { monedas: bolsa().saldo, doradas: dorada.disponible() ? 1 : 0, nivel: 0, nombre: nombreActual() }), ...cambios };
   guardado.escribir(CLAVE, d); pintar(d);
   // Solo avisa si es la misma persona y su nivel subió (no al entrar a otra cuenta).
   if (antes && antes.nombre === d.nombre && antes.nivel && d.nivel > antes.nivel) {
-    pantallaNivel(antes.nivel, d.nivel);
+    pantallaNivel(antes.nivel, d.nivel, xp);
     const n = $('hud-nivel'); if (n) { n.classList.remove('subio'); void n.offsetWidth; n.classList.add('subio'); }
   }
 }
@@ -45,6 +47,6 @@ export async function refrescarBarra() {
   });
 }
 
-if (typeof window !== 'undefined') window.addEventListener('genesis:nivel', (ev) => actualizarBarra({ nivel: ev.detail }));
+if (typeof window !== 'undefined') window.addEventListener('genesis:nivel', (ev) => { const x = ev.detail || {}; actualizarBarra({ nivel: typeof x === 'number' ? x : x.nivel }, x.xp || null); });
 actualizarBarra({});
 refrescarBarra();

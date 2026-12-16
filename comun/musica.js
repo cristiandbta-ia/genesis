@@ -200,6 +200,7 @@ export function musica(ctx) {
       else if (nombre === 'fallo') koto(t, hz(ac.raiz), { v: 0.14, pan, dur: 0.06, rl: 0 });
       else if (nombre === 'cortada') koto(t, hz(ac.raiz + 1), { v: 0.12, pan, dur: 0.08, rl: 0 });
       else if (nombre === 'seccion') { smp('hyoshigi', t, { v: 0.4, rs: 0.3 }); smp('hyoshigi', t + 0.11, { v: 0.32, rate: 1.05, rs: 0.3 }); smp('rin', t + 0.2, { v: 0.3, rl: 0.3 }); }
+      else if (nombre === 'nivel') { [0, 2, 4, 7, 9].forEach((k, i) => koto(t + 0.06 * i, hz(ac.tonos[k % ac.tonos.length] + 12 + (k >= ac.tonos.length ? 12 : 0)), { v: 0.17, pan: -0.4 + 0.2 * i, rl: 0.25 })); smp('campana', t + 0.32, { v: 0.5, rl: 0.45 }); smp('rin', t + 0.38, { v: 0.35, rl: 0.5 }); smp('taiko', t, { v: 0.5, rl: 0.3 }); }
       else if (nombre === 'fin') { smp('taiko', t, { v: 0.8, rl: 0.4 }); smp('rin', t + 0.1, { v: 0.4, rl: 0.5 }); }
     },
   };
