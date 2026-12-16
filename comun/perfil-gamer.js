@@ -7,6 +7,7 @@ import { COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { portadaJuego } from './arte.js';
 import { avatarSVG } from './avatar.js';
 import { abrirEditorAvatar, abrirEditorVitrina } from './avatar-editor.js';
+import { nombreRed } from './redes.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 
@@ -58,8 +59,8 @@ const enlaceJuego = (id) => (MULTI.some((m) => m.id === id) ? `/multi/${id}/` : 
 // p: el perfil público (api/_lib/publico.js). acciones: botones (Seguir, Editar…) que van bajo el letrero.
 export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   const etiqueta = etiquetaDe(p.titulo, p.elite);
-  const stats = el('div', { className: 'gamer-stats' },
-    ...[[p.nivel, 'Nivel'], [p.insignias, 'Insignias'], [p.mejorRacha, p.mejorRacha === 1 ? 'Día de racha' : 'Días de racha'], ...(p.nino ? [] : [[p.fans, p.fans === 1 ? 'Fan' : 'Fans'], [p.siguiendo, 'Siguiendo']])].map(([n, t]) => el('div', {}, el('b', { textContent: Number(n || 0).toLocaleString('es-MX') }), el('span', { textContent: t }))));
+  const stats = el('div', { className: `gamer-stats${p.nino ? '' : ' seis'}` },
+    ...[[p.nivel, 'Nivel'], [p.insignias, 'Insignias'], [p.mejorRacha, p.mejorRacha === 1 ? 'Día de racha' : 'Días de racha'], ...(p.nino ? [] : [[p.fama, 'Fama'], [p.fans, p.fans === 1 ? 'Fan' : 'Fans'], [p.siguiendo, 'Siguiendo']])].map(([n, t]) => el('div', {}, el('b', { textContent: Number(n || 0).toLocaleString('es-MX') }), el('span', { textContent: t }))));
   const jugando = p.jugando && juegoDe(p.jugando.id);
   const estado = p.activoHoy ? el('p', { className: 'gamer-estado activo' }, el('span', { className: 'punto', 'aria-hidden': 'true' }), 'Activo hoy')
     : el('p', { className: 'gamer-estado' }, el('span', { className: 'punto', 'aria-hidden': 'true' }), p.visto ? `Visto el ${fechaCorta(p.visto)}` : 'Sin actividad');
@@ -108,6 +109,7 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   const sobre = el('div', { className: 'gamer-caja' }, el('p', { className: 'etiqueta', textContent: 'SOBRE MÍ' }),
     p.nino ? el('p', { className: 'sub', textContent: 'Cuenta de niño: solo se ve su juego.' }) : !p.bio ? el('p', { className: 'sub', textContent: propio ? 'Escribe tu frase favorita con «Editar mi perfil».' : 'Sin frase todavía.' }) : null,
     (p.intereses || []).length ? el('div', { className: 'perfil-intereses' }, ...p.intereses.map((x) => el('span', { className: 'chip', textContent: (INTERESES.find(([k]) => k === x) || [x, x])[1] }))) : null,
+    (p.redes || []).length ? el('div', { className: 'perfil-intereses gamer-redes' }, ...p.redes.map((u) => el('a', { className: 'chip', href: u, target: '_blank', rel: 'noopener noreferrer nofollow ugc', textContent: `${nombreRed(u)} ↗` }))) : null,
     el('p', { className: 'sub', textContent: `${p.partidas} ${p.partidas === 1 ? 'partida' : 'partidas'} · en Genesis desde ${new Date(p.desde).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}` }));
   centro.append(el('div', { className: 'gamer-dos' }, actividad, sobre));
   centro.append(el('div', { className: 'gamer-botones' },

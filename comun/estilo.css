@@ -394,6 +394,8 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .gamer-stats span{text-align:center;line-height:1.2}
 .gamer-stats div{display:flex;flex-direction:column;align-items:center;border-left:1px solid var(--linea)}
 .gamer-stats div:first-child{border-left:0}
+.gamer-stats.seis{grid-template-columns:repeat(3,1fr)}
+.gamer-stats.seis div:nth-child(3n+1){border-left:0}
 .gamer-stats b{font-size:20px;color:var(--tinta)}
 .gamer-stats span{font-size:12px;color:var(--suave)}
 .gamer-vitrina{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:6px auto 0}
@@ -465,3 +467,6 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .avatar-tono{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--linea);background:var(--tono);cursor:pointer}
 .avatar-tono.elegido{border-color:#fff;box-shadow:0 0 0 2px var(--a1),0 0 10px var(--a1)}
 @media (min-width:700px){.avatar-editor{align-items:center}}
+
+.perfil-redes{display:grid;gap:6px;margin-bottom:8px}
+.gamer-redes{margin-top:6px}

@@ -15,6 +15,7 @@ import { MULTI } from '../multi/catalogo.js';
 const LUGARES_REPORTE = [...JUEGOS.map((j) => j.id), ...MULTI.map((m) => m.id), 'salon', 'tabla', 'tv', 'mercado', 'perfil', 'otro'];
 import { normalizar as normalizarAvatar } from '../comun/avatar.js';
 import { vitrinaDe, inventarioDe, normalizarVitrina } from '../comun/vitrina.js';
+import { normalizarRedes } from '../comun/redes.js';
 import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, INTERESES, PASES, puedeComprarPase, comprarPase, vistaPase } from '../comun/progreso.js';
 
 export default async function handler(req, res) {
@@ -43,6 +44,8 @@ export default async function handler(req, res) {
         const cambio = { intereses };
         if (!nino && b.bio !== undefined) { const bio = String(b.bio || '').replace(/\s+/g, ' ').trim().slice(0, 160); cambio.bio = bio || null; }
         await sb(`perfiles?id=eq.${u.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(cambio) });
+        // Redes sociales: viven en su progreso (sin tabla nueva). Niños no.
+        if (!nino && b.redes !== undefined) await cambiarProgresoDe(u.id, (x) => { x.redes = normalizarRedes(b.redes); });
         return res.status(200).json({ activo: true, ok: true });
       }
       if (nino) return res.status(403).json({ error: 'Las cuentas de niño no pueden hacer esto.' });
