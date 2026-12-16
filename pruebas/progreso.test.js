@@ -108,6 +108,13 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
   const r = registrarEnLinea(s, { juego: 'galactica', personas: 1, fecha: f }); monedas += r.monedas;
   ok(vistaPase(s).completo === f && s.insignias['pase-comun'] && r.insignias.some((b) => b.id === 'pase-comun') && monedas === 10, 'completar el pase da la insignia');
   ok(!puedeComprarPase(s, 'comun'), 'con el pase completo puedes comprar otro');
+  {
+    const a = estadoVacio(); const antes = puntosDeRoles(a);
+    comprarPase(a, 'comun', f); const d = puntosDeRoles(a);
+    ok(d.coleccionista - antes.coleccionista === 5 && d.mecenas - antes.mecenas === 6, 'comprar un pase común suma 5 a Coleccionista y 6 a Mecenas');
+    const b = estadoVacio(); const r0 = puntosDeRoles(b); comprarPase(b, 'rara', f); const r2 = puntosDeRoles(b);
+    ok(r2.coleccionista - r0.coleccionista === 15 && r2.mecenas - r0.mecenas === 16, 'un pase raro suma además su rareza (10) a los dos roles');
+  }
   ok(['poco-comun', 'rara', 'especial', 'unica', 'magnifica'].every((x) => porId[`pase-${x}`] && porId[`pase-${x}`].pronto), 'insignias de pase por rareza');
 }
 console.log(`progreso ok · nivel 8 = ${xpTotal(8)} XP, 21 = ${xpTotal(21)}, 42 = ${xpTotal(42)} · ${COLECCIONABLES.length} insignias`);

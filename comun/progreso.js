@@ -99,6 +99,8 @@ const n = (s, k) => (s.cont && s.cont[k]) || 0;
 // Rarezas de los objetos del Bazar y lo que suma al rol de Coleccionista comprar uno (además de los 5 por comprar).
 export const RAREZAS = [['comun', 'Común', 0], ['poco-comun', 'Poco común', 5], ['rara', 'Rara', 10], ['especial', 'Especial', 100], ['unica', 'Única', 1200], ['magnifica', 'Magnífica', 120000]];
 const puntosRarezas = (s) => RAREZAS.reduce((t, [k, , p]) => t + p * ((s.cont && s.cont.rarezas && s.cont.rarezas[k]) || 0), 0);
+// Pases de batalla comprados: cuentan como compra para Coleccionista y Mecenas, más su rareza (misma tabla que el Bazar).
+const puntosPases = (s) => RAREZAS.reduce((t, [k, , p]) => t + p * ((s.cont && s.cont.pasesRareza && s.cont.pasesRareza[k]) || 0), 0);
 // Compra en el Bazar: cuenta para Coleccionista (5 + su rareza) y para Mecenas (compras).
 export function registrarCompraBazar(s, rareza = 'comun') {
   s.cont.comprasBazar = (s.cont.comprasBazar || 0) + 1; s.cont.compras = (s.cont.compras || 0) + 1;
@@ -128,12 +130,12 @@ export function puntosDeRoles(s) {
     lector: 15 * (l.comprados || 0) + 5 * (l.terminados || 0),
     // Interesado: sigue proyectos de la Incubadora (cada proyecto cuenta una vez).
     interesado: 3 * largo(s, 'wishProy') + 1 * largo(s, 'likeProy') + 3 * largo(s, 'comentProy'),
-    // Mecenas: comprar y vender (participaciones de la Incubadora y, cuando abra, el Bazar). Vender pesa más.
-    mecenas: 12 * n(s, 'ventas') + 6 * n(s, 'compras'),
+    // Mecenas: comprar y vender (participaciones de la Incubadora y el Bazar; vender pesa más) y comprar pases (6 + su rareza).
+    mecenas: 12 * n(s, 'ventas') + 6 * n(s, 'compras') + 6 * n(s, 'pases') + puntosPases(s),
     // Inversionista: cada Hype dado y, además, cada vez que compra participaciones a otro jugador.
     inversionista: 10 * n(s, 'hypes') + 8 * n(s, 'participaciones'),
-    // Coleccionista: 1 por insignia, pero solo desde las 30; 5 por compra en el Bazar y extra según la rareza.
-    coleccionista: (insignias(s) >= 30 ? insignias(s) : 0) + 5 * n(s, 'comprasBazar') + puntosRarezas(s),
+    // Coleccionista: 1 por insignia, pero solo desde las 30; 5 por compra en el Bazar o por pase, y extra según la rareza.
+    coleccionista: (insignias(s) >= 30 ? insignias(s) : 0) + 5 * n(s, 'comprasBazar') + puntosRarezas(s) + 5 * n(s, 'pases') + puntosPases(s),
     // Espectador: mira la TV de Genesis (2 por repetición vista).
     espectador: 2 * n(s, 'ver-repeticion'),
   };
@@ -296,6 +298,7 @@ export function puedeComprarPase(s, tipo) {
 export function comprarPase(s, tipo, fecha) {
   s.pase = { tipo, comprado: fecha, avance: {}, hechas: [], completo: null };
   s.cont.pases = (s.cont.pases || 0) + 1;
+  s.cont.pasesRareza = { ...(s.cont.pasesRareza || {}), [tipo]: ((s.cont.pasesRareza || {})[tipo] || 0) + 1 };
   return otorgar(s, ['tienda'], fecha);
 }
 // Lo que se muestra del pase en la Tienda, el Perfil y el Salón.
