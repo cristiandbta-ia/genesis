@@ -104,8 +104,9 @@ function vistasFijas() {
   return v;
 }
 const vistaDePagina = (p) => Math.max(0, vistasFijas().findIndex((v) => v.includes(p)));
-function pintarFijo(direccion = 0) {
-  const escena = $('lector-hojas'); const v = vistasFijas()[estado.vista] || [0];
+// Arma la vista (una página, o dos en tableta) lista para ponerla en la escena.
+function crearPar(vista) {
+  const v = vistasFijas()[vista] || [0];
   const nuevas = document.createElement('div'); nuevas.className = 'lector-par';
   const anchoTotal = v.reduce((t, i) => t + estado.paginas[i].ancho, 0); const altoMax = Math.max(...v.map((i) => estado.paginas[i].alto));
   const escala = Math.min((innerWidth - 16) / anchoTotal, (innerHeight - 16) / altoMax);
@@ -116,23 +117,77 @@ function pintarFijo(direccion = 0) {
     const marco = document.createElement('iframe');
     marco.setAttribute('sandbox', ''); marco.setAttribute('title', `Página ${i + 1}`); marco.setAttribute('tabindex', '-1');
     marco.style.width = `${p.ancho}px`; marco.style.height = `${p.alto}px`; marco.style.transform = `scale(${escala})`;
-    marco.srcdoc = p.html; caja.append(marco); nuevas.append(caja);
+    marco.srcdoc = p.html; caja.append(marco);
+    const sombra = document.createElement('div'); sombra.className = 'lector-sombra'; caja.append(sombra);
+    nuevas.append(caja);
   }
-  const viejas = escena.firstElementChild;
-  if (viejas && direccion) {
-    viejas.classList.add(direccion > 0 ? 'sale-izq' : 'sale-der');
-    nuevas.classList.add(direccion > 0 ? 'entra-der' : 'entra-izq');
-    escena.append(nuevas);
-    requestAnimationFrame(() => requestAnimationFrame(() => nuevas.classList.remove('entra-der', 'entra-izq')));
-    setTimeout(() => viejas.remove(), 380);
-  } else { escena.textContent = ''; escena.append(nuevas); }
-  aplicarZoom(1, 0, 0);
-  const ultima = v[v.length - 1]; const total = estado.paginas.length;
+  nuevas.dataset.paginas = String(v.length);
+  return nuevas;
+}
+function actualizarDatos() {
+  const v = vistasFijas()[estado.vista] || [0]; const ultima = v[v.length - 1]; const total = estado.paginas.length;
   $('lector-pagina').textContent = v.length > 1 ? `Páginas ${v[0] + 1} y ${v[1] + 1} de ${total}` : `Página ${v[0] + 1} de ${total}`;
   $('lector-avance').max = String(vistasFijas().length - 1); $('lector-avance').value = String(estado.vista);
   $('lector-porcentaje').textContent = `${Math.round((100 * (ultima + 1)) / total)} %`;
   estado.alGuardar(v[0]);
   if (ultima === total - 1) estado.alTerminar();
+}
+function pintarFijo() {
+  giro = null;
+  const escena = $('lector-hojas'); escena.textContent = ''; escena.append(crearPar(estado.vista));
+  aplicarZoom(1, 0, 0); actualizarDatos();
+}
+
+// ----- Vuelta de hoja, como un libro -----
+// La hoja gira sobre su lomo (el borde izquierdo; en tableta, el centro). Hacia adelante, la hoja de encima se levanta
+// y deja ver la siguiente; hacia atrás, la anterior vuelve desde la izquierda y cubre la actual. Se puede arrastrar con el dedo.
+let giro = null;
+const conMovimiento = () => !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+function empezarGiro(dir) {
+  if (giro || !estado || estado.modo !== 'fijo') return null;
+  const destino = estado.vista + dir;
+  if (destino < 0 || destino >= vistasFijas().length) return null;
+  const escena = $('lector-hojas'); const viejas = escena.lastElementChild; if (!viejas) return null;
+  const nuevas = crearPar(destino);
+  let hoja;
+  if (dir > 0) { escena.insertBefore(nuevas, viejas); hoja = viejas; } else { escena.append(nuevas); hoja = nuevas; }
+  hoja.classList.add('girando');
+  hoja.style.transformOrigin = hoja.dataset.paginas === '2' ? 'center center' : 'left center';
+  giro = { dir, destino, viejas, nuevas, hoja, p: 0 };
+  ponerGiro(0, false);
+  return giro;
+}
+function ponerGiro(p, suave) {
+  if (!giro) return;
+  giro.p = Math.max(0, Math.min(1, p));
+  const angulo = giro.dir > 0 ? -180 * giro.p : -180 * (1 - giro.p);
+  giro.hoja.style.transition = suave ? 'transform .45s cubic-bezier(.3,.7,.3,1)' : 'none';
+  giro.hoja.style.transform = `rotateY(${angulo}deg)`;
+  const luz = Math.sin(Math.PI * giro.p);
+  for (const s of giro.hoja.querySelectorAll('.lector-sombra')) { s.style.transition = giro.hoja.style.transition.replace('transform', 'opacity'); s.style.opacity = String(0.55 * luz); }
+  const debajo = giro.dir > 0 ? giro.nuevas : giro.viejas;
+  for (const s of debajo.querySelectorAll('.lector-sombra')) { s.style.transition = giro.hoja.style.transition.replace('transform', 'opacity'); s.style.opacity = String(0.35 * (giro.dir > 0 ? 1 - giro.p : giro.p)); }
+}
+function terminarGiro(completar) {
+  const g = giro; if (!g) return;
+  ponerGiro(completar ? 1 : 0, true);
+  setTimeout(() => {
+    if (giro !== g || !estado) return;
+    giro = null;
+    if (completar) { g.viejas.remove(); estado.vista = g.destino; } else g.nuevas.remove();
+    const quedan = completar ? g.nuevas : g.viejas;
+    quedan.classList.remove('girando'); quedan.style.transform = ''; quedan.style.transition = ''; quedan.style.transformOrigin = '';
+    for (const s of quedan.querySelectorAll('.lector-sombra')) s.style.opacity = '0';
+    aplicarZoom(1, 0, 0);
+    if (completar) actualizarDatos();
+  }, 470);
+}
+// Pasar con un toque o una tecla: la hoja da la vuelta sola.
+function girar(dir) {
+  if (giro) return;
+  if (!conMovimiento()) { const n = vistasFijas().length; const v = Math.max(0, Math.min(n - 1, estado.vista + dir)); if (v !== estado.vista) { estado.vista = v; pintarFijo(); } return; }
+  if (!empezarGiro(dir)) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => terminarGiro(true)));
 }
 
 // ----- Texto que se acomoda (como Kindle): columnas del ancho de la pantalla, una por página -----
@@ -204,9 +259,7 @@ function pintarAjustes() {
 function ir(delta) {
   if (!estado || estado.modo === 'pdf') return;
   if (estado.modo === 'flujo') { irFlujo(delta); return; }
-  const n = vistasFijas().length; const v = Math.max(0, Math.min(n - 1, estado.vista + delta));
-  if (v === estado.vista) return;
-  estado.vista = v; pintarFijo(delta);
+  girar(delta > 0 ? 1 : -1);
 }
 function aplicarZoom(z, x, y) {
   if (!estado) return;
@@ -229,12 +282,23 @@ function prepararToques() {
     if (!puntos.has(ev.pointerId)) return; puntos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (pinza && puntos.size === 2) { const [a, b] = [...puntos.values()]; aplicarZoom(pinza.z * (Math.hypot(a.x - b.x, a.y - b.y) / pinza.d), estado.x, estado.y); }
     else if (inicio && estado.zoom > 1) aplicarZoom(estado.zoom, inicio.zx + ev.clientX - inicio.x, inicio.zy + ev.clientY - inicio.y);
+    else if (inicio && estado.modo === 'fijo' && conMovimiento()) {
+      // La hoja sigue al dedo: hacia la izquierda pasa adelante, hacia la derecha regresa.
+      const dx = ev.clientX - inicio.x; const dy = ev.clientY - inicio.y;
+      if (!inicio.giro && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) inicio.giro = empezarGiro(dx < 0 ? 1 : -1) || 'no';
+      if (inicio.giro && inicio.giro !== 'no' && giro === inicio.giro) {
+        const ancho = giro.hoja.getBoundingClientRect().width || innerWidth;
+        ponerGiro((giro.dir > 0 ? -dx : dx) / (ancho * (giro.hoja.dataset.paginas === '2' ? 0.5 : 0.9)), false);
+      }
+    }
   });
   const soltar = (ev) => {
     puntos.delete(ev.pointerId);
     if (pinza) { if (!puntos.size) pinza = null; return; }
     if (!inicio || !estado) return;
-    const dx = ev.clientX - inicio.x; const dy = ev.clientY - inicio.y; const dt = Date.now() - inicio.t; inicio = null;
+    const dx = ev.clientX - inicio.x; const dy = ev.clientY - inicio.y; const dt = Date.now() - inicio.t; const g = inicio.giro; inicio = null;
+    if (g && g !== 'no') { if (giro === g) terminarGiro(giro.p > 0.33 || (Math.abs(dx) / Math.max(dt, 1) > 0.45 && giro.p > 0.12)); return; }
+    if (g === 'no') return;
     if (estado.zoom > 1) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && Date.now() - ultimoToque < 300) aplicarZoom(1, 0, 0); ultimoToque = Date.now(); return; }
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) && dt < 800) { ir(dx < 0 ? 1 : -1); return; }
     if (Math.abs(dx) > 10 || Math.abs(dy) > 10) return;
@@ -243,7 +307,7 @@ function prepararToques() {
     const x = ev.clientX / innerWidth;
     setTimeout(() => { if (ultimoToque === 0 || !estado || estado.zoom > 1) return; if (x < 0.3) ir(-1); else if (x > 0.7) ir(1); else menu(); }, 260);
   };
-  capa.addEventListener('pointerup', soltar); capa.addEventListener('pointercancel', (ev) => { puntos.delete(ev.pointerId); inicio = null; pinza = null; });
+  capa.addEventListener('pointerup', soltar); capa.addEventListener('pointercancel', (ev) => { puntos.delete(ev.pointerId); if (inicio && inicio.giro && inicio.giro !== 'no' && giro === inicio.giro) terminarGiro(false); inicio = null; pinza = null; });
   capa.addEventListener('wheel', (ev) => { if (ev.ctrlKey && estado) { ev.preventDefault(); aplicarZoom(estado.zoom * (ev.deltaY < 0 ? 1.1 : 0.9), estado.x, estado.y); } }, { passive: false });
 }
 

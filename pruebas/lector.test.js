@@ -45,11 +45,21 @@ console.log('lector ok · EPUB de diseño fijo: 3 páginas de 1200×1600 con im�
   ok(!$('lector').classList.contains('oculto'), 'el lector no se abrió');
   ok(/Página 2 de 3/.test($('lector-pagina').textContent), 'no siguió donde ibas: ' + $('lector-pagina').textContent);
   const tocar = (x) => { const c = $('lector-tactil'); c.setPointerCapture = () => {}; for (const t of ['pointerdown', 'pointerup']) { const e = new d.Event(t, { bubbles: true }); Object.assign(e, { pointerId: 1, clientX: x, clientY: 400 }); c.dispatchEvent(e); } };
-  tocar(370); await new Promise((r) => setTimeout(r, 300));
+  tocar(370); await new Promise((r) => setTimeout(r, 900));
   ok(/Página 3 de 3/.test($('lector-pagina').textContent), 'tocar el lado derecho no pasó la página');
   ok(terminado === 1, 'llegar a la última página no marcó el libro como terminado');
-  tocar(10); await new Promise((r) => setTimeout(r, 300));
+  tocar(10); await new Promise((r) => setTimeout(r, 900));
   ok(/Página 2 de 3/.test($('lector-pagina').textContent), 'tocar el lado izquierdo no regresó');
+  // Arrastrar con el dedo: la hoja gira sobre su lomo siguiendo el dedo y, al soltar, pasa.
+  { const c = $('lector-tactil'); const ev = (t, x) => { const e = new d.Event(t, { bubbles: true }); Object.assign(e, { pointerId: 2, clientX: x, clientY: 400 }); c.dispatchEvent(e); };
+    ev('pointerdown', 350); ev('pointermove', 330); ev('pointermove', 250); ev('pointermove', 150);
+    const hoja = d.document.querySelector('.lector-par.girando');
+    ok(hoja && /rotateY\(-\d/.test(hoja.style.transform) && d.document.querySelectorAll('.lector-par').length === 2, 'la hoja no gira con el dedo: ' + (hoja && hoja.style.transform));
+    ev('pointerup', 150); await new Promise((r) => setTimeout(r, 700));
+    ok(/Página 3 de 3/.test($('lector-pagina').textContent) && d.document.querySelectorAll('.lector-par').length === 1, 'al soltar la hoja no pasó');
+    ev('pointerdown', 100); ev('pointermove', 120); ev('pointermove', 140); ev('pointerup', 140); await new Promise((r) => setTimeout(r, 700));
+    ok(/Página 3 de 3/.test($('lector-pagina').textContent) && d.document.querySelectorAll('.lector-par').length === 1, 'un arrastre corto no debe pasar la hoja');
+    tocar(10); await new Promise((r) => setTimeout(r, 900)); }
   tocar(195); await new Promise((r) => setTimeout(r, 300));
   ok(!$('lector-menu').classList.contains('oculto'), 'tocar el centro no abrió el menú');
   await new Promise((r) => setTimeout(r, 1300));
