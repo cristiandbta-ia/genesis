@@ -17,7 +17,7 @@ const linkSeguro = (x) => {
   if (!/^[a-z]+:\/\//i.test(t)) t = `https://${t}`;
   try { const u = new URL(t); if (u.protocol !== 'https:' || u.username || u.password || !u.hostname.includes('.') || t.length > 300) return undefined; return u.href; } catch (_) { return undefined; }
 };
-export const GENEROS_CAT = ['Acción', 'Aventura', 'Arcade', 'Carreras', 'Deportes', 'Estrategia', 'Lucha', 'Mundo abierto', 'Pelea', 'Plataformas', 'Puzle', 'Rol (RPG)', 'Shooter', 'Simulación', 'Terror', 'Mesa', 'Otro'];
+export const GENEROS_CAT = ['Acción', 'Aventura', 'Arcade', 'Carreras', 'Deportes', 'Estrategia', 'Lucha', 'Mundo abierto', 'Plataformas', 'Puzle', 'Rol (RPG)', 'Shooter', 'Simulación', 'Terror', 'Mesa', 'Otro'];
 const err = (res, estado, error) => res.status(estado).json({ error });
 
 async function resumenes(ids) {
