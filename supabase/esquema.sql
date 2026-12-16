@@ -1010,3 +1010,36 @@ end $$;
 drop trigger if exists grupo_cupo on public.grupo_miembros;
 create trigger grupo_cupo before insert on public.grupo_miembros for each row execute function public.grupo_cupo();
 revoke execute on function public.grupo_cupo() from public, anon, authenticated;
+
+-- Catálogo de juegos de la Comunidad (juegos de afuera): fichas, reseñas con estrellas 1 a 5 y reacciones. Solo el servidor los toca.
+create table if not exists public.cat_juegos (
+  id bigint generated always as identity primary key,
+  autor uuid not null references public.perfiles(id) on delete cascade,
+  titulo text not null check (char_length(titulo) between 2 and 60),
+  genero text not null default 'Otro',
+  descripcion text check (char_length(descripcion) <= 500),
+  enlace text not null check (enlace like 'https://%'),
+  trailer text check (trailer like 'https://%'),
+  creado timestamptz not null default now()
+);
+create unique index if not exists cat_juegos_titulo on public.cat_juegos (lower(titulo));
+create table if not exists public.cat_resenas (
+  juego_id bigint not null references public.cat_juegos(id) on delete cascade,
+  usuario_id uuid not null references public.perfiles(id) on delete cascade,
+  estrellas smallint not null check (estrellas between 1 and 5),
+  texto text check (char_length(texto) <= 600),
+  creado timestamptz not null default now(),
+  actualizado timestamptz not null default now(),
+  primary key (juego_id, usuario_id)
+);
+create table if not exists public.cat_reacciones (
+  juego_id bigint not null references public.cat_juegos(id) on delete cascade,
+  usuario_id uuid not null references public.perfiles(id) on delete cascade,
+  gusta boolean not null default false,
+  comprado boolean not null default false,
+  primary key (juego_id, usuario_id)
+);
+alter table public.cat_juegos enable row level security;
+alter table public.cat_resenas enable row level security;
+alter table public.cat_reacciones enable row level security;
+revoke all on public.cat_juegos, public.cat_resenas, public.cat_reacciones from anon, authenticated;

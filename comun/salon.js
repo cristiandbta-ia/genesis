@@ -6,6 +6,7 @@ import { ARTE } from './arte.js';
 import { pintarPaseComprado } from './pase.js';
 import { pintarMiGamer } from './perfil-gamer.js';
 import { pintarGrupos } from './grupos.js';
+import { pintarCatalogo } from './catalogo.js';
 import { pintarGuiaRoles } from './roles-guia.js';
 import { banner } from './anuncios.js';
 import { abrirIncubadora, pintarApoyos, irAProyecto } from './incubadora.js';
@@ -283,7 +284,7 @@ function abrirServicio(s = servicio) {
   if (s === 'cuenta') { pintarNumeros(); pintarPaseComprado('perfil-pase'); pintarMiGamer(); pintarGuiaRoles(); }
   if (s === 'tv') pintarMejoresDeHoy($('tv-cuerpo'));
   if (s === 'coleccionables') { pintarColeccion(); actividad('vitrina').catch(() => {}); }
-  if (s === 'comunidad') { actividad('comunidad').catch(() => {}); pintarGrupos(); }
+  if (s === 'comunidad') { actividad('comunidad').catch(() => {}); pintarGrupos(); pintarCatalogo(); }
   if (s === 'libros') pintarMisLibros();
   if (s === 'creadores') pintarCreadores();
   if (s === 'apoyos') pintarApoyos();

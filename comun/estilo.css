@@ -487,3 +487,9 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .rol-misiones li,.rol-todos li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--linea)}
 .rol-pts{white-space:nowrap;color:var(--suave);font-size:13px}
 .rol-todos summary{cursor:pointer;margin-top:10px}
+.cat-lista{display:grid;gap:6px;margin-top:10px}
+.cat-juego{display:grid;gap:2px;width:100%;text-align:left;padding:10px;border:2px solid var(--linea);border-radius:10px;background:rgba(0,0,0,.2);color:inherit;cursor:pointer}
+.cat-ficha{padding:8px 4px 12px}
+.cat-resena{border-bottom:1px solid var(--linea);padding:6px 0}
+.cat-resena p{margin:2px 0}
+.cat-publicar summary{cursor:pointer;margin:8px 0}
