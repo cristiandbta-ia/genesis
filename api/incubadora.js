@@ -356,6 +356,8 @@ export default async function handler(req, res) {
     // Hype: 1 moneda básica, uno por jugador, solo en producción. Quien da Hype es Jugador Beta.
     if (b.accion === 'hype') {
       if (p.etapa !== 'produccion') return res.status(400).json({ error: 'El Hype se da en producción.' });
+      // Regla: los juegos que se publican solo fuera de Genesis no reciben Hype (el Hype que ya tenían se queda).
+      if (p.plataforma === 'externo') return res.status(400).json({ error: 'Este juego se publica solo fuera de Genesis: no recibe Hype.' });
       if (enEquipo) return res.status(400).json({ error: 'El equipo no da Hype a su propio juego.' });
       const cobro = await cobrarMonedas(u, 1);
       if (!cobro.cobrada) return res.status(409).json({ error: 'Necesitas 1 moneda.', sinMonedas: true });

@@ -94,7 +94,7 @@ function formularioIdea(chips, conCuenta) {
   tipo.addEventListener('change', ver); ver();
   const a = aviso();
   const genero = el('select', { name: 'genero', required: true }); genero.append(el('option', { value: '', textContent: 'Elige…' })); for (const g of generos) genero.append(el('option', { value: g, textContent: g }));
-  const plataforma = el('select', { name: 'plataforma' }); for (const [v, x] of [['', 'Aún no sé'], ['genesis', 'En Genesis'], ['exclusivo', 'Exclusivo de Genesis'], ['externo', 'Fuera de Genesis']]) plataforma.append(el('option', { value: v, textContent: x }));
+  const plataforma = el('select', { name: 'plataforma' }); for (const [v, x] of [['', 'Aún no sé'], ['genesis', 'En Genesis'], ['exclusivo', 'Exclusivo de Genesis'], ['externo', 'Solo fuera de Genesis (sin Hype)']]) plataforma.append(el('option', { value: v, textContent: x }));
   const abiertoBox = el('input', { type: 'checkbox', name: 'abierto' });
   const roles = el('label', {}, 'Qué roles buscas', el('input', { name: 'buscamos', maxLength: 120, placeholder: 'Ej.: arte, música, programación' }));
   const verRoles = () => { roles.hidden = !abiertoBox.checked; }; abiertoBox.addEventListener('change', verRoles); verRoles();
@@ -138,7 +138,8 @@ async function pintarProyecto(id, chips) {
   const acciones = el('div', { className: 'acciones' });
   if (p.yo.cuenta) acciones.append(boton(`${p.meGusta ? '♥' : '♡'} ${p.likes}`, hacer(a, { accion: 'like', id, quitar: p.meGusta }, otra)), boton(`${p.enWishlist ? '★ En tu wishlist' : '☆ Wishlist'} · ${p.wishlist}`, hacer(a, { accion: 'wishlist', id, quitar: p.enWishlist }, otra)));
   else acciones.append(el('span', { className: 'sub', textContent: `♥ ${p.likes}` }));
-  if (p.etapa === 'produccion' && p.yo.cuenta && !p.yo.equipo) acciones.append(p.conHype ? el('span', { className: 'hype-dado', textContent: `⚡ Jugador Beta · ${p.hypes}` }) : boton(`⚡ Hype (1 moneda) · ${p.hypes}`, hacer(a, { accion: 'hype', id }, otra), 'boton'));
+  if (p.etapa === 'produccion' && p.plataforma === 'externo' && !p.conHype) acciones.append(el('span', { className: 'sub', textContent: `Se publica solo fuera de Genesis: no recibe Hype${p.hypes ? ` · ⚡ ${p.hypes}` : ''}.` }));
+  else if (p.etapa === 'produccion' && p.yo.cuenta && !p.yo.equipo) acciones.append(p.conHype ? el('span', { className: 'hype-dado', textContent: `⚡ Jugador Beta · ${p.hypes}` }) : boton(`⚡ Hype (1 moneda) · ${p.hypes}`, hacer(a, { accion: 'hype', id }, otra), 'boton'));
   else if (p.hypes) acciones.append(el('span', { className: 'sub', textContent: `⚡ ${p.hypes} Hype` }));
   if (p.abierto && ['idea', 'prototipo', 'produccion'].includes(p.etapa) && p.yo.cuenta && !p.yo.equipo) {
     if (p.miPostulacion) acciones.append(el('span', { className: 'sub', textContent: p.miPostulacion === 'pendiente' ? 'Te postulaste' : p.miPostulacion === 'aceptada' ? 'Estás en el equipo' : 'Postulación no aceptada' }));
