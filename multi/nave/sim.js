@@ -31,6 +31,8 @@ export const CUARTOS = {
 export const LISTA = Object.keys(CUARTOS);
 export const TORRETAS = [[34, 360], [326, 360], [40, 470], [320, 470]];
 export const CASCO = { x: 30, y: 60, w: 300, h: 520 }; // donde un meteoro pega a la nave
+// Puntos del casco por donde se puede escapar el oxígeno (se ven en el dibujo).
+export const FUGAS = [[52, 300], [308, 300], [34, 440], [326, 440], [62, 540], [298, 540]];
 
 export const controles = () => [
   { etiqueta: 'USAR', accion: USAR, soltar: SOLTAR, principal: true, aria: 'Usar el cuarto donde estás (mantén presionado)', fila: 1 },
@@ -61,12 +63,12 @@ export function crear(semilla, n) {
   const inicio = ['piloto', 'artilleria', 'electrico', 'mecanico'];
   const jug = Array.from({ length: n }, (_, j) => {
     const [x, y] = CUARTOS[inicio[j % 4]].estacion;
-    return { x, y, meta: [x, y], usar: false, aguante: 100, cuarto: inicio[j % 4], hizo: 0, reparo: 0 };
+    return { x, y, meta: [x, y], usar: false, aguante: 100, cuarto: inicio[j % 4], hizo: 0, reparo: 0, apago: 0, tapo: 0, por: {} };
   });
   return {
     r: azar(semilla), n, paso: 0, jug, casco: 100, cascoMax: 100, energia: 100, oxigeno: 100, calor: 0, distancia: 0,
     rotos: 0, puntos: 0, nivel: 1, meteoros: [], rayos: [], chispas: [], fuegos: {}, sigue: 1,
-    lluvia: 0, gravedad: 0, fuga: 0, evento: null, golpe: 0, activos: {}, fin: false, eventos: [], ultimo: null,
+    lluvia: 0, gravedad: 0, fuga: 0, fugaEn: null, evento: null, proxEvento: 900, apagados: 0, marcas: [], golpe: 0, activos: {}, fin: false, eventos: [], ultimo: null,
   };
 }
 
@@ -82,7 +84,8 @@ function lanzar(e) {
 
 function incendiar(e) {
   const libres = LISTA.filter((k) => !e.fuegos[k]);
-  if (!libres.length) return;
+  // Al principio no más de 2 incendios a la vez; desde el nivel 4, hasta 3.
+  if (!libres.length || LISTA.length - libres.length >= (e.nivel < 4 ? 2 : 3)) return;
   const k = libres[Math.floor(e.r() * libres.length)];
   e.fuegos[k] = 90; e.eventos.push({ tipo: 'fuego', cuarto: k });
 }
@@ -111,9 +114,13 @@ export function avanzar(e, acciones) {
   const nivel = 1 + Math.floor(e.paso / NIVEL_CADA);
   if (nivel > e.nivel) { e.nivel = nivel; e.eventos.push({ tipo: 'nivel' }); }
   // Eventos de la nave: lluvia, fuga de oxígeno o falla de gravedad.
-  if (e.paso > 0 && e.paso % EVENTO_CADA === 0) {
-    const t = e.r(); e.evento = t < 0.4 ? 'lluvia' : t < 0.7 ? 'fuga' : 'gravedad';
-    if (e.evento === 'lluvia') e.lluvia = 420; else if (e.evento === 'fuga') e.fuga = 150; else e.gravedad = 500;
+  // Llegan cada 18 a 28 s, nunca dos juntos; en el nivel 1 todavía no falla la gravedad.
+  if (e.paso >= e.proxEvento && !e.lluvia && !e.fuga && !e.gravedad) {
+    const t = e.r(); e.evento = e.nivel < 2 ? (t < 0.55 ? 'lluvia' : 'fuga') : t < 0.4 ? 'lluvia' : t < 0.7 ? 'fuga' : 'gravedad';
+    if (e.evento === 'lluvia') e.lluvia = 420;
+    else if (e.evento === 'fuga') { e.fuga = 150; e.fugaEn = FUGAS[Math.floor(e.r() * FUGAS.length)]; }
+    else e.gravedad = 500;
+    e.proxEvento = e.paso + 1100 + Math.floor(e.r() * 600);
     e.eventos.push({ tipo: e.evento });
   }
   if (e.lluvia > 0) e.lluvia -= 1;
@@ -132,8 +139,8 @@ export function avanzar(e, acciones) {
     caminar(e, p);
     p.aguante = Math.max(0, p.aguante - (e.oxigeno <= 0 ? 0.05 : 0.012));
     if (!p.usar || !CUARTOS[p.cuarto]) return;
-    if (e.fuegos[p.cuarto]) { e.fuegos[p.cuarto] -= 1; p.reparo += 1; if (e.fuegos[p.cuarto] <= 0) { delete e.fuegos[p.cuarto]; e.eventos.push({ tipo: 'reparado', cuarto: p.cuarto }); } return; }
-    activos[p.cuarto] = (activos[p.cuarto] || 0) + 1; p.hizo += 1;
+    if (e.fuegos[p.cuarto]) { e.fuegos[p.cuarto] -= 1; p.reparo += 1; if (e.fuegos[p.cuarto] <= 0) { delete e.fuegos[p.cuarto]; p.apago += 1; e.apagados += 1; e.eventos.push({ tipo: 'reparado', cuarto: p.cuarto }); } return; }
+    activos[p.cuarto] = (activos[p.cuarto] || 0) + 1; p.hizo += 1; p.por[p.cuarto] = (p.por[p.cuarto] || 0) + 1;
     if (p.cuarto === 'comedor') p.aguante = Math.min(100, p.aguante + 0.6);
   });
   e.activos = activos;
@@ -142,7 +149,7 @@ export function avanzar(e, acciones) {
   e.energia = Math.max(0, Math.min(100, e.energia - 0.012 - 0.006 * Object.keys(activos).length + (activos.electrico ? 0.22 * activos.electrico : 0)));
   e.calor = Math.max(0, Math.min(100, e.calor + 0.03 + (activos.piloto ? 0.02 : 0) - (activos.mecanico ? 0.3 * activos.mecanico : 0)));
   if (e.calor >= 100) { e.casco -= 0.012; if (e.paso % 30 === 0) e.eventos.push({ tipo: 'calor' }); }
-  if (e.fuga > 0) { e.oxigeno = Math.max(0, e.oxigeno - 0.09); if (activos.trajes) { e.fuga -= activos.trajes; if (e.fuga <= 0) { e.fuga = 0; e.eventos.push({ tipo: 'fuga-tapada' }); } } }
+  if (e.fuga > 0) { e.oxigeno = Math.max(0, e.oxigeno - 0.09); if (activos.trajes) { e.fuga -= activos.trajes; if (e.fuga <= 0) { e.fuga = 0; e.fugaEn = null; e.jug.forEach((q) => { if (q.usar && q.cuarto === 'trajes') q.tapo += 1; }); e.eventos.push({ tipo: 'fuga-tapada' }); } } }
   else e.oxigeno = Math.min(100, e.oxigeno + 0.05);
   if (e.oxigeno <= 0) e.casco -= 0.012;
   // Avanzar: con piloto, el doble.
@@ -175,10 +182,13 @@ export function avanzar(e, acciones) {
       m.hp = 0;
       if (activos.piloto && e.r() < 0.5) { e.eventos.push({ tipo: 'esquiva', x: m.x }); continue; }
       e.casco -= 3 * m.tam; e.golpe = 14; e.eventos.push({ tipo: 'impacto', x: m.x, y: m.y, tam: m.tam });
+      e.marcas.push({ x: Math.round(m.x), y: Math.round(m.y), tam: m.tam, vida: 300 });
       if (e.r() < 0.3) incendiar(e);
     }
   }
   e.meteoros = e.meteoros.filter((m) => m.hp > 0 && m.y < ALTO + 40 && m.x > -60 && m.x < ANCHO + 60);
+  for (const g of e.marcas) g.vida -= 1;
+  e.marcas = e.marcas.filter((g) => g.vida > 0);
   for (const r of e.rayos) r.vida -= 1;
   e.rayos = e.rayos.filter((r) => r.vida > 0);
   for (const s of e.chispas) { s.x += s.dx; s.y += s.dy; s.vida -= 1; }
@@ -189,9 +199,31 @@ export function avanzar(e, acciones) {
   if (e.casco <= 0 || e.paso >= PASOS_MAX) { e.casco = Math.max(0, e.casco); e.fin = true; }
 }
 
+export const NOMBRE_CORTO = { piloto: 'piloto', radar: 'radar', comedor: 'comedor', electrico: 'eléctrico', trajes: 'trajes', artilleria: 'artillería', mecanico: 'reactor' };
+const reloj = (pasos) => { const s = Math.floor(pasos / 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 export function resumen(e, nombres) {
-  const quien = e.jug.map((p, j) => `${nombres[j] || `Jugador ${j + 1}`} ${Math.round((p.hizo + p.reparo) / 60)} s`).join(' · ');
-  return `La nave llegó al nivel ${e.nivel}: ${e.puntos} puntos en equipo (${e.rotos} meteoros rotos). Tiempo trabajando: ${quien}.`;
+  const lineas = [`La nave aguantó ${reloj(e.paso)} y llegó al nivel ${e.nivel}.`, `${e.puntos} puntos en equipo · ${e.rotos} meteoros rotos · ${e.apagados} incendios apagados.`, ''];
+  e.jug.forEach((p, j) => {
+    const top = Object.entries(p.por).sort((a, b) => b[1] - a[1])[0];
+    const partes = [top ? `más tiempo en ${NOMBRE_CORTO[top[0]]} (${Math.round(top[1] / 60)} s)` : 'casi no operó estaciones'];
+    if (p.apago) partes.push(`apagó ${p.apago} ${p.apago === 1 ? 'incendio' : 'incendios'}`);
+    if (p.tapo) partes.push(`tapó ${p.tapo} ${p.tapo === 1 ? 'fuga' : 'fugas'}`);
+    lineas.push(`${nombres[j] || `Jugador ${j + 1}`}: ${partes.join(', ')}.`);
+  });
+  return lineas.join('\n');
+}
+
+// Lo que más urge en la nave para el jugador j (la flecha lo señala), o null si todo va bien.
+export function urgente(e, j) {
+  const p = e.jug[j]; if (!p) return null;
+  const fuegos = LISTA.filter((k) => e.fuegos[k]);
+  if (fuegos.length) return fuegos.reduce((a, b) => (Math.abs(CUARTOS[b].y - p.y) < Math.abs(CUARTOS[a].y - p.y) ? b : a));
+  if (e.fuga > 0 && !e.activos.trajes) return 'trajes';
+  if (p.aguante < 25) return 'comedor';
+  if (e.calor > 70 && !e.activos.mecanico) return 'mecanico';
+  if (e.energia < 25 && !e.activos.electrico) return 'electrico';
+  if (e.lluvia > 0 && !e.activos.artilleria) return 'artilleria';
+  return null;
 }
 
 // Bot de práctica: cada uno tiene su puesto; apaga incendios, tapa fugas y va a comer cuando está cansado.

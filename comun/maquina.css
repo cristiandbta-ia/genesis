@@ -36,3 +36,4 @@ body[data-tipo="multi"] .pantalla{height:min(54vh,640px)}
 .palanca-boton.principal{width:88px;background:rgba(255,61,203,.32);font-size:11px}
 .palanca-boton.apretado{opacity:1;transform:scale(.94);box-shadow:0 0 14px rgba(255,255,255,.4)}
 .mandos.con-palanca{display:block}
+#final-texto{white-space:pre-line}
