@@ -58,6 +58,12 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
 }
 // Rol: lo que más hace cada cuenta.
 { ok(rolDe(estadoVacio()) === 'jugador', 'rol de una cuenta nueva');
+  // Jugador ya no sube por jugar mucho: 300 partidas sueltas no le ganan a 2 libros terminados.
+  ok(rolDe({ ...estadoVacio(), partidas: 300, doradas: 20, cont: { libros: { terminados: 2 } } }) === 'lector', 'jugar muchas partidas no debe sumar al rol de Jugador');
+  ok(rolDe({ ...estadoVacio(), partidas: 60, mejorRachaJuego: 7, cont: { seguidas5: 6, diasRacha: 6, libros: { terminados: 2 } } }) === 'jugador', 'las rachas sí suman al rol de Jugador');
+  { const s = estadoVacio(); for (let k = 0; k < 10; k += 1) registrarPartida(s, { juego: 'torre', e: { puntos: 1 }, modo: 'libre', fecha: '2026-12-14' });
+    registrarPartida(s, { juego: 'salto', e: { puntos: 1 }, modo: 'libre', fecha: '2026-12-15' }); registrarPartida(s, { juego: 'salto', e: { puntos: 1 }, modo: 'libre', fecha: '2026-12-16' });
+    ok(s.cont.seguidas5 === 2 && s.cont.diasRacha === 2 && s.mejorRachaJuego === 3, `rachas para el rol: ${s.cont.seguidas5} bloques de 5, ${s.cont.diasRacha} días en racha`); }
   ok(rolDe({ ...estadoVacio(), partidas: 10, cont: { libros: { terminados: 3, comprados: 3 } } }) === 'lector', 'rol de quien lee');
   ok(rolDe({ ...estadoVacio(), partidas: 40, cont: { publicadas: 1 } }) === 'creador', 'rol de quien publica');
   ok(Object.keys(TITULOS).length === 6 && TITULOS.pro === 'PRO' && !TITULOS.elite, 'títulos');

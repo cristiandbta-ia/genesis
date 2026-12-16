@@ -92,8 +92,10 @@ export function rolDe(s) {
   const l = (s.cont && s.cont.libros) || {};
   const insignias = Object.keys(s.insignias || {}).length;
   const puntos = {
-    jugador: (s.partidas || 0) + 3 * (s.doradas || 0),
-    lector: 15 * (l.terminados || 0) + 5 * (l.comprados || 0),
+    // Jugador: no cuenta jugar mucho, sino jugar en racha: cada 5 partidas seguidas de la misma máquina,
+    // cada día que sigue una racha de días seguidos y la mejor racha de días.
+    jugador: 5 * ((s.cont && s.cont.seguidas5) || 0) + 6 * ((s.cont && s.cont.diasRacha) || 0) + 3 * (s.mejorRachaJuego || 0),
+    lector: 15 * (l.comprados || 0) + 5 * (l.terminados || 0),
     creador: 60 * ((s.cont && s.cont.publicadas) || 0),
     mecenas: 12 * (l.comprados || 0),
     coleccionista: insignias >= 25 ? 2 * insignias : 0,
@@ -271,6 +273,7 @@ function tocarDia(s, fecha, hora, juego, nuevas) {
   if (s.ultimoDiaJuego !== fecha) {
     s.rachaJuego = s.ultimoDiaJuego === ayer(fecha) ? s.rachaJuego + 1 : 1;
     s.mejorRachaJuego = Math.max(s.mejorRachaJuego, s.rachaJuego); s.ultimoDiaJuego = fecha;
+    if (s.rachaJuego >= 2) s.cont.diasRacha = (s.cont.diasRacha || 0) + 1; // para el rol de Jugador
   }
   if (s.dia.fecha !== fecha) s.dia = { fecha, partidas: 0, juegos: [] };
   s.dia.partidas += 1; if (!s.dia.juegos.includes(juego)) s.dia.juegos.push(juego);
@@ -296,6 +299,7 @@ export function registrarPartida(s, { juego, e, modo, fecha, hora, sinMonedas })
   } else { s.monedas += 1; s.xp += XP.moneda; detalle.push(['Moneda', XP.moneda]); }
   // Partidas seguidas del mismo juego.
   s.seguidas = s.seguidas.juego === juego ? { juego, n: s.seguidas.n + 1 } : { juego, n: 1 };
+  if (s.seguidas.n % 5 === 0) s.cont.seguidas5 = (s.cont.seguidas5 || 0) + 1; // para el rol de Jugador
   if (s.seguidas.n === 5) { s.xp += XP.seguidas5; detalle.push(['5 partidas seguidas', XP.seguidas5]); }
   if (s.seguidas.n === 20) { s.xp += XP.seguidas20; detalle.push(['20 partidas seguidas', XP.seguidas20]); }
   const ids = ['primera', `jugar-${juego}`, modo === 'reto' ? 'dorada' : 'primera-moneda'];
