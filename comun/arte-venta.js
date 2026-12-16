@@ -73,7 +73,7 @@ function formularioArte(limites, idCaja, permitidas) {
   const medir = (f) => new Promise((ok) => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { ok(Math.round(a.duration)); URL.revokeObjectURL(a.src); }; a.onerror = () => ok(0); a.src = URL.createObjectURL(f); });
   const f = el('form', { className: 'formulario' },
     el('label', {}, '¿Qué vendes?', tipo), el('label', {}, 'Archivo', archivo), el('label', {}, 'Nombre', nombre), el('label', {}, 'Descripción', desc),
-    el('label', {}, 'Ejemplares a la venta (1 = única)', copias), el('label', {}, 'Moneda', moneda), el('label', {}, 'Precio por ejemplar', precio),
+    el('label', {}, 'Ejemplares a la venta (1 = pieza única, legendaria)', copias), el('label', {}, 'Moneda', moneda), el('label', {}, 'Precio por ejemplar', precio),
     el('p', { className: 'sub', textContent: 'Sube solo obras tuyas. El equipo las revisa antes de ponerlas a la venta.' }),
     el('button', { type: 'submit', className: 'boton', textContent: 'Enviar a revisión' }), av);
   f.addEventListener('submit', async (ev) => {

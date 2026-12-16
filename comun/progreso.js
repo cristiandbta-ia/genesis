@@ -99,14 +99,27 @@ export const PERSONAJES = {
 };
 const n = (s, k) => (s.cont && s.cont[k]) || 0;
 // Rarezas de los objetos del Bazar y lo que suma al rol de Coleccionista comprar uno (además de los 5 por comprar).
-export const RAREZAS = [['comun', 'Común', 0], ['poco-comun', 'Poco común', 5], ['rara', 'Rara', 10], ['especial', 'Especial', 100], ['unica', 'Única', 1200], ['magnifica', 'Magnífica', 120000]];
-const puntosRarezas = (s) => RAREZAS.reduce((t, [k, , p]) => t + p * ((s.cont && s.cont.rarezas && s.cont.rarezas[k]) || 0), 0);
+// 7 niveles (16 dic). Antes «especial» y «unica»: se leen como épica y legendaria.
+export const RAREZAS = [['comun', 'Común', 0], ['poco-comun', 'Poco común', 5], ['rara', 'Rara', 10], ['epica', 'Épica', 100], ['legendaria', 'Legendaria', 1200], ['mitica', 'Mítica', 12000], ['magnifica', 'Magnífica', 120000]];
+export const RAREZA_ANTES = { especial: 'epica', unica: 'legendaria' };
+export const rarezaActual = (r) => RAREZA_ANTES[r] || r;
+const cuentaRareza = (mapa, k) => (mapa && (Number(mapa[k]) || 0) + (Number(mapa[Object.keys(RAREZA_ANTES).find((x) => RAREZA_ANTES[x] === k)]) || 0)) || 0;
+const puntosRarezas = (s) => RAREZAS.reduce((t, [k, , p]) => t + p * cuentaRareza(s.cont && s.cont.rarezas, k), 0);
 // Pases de batalla comprados: cuentan como compra para Coleccionista y Mecenas, más su rareza (misma tabla que el Bazar).
-const puntosPases = (s) => RAREZAS.reduce((t, [k, , p]) => t + p * ((s.cont && s.cont.pasesRareza && s.cont.pasesRareza[k]) || 0), 0);
+const puntosPases = (s) => RAREZAS.reduce((t, [k, , p]) => t + p * cuentaRareza(s.cont && s.cont.pasesRareza, k), 0);
 // Compra en el Bazar: cuenta para Coleccionista (5 + su rareza) y para Mecenas (compras).
-export function registrarCompraBazar(s, rareza = 'comun') {
+export function registrarCompraBazar(s, rareza0 = 'comun', fecha = '') {
+  const rareza = rarezaActual(rareza0);
   s.cont.comprasBazar = (s.cont.comprasBazar || 0) + 1; s.cont.compras = (s.cont.compras || 0) + 1;
   if (RAREZAS.some(([k]) => k === rareza)) { s.cont.rarezas = s.cont.rarezas || {}; s.cont.rarezas[rareza] = (s.cont.rarezas[rareza] || 0) + 1; }
+  return fecha ? otorgar(s, logrosDeRareza(s), fecha) : null;
+}
+// Objetos conseguidos por rareza (comprados en el Bazar o como coleccionable; después también crafteados).
+export const objetosDeRareza = (s, k) => cuentaRareza(s.cont && s.cont.rarezas, k);
+// Logros por conseguir objetos de rarezas altas (montos y nombres propuestos por Claude, 16 dic).
+export const LOGROS_RAREZA = [['rara', 1, 'obj-rara'], ['epica', 1, 'obj-epica'], ['legendaria', 1, 'obj-legendaria'], ['mitica', 1, 'obj-mitica'], ['mitica', 5, 'obj-mitica-5'], ['magnifica', 1, 'obj-magnifica']];
+function logrosDeRareza(s) {
+  return LOGROS_RAREZA.filter(([k, cuantos]) => objetosDeRareza(s, k) >= cuantos).map(([, , id]) => id);
 }
 const insignias = (s) => Object.keys(s.insignias || {}).length;
 const largo = (s, k) => ((s.cont && s.cont[k]) || []).length;
@@ -133,7 +146,7 @@ export function puntosDeRoles(s) {
     // Interesado: sigue proyectos de la Incubadora (cada proyecto cuenta una vez).
     interesado: 3 * largo(s, 'wishProy') + 1 * largo(s, 'likeProy') + 3 * largo(s, 'comentProy'),
     // Mecenas: comprar y vender (participaciones de la Incubadora y el Bazar; vender pesa más) y comprar pases (6 + su rareza).
-    mecenas: 12 * n(s, 'ventas') + 6 * n(s, 'compras') + 6 * n(s, 'pases') + puntosPases(s),
+    mecenas: 12 * n(s, 'ventas') + 6 * n(s, 'compras') + 6 * n(s, 'pases') + puntosPases(s) + 120 * objetosDeRareza(s, 'mitica'),
     // Inversionista: cada Hype dado y, además, cada vez que compra participaciones a otro jugador.
     inversionista: 10 * n(s, 'hypes') + 8 * n(s, 'participaciones'),
     // Coleccionista: 1 por insignia, pero solo desde las 30; 5 por compra en el Bazar o por pase, y extra según la rareza.
@@ -170,9 +183,9 @@ const MISIONES_ROL = {
   escritor: (s) => [['Publica un libro desde Creadores', 60, n(s, 'librosPublicados')]],
   lector: (s) => { const l = (s.cont && s.cont.libros) || {}; return [['Compra un libro en la Biblioteca', 15, l.comprados || 0], ['Termina un libro', 5, l.terminados || 0]]; },
   interesado: (s) => [['Agrega un proyecto de la Incubadora a tu wishlist', 3, largo(s, 'wishProy')], ['Comenta en un proyecto', 3, largo(s, 'comentProy')], ['Dale me gusta a un proyecto', 1, largo(s, 'likeProy')]],
-  mecenas: (s) => [['Vende en el Bazar o vende participaciones', 12, n(s, 'ventas')], ['Compra en el Bazar o compra participaciones', 6, n(s, 'compras')], ['Compra un pase de batalla (más su rareza)', 6, n(s, 'pases')]],
+  mecenas: (s) => [['Vende en el Bazar o vende participaciones', 12, n(s, 'ventas')], ['Compra en el Bazar o compra participaciones', 6, n(s, 'compras')], ['Compra un pase de batalla (más su rareza)', 6, n(s, 'pases')], ['Consigue un objeto mítico (además de la compra)', 120, objetosDeRareza(s, 'mitica')]],
   inversionista: (s) => [['Da Hype a un proyecto', 10, n(s, 'hypes')], ['Compra participaciones a otro jugador', 8, n(s, 'participaciones')]],
-  coleccionista: (s) => [['Junta 30 logros: desde ahí cada una suma 1', 1, insignias(s)], ['Compra un objeto en el Bazar (más su rareza)', 5, n(s, 'comprasBazar')], ['Compra un pase de batalla (más su rareza)', 5, n(s, 'pases')]],
+  coleccionista: (s) => [['Junta 30 logros: desde ahí cada una suma 1', 1, insignias(s)], ['Compra un objeto en el Bazar (más su rareza)', 5, n(s, 'comprasBazar')], ['Compra un pase de batalla (más su rareza)', 5, n(s, 'pases')], ['Consigue un objeto épico', 100, objetosDeRareza(s, 'epica')], ['Consigue un objeto legendario', 1200, objetosDeRareza(s, 'legendaria')], ['Consigue un objeto mítico', 12000, objetosDeRareza(s, 'mitica')]],
   espectador: (s) => [['Mira una repetición en Genesis TV', 2, n(s, 'ver-repeticion')]],
   artista: (s) => [['Desde nivel 16: pon a la venta una imagen JPG en Perfil › Creadores', 0, n(s, 'arteEnVenta')], ['Que alguien compre una copia de tu imagen', 25, n(s, 'arteVendidas')]],
   audio: (s) => [['Desde nivel 16: pon a la venta un audio MP3 en Perfil › Creadores', 0, n(s, 'audioEnVenta')], ['Que alguien compre una copia de tu audio', 25, n(s, 'audioVendidas')]],
@@ -326,8 +339,15 @@ export const COLECCIONABLES = [
   c('apoyo-juego', 'Mecenas del arcade', 'Compra un juego exclusivo.', 'coleccion', 3, { pronto: true }),
   c('apoyo-sprite', 'Mecenas artista', 'Compra un sprite.', 'coleccion', 3, { pronto: true }),
   c('apoyo-temporada', 'Mecenas de temporada', 'Compra un objeto de temporada.', 'coleccion', 3, { pronto: true }),
+  // Objetos de rarezas altas: por conseguirlos (comprados, coleccionables o crafteados).
+  c('obj-rara', 'Hallazgo raro', 'Consigue tu primer objeto raro.', 'coleccion', 3),
+  c('obj-epica', 'Hallazgo épico', 'Consigue tu primer objeto épico.', 'coleccion', 4),
+  c('obj-legendaria', 'Hallazgo legendario', 'Consigue tu primer objeto legendario.', 'coleccion', 5),
+  c('obj-mitica', 'Mito en tu bolsa', 'Consigue tu primer objeto mítico.', 'coleccion', 6),
+  c('obj-mitica-5', 'Guardián de mitos', 'Consigue 5 objetos míticos.', 'coleccion', 6),
+  c('obj-magnifica', 'Hallazgo magnífico', 'Consigue tu primer objeto magnífico.', 'coleccion', 6),
   // Pases de batalla: una insignia por rareza de pase (por ahora solo existe el común).
-  ...[['comun', 'Común', 2], ['poco-comun', 'Poco común', 3], ['rara', 'Raro', 4], ['especial', 'Especial', 5], ['unica', 'Único', 6], ['magnifica', 'Magnífico', 6]].map(([id, nombre, k]) => c(`pase-${id}`, `Pase ${nombre.toLowerCase()}`, `Completa las 5 misiones de un pase de batalla ${nombre.toLowerCase()}.`, 'coleccion', k, id === 'comun' ? {} : { pronto: true })),
+  ...[['comun', 'Común', 2], ['poco-comun', 'Poco común', 3], ['rara', 'Raro', 4], ['epica', 'Épico', 5], ['legendaria', 'Legendario', 6], ['mitica', 'Mítico', 6], ['magnifica', 'Magnífico', 6]].map(([id, nombre, k]) => c(`pase-${id}`, `Pase ${nombre.toLowerCase()}`, `Completa las 5 misiones de un pase de batalla ${nombre.toLowerCase()}.`, 'coleccion', k, id === 'comun' ? {} : { pronto: true })),
 ];
 
 // ---------- Pases de batalla ----------
@@ -347,7 +367,7 @@ export const PASES = {
     ],
   },
 };
-export const RAREZAS_PASE = [['comun', 'Común'], ['poco-comun', 'Poco común'], ['rara', 'Raro'], ['especial', 'Especial'], ['unica', 'Único'], ['magnifica', 'Magnífico']];
+export const RAREZAS_PASE = [['comun', 'Común'], ['poco-comun', 'Poco común'], ['rara', 'Raro'], ['epica', 'Épico'], ['legendaria', 'Legendario'], ['mitica', 'Mítico'], ['magnifica', 'Magnífico']];
 // ¿Se puede comprar un pase? Uno a la vez: el siguiente cuando terminas el que tienes.
 export function puedeComprarPase(s, tipo) {
   if (!PASES[tipo]) return 'Ese pase todavía no existe.';
@@ -429,6 +449,7 @@ function revisarGenerales(s, fecha, nuevas) {
   if ([...JUEGOS_ARCADE, ...JUEGOS_EN_LINEA].every((j) => jugados.includes(j) || s.enLinea.juegos.includes(j))) ids.push('todo-genesis');
   if (s.partidas >= 100 && s.mejorRachaJuego >= 7) ids.push('rol-jugador');
   if (JUEGOS_ARCADE.every((j) => s.insignias[`${j}-oro`])) ids.push('rol-profesional');
+  ids.push(...logrosDeRareza(s));
   ganar(s, ids, fecha, nuevas);
   // Sendas de rol: rango Adepto en cada rol.
   const pts = puntosDeRoles(s);

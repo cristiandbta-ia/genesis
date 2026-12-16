@@ -9,7 +9,7 @@ ok(etapaDe(1) === 'Novato' && etapaDe(8) === 'Explorador' && etapaDe(21) === 'Co
 // Coleccionables: ids únicos, sin fechas del año, 60/30/10 aproximado.
 ok(new Set(COLECCIONABLES.map((b) => b.id)).size === COLECCIONABLES.length, 'ids repetidos');
 ok(!COLECCIONABLES.some((b) => /navidad|año nuevo|anio/i.test(`${b.id} ${b.nombre}`)), 'quedan insignias de fechas del año');
-ok(COLECCIONABLES.length === 179, `hay ${COLECCIONABLES.length} insignias`);
+ok(COLECCIONABLES.length === 186, `hay ${COLECCIONABLES.length} insignias`);
 // Una partida: moneda, primera partida, primera vez en el juego.
 const s = estadoVacio();
 let r = registrarPartida(s, { juego: 'salto', e: { puntos: 70 }, modo: 'libre', fecha: '2026-12-15', hora: 12 });
@@ -88,7 +88,7 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
     ok(puntosDeRoles({ ...estadoVacio(), insignias: ins(29) }).coleccionista === 0 && puntosDeRoles({ ...estadoVacio(), insignias: ins(30) }).coleccionista === 30, 'Coleccionista: 1 por insignia desde las 30');
     const b = estadoVacio(); registrarCompraBazar(b, 'comun'); registrarCompraBazar(b, 'poco-comun'); registrarCompraBazar(b, 'rara'); registrarCompraBazar(b, 'especial');
     ok(puntosDeRoles(b).coleccionista === 20 + 5 + 10 + 100 && b.cont.compras === 4 && rolDe(b) === 'coleccionista', `Coleccionista: compras del Bazar con rareza (${puntosDeRoles(b).coleccionista})`);
-    const m = estadoVacio(); registrarCompraBazar(m, 'magnifica'); registrarCompraBazar(m, 'unica');
+    const m = estadoVacio(); registrarCompraBazar(m, 'magnifica'); registrarCompraBazar(m, 'legendaria');
     ok(puntosDeRoles(m).coleccionista === 10 + 120000 + 1200, 'Coleccionista: única y magnífica'); }
   ok(rolDe({ ...estadoVacio(), cont: { 'ver-repeticion': 5 } }) === 'espectador', 'Espectador: repeticiones vistas');
   ok(Object.keys(TITULOS).length === 6 && TITULOS.pro === 'PRO' && !TITULOS.elite, 'títulos');
@@ -122,6 +122,12 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
     const b = estadoVacio(); const r0 = puntosDeRoles(b); comprarPase(b, 'rara', f); const r2 = puntosDeRoles(b);
     ok(r2.coleccionista - r0.coleccionista === 15 && r2.mecenas - r0.mecenas === 16, 'un pase raro suma además su rareza (10) a los dos roles');
   }
-  ok(['poco-comun', 'rara', 'especial', 'unica', 'magnifica'].every((x) => porId[`pase-${x}`] && porId[`pase-${x}`].pronto), 'insignias de pase por rareza');
+  ok(['poco-comun', 'rara', 'epica', 'legendaria', 'mitica', 'magnifica'].every((x) => porId[`pase-${x}`] && porId[`pase-${x}`].pronto), 'insignias de pase por rareza');
+  { const s = estadoVacio(); s.insignias = {}; const r = registrarCompraBazar(s, 'mitica', '2026-12-16');
+    ok(r.insignias.some((b) => b.id === 'obj-mitica') && s.insignias['obj-mitica'] && !s.insignias['obj-mitica-5'], 'un objeto mítico no dio su logro');
+    for (let i = 0; i < 4; i += 1) registrarCompraBazar(s, 'mitica', '2026-12-16');
+    ok(s.insignias['obj-mitica-5'] && puntosDeRoles(s).coleccionista >= 5 * 12000 && puntosDeRoles(s).mecenas >= 5 * 120, 'cinco míticos: logro y puntos de rol');
+    const v = estadoVacio(); v.cont.rarezas = { especial: 1, unica: 1 }; const p = puntosDeRoles(v).coleccionista;
+    ok(p === 100 + 1200, `rarezas viejas (especial, única) cuentan como épica y legendaria: ${p}`); }
 }
 console.log(`progreso ok · nivel 8 = ${xpTotal(8)} XP, 21 = ${xpTotal(21)}, 42 = ${xpTotal(42)} · ${COLECCIONABLES.length} insignias`);

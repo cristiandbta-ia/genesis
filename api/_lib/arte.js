@@ -24,7 +24,7 @@ const MUESTRA = 30;
 const limpio = (x, max) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, max);
 const err = (res, estado, error) => res.status(estado).json({ error });
 // Rareza del objeto según cuántas copias hay: una sola es única.
-export const rarezaPorCopias = (n) => (n <= 1 ? 'unica' : n <= 10 ? 'especial' : n <= 100 ? 'rara' : 'poco-comun');
+export const rarezaPorCopias = (n) => (n <= 1 ? 'legendaria' : n <= 10 ? 'epica' : n <= 100 ? 'rara' : 'poco-comun');
 
 async function nombres(ids) {
   if (!ids.length) return {};
@@ -141,7 +141,7 @@ export async function arte(req, res, u) {
         return err(res, 400, t.includes('fondos') ? 'No te alcanza para comprarla.' : t.includes('agotada') ? 'Ya se vendieron todas las copias.' : t.includes('propia') ? 'Es tu propia obra.' : t.includes('vendedor') ? 'No se pudo completar.' : 'Esa obra ya no está a la venta.');
       }
       const rareza = rarezaPorCopias(o.copias);
-      try { await cambiarProgresoDe(u.id, (s) => { registrarCompraBazar(s, rareza); }); } catch (_) {}
+      try { await cambiarProgresoDe(u.id, (s) => { registrarCompraBazar(s, rareza, fecha); }); } catch (_) {}
       try { await cambiarProgresoDe(o.autor, (s) => registrarVentaArte(s, o.tipo, fecha)); } catch (_) {}
       return res.status(200).json({ activo: true, ok: true, compra: r });
     }

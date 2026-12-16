@@ -6,7 +6,7 @@ import { refrescarBarra } from './barra.js';
 import { abrir as abrirLibro, prepararPantalla } from './lector.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
-import { ROLES, PERSONAJES } from './progreso.js';
+import { ROLES, PERSONAJES, rarezaActual } from './progreso.js';
 import { pintarTiendaPase } from './pase.js';
 
 const $ = (id) => document.getElementById(id);
@@ -41,7 +41,7 @@ export function abrirMercado(chips, p = parte) {
 
 // ---------- Bazar ----------
 // Objetos de los juegos que venden y compran los jugadores, en 4 monedas. Filtros por juego, rareza y moneda.
-const RAREZA = { comun: ['Común', 'var(--suave)'], 'poco-comun': ['Poco común', 'var(--acento)'], rara: ['Rara', 'var(--a2)'], especial: ['Especial', 'var(--a1)'], unica: ['Única', 'var(--a3)'], magnifica: ['Magnífica', '#FFD84A'] };
+const RAREZA = { comun: ['Común', 'var(--suave)'], 'poco-comun': ['Poco común', 'var(--acento)'], rara: ['Rara', 'var(--a2)'], epica: ['Épica', 'var(--a1)'], legendaria: ['Legendaria', 'var(--a3)'], mitica: ['Mítica', '#C77DFF'], magnifica: ['Magnífica', '#FFD84A'] };
 const MONEDA = { comun: ['Comunes', 'moneda común'], dorada: ['Doradas', 'moneda dorada'], diamante: ['Diamantes', 'diamante'], bq: ['BitQuest (BQ)', 'BQ'] };
 const filtrosBazar = { juego: '', rareza: '', moneda: '', orden: 'recientes' };
 const nombreJuego = (id) => ([...JUEGOS, ...MULTI].find((j) => j.id === id) || { nombre: { otro: 'Otro', arte: 'Arte (Pegaso)', audio: 'Audio (Nigromante)' }[id] || id }).nombre;
@@ -73,7 +73,7 @@ function datosColeccionable(x, pieza) {
   caja.append(b, hist);
   return caja;
 }
-const etiquetaRareza = (r) => { const [t, c] = RAREZA[r] || RAREZA.comun; const s = el('span', { className: 'rareza', textContent: t }); s.style.setProperty('--color', c); return s; };
+const etiquetaRareza = (r) => { const [t, c] = RAREZA[rarezaActual(r)] || RAREZA.comun; const s = el('span', { className: 'rareza', textContent: t }); s.style.setProperty('--color', c); return s; };
 
 export async function pintarBazar() {
   const c = $('bazar-cuerpo'); if (!c) return;

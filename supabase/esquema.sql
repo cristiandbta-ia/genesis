@@ -568,7 +568,7 @@ create table if not exists objetos (
   id text primary key,
   juego text not null,
   nombre text not null check (char_length(nombre) between 2 and 40),
-  rareza text not null default 'comun' check (rareza in ('comun','poco-comun','rara','especial','unica','magnifica')),
+  rareza text not null default 'comun' check (rareza in ('comun','poco-comun','rara','epica','legendaria','mitica','magnifica','especial','unica')),
   descripcion text,
   creado timestamptz default now()
 );
@@ -1233,3 +1233,10 @@ end $$;
 
 revoke execute on function public.arte_codigo(text, bigint, int), public.arte_comprar(bigint, uuid), public.baz_comprar(bigint, uuid) from public, anon, authenticated;
 grant execute on function public.arte_codigo(text, bigint, int), public.arte_comprar(bigint, uuid), public.baz_comprar(bigint, uuid) to service_role;
+
+-- ===== Rarezas en 7 niveles (16 dic, migración rarezas_siete_niveles) =====
+-- común, poco común, rara, épica (antes especial), legendaria (antes única), mítica (nueva), magnífica.
+alter table public.objetos drop constraint if exists objetos_rareza_check;
+update public.objetos set rareza = 'epica' where rareza = 'especial';
+update public.objetos set rareza = 'legendaria' where rareza = 'unica';
+alter table public.objetos add constraint objetos_rareza_check check (rareza in ('comun','poco-comun','rara','epica','legendaria','mitica','magnifica','especial','unica'));

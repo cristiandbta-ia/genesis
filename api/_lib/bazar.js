@@ -11,7 +11,7 @@
 //   POST { accion: 'bazar-comprar', venta }        → compras
 import { sb } from './supabase.js';
 import { leerMonedas, visibles } from './monedas.js';
-import { cambiarProgresoDe } from './progreso.js';
+import { cambiarProgresoDe, ahoraMexico } from './progreso.js';
 import { registrarCompraBazar } from '../../comun/progreso.js';
 import { permisosDe } from './permisos.js';
 
@@ -130,7 +130,7 @@ export async function bazar(req, res, u) {
     // Roles: quien compra suma a Paladín (con la rareza) y a Mercader; quien vende, a Mercader.
     try {
       const [o] = await sb(`objetos?select=rareza&id=eq.${encodeURIComponent(r.objeto)}`);
-      await cambiarProgresoDe(u.id, (s) => { registrarCompraBazar(s, o ? o.rareza : 'comun'); });
+      await cambiarProgresoDe(u.id, (s) => { registrarCompraBazar(s, o ? o.rareza : 'comun', ahoraMexico().fecha); });
       await cambiarProgresoDe(v.vendedor, (s) => { s.cont.ventas = (s.cont.ventas || 0) + 1; });
     } catch (_) {}
     return res.status(200).json({ activo: true, ok: true, ...r, saldos: await saldos(u, permitidas.includes('bq')) });
