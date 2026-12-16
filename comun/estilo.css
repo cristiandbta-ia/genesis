@@ -308,3 +308,15 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 @media (prefers-reduced-motion:reduce){.pantalla-nivel-relleno,.pantalla-nivel-relleno::after,.pantalla-nivel-barra.llena,.pantalla-nivel-destellos i,.pantalla-nivel-a.pop{animation:none}}
 .filtros-uno{grid-template-columns:1fr}
 .mercado-fila .acciones input{width:96px;min-width:0}
+/* Bazar */
+.ico-bq{width:18px;height:18px;vertical-align:-4px;border-radius:50%;box-shadow:0 0 6px #49E6FF,0 0 10px #C06BFF}
+.ico-diamante{font-size:14px}
+.precio-baz{display:inline-flex;align-items:center;gap:3px;font-weight:700;white-space:nowrap}
+.saldos-baz{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:14px}
+.rareza{display:inline-block;padding:1px 7px;border:1px solid var(--color);border-radius:999px;color:var(--color);font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;box-shadow:0 0 8px color-mix(in srgb,var(--color) 40%,transparent)}
+.lista-baz{display:flex;flex-direction:column;gap:8px}
+.objeto-baz{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:2px solid var(--linea);border-radius:10px;background:var(--panel);flex-wrap:wrap}
+.objeto-baz p{margin:3px 0 0}
+.objeto-baz-precio{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.vender-baz select,.vender-baz input{min-width:0;width:110px}
+.ico-moneda.dorada-mini{background:radial-gradient(circle at 35% 30%,#fff6c9 0 18%,#ffd84a 40%,#e0a810 75%,#9c6c00 100%);box-shadow:0 0 8px rgba(255,216,74,.7)}

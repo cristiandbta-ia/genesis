@@ -144,7 +144,7 @@ export default async function handler(req, res) {
       if (!nuevo.length) return res.status(400).json({ error: 'Ya canjeaste este código.' });
       await sb(`codigos?codigo=eq.${encodeURIComponent(codigo)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ usos: c.usos + 1 }) });
       if (c.monedas || c.doradas) await sumarMonedas(u, { monedas: c.monedas, doradas: c.doradas });
-      if (c.diamantes) await sb(`creadores?usuario_id=eq.${u.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ diamantes: (creador.diamantes || 0) + c.diamantes }) });
+      if (c.diamantes) await sb(`creadores?usuario_id=eq.${u.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ diamantes: Number(creador.diamantes || 0) + c.diamantes }) });
       s.xp += c.xp;
       r = otorgar(s, ['codigo'], fecha); r.xp += c.xp;
       r.detalle = [[`Código ${codigo}`, c.xp], ...(c.monedas ? [[`+${c.monedas} monedas`, 0]] : []), ...(c.doradas ? [[`+${c.doradas} ${c.doradas === 1 ? 'moneda dorada extra' : 'monedas doradas extra'}`, 0]] : []), ...(c.diamantes ? [[`+${c.diamantes} ${c.diamantes === 1 ? 'diamante' : 'diamantes'} en Creadores`, 0]] : [])];

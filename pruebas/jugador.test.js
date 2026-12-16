@@ -30,7 +30,13 @@ globalThis.fetch = async (url, op = {}) => {
     ];
     const lista = todas.filter((x) => !cuerpo.filtro || x.grupos[cuerpo.filtro]);
     json = { activo: true, usuarios: lista, total: lista.length, cuentas: { conducta: 1, escritores: 1, desarrolladores: 1 }, fundador: true };
-  } else if (u.startsWith('/api/creadores') && !cuerpo) json = { activo: true, equipo: true, permisos: { admin: true, fundador: true }, porRevisar: [], codigos: [], temporada: null };
+  } else if (u.includes('bazar=1')) {
+    json = { activo: true, cuenta: true, nino: false, comision: 0.02, saldos: { comun: 80, dorada: 2, diamante: null, bq: 0.5 }, bolsaInterna: { comun: 12, dorada: 1, diamante: 20000, bq: 0 },
+      ventas: [{ id: 1, moneda: 'bq', precio: 0.25, vendedor: 'PLAYER1', vendedorId: ID, mia: false, objeto: { id: 'torre-oro', juego: 'torre', nombre: 'Bloque de oro', rareza: 'rara' } },
+        { id: 2, moneda: 'comun', precio: 30, vendedor: 'PLAYER1', vendedorId: ID, mia: false, objeto: { id: 'nave-x', juego: 'galactica', nombre: 'Nave X', rareza: 'magnifica' } }],
+      bolsaDeObjetos: [{ id: 9, origen: 'crafteo', objeto: { id: 'salto-capa', juego: 'salto', nombre: 'Capa', rareza: 'comun' }, venta: null }] };
+  } else if (u.startsWith('/api/biblioteca') && cuerpo) json = { activo: true, ok: true };
+  else if (u.startsWith('/api/creadores') && !cuerpo) json = { activo: true, equipo: true, permisos: { admin: true, fundador: true }, porRevisar: [], codigos: [], temporada: null };
   return { ok: true, status: 200, json: async () => json, text: async () => JSON.stringify(json) };
 };
 
@@ -101,6 +107,32 @@ globalThis.fetch = async (url, op = {}) => {
   ok(d.querySelectorAll('.cuenta-fila').length === 1 && /Lectora/.test(d.querySelector('.cuenta-fila').textContent), 'el filtro de escritores no filtró');
   ok(llamadas.some(([, b]) => b && b.accion === 'usuarios' && b.filtro === 'escritores'), 'el filtro no llegó a la API');
   console.log('equipo ok · una línea por cuenta (nombre, nivel, rol, título), Ver más y filtros');
+}
+
+// ---- Mercado › Bazar: objetos de los juegos con filtros por juego, rareza y moneda; vender lo de tu bolsa ----
+{
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const w = new JSDOM(html, { url: 'https://genesis.test/#mercado-bazar', pretendToBeVisual: true }).window; poner(w);
+  w.localStorage.setItem('genesis.sesion', JSON.stringify({ access_token: 't', expira: Date.now() / 1000 + 3600, perfil: { id: 'otro', nombre: 'PLAYER2' } }));
+  const M = await import('../comun/mercado.js?b=1');
+  await M.pintarBazar(); await espera();
+  const d = w.document; const t = () => d.getElementById('bazar-cuerpo').textContent;
+  ok(/Bloque de oro/.test(t()) && /Nave X/.test(t()) && /Magnífica/.test(t()) && /TU BOLSA DE OBJETOS/.test(t()) && /BOLSA DE GENESIS/.test(t()) && /2 %/.test(t()), 'el Bazar no muestra ventas, tu bolsa o la bolsa de Genesis: ' + t().slice(0, 200));
+  ok(d.querySelector('#bazar-cuerpo img.ico-bq') && /20,000|20 000|20000/.test(t()), 'falta el ícono de BQ o los 20 000 diamantes de la bolsa');
+  const j = d.getElementById('bazar-juego'); ok(j && j.querySelectorAll('option').length >= 12, 'falta el filtro por juego');
+  j.value = 'torre'; j.dispatchEvent(new w.Event('change')); await espera(); await espera();
+  ok(/Bloque de oro/.test(t()) && !/Nave X/.test(t()), 'el filtro por juego no filtró');
+  j.value = ''; j.dispatchEvent(new w.Event('change')); await espera(); await espera();
+  const r = d.getElementById('bazar-rareza'); r.value = 'magnifica'; r.dispatchEvent(new w.Event('change')); await espera(); await espera();
+  ok(!/Bloque de oro/.test(t()) && /Nave X/.test(t()), 'el filtro por rareza no filtró');
+  r.value = ''; r.dispatchEvent(new w.Event('change')); await espera(); await espera();
+  [...d.querySelectorAll('#bazar-cuerpo button')].find((b) => b.textContent === 'Comprar').click(); await espera();
+  ok(llamadas.some(([, b]) => b && b.accion === 'bazar-comprar' && b.venta), 'Comprar no llamó a la API');
+  await espera();
+  const f = d.querySelector('.vender-baz'); f.querySelector('select').value = 'bq'; f.querySelector('input').value = '0.5';
+  f.querySelector('button').click(); await espera();
+  ok(llamadas.some(([, b]) => b && b.accion === 'bazar-vender' && b.objeto === 9 && b.moneda === 'bq' && b.precio === 0.5), 'Vender no llamó a la API');
+  console.log('bazar ok · ventas con filtro por juego y rareza, 4 monedas con BQ, tu bolsa para vender y la bolsa de Genesis');
 }
 
 // ---- Subir de nivel: pantalla amplia con «Nivel X → Nivel Y» y Seguir ----

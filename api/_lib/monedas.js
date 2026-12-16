@@ -8,7 +8,7 @@ import { semanaDe } from './juegos.js';
 import { hoy } from './firma.js';
 
 export const MONEDAS_SEMANA = 70;
-const CAMPOS = 'saldo,banco,semana_recarga,ultima_dorada,doradas_extra';
+const CAMPOS = 'saldo,banco,semana_recarga,ultima_dorada,doradas_extra,bq';
 export const r4 = (x) => Math.round(Number(x || 0) * 1e4) / 1e4;
 export const visibles = (x) => Math.floor(r4(x) + 1e-9);
 
@@ -22,14 +22,14 @@ async function fila(u) {
     const [n] = await sb(`monedas?usuario_id=eq.${u.id}&semana_recarga=lt.${semana}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ saldo: MONEDAS_SEMANA, semana_recarga: semana }) });
     if (n) m = n; else [m] = await sb(`monedas?select=${CAMPOS}&usuario_id=eq.${u.id}`);
   }
-  return { ...m, saldo: r4(m.saldo), banco: r4(m.banco), doradas_extra: m.doradas_extra || 0 };
+  return { ...m, saldo: r4(m.saldo), banco: r4(m.banco), doradas_extra: r4(m.doradas_extra), bq: Number(m.bq || 0) };
 }
 
 // Lee las monedas (y recarga la semana si empezó otra). total = semana + guardadas.
 export async function leerMonedas(u) {
   const m = await fila(u);
   const delDia = m.ultima_dorada !== hoy() ? 1 : 0;
-  return { saldo: visibles(m.saldo + m.banco), exacto: r4(m.saldo + m.banco), semana: visibles(m.saldo), banco: visibles(m.banco), dorada: delDia + m.doradas_extra > 0, doradas: delDia + m.doradas_extra, extra: m.doradas_extra };
+  return { saldo: visibles(m.saldo + m.banco), exacto: r4(m.saldo + m.banco), semana: visibles(m.saldo), banco: visibles(m.banco), dorada: delDia + m.doradas_extra >= 1, doradas: delDia + visibles(m.doradas_extra), extra: visibles(m.doradas_extra), bq: m.bq };
 }
 
 // Gasta n monedas: primero de la semana y luego del banco. Cambia la fila solo si nadie la cambió entre
@@ -53,8 +53,13 @@ export async function usarDorada(u) {
   const r = await sb(`monedas?usuario_id=eq.${u.id}&or=(ultima_dorada.is.null,ultima_dorada.neq.${hoy()})`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ultima_dorada: hoy() }) });
   if (r.length) return true;
   if (m.doradas_extra < 1) return false;
-  const x = await sb(`monedas?usuario_id=eq.${u.id}&doradas_extra=eq.${m.doradas_extra}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ doradas_extra: m.doradas_extra - 1 }) });
+  const x = await sb(`monedas?usuario_id=eq.${u.id}&doradas_extra=eq.${m.doradas_extra}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ doradas_extra: r4(m.doradas_extra - 1) }) });
   return x.length > 0;
+}
+
+// Bolsa interna de Genesis: suma comisiones y monedas gastadas en sus máquinas. Si falla, no detiene nada.
+export async function aLaBolsa(moneda, cantidad, motivo) {
+  try { await sb('rpc/bolsa_sumar', { method: 'POST', body: JSON.stringify({ p_moneda: moneda, p_cantidad: r4(cantidad), p_motivo: motivo }) }); } catch (_) { /* sin bolsa */ }
 }
 
 // Premios: las monedas van al banco (no se borran el lunes) y las doradas a las extra.
@@ -62,7 +67,7 @@ export async function sumarMonedas(u, { monedas = 0, doradas = 0 }) {
   if (!monedas && !doradas) return;
   for (let intento = 0; intento < 5; intento += 1) {
     const m = await fila(u);
-    const r = await sb(`monedas?usuario_id=eq.${u.id}&banco=eq.${m.banco}&doradas_extra=eq.${m.doradas_extra}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ banco: r4(m.banco + Number(monedas)), doradas_extra: m.doradas_extra + doradas }) });
+    const r = await sb(`monedas?usuario_id=eq.${u.id}&banco=eq.${m.banco}&doradas_extra=eq.${m.doradas_extra}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ banco: r4(m.banco + Number(monedas)), doradas_extra: r4(m.doradas_extra + Number(doradas)) }) });
     if (r.length) return;
   }
 }

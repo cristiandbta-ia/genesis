@@ -541,3 +541,124 @@ create table if not exists publicaciones (
 );
 create index if not exists publicaciones_usuario on publicaciones (usuario_id, creado desc);
 alter table publicaciones enable row level security;
+-- Bazar (dic 2026): objetos de los juegos que cualquier cuenta (no de niño) vende y compra en 4 monedas:
+-- comunes, doradas, diamantes y BitQuest (BQ). La bolsa interna de Genesis se queda el 2 % de cada venta.
+-- Doradas y diamantes pasan a tener decimales ocultos (como las monedas) para que el 2 % sea exacto.
+alter table monedas alter column doradas_extra type numeric(14,4) using doradas_extra::numeric;
+alter table creadores alter column diamantes type numeric(14,4) using diamantes::numeric;
+alter table monedas add column if not exists bq numeric(20,8) not null default 0 check (bq >= 0);
+-- Bolsa interna de Genesis: empieza con 0 comunes, 0 doradas, 20 000 diamantes y 0 BQ (los BQ se minan).
+create table if not exists bolsa_interna (
+  moneda text primary key check (moneda in ('comun','dorada','diamante','bq')),
+  cantidad numeric(24,8) not null default 0 check (cantidad >= 0),
+  actualizado timestamptz default now()
+);
+insert into bolsa_interna (moneda, cantidad) values ('comun', 0), ('dorada', 0), ('diamante', 20000), ('bq', 0) on conflict (moneda) do nothing;
+create table if not exists bolsa_movimientos (
+  id bigint generated always as identity primary key,
+  moneda text not null check (moneda in ('comun','dorada','diamante','bq')),
+  cantidad numeric(24,8) not null,
+  motivo text not null,
+  creado timestamptz default now()
+);
+alter table bolsa_interna enable row level security;
+alter table bolsa_movimientos enable row level security;
+-- Catálogo de objetos (se crearán con el crafteo de cada juego), inventario de cada cuenta, ventas y operaciones.
+create table if not exists objetos (
+  id text primary key,
+  juego text not null,
+  nombre text not null check (char_length(nombre) between 2 and 40),
+  rareza text not null default 'comun' check (rareza in ('comun','poco-comun','rara','especial','unica','magnifica')),
+  descripcion text,
+  creado timestamptz default now()
+);
+create table if not exists inventario (
+  id bigint generated always as identity primary key,
+  objeto text not null references objetos(id),
+  dueno uuid not null references perfiles(id) on delete cascade,
+  origen text not null default 'crafteo',
+  obtenido timestamptz default now()
+);
+create index if not exists inventario_dueno on inventario (dueno);
+create table if not exists baz_ventas (
+  id bigint generated always as identity primary key,
+  inventario bigint not null references inventario(id) on delete cascade,
+  vendedor uuid not null references perfiles(id) on delete cascade,
+  moneda text not null check (moneda in ('comun','dorada','diamante','bq')),
+  precio numeric(20,8) not null check (precio > 0),
+  activa boolean not null default true,
+  creado timestamptz default now()
+);
+create unique index if not exists baz_ventas_una_activa on baz_ventas (inventario) where activa;
+create table if not exists baz_operaciones (
+  id bigint generated always as identity primary key,
+  venta bigint references baz_ventas(id) on delete set null,
+  objeto text references objetos(id),
+  vendedor uuid references perfiles(id) on delete set null,
+  comprador uuid references perfiles(id) on delete set null,
+  moneda text not null,
+  precio numeric(20,8) not null,
+  comision numeric(20,8) not null,
+  creado timestamptz default now()
+);
+alter table objetos enable row level security;
+alter table inventario enable row level security;
+alter table baz_ventas enable row level security;
+alter table baz_operaciones enable row level security;
+
+-- Suma a la bolsa interna (comisiones, monedas gastadas en máquinas de Genesis).
+create or replace function bolsa_sumar(p_moneda text, p_cantidad numeric, p_motivo text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_cantidad is null or p_cantidad <= 0 then return; end if;
+  update bolsa_interna set cantidad = cantidad + p_cantidad, actualizado = now() where moneda = p_moneda;
+  insert into bolsa_movimientos (moneda, cantidad, motivo) values (p_moneda, p_cantidad, p_motivo);
+end $$;
+
+-- Compra en el Bazar: cobra al comprador en la moneda de la venta, paga al vendedor el 98 %,
+-- el 2 % va a la bolsa interna y el objeto cambia de dueño. Todo o nada.
+create or replace function baz_comprar(p_venta bigint, p_comprador uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v record; inv record; precio numeric; comision numeric; neto numeric; m record; c record;
+begin
+  select * into v from baz_ventas where id = p_venta for update;
+  if v.id is null or not v.activa then raise exception 'venta'; end if;
+  if v.vendedor = p_comprador then raise exception 'propia'; end if;
+  select * into inv from inventario where id = v.inventario for update;
+  if inv.id is null or inv.dueno <> v.vendedor then raise exception 'objeto'; end if;
+  precio := v.precio; comision := round(precio * 0.02, 8); neto := precio - comision;
+  if v.moneda = 'comun' then
+    select * into m from monedas where usuario_id = p_comprador for update;
+    if m.usuario_id is null or m.saldo + m.banco < precio then raise exception 'fondos'; end if;
+    update monedas set saldo = saldo - least(saldo, precio), banco = banco - (precio - least(saldo, precio)) where usuario_id = p_comprador;
+    insert into monedas (usuario_id, saldo, banco, semana_recarga) values (v.vendedor, 0, neto, '2000-01-03')
+      on conflict (usuario_id) do update set banco = monedas.banco + excluded.banco;
+  elsif v.moneda = 'dorada' then
+    select * into m from monedas where usuario_id = p_comprador for update;
+    if m.usuario_id is null or m.doradas_extra < precio then raise exception 'fondos'; end if;
+    update monedas set doradas_extra = doradas_extra - precio where usuario_id = p_comprador;
+    insert into monedas (usuario_id, saldo, banco, semana_recarga, doradas_extra) values (v.vendedor, 0, 0, '2000-01-03', neto)
+      on conflict (usuario_id) do update set doradas_extra = monedas.doradas_extra + excluded.doradas_extra;
+  elsif v.moneda = 'diamante' then
+    select * into c from creadores where usuario_id = p_comprador for update;
+    if c.usuario_id is null or c.diamantes < precio then raise exception 'fondos'; end if;
+    perform 1 from creadores where usuario_id = v.vendedor for update;
+    if not found then raise exception 'vendedor'; end if;
+    update creadores set diamantes = diamantes - precio where usuario_id = p_comprador;
+    update creadores set diamantes = diamantes + neto where usuario_id = v.vendedor;
+  elsif v.moneda = 'bq' then
+    select * into m from monedas where usuario_id = p_comprador for update;
+    if m.usuario_id is null or m.bq < precio then raise exception 'fondos'; end if;
+    update monedas set bq = bq - precio where usuario_id = p_comprador;
+    insert into monedas (usuario_id, saldo, banco, semana_recarga, bq) values (v.vendedor, 0, 0, '2000-01-03', neto)
+      on conflict (usuario_id) do update set bq = monedas.bq + excluded.bq;
+  else raise exception 'moneda'; end if;
+  perform bolsa_sumar(v.moneda, comision, 'comision bazar');
+  update inventario set dueno = p_comprador where id = inv.id;
+  update baz_ventas set activa = false where id = v.id;
+  insert into baz_operaciones (venta, objeto, vendedor, comprador, moneda, precio, comision) values (v.id, inv.objeto, v.vendedor, p_comprador, v.moneda, precio, comision);
+  return jsonb_build_object('precio', precio, 'comision', comision, 'moneda', v.moneda, 'objeto', inv.objeto);
+end $$;
+
+revoke execute on function bolsa_sumar(text, numeric, text), baz_comprar(bigint, uuid) from public, anon, authenticated;
+grant execute on function bolsa_sumar(text, numeric, text), baz_comprar(bigint, uuid) to service_role;

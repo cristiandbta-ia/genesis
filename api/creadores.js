@@ -102,7 +102,7 @@ export default async function handler(req, res) {
         return {
           id: x.id, nombre: x.nombre_visible, tipo: x.tipo, desde: x.creado, titulo: t.titulo || null, elite: t.elite || null, admin: Boolean(t.admin),
           nivel: nivelDe(p ? p.xp : 0).nivel, xp: p ? p.xp : 0, rol: rolDe({ insignias: {}, cont: {}, ...s }), personaje: personajeDe(rolDe({ insignias: {}, cont: {}, ...s }), { insignias: {}, cont: {}, ...s }), partidas: s.partidas || 0, insignias: Object.keys(s.insignias || {}).length,
-          monedas: Math.floor(Number(m.saldo || 0) + Number(m.banco || 0) + 1e-9), doradasExtra: m.doradas_extra || 0, ultima, qa: (s.cont || {}).qa || 0, intereses,
+          monedas: Math.floor(Number(m.saldo || 0) + Number(m.banco || 0) + 1e-9), doradasExtra: Math.floor(Number(m.doradas_extra || 0) + 1e-9), ultima, qa: (s.cont || {}).qa || 0, intereses,
           premiosSemana: premiosSemana.length, premiosTemporada: premiosTemp.length, canjes: canjes.map((y) => y.codigo), alertas, reportesConducta: rep.length, grupos,
         };
       });

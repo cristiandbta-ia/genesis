@@ -6,7 +6,8 @@
 //   POST { accion: 'pagina', id, pagina } → guarda dónde ibas
 import { hayBaseDeDatos, sb, usuarioDe, enlaceLectura } from './_lib/supabase.js';
 import { cargar, guardar, respuesta, ahoraMexico, cambiarProgresoDe } from './_lib/progreso.js';
-import { cobrarMonedas } from './_lib/monedas.js';
+import { cobrarMonedas, aLaBolsa } from './_lib/monedas.js';
+import { bazar } from './_lib/bazar.js';
 import { registrarLibro, LIBROS } from '../comun/progreso.js';
 import { permisosDe } from './_lib/permisos.js';
 
@@ -17,6 +18,8 @@ export default async function handler(req, res) {
   if (!hayBaseDeDatos()) return res.status(200).json({ activo: false, libros: [] });
   const u = await usuarioDe(req);
   try {
+    // El Bazar vive aquí (mismo Mercado): GET ?bazar=1 y POST { accion: 'bazar-…' }.
+    if ((req.method === 'GET' && req.query && req.query.bazar) || (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('bazar-'))) return await bazar(req, res, u);
     if (req.method === 'GET') {
       const libros = await sb('libros?select=id,titulo,descripcion,edad,precio,lectores,autor_id,creado&publicado=eq.true&order=creado.asc&limit=200');
       const autores = libros.length ? await sb(`creadores?select=usuario_id,nombre&usuario_id=in.(${[...new Set(libros.map((l) => l.autor_id))].join(',')})`) : [];
@@ -55,6 +58,7 @@ export default async function handler(req, res) {
         if (cr) await sb(`creadores?usuario_id=eq.${libro.autor_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ regalias: Number(cr.regalias) + libro.precio * LIBROS.regalia, fama: cr.fama + LIBROS.famaPorLector }) });
         await sb(`libros?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ lectores: libro.lectores + 1 }) });
         await cambiarProgresoDe(libro.autor_id, (s) => { s.xp += LIBROS.xpAutorPorLector; s.cont.lectores = (s.cont.lectores || 0) + 1; });
+        await aLaBolsa('comun', libro.precio * (1 - LIBROS.regalia), 'comision libro'); // lo que no es del autor va a la bolsa interna
       } catch { /* la compra ya quedó; las regalías se pueden revisar después */ }
       const s = await cargar(u); const xp0 = s.xp; const r = registrarLibro(s, 'compra', fecha); await guardar(u, s);
       return res.status(200).json({ activo: true, comprado: true, saldo: cobro.saldo, progreso: respuesta(s, r, xp0) });
