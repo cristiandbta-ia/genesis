@@ -256,3 +256,9 @@ alter table temporadas enable row level security;
 alter table premios_temporada enable row level security;
 drop policy if exists temporadas_leer on temporadas;
 create policy temporadas_leer on temporadas for select using (true);
+
+-- Diamantes (dic 2026): moneda de creadores. Solo se ven en Perfil > Creadores.
+alter table creadores add column if not exists diamantes int not null default 0;
+alter table codigos add column if not exists diamantes int not null default 0;
+alter table codigos drop constraint if exists codigos_diamantes_rango;
+alter table codigos add constraint codigos_diamantes_rango check (diamantes between 0 and 10);

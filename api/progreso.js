@@ -65,13 +65,17 @@ export default async function handler(req, res) {
       if (!c || !c.activo) return fallo('Ese código no existe.');
       if (c.vence && new Date(c.vence) < new Date()) return res.status(400).json({ error: 'Ese código ya venció.' });
       if (c.usos_max != null && c.usos >= c.usos_max) return res.status(400).json({ error: 'Ese código ya se agotó.' });
+      // Los diamantes son de creadores: hay que estar dado de alta para recibirlos.
+      let creador = null;
+      if (c.diamantes) { [creador] = await sb(`creadores?select=diamantes&usuario_id=eq.${u.id}`); if (!creador) return res.status(400).json({ error: 'Este código da diamantes, que son de creadores. Date de alta en Perfil › Creadores y canjéalo de nuevo.' }); }
       const nuevo = await sb('canjes?on_conflict=codigo,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ codigo, usuario_id: u.id }) });
       if (!nuevo.length) return res.status(400).json({ error: 'Ya canjeaste este código.' });
       await sb(`codigos?codigo=eq.${encodeURIComponent(codigo)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ usos: c.usos + 1 }) });
       if (c.monedas || c.doradas) await sumarMonedas(u, { monedas: c.monedas, doradas: c.doradas });
+      if (c.diamantes) await sb(`creadores?usuario_id=eq.${u.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ diamantes: (creador.diamantes || 0) + c.diamantes }) });
       s.xp += c.xp;
       r = otorgar(s, ['codigo'], fecha); r.xp += c.xp;
-      r.detalle = [[`Código ${codigo}`, c.xp], ...(c.monedas ? [[`+${c.monedas} monedas`, 0]] : []), ...(c.doradas ? [[`+${c.doradas} ${c.doradas === 1 ? 'moneda dorada extra' : 'monedas doradas extra'}`, 0]] : [])];
+      r.detalle = [[`Código ${codigo}`, c.xp], ...(c.monedas ? [[`+${c.monedas} monedas`, 0]] : []), ...(c.doradas ? [[`+${c.doradas} ${c.doradas === 1 ? 'moneda dorada extra' : 'monedas doradas extra'}`, 0]] : []), ...(c.diamantes ? [[`+${c.diamantes} ${c.diamantes === 1 ? 'diamante' : 'diamantes'} en Creadores`, 0]] : [])];
     } else return res.status(400).json({ error: 'Acción desconocida.' });
     await guardar(u, s);
     return res.status(200).json({ activo: true, ...respuesta(s, r, xp0) });

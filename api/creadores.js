@@ -30,7 +30,7 @@ export default async function handler(req, res) {
   const u = await usuarioDe(req);
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
   try {
-    const [creador] = await sb(`creadores?select=nombre,tipos,descripcion,pais,portafolio,regalias,fama,creado&usuario_id=eq.${u.id}`);
+    const [creador] = await sb(`creadores?select=nombre,tipos,descripcion,pais,portafolio,regalias,fama,diamantes,creado&usuario_id=eq.${u.id}`);
     if (req.method === 'GET') {
       const obras = creador ? await sb(`postulaciones?select=id,tipo,titulo,estado,nota,precio_sugerido,creado&creador_id=eq.${u.id}&order=creado.desc&limit=50`) : [];
       const libros = creador ? await sb(`libros?select=id,titulo,precio,lectores,postulacion_id&autor_id=eq.${u.id}`) : [];
@@ -42,7 +42,7 @@ export default async function handler(req, res) {
         porRevisar = await Promise.all(porRevisar.map(async (p) => ({ ...p, creador: (nombres.find((n) => n.usuario_id === p.creador_id) || {}).nombre, archivo: undefined, ver: p.archivo ? await enlaceLectura('obras', p.archivo).catch(() => null) : null })));
       }
       const temporada = equipo ? (await sb('temporadas?select=id,nombre,inicio&cerrada=eq.false&order=id.desc&limit=1'))[0] || null : null;
-      const codigos = equipo ? await sb('codigos?select=codigo,tipo,descripcion,monedas,xp,doradas,usos_max,usos,vence,activo&order=creado.desc&limit=50') : [];
+      const codigos = equipo ? await sb('codigos?select=codigo,tipo,descripcion,monedas,xp,doradas,diamantes,usos_max,usos,vence,activo&order=creado.desc&limit=50') : [];
       return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, porRevisar, codigos, temporada });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
@@ -69,8 +69,8 @@ export default async function handler(req, res) {
       const tipo = ['bienvenida', 'editorial', 'comunidad', 'premio'].includes(b.tipo) ? b.tipo : null;
       if (!tipo) return res.status(400).json({ error: 'Elige el tipo de código.' });
       const entero = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
-      const fila = { codigo, tipo, descripcion: texto(b.descripcion, 120) || null, monedas: entero(b.monedas, 500), xp: entero(b.xp, 2000), doradas: entero(b.doradas, 5), usos_max: Number(b.usosMax) > 0 ? entero(b.usosMax, 1000000) : null, vence: /^\d{4}-\d{2}-\d{2}$/.test(b.vence || '') ? `${b.vence}T23:59:59-06:00` : null, creado_por: u.id };
-      if (!fila.monedas && !fila.xp && !fila.doradas) return res.status(400).json({ error: 'El código tiene que dar algo: monedas, XP o moneda dorada.' });
+      const fila = { codigo, tipo, descripcion: texto(b.descripcion, 120) || null, monedas: entero(b.monedas, 500), xp: entero(b.xp, 2000), doradas: entero(b.doradas, 5), diamantes: entero(b.diamantes, 10), usos_max: Number(b.usosMax) > 0 ? entero(b.usosMax, 1000000) : null, vence: /^\d{4}-\d{2}-\d{2}$/.test(b.vence || '') ? `${b.vence}T23:59:59-06:00` : null, creado_por: u.id };
+      if (!fila.monedas && !fila.xp && !fila.doradas && !fila.diamantes) return res.status(400).json({ error: 'El código tiene que dar algo: monedas, XP, moneda dorada o diamantes.' });
       try { await sb('codigos', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(fila) }); }
       catch (err) { if (err.estado === 409) return res.status(400).json({ error: 'Ese código ya existe.' }); throw err; }
       return res.status(200).json({ activo: true, ok: true });

@@ -113,7 +113,7 @@ export async function pintarCreadores() {
   // Panel del creador.
   const cr = d.creador;
   const panel = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: `CREADOR · ${cr.nombre.toUpperCase()}` }),
-    el('p', { textContent: `${Number(cr.regalias).toFixed(1)} monedas en regalías · ${cr.fama} de fama · ${d.libros.reduce((t, l) => t + l.lectores, 0)} lectores` }),
+    el('p', { textContent: `💎 ${cr.diamantes || 0} ${cr.diamantes === 1 ? 'diamante' : 'diamantes'} · ${Number(cr.regalias).toFixed(1)} monedas en regalías · ${cr.fama} de fama · ${d.libros.reduce((t, l) => t + l.lectores, 0)} lectores` }),
     el('p', { className: 'sub', textContent: `Creas: ${cr.tipos.map((t) => (TIPOS.find((x) => x[0] === t) || [t, t])[1]).join(', ')}.` }));
   for (const l of d.libros) panel.append(el('p', { className: 'sub', textContent: `«${l.titulo}»: ${l.lectores} ${l.lectores === 1 ? 'lector' : 'lectores'} · ${l.precio} monedas` }));
   const editar = el('button', { type: 'button', className: 'boton secundario', textContent: 'Cambiar mi perfil de creador' });
@@ -258,6 +258,7 @@ function panelCodigos(lista) {
   f.append(campo('Monedas', el('input', { name: 'monedas', type: 'number', min: 0, max: 500, value: 0 })));
   f.append(campo('XP', el('input', { name: 'xp', type: 'number', min: 0, max: 2000, value: 0 })));
   f.append(campo('Monedas doradas extra', el('input', { name: 'doradas', type: 'number', min: 0, max: 5, value: 0 })));
+  f.append(campo('Diamantes (solo creadores)', el('input', { name: 'diamantes', type: 'number', min: 0, max: 10, value: 0 })));
   f.append(campo('Usos máximos (vacío = sin límite)', el('input', { name: 'usosMax', type: 'number', min: 1 })));
   f.append(campo('Vence (opcional)', el('input', { name: 'vence', type: 'date' })));
   const aviso = el('p', { className: 'sub', role: 'status' });
@@ -269,7 +270,7 @@ function panelCodigos(lista) {
   });
   t.append(f);
   for (const c of lista || []) {
-    const da = [c.monedas && `${c.monedas} monedas`, c.xp && `${c.xp} XP`, c.doradas && `${c.doradas} dorada`].filter(Boolean).join(' · ');
+    const da = [c.monedas && `${c.monedas} monedas`, c.xp && `${c.xp} XP`, c.doradas && `${c.doradas} dorada`, c.diamantes && `${c.diamantes} diamante`].filter(Boolean).join(' · ');
     const alternar = el('button', { type: 'button', className: 'boton secundario', textContent: c.activo ? 'Pausar' : 'Activar' });
     alternar.addEventListener('click', async () => { try { await api('/api/creadores', { accion: 'codigo-activo', codigo: c.codigo, activo: !c.activo }); pintarCreadores(); } catch (_) { /* sin cambio */ } });
     t.append(el('div', { className: 'obra' },
