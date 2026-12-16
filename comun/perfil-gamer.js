@@ -17,6 +17,22 @@ const el = (tag, props = {}, ...hijos) => {
   return n;
 };
 const svg = (html, clase) => { const s = el('span', { className: clase }); s.innerHTML = html; return s; };
+
+// Repisa de 6 lugares (objetos decorativos) a la izquierda y el lugar del arma a la derecha. Aún no hay objetos ni armas: van vacíos.
+const ESPADA = '<svg viewBox="0 0 40 150" aria-hidden="true"><path d="M20 2 L25 12 L25 100 L15 100 L15 12 Z" /><path d="M4 100 H36 Q38 104 36 108 H4 Q2 104 4 100 Z" /><rect x="17" y="108" width="6" height="26" rx="2" /><circle cx="20" cy="140" r="6" /></svg>';
+const vitrina = (p) => {
+  const objetos = Array.isArray(p.decoracion) ? p.decoracion.slice(0, 6) : [];
+  const repisa = el('div', { className: 'gamer-repisa', title: 'Repisa: aquí van tus objetos decorativos' },
+    ...Array.from({ length: 6 }, (_, k) => {
+      const o = objetos[k];
+      return el('span', { className: `gamer-hueco${o ? ' lleno' : ''}`, title: o?.nombre || 'Lugar vacío', textContent: o?.icono || '' });
+    }));
+  const arma = p.arma
+    ? el('div', { className: 'gamer-arma lleno', title: p.arma.nombre || 'Arma' })
+    : svg(ESPADA, 'gamer-arma');
+  if (!p.arma) arma.title = 'Aquí irá tu arma cuando consigas una';
+  return el('div', { className: 'gamer-vitrina' }, repisa, svg(avatarSVG(p.avatar, p.id), 'gamer-avatar'), arma);
+};
 const fechaCorta = (f) => new Date(`${f}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 
 // Ciudad neón del letrero de arriba.
@@ -39,7 +55,7 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
     el('p', { className: 'gamer-rol', textContent: `${p.personaje || PERSONAJES[p.rol] || 'Ninja'} · ${ROLES[p.rol] || 'Jugador'}` }),
     p.bio ? el('p', { className: 'gamer-frase', textContent: `«${p.bio}»` }) : null,
     stats,
-    svg(avatarSVG(p.avatar, p.id), 'gamer-avatar'),
+    vitrina(p),
     propio || p.mio ? (() => {
       const bt = el('button', { type: 'button', className: 'boton secundario gamer-cambiar', textContent: 'Cambiar avatar' });
       bt.addEventListener('click', () => abrirEditorAvatar(p.avatar, p.id, (nuevo) => {
