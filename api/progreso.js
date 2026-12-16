@@ -76,7 +76,7 @@ export default async function handler(req, res) {
       const n = nivelDe(s.xp);
       // Título: el que dio el equipo. Élite: el nivel que ganó jugando (C, B, A o S).
       const permisos = await permisosDe(u);
-      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador });
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     const b = req.body || {}; const { fecha, hora } = ahoraMexico(); const xp0 = s.xp;

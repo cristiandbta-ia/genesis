@@ -48,10 +48,10 @@ export const logros = {
 
 // Repeticiones guardadas en este teléfono: semilla + acciones + versión de las reglas, nunca video.
 // Las de antes no traían versión (son v1) y las de Fichas ahora son de Carrera.
-export const MAX_REPETICIONES = 20;
+export const MAX_REPETICIONES = 10; // las últimas 10 partidas jugadas
 const ALIAS = { fichas: 'carrera' };
 export const repeticiones = {
-  lista() { return guardado.leer(esNinos() ? 'genesis.repes.ninos' : 'genesis.repes', []).map((r) => { const x = { j: 'fichas', v: 1, ...r }; x.j = ALIAS[x.j] || x.j; return x; }); },
+  lista() { return guardado.leer(esNinos() ? 'genesis.repes.ninos' : 'genesis.repes', []).slice(0, MAX_REPETICIONES).map((r) => { const x = { j: 'fichas', v: 1, ...r }; x.j = ALIAS[x.j] || x.j; return x; }); },
   agregar(r) { const l = [r, ...this.lista()].slice(0, MAX_REPETICIONES); guardado.escribir(esNinos() ? 'genesis.repes.ninos' : 'genesis.repes', l); },
 };
 

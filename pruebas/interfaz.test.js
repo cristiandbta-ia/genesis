@@ -270,6 +270,15 @@ for (const m of MULTI) {
   if (!d.querySelectorAll('#coleccion .insignia').length) throw new Error('el grupo de desempeño no muestra insignias');
   console.log(`salón: pestañas, moneda dorada, juegos en línea, Gran Tabla y menú de Perfil ok (${d.getElementById('coleccion-cuenta').textContent})`);
 }
+{ // Últimos juegos jugados arriba del Salón
+  const w = pagina('/', readFileSync(new URL('index.html', raiz), 'utf8')); const d = w.document;
+  w.localStorage.setItem('genesis.progreso', JSON.stringify({ xp: 0, insignias: {}, ultimos: ['galactica', 'torre', 'no-existe'] }));
+  await import(`${new URL('comun/salon.js', raiz)}?c=${carga += 1}`); await espera(); await espera(); await espera();
+  const hrefs = [...d.querySelectorAll('#ultimos .maquina')].map((a) => a.getAttribute('href'));
+  if (d.getElementById('ultimos-caja').classList.contains('oculto') || hrefs.join() !== '/multi/galactica/,/juegos/torre/') throw new Error('últimos juegos: ' + hrefs);
+  if (!/últimas 10 partidas/.test(d.getElementById('repeticiones').textContent)) throw new Error('repeticiones debe decir que son las últimas 10');
+  console.log('salón: últimos juegos jugados arriba (' + hrefs.length + ') y repeticiones de las últimas 10 partidas');
+}
 if (errores.length) throw new Error('errores en la página: ' + errores.join(' | '));
 console.log('interfaz ok');
 process.exit(0);

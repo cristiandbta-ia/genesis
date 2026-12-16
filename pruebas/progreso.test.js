@@ -1,5 +1,5 @@
 // Niveles, experiencia e insignias (módulo puro que usan el teléfono y el servidor).
-import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, premioDeLugar, registrarPremioTemporada, XP, rolDe, personajeDe, sumarProyecto, registrarCompraBazar, puntosDeRoles, ROLES, PERSONAJES, TITULOS, etiquetaDe } from '../comun/progreso.js';
+import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, premioDeLugar, registrarPremioTemporada, XP, anotarUltimo, MAX_ULTIMOS, rolDe, personajeDe, sumarProyecto, registrarCompraBazar, puntosDeRoles, ROLES, PERSONAJES, TITULOS, etiquetaDe } from '../comun/progreso.js';
 const ok = (c, m) => { if (!c) throw new Error(m); };
 // Curva: 1–7 fácil, 8–20 explorador, 21–42 coleccionista; cada nivel cuesta más que el anterior.
 ok(xpTotal(8) < 300 && xpTotal(21) < 2000 && xpTotal(42) > 10000, `curva fuera de rango ${xpTotal(8)} ${xpTotal(21)} ${xpTotal(42)}`);
@@ -57,6 +57,10 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
   ok(!corregirHistoricas(x), 'la corrección corrió dos veces');
 }
 // Rol: lo que más hace cada cuenta.
+{ const u = estadoVacio(); for (const j of ['torre', 'salto', 'torre', 'ritmo', 'a', 'b', 'c', 'd']) anotarUltimo(u, j);
+  ok(u.ultimos.length === MAX_ULTIMOS && u.ultimos[0] === 'd' && u.ultimos.filter((x) => x === 'torre').length === 1, 'últimos juegos: el más reciente primero y sin repetir: ' + u.ultimos);
+  const v = estadoVacio(); registrarPartida(v, { juego: 'salto', e: { puntos: 1 }, modo: 'libre', fecha: '2026-12-16' }); registrarEnLinea(v, { juego: 'galactica', personas: 1, fecha: '2026-12-16' });
+  ok(v.ultimos.join() === 'galactica,salto', 'jugar anota el juego en los últimos: ' + v.ultimos); }
 { ok(rolDe(estadoVacio()) === 'jugador', 'rol de una cuenta nueva');
   // Jugador ya no sube por jugar mucho: 300 partidas sueltas no le ganan a 2 libros terminados.
   ok(rolDe({ ...estadoVacio(), partidas: 300, cont: { libros: { terminados: 2 } } }) === 'lector', 'jugar muchas partidas no debe sumar al rol de Jugador');

@@ -58,7 +58,7 @@ export async function leer() {
     try { const r = await fetch('/api/progreso', { headers: await cuenta.cabeceras() }); const j = await r.json(); if (j.activo && !j.sinCuenta) return { ...j, deCuenta: true }; } catch (_) {}
   }
   const s = local(); const n = nivelDe(s.xp);
-  return { xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, deCuenta: false };
+  return { xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], deCuenta: false };
 }
 
 // ---------- Premios al terminar ----------

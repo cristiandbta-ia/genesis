@@ -10,7 +10,7 @@ Salón arcade latino para celular y tableta: máquinas para la Gran Tabla, juego
 - Vercel privado, equipo Home. Despliega con cada push; sirve de vista previa y respaldo.
 
 ## Estructura (fase 1)
-- `index.html` + `comun/salon.js`: el salón con cuatro pestañas (Salón, Gran Tabla, Repeticiones, Perfil), por ancla (#salon, #tabla, #repeticiones, #perfil). Perfil tiene su menú de servicios: Cuenta, Libros, TV, Coleccionables, Tienda y Comunidad.
+- `index.html` + `comun/salon.js`: el salón con cuatro pestañas (Salón, Gran Tabla, Repeticiones, Perfil), por ancla (#salon, #tabla, #repeticiones, #perfil). Arriba del Salón, «Últimos juegos» muestra los 6 últimos que jugaste (de tu cuenta o de este teléfono; `ultimos` en el progreso). Repeticiones guarda solo las últimas 10 partidas (`MAX_REPETICIONES`). Perfil tiene su menú de servicios: Cuenta, Libros, TV, Coleccionables, Tienda y Comunidad.
 - `comun/progreso.js`: niveles, experiencia (XP) y las 148 insignias (por jugar, desempeño, roles y coleccionistas). Lo usan el teléfono y el servidor. Curva: cada nivel cuesta 25 + 30×(1.10^(n−1) − 1) XP; nivel 8 ≈ 250 XP, 21 ≈ 1 600, 42 ≈ 14 400.
 - `comun/progreso-cliente.js`: progreso en el teléfono (sin cuenta) o en la cuenta, y la pantalla de premios al terminar cada partida.
 - `comun/barra.js`: la barra de arriba en todas las páginas (G, monedas, moneda dorada, nivel y nombre). `comun/avisos.js`: avisos pequeños de XP, insignias y subida de nivel.

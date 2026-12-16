@@ -73,6 +73,16 @@ async function pintarSalon() {
   for (const j of JUEGOS) m.append(maquina(j));
   $('equipo').textContent = ''; $('duelos').textContent = '';
   for (const j of MULTI) $(j.tipo === 'duelo' ? 'duelos' : 'equipo').append(maquina(j, true));
+  pintarUltimos();
+}
+// Últimos juegos jugados: arriba del Salón para volver a ellos rápido (de tu cuenta o de este teléfono).
+async function pintarUltimos() {
+  const caja = $('ultimos-caja'); if (!caja) return;
+  let p = null; try { p = await leerProgreso(); } catch (_) { p = null; }
+  const ids = ((p && p.ultimos) || []).filter((id) => juegoPorId(id) || MULTI.some((m) => m.id === id));
+  const u = $('ultimos'); u.textContent = '';
+  for (const id of ids) { const j = juegoPorId(id); u.append(j ? maquina(j) : maquina(MULTI.find((m) => m.id === id), true)); }
+  caja.classList.toggle('oculto', !ids.length);
 }
 
 // ---------- Gran Tabla ----------

@@ -334,7 +334,12 @@ function tocarDia(s, fecha, hora, juego, nuevas) {
 
 // Partida de una máquina arcade (ya verificada). e = estado final del juego. modo: 'libre' o 'reto'.
 // Devuelve { xp, insignias, detalle } con lo ganado en esta partida.
+// Últimos juegos jugados (el más reciente primero, sin repetir), para encontrarlos rápido en el Salón.
+export const MAX_ULTIMOS = 6;
+export function anotarUltimo(s, juego) { s.ultimos = [juego, ...(Array.isArray(s.ultimos) ? s.ultimos : []).filter((x) => x !== juego)].slice(0, MAX_ULTIMOS); }
+
 export function registrarPartida(s, { juego, e, modo, fecha, hora, sinMonedas }) {
+  anotarUltimo(s, juego);
   const xp0 = s.xp; const nuevas = []; const detalle = [];
   s.partidas += 1; const pj = s.porJuego[juego] = s.porJuego[juego] || { partidas: 0, mejor: 0 };
   pj.partidas += 1; pj.mejor = Math.max(pj.mejor, e.puntos || 0);
@@ -364,6 +369,7 @@ export function registrarPartida(s, { juego, e, modo, fecha, hora, sinMonedas })
 
 // Partida en línea (equipo o 1 vs 1). datos: { juego, personas, anfitrion, codigo, revancha, gane, marcador, e }.
 export function registrarEnLinea(s, { juego, personas, anfitrion, invitado, revancha, gane, perfecto, logros = [], fecha, hora }) {
+  anotarUltimo(s, juego);
   const xp0 = s.xp; const nuevas = []; const detalle = [];
   const pj = s.porJuego[juego] = s.porJuego[juego] || { partidas: 0, mejor: 0 }; pj.partidas += 1; s.partidas += 1;
   const ids = [`jugar-${juego}`, 'primera'];
