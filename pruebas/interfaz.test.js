@@ -164,8 +164,8 @@ for (const j of JUEGOS) {
   // Thumbstick abajo a la izquierda y DISPARAR / MISIL abajo a la derecha, sobre la cabina (no en la vista de los meteoros).
   const capa = d.getElementById('palanca-capa');
   if (!capa || !capa.querySelector('.palanca .palanca-perilla') || [...capa.querySelectorAll('.palanca-boton')].map((b) => b.textContent).join(' ') !== 'DISPARAR MISIL') throw new Error('tripulacion2: falta el thumbstick o sus botones');
-  if (parseFloat(capa.style.height) > 20) throw new Error('tripulacion2: los controles tapan la vista: ' + capa.style.height);
-  if (!d.getElementById('mandos').classList.contains('con-palanca')) throw new Error('tripulacion2: los botones de abajo deben esconderse con el thumbstick');
+  if (capa.closest('.pantalla') || !capa.closest('#mandos')) throw new Error('tripulacion2: los controles deben ir debajo de la pantalla, no encima');
+  if (!d.getElementById('mandos').classList.contains('con-palanca') || d.querySelector('#mandos .fila-mandos')) throw new Error('tripulacion2: con el thumbstick no van los botones de siempre');
   const lienzo = d.getElementById('lienzo');
   lienzo.getBoundingClientRect = () => ({ left: 0, top: 0, width: 360, height: 640 });
   const ev = (tipo, x, y) => { const e = new w.Event(tipo, { cancelable: true }); e.clientX = x; e.clientY = y; e.pointerId = 1; e.pointerType = 'touch'; lienzo.dispatchEvent(e); };

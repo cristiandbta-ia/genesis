@@ -144,13 +144,12 @@ function tocar(a) {
 }
 // ---------- Thumbstick (juegos con mira y «palanca», como Tripulación 2) ----------
 // Una palanca circular abajo a la izquierda mueve la mira (más lejos del centro = más rápido) y los botones van
-// abajo a la derecha. Todo translúcido sobre la cabina, fuera de donde caen los meteoros.
+// abajo a la derecha. Todo translúcido y debajo de la pantalla: el dedo no tapa los meteoros ni la cabina.
 let estadoActual = null; let palancaVuelta = 0;
 function armarPalanca() {
-  const caja = $('pantalla'); let capa = document.getElementById('palanca-capa'); if (capa) capa.remove();
+  const caja = $('mandos'); let capa = document.getElementById('palanca-capa'); if (capa) capa.remove();
   if (!sim.palanca) return false;
   capa = document.createElement('div'); capa.id = 'palanca-capa'; capa.className = 'palanca-capa';
-  capa.style.height = `${Math.round(sim.palanca.alto * 100)}%`;
   const base = document.createElement('div'); base.className = 'palanca'; base.setAttribute('role', 'slider'); base.setAttribute('aria-label', 'Mover tu mira');
   const perilla = document.createElement('div'); perilla.className = 'palanca-perilla'; base.append(perilla);
   const botones = document.createElement('div'); botones.className = 'palanca-botones';
