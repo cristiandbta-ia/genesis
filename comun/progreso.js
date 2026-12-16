@@ -89,13 +89,22 @@ export const PUBLICAR = { libro: { xp: 200, monedas: 20, doradas: 1, fama: 10 },
 // Rol: lo que más hace cada cuenta, según su avance (se calcula solo). Cada rol tiene su personaje.
 export const ROLES = {
   jugador: 'Jugador', competitivo: 'Competitivo', qa: 'Tester', streamer: 'Streamer', creador: 'Creador de contenido', desarrollador: 'Desarrollador',
-  escritor: 'Escritor', lector: 'Lector', interesado: 'Interesado', mecenas: 'Mecenas', inversionista: 'Inversionista',
+  escritor: 'Escritor', lector: 'Lector', interesado: 'Interesado', mecenas: 'Mecenas', inversionista: 'Inversionista', coleccionista: 'Coleccionista',
 };
 export const PERSONAJES = {
   jugador: 'Ninja', competitivo: 'Caza demonios', qa: 'Juez', streamer: 'Señor de los Dragones', creador: 'Elfo bardo', desarrollador: 'Mago',
-  escritor: 'Árbol sabio', lector: 'Alma elemental', interesado: 'Visionario', mecenas: 'Mercader del desierto', inversionista: 'Criador de bestias',
+  escritor: 'Árbol sabio', lector: 'Alma elemental', interesado: 'Visionario', mecenas: 'Mercader del desierto', inversionista: 'Criador de bestias', coleccionista: 'Coleccionista',
 };
 const n = (s, k) => (s.cont && s.cont[k]) || 0;
+// Rarezas de los objetos del Bazar y lo que suma al rol de Coleccionista comprar uno (además de los 5 por comprar).
+export const RAREZAS = [['comun', 'Común', 0], ['poco-comun', 'Poco común', 5], ['rara', 'Rara', 10], ['especial', 'Especial', 100], ['unica', 'Única', 1200], ['magnifica', 'Magnífica', 120000]];
+const puntosRarezas = (s) => RAREZAS.reduce((t, [k, , p]) => t + p * ((s.cont && s.cont.rarezas && s.cont.rarezas[k]) || 0), 0);
+// Compra en el Bazar: cuenta para Coleccionista (5 + su rareza) y para Mecenas (compras).
+export function registrarCompraBazar(s, rareza = 'comun') {
+  s.cont.comprasBazar = (s.cont.comprasBazar || 0) + 1; s.cont.compras = (s.cont.compras || 0) + 1;
+  if (RAREZAS.some(([k]) => k === rareza)) { s.cont.rarezas = s.cont.rarezas || {}; s.cont.rarezas[rareza] = (s.cont.rarezas[rareza] || 0) + 1; }
+}
+const insignias = (s) => Object.keys(s.insignias || {}).length;
 const largo = (s, k) => ((s.cont && s.cont[k]) || []).length;
 // Desarrollador: dirigir proyectos (Mago) o ser parte del equipo de otro (Constructor del reino).
 const puntosLider = (s) => 30 * n(s, 'proyectosLider') + 15 * n(s, 'etapasLider') + 60 * n(s, 'juegosPublicados');
@@ -123,6 +132,8 @@ export function puntosDeRoles(s) {
     mecenas: 12 * n(s, 'ventas') + 6 * n(s, 'compras'),
     // Inversionista: cada Hype dado y, además, cada vez que compra participaciones a otro jugador.
     inversionista: 10 * n(s, 'hypes') + 8 * n(s, 'participaciones'),
+    // Coleccionista: 1 por insignia, pero solo desde las 30; 5 por compra en el Bazar y extra según la rareza.
+    coleccionista: (insignias(s) >= 30 ? insignias(s) : 0) + 5 * n(s, 'comprasBazar') + puntosRarezas(s),
   };
 }
 export function rolDe(s) {

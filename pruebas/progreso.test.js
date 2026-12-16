@@ -1,5 +1,5 @@
 // Niveles, experiencia e insignias (módulo puro que usan el teléfono y el servidor).
-import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, premioDeLugar, registrarPremioTemporada, XP, rolDe, personajeDe, sumarProyecto, ROLES, PERSONAJES, TITULOS, etiquetaDe } from '../comun/progreso.js';
+import { xpTotal, nivelDe, etapaDe, COLECCIONABLES, porId, estadoVacio, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, unir, otorgar, corregirHistoricas, premioDeTemporada, premioDeLugar, registrarPremioTemporada, XP, rolDe, personajeDe, sumarProyecto, registrarCompraBazar, puntosDeRoles, ROLES, PERSONAJES, TITULOS, etiquetaDe } from '../comun/progreso.js';
 const ok = (c, m) => { if (!c) throw new Error(m); };
 // Curva: 1–7 fácil, 8–20 explorador, 21–42 coleccionista; cada nivel cuesta más que el anterior.
 ok(xpTotal(8) < 300 && xpTotal(21) < 2000 && xpTotal(42) > 10000, `curva fuera de rango ${xpTotal(8)} ${xpTotal(21)} ${xpTotal(42)}`);
@@ -80,6 +80,12 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
   ok(rolDe({ ...estadoVacio(), insignias: { 'rol-streamer': '2026-12-16' } }) === 'streamer' && personajeDe('streamer') === 'Señor de los Dragones', 'Streamer');
   ok(personajeDe('jugador') === 'Ninja' && personajeDe('qa') === 'Juez' && personajeDe('lector') === 'Alma elemental' && personajeDe('escritor') === 'Árbol sabio' && personajeDe('inversionista') === 'Criador de bestias' && personajeDe('mecenas') === 'Mercader del desierto', 'personajes de los roles');
   ok(Object.keys(ROLES).every((k) => PERSONAJES[k]), 'cada rol tiene personaje');
+  { const ins = (k) => Object.fromEntries(Array.from({ length: k }, (_, i) => [`x${i}`, '2026-12-01']));
+    ok(puntosDeRoles({ ...estadoVacio(), insignias: ins(29) }).coleccionista === 0 && puntosDeRoles({ ...estadoVacio(), insignias: ins(30) }).coleccionista === 30, 'Coleccionista: 1 por insignia desde las 30');
+    const b = estadoVacio(); registrarCompraBazar(b, 'comun'); registrarCompraBazar(b, 'poco-comun'); registrarCompraBazar(b, 'rara'); registrarCompraBazar(b, 'especial');
+    ok(puntosDeRoles(b).coleccionista === 20 + 5 + 10 + 100 && b.cont.compras === 4 && rolDe(b) === 'coleccionista', `Coleccionista: compras del Bazar con rareza (${puntosDeRoles(b).coleccionista})`);
+    const m = estadoVacio(); registrarCompraBazar(m, 'magnifica'); registrarCompraBazar(m, 'unica');
+    ok(puntosDeRoles(m).coleccionista === 10 + 120000 + 1200, 'Coleccionista: única y magnífica'); }
   ok(Object.keys(TITULOS).length === 6 && TITULOS.pro === 'PRO' && !TITULOS.elite, 'títulos');
   ok(etiquetaDe('fundador', 'C') === 'Fundador · Élite C' && etiquetaDe(null, 'S') === 'Élite S' && etiquetaDe(null, null) === '', 'etiqueta de título y élite'); }
 console.log(`progreso ok · nivel 8 = ${xpTotal(8)} XP, 21 = ${xpTotal(21)}, 42 = ${xpTotal(42)} · ${COLECCIONABLES.length} insignias`);
