@@ -281,11 +281,13 @@ export function paginaPromociona(origen) {
 <label>Estudio o desarrollador *<input name="estudio" required maxlength="80"></label>
 <label>País<input name="pais" maxlength="40"></label>
 <label>Género<input name="genero" maxlength="60"></label>
-<label>Plataformas *<input name="plataformas" required maxlength="120" placeholder="PC (Steam), Switch, celular…"></label>
 <label>Etapa *<select name="etapa" required><option value="">Elige…</option>${opciones(PROMO.etapas)}</select></label>
-<label>Fecha de lanzamiento<input name="lanzamiento" maxlength="40"></label>
+<fieldset class="rv-pide"><legend>Dónde está o estará tu juego *</legend>${PROMO.tiendas.map((x) => `<label class="rd-casilla"><input type="checkbox" name="donde" value="${esc(x)}"> ${esc(x)}</label>`).join('')}</fieldset>
+<label>Fecha de lanzamiento<input name="lanzamiento" maxlength="40" placeholder="Si aún no sale, la fecha o «2027»"></label>
 <label>Precio<input name="precio" maxlength="40"></label>
-<label>Enlace a tu tienda o página para apoyarlo *<input name="tienda" type="url" required placeholder="https://"></label>
+<label>Enlace oficial del juego * <span class="sub">(su página en la tienda o su sitio oficial; si aún no sale, donde se pueda agregar a la lista de deseos)</span><input name="tienda" type="url" required placeholder="https://"></label>
+<label>Más enlaces de tiendas <span class="sub">(uno por renglón, hasta ${PROMO.maxEnlaces})</span><textarea name="enlaces" rows="3" placeholder="https://"></textarea></label>
+<label>Redes sociales del juego o del estudio <span class="sub">(uno por renglón, hasta ${PROMO.maxRedes})</span><textarea name="redes" rows="3" placeholder="https://"></textarea></label>
 <label>Tráiler (YouTube u otro)<input name="trailer" type="url" placeholder="https://"></label>
 <label>Kit de prensa o material para usar<input name="prensa" type="url" placeholder="https://"></label>
 <label>Cuéntanos tu juego en pocas líneas *<textarea name="descripcion" required minlength="40" maxlength="400" rows="4"></textarea></label>
@@ -305,13 +307,19 @@ export function paginaPromociona(origen) {
 export function paginaPromocionados(promos, origen) {
   const tarjetas = promos.map((p) => {
     const d = p.datos || {}; const tienda = enlaceSeguro(p.tienda); const trailer = enlaceSeguro(d.trailer);
+    const host = (u) => new URL(u).hostname.replace(/^www\./, '');
+    const mas = (d.enlaces || []).map(enlaceSeguro).filter(Boolean).map((u) => `<a href="${esc(u)}" rel="sponsored noopener" target="_blank">${esc(host(u))}</a>`).join(' · ');
+    const redes = (d.redes || []).map(enlaceSeguro).filter(Boolean).map((u) => `<a href="${esc(u)}" rel="noopener nofollow" target="_blank">${esc(host(u))}</a>`).join(' · ');
     return `<article class="rv-promo" id="promo-${esc(p.id)}">
 <p class="rv-avisos"><span>Promocionado</span></p>
 <h2 class="rv-titular">${esc(p.juego)}</h2>
 <p class="rv-meta">${esc([p.estudio, d.pais, d.genero].filter(Boolean).join(' · '))}</p>
 <p>${esc(d.descripcion || '')}</p>
-<p class="rv-meta">${esc([d.plataformas, d.etapa, d.lanzamiento, d.precio].filter(Boolean).join(' · '))}${d.edad ? ` · ${esc(d.edad)}` : ''}</p>
-<p class="rd-botones">${tienda ? `<a class="boton" href="${esc(tienda)}" rel="sponsored noopener" target="_blank">Ver en su tienda</a>` : ''}${trailer ? `<a class="boton secundario" href="${esc(trailer)}" rel="sponsored noopener" target="_blank">Ver tráiler</a>` : ''}${p.resena ? `<a class="boton secundario" href="${esc(p.resena)}">Leer la reseña</a>` : ''}</p>
+<p class="rv-meta">${esc([d.etapa, d.lanzamiento, d.precio].filter(Boolean).join(' · '))}${d.edad ? ` · ${esc(d.edad)}` : ''}</p>
+${(d.donde || []).length ? `<p class="rv-meta">${d.etapa === 'Próximamente' ? 'Llegará a' : 'Está en'}: ${esc(d.donde.join(', '))}</p>` : ''}
+${mas ? `<p class="rv-meta">Otras tiendas: ${mas}</p>` : ''}
+${redes ? `<p class="rv-meta">Síguelo: ${redes}</p>` : ''}
+<p class="rd-botones">${tienda ? `<a class="boton" href="${esc(tienda)}" rel="sponsored noopener" target="_blank">${d.etapa === 'Próximamente' ? 'Ver su página oficial' : 'Ver en su tienda'}</a>` : ''}${trailer ? `<a class="boton secundario" href="${esc(trailer)}" rel="sponsored noopener" target="_blank">Ver tráiler</a>` : ''}${p.resena ? `<a class="boton secundario" href="${esc(p.resena)}">Leer la reseña</a>` : ''}</p>
 </article>`;
   }).join('');
   const cuerpo = `<section class="rv-intro"><h1>Juegos promocionados</h1><p>Juegos de colegas que vale la pena conocer. Si te gusta alguno, apóyalo en su tienda.</p></section>

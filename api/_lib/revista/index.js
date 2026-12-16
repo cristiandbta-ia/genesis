@@ -103,9 +103,12 @@ export async function promosActivas() {
 async function avisar(usuarioId, texto) {
   try { await cambiarProgresoDe(usuarioId, (s) => { s.cont.pendientes = [...(s.cont.pendientes || []), [texto, 0]].slice(-30); }); } catch { /* el aviso no es crítico */ }
 }
+const listaEnlaces = (v, max) => [...new Set((Array.isArray(v) ? v : String(v || '').split(/\s+/)).map((x) => enlaceSeguro(x).slice(0, 300)).filter(Boolean))].slice(0, max);
 function limpiarPromo(b) {
   const d = {
-    pais: txt(b.pais, 40), genero: txt(b.genero, 60), plataformas: txt(b.plataformas, 120), etapa: PROMO.etapas.includes(b.etapa) ? b.etapa : '',
+    pais: txt(b.pais, 40), genero: txt(b.genero, 60), etapa: PROMO.etapas.includes(b.etapa) ? b.etapa : '',
+    donde: [...new Set((Array.isArray(b.donde) ? b.donde : []).filter((x) => PROMO.tiendas.includes(x)))],
+    enlaces: listaEnlaces(b.enlaces, PROMO.maxEnlaces), redes: listaEnlaces(b.redes, PROMO.maxRedes),
     lanzamiento: txt(b.lanzamiento, 40), precio: txt(b.precio, 40), trailer: enlaceSeguro(b.trailer).slice(0, 300), prensa: enlaceSeguro(b.prensa).slice(0, 300),
     descripcion: txt(b.descripcion, 400), edad: EDADES.includes(b.edad) ? b.edad : '', copia: PROMO.copias.includes(b.copia) ? b.copia : '',
     pide: (Array.isArray(b.pide) ? b.pide : []).filter((x) => PROMO.pide.includes(x)),
@@ -117,8 +120,8 @@ export function faltaEnPromo(p) {
   const f = [];
   if (p.juego.length < 2) f.push('Nombre del juego');
   if (p.estudio.length < 2) f.push('Estudio');
-  if (!p.tienda) f.push('Enlace a tu tienda (https)');
-  if (!p.datos.plataformas) f.push('Plataformas');
+  if (!p.tienda) f.push('Enlace oficial del juego (https)');
+  if (!(p.datos.donde || []).length) f.push('Dónde está o estará tu juego');
   if (!p.datos.etapa) f.push('Etapa');
   if (p.datos.descripcion.length < 40) f.push('Descripción (mínimo 40 letras)');
   if (!p.datos.edad) f.push('Para quién es');

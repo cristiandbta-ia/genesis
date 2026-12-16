@@ -81,9 +81,11 @@ function promos(c) {
     c.append(el('details', { className: 'tarjeta' },
       el('summary', { textContent: `${p.juego} · ${p.estudio} · ${ESTADO_PROMO[p.estado]}${p.inicio ? ` · ${p.inicio} a ${p.fin}` : ''}` }),
       el('p', { textContent: d.descripcion || '' }),
-      el('p', { className: 'sub', textContent: [d.pais, d.genero, d.plataformas, d.etapa, d.lanzamiento, d.precio, d.edad, d.copia].filter(Boolean).join(' · ') }),
+      el('p', { className: 'sub', textContent: [d.pais, d.genero, d.etapa, d.lanzamiento, d.precio, d.edad, d.copia].filter(Boolean).join(' · ') }),
+      el('p', { className: 'sub', textContent: `Dónde: ${(d.donde || []).join(', ') || 'sin marcar'}` }),
       el('p', { className: 'sub', textContent: `Quiere: ${(d.pide || []).join(', ') || 'todo'}` }),
-      el('p', { className: 'rd-botones' }, enlace(p.tienda, 'Tienda'), enlace(d.trailer, 'Tráiler'), enlace(d.prensa, 'Kit de prensa')),
+      el('p', { className: 'rd-botones' }, enlace(p.tienda, 'Enlace oficial'), ...(d.enlaces || []).map((u, i) => enlace(u, `Tienda ${i + 2}`)), enlace(d.trailer, 'Tráiler'), enlace(d.prensa, 'Kit de prensa')),
+      (d.redes || []).length ? el('p', { className: 'rd-botones' }, ...d.redes.map((u) => enlace(u, (() => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'Red'; } })()))) : null,
       ...(p.estado === 'revision'
         ? [el('label', {}, 'Empieza el', inicio), nota, el('div', { className: 'rd-botones' },
           el('button', { className: 'boton', type: 'button', textContent: 'Aceptar', onclick: () => accion({ accion: 'rev-promo-revisar', id: p.id, decision: 'aceptar', inicio: inicio.value, nota: nota.value }) }),

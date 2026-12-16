@@ -14,8 +14,8 @@ if (f) f.addEventListener('submit', async (ev) => {
   ev.preventDefault();
   if (!cuenta.actual()) { decir('Primero entra a tu cuenta de Genesis en Perfil.'); return; }
   const d = new FormData(f);
-  const datos = { accion: 'rev-promo-postular', pide: d.getAll('pide'), derechos: d.get('derechos') === 'on', material: d.get('material') === 'on', honesta: d.get('honesta') === 'on' };
-  for (const k of ['juego', 'estudio', 'pais', 'genero', 'plataformas', 'etapa', 'lanzamiento', 'precio', 'tienda', 'trailer', 'prensa', 'descripcion', 'edad', 'copia']) datos[k] = String(d.get(k) || '');
+  const datos = { accion: 'rev-promo-postular', pide: d.getAll('pide'), donde: d.getAll('donde'), derechos: d.get('derechos') === 'on', material: d.get('material') === 'on', honesta: d.get('honesta') === 'on' };
+  for (const k of ['juego', 'estudio', 'pais', 'genero', 'etapa', 'lanzamiento', 'precio', 'tienda', 'enlaces', 'redes', 'trailer', 'prensa', 'descripcion', 'edad', 'copia']) datos[k] = String(d.get(k) || '');
   const b = f.querySelector('button[type=submit]'); b.disabled = true;
   try {
     const r = await fetch('/api/biblioteca', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify(datos) });

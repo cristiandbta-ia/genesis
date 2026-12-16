@@ -118,6 +118,9 @@ export const PROMO = {
   diasRevision: 7,
   estados: { revision: 'En revisión', aceptada: 'Aceptada', rechazada: 'No aceptada', terminada: 'Terminada' },
   etapas: ['Lanzado', 'Acceso anticipado', 'Demo disponible', 'Próximamente'],
+  // Dónde está o estará el juego (se marca aunque aún no salga).
+  tiendas: ['Steam', 'itch.io', 'Epic Games Store', 'GOG', 'Navegador (web)', 'Google Play', 'App Store', 'Nintendo eShop', 'PlayStation Store', 'Xbox', 'Otra'],
+  maxEnlaces: 4, maxRedes: 6,
   copias: ['Enviaré una clave para la reseña', 'Hay demo o versión gratis pública', 'Por ahora no'],
   pide: ['Reseña', 'Video corto', 'Video de gameplay', 'Publicidad en Genesis', 'Noticia de lanzamiento'],
   paquete: [
