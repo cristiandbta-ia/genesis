@@ -39,7 +39,7 @@ export function pagina({ titulo, descripcion, ruta, origen, cuerpo, jsonld, acti
 <meta name="twitter:card" content="summary">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/comun/estilo.css">
 <link rel="stylesheet" href="/comun/revista.css">
 </head>
@@ -194,23 +194,59 @@ export function paginaArticulo(a, todos, origen) {
     ld.itemReviewed = { '@type': 'VideoGame', name: a.ficha.juego, author: { '@type': 'Organization', name: a.ficha.estudio }, gamePlatform: a.ficha.plataformas };
     if (!a.casa) ld.reviewRating = { '@type': 'Rating', ratingValue: a.ficha.nota, bestRating: 10, worstRating: 0 };
   }
-  const cuerpoHTML = `<article class="rv-articulo">
+  const kicker = kickerDe(a);
+  const mes = (() => { const t = fechaLarga(a.fecha).split(' de '); return t.length === 3 ? `${t[1]} ${t[2]}` : ''; })();
+  const conSticker = []; let puesto = false;
+  for (const h of cuerpo) { if (!puesto && h.startsWith('<p>')) { conSticker.push(sticker(a.seccion)); puesto = true; } conSticker.push(h); }
+  const cuerpoHTML = `<article class="rv-articulo rv-impreso rv-sec-${esc(a.seccion)}">
 <p class="rv-migas"><a href="${BASE}">Revista</a> › <a href="${BASE}/${esc(a.seccion)}">${esc(s ? s.nombre : a.seccion)}</a></p>
-${arte(a.seccion, true)}
+<header class="rv-portadilla">
+<span class="rv-lomo" aria-hidden="true">${esc(s ? s.corto : a.seccion)}</span>
+<div class="rv-marco">
+${kicker ? `<p class="rv-kicker">${esc(kicker)}</p>` : ''}
 <h1>${esc(a.titulo)}</h1>
+<p class="rv-firma">Por ${esc(a.autor || 'Redacción')}${a.apodo ? ` «${esc(a.apodo)}»` : ''}</p>
+<span class="rv-rombos" aria-hidden="true"><i></i><i></i></span>
+</div>
+</header>
 <p class="rv-entrada">${esc(a.entrada)}</p>
-<p class="rv-meta">Por ${esc(a.autor || 'Redacción')} · <time datetime="${esc(a.fecha)}">${esc(fechaLarga(a.fecha))}</time> · ${minutosDeLectura(a.cuerpo)} min de lectura</p>
+<p class="rv-meta"><time datetime="${esc(a.fecha)}">${esc(fechaLarga(a.fecha))}</time> · ${minutosDeLectura(a.cuerpo)} min de lectura</p>
 ${avisos(a)}
 ${ficha.antes}
-<div class="rv-cuerpo">${cuerpo.join('\n')}</div>
+<div class="rv-cuerpo rv-columnas">${conSticker.join('\n')}</div>
+${arte(a.seccion, true).replace('rv-arte ', 'rv-arte rv-panorama ')}
 ${ficha.despues}
 ${fuentes.length ? `<section class="rv-fuentes"><h2>Fuentes</h2><ol>${fuentes.map((x) => `<li><a href="${esc(x.url)}" rel="noopener nofollow" target="_blank">${esc(x.nombre || new URL(x.url).hostname)}</a></li>`).join('')}</ol></section>` : ''}
 ${(a.etiquetas || []).length ? `<p class="rv-etiquetas">${a.etiquetas.map((t) => `<span>${esc(t)}</span>`).join('')}</p>` : ''}
 <p class="rv-compartir"><button class="boton secundario rv-compartir-boton" type="button" data-titulo="${esc(a.titulo)}">Compartir</button></p>
+<p class="rv-folio"><span>${esc(NOMBRE)} · ${esc(s ? s.nombre : a.seccion)}</span><span>${esc(mes)}</span></p>
 </article>
 ${anuncio('articulo-final')}
 ${relacionados.length ? `<section class="rv-bloque"><div class="rv-bloque-cabeza"><h2>Sigue leyendo</h2></div><div class="rv-lista">${relacionados.map((x) => tarjeta(x)).join('')}</div></section>` : ''}`;
   return pagina({ titulo: a.titulo, descripcion: descripcionDe(a.entrada), ruta, origen, cuerpo: cuerpoHTML, activa: a.seccion, jsonld: ld, tipoOg: 'article' });
+}
+
+// Línea corta arriba del título, como «Probado en» de las revistas impresas.
+function kickerDe(a) {
+  const f = a.ficha || {};
+  if (a.seccion === 'resenas') return f.jugado_en ? `Probado en: ${f.jugado_en}` : 'Reseña';
+  if (a.seccion === 'eventos') return [f.fecha_evento, f.lugar].filter(Boolean).join(' · ');
+  if (a.seccion === 'entrevistas') return f.entrevistado ? `Con ${f.entrevistado}${f.estudio ? ` · ${f.estudio}` : ''}` : 'Entrevista';
+  if (a.seccion === 'devlog') return [f.nivel, f.tiempo].filter(Boolean).join(' · ');
+  if (a.seccion === 'mesa') return [f.juego_mesa, f.videojuego].filter(Boolean).join(' → ');
+  return fechaLarga(a.fecha);
+}
+// Ilustración «recortada» que flota junto al texto: dibujos propios en SVG, uno por sección.
+const STICKERS = {
+  noticias: '<rect x="14" y="20" width="68" height="56" rx="6" fill="var(--pantalla)" stroke="var(--a2)" stroke-width="4"/><rect x="22" y="30" width="30" height="20" fill="var(--a2)"/><path d="M58 32h16M58 42h16M22 58h52M22 66h40" stroke="var(--tinta)" stroke-width="4" stroke-linecap="round"/><circle cx="76" cy="18" r="8" fill="var(--a1)"/>',
+  resenas: '<rect x="10" y="32" width="76" height="40" rx="20" fill="var(--a1)" stroke="var(--tinta)" stroke-width="4"/><path d="M28 44v16M20 52h16" stroke="var(--tinta)" stroke-width="5" stroke-linecap="round"/><circle cx="62" cy="47" r="5" fill="var(--a2)"/><circle cx="72" cy="57" r="5" fill="var(--acento)"/><path d="M48 12l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="var(--a3)" stroke="var(--tinta)" stroke-width="2"/>',
+  entrevistas: '<rect x="34" y="8" width="28" height="46" rx="14" fill="var(--acento)" stroke="var(--tinta)" stroke-width="4"/><path d="M24 40c0 14 10 24 24 24s24-10 24-24M48 64v16M34 82h28" fill="none" stroke="var(--tinta)" stroke-width="5" stroke-linecap="round"/><path d="M40 22h16M40 32h16" stroke="var(--pantalla)" stroke-width="3"/>',
+  eventos: '<path d="M30 14h36v20c0 14-8 24-18 24s-18-10-18-24z" fill="var(--a3)" stroke="var(--tinta)" stroke-width="4"/><path d="M30 20H18c0 12 6 18 14 18M66 20h12c0 12-6 18-14 18" fill="none" stroke="var(--tinta)" stroke-width="4"/><path d="M48 58v12M34 82h28l-4-12H38z" fill="var(--a2)" stroke="var(--tinta)" stroke-width="4"/>',
+  devlog: '<rect x="10" y="16" width="76" height="60" rx="6" fill="var(--pantalla)" stroke="var(--a2)" stroke-width="4"/><path d="M36 36l-12 10 12 10M60 36l12 10-12 10M52 30l-8 32" fill="none" stroke="var(--a1)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="16" width="76" height="10" fill="var(--a2)"/>',
+  mesa: '<rect x="12" y="30" width="44" height="44" rx="8" fill="var(--tinta)" stroke="var(--a3)" stroke-width="4" transform="rotate(-12 34 52)"/><rect x="46" y="14" width="38" height="38" rx="7" fill="var(--a1)" stroke="var(--tinta)" stroke-width="4" transform="rotate(14 65 33)"/><circle cx="26" cy="46" r="4" fill="var(--pantalla)"/><circle cx="40" cy="58" r="4" fill="var(--pantalla)"/><circle cx="34" cy="52" r="4" fill="var(--pantalla)"/><circle cx="60" cy="28" r="4" fill="var(--tinta)"/><circle cx="70" cy="38" r="4" fill="var(--tinta)"/>',
+};
+function sticker(seccion) {
+  return `<figure class="rv-sticker" aria-hidden="true"><svg viewBox="0 0 96 96" width="96" height="96">${STICKERS[seccion] || STICKERS.noticias}</svg></figure>`;
 }
 
 export function paginaSobre(origen) {
