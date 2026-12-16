@@ -38,7 +38,7 @@ export function avanzar(e, a) {
 
   // Rivales: salen adelante, más seguido con el tiempo.
   if (e.dist >= e.sig) {
-    e.rivales.push({ z: e.dist + 5200, c: Math.floor(e.r() * 3), v: Math.floor(A.vmax * 0.5) + Math.floor(e.r() * 8), estado: 0 });
+    e.rivales.push({ z: e.dist + 5200, c: Math.floor(e.r() * 3), v: Math.floor(A.vmax * 0.5) + Math.floor(e.r() * 8), estado: 0, k: Math.floor(e.r() * 8) });
     e.sig = e.dist + 2200 - Math.min(1100, Math.floor(e.paso / 5)) + Math.floor(e.r() * 1400);
   }
   const quedan = [];
