@@ -84,11 +84,13 @@ function formularioIdea(chips, conCuenta) {
   const t = tarjeta('INICIA UNA IDEA');
   if (!conCuenta) { t.append(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para postular.' })); return t; }
   const f = el('form', { className: 'formulario' });
-  const tipo = el('select', { name: 'inspiracionTipo' }); for (const [v, x] of [['ninguna', 'Idea original'], ['interna', 'Un juego de Genesis'], ['externa', 'Otro juego']]) tipo.append(el('option', { value: v, textContent: x }));
-  const interna = el('select', { name: 'inspiracionInterna' }); for (const j of [...JUEGOS, ...MULTI]) interna.append(el('option', { value: j.id, textContent: j.nombre }));
+  const tipo = el('select', { name: 'inspiracionTipo' }); for (const [v, x] of [['ninguna', 'Ninguno'], ['interna', 'Un juego de Genesis'], ['externa', 'Otro juego']]) tipo.append(el('option', { value: v, textContent: x }));
+  const interna = el('select', { name: 'inspiracionInterna' }); interna.append(el('option', { value: '', textContent: 'No aplica' })); for (const j of [...JUEGOS, ...MULTI]) interna.append(el('option', { value: j.id, textContent: j.nombre }));
   const externa = el('input', { name: 'inspiracionExterna', maxLength: 80, placeholder: 'Nombre del juego' });
   const campoInterna = el('label', {}, 'Cuál', interna); const campoExterna = el('label', {}, 'Cómo se llama', externa);
-  const ver = () => { campoInterna.hidden = tipo.value !== 'interna'; campoExterna.hidden = tipo.value !== 'externa'; };
+  // «Cuál» se ve siempre (salvo con otro juego) y dice «No aplica» cuando no hay juego de Genesis.
+  const ver = () => { campoInterna.hidden = tipo.value === 'externa'; campoExterna.hidden = tipo.value !== 'externa'; if (tipo.value === 'ninguna') interna.value = ''; };
+  interna.addEventListener('change', () => { if (interna.value && tipo.value === 'ninguna') tipo.value = 'interna'; if (!interna.value && tipo.value === 'interna') tipo.value = 'ninguna'; });
   tipo.addEventListener('change', ver); ver();
   const a = aviso();
   const genero = el('select', { name: 'genero', required: true }); genero.append(el('option', { value: '', textContent: 'Elige…' })); for (const g of generos) genero.append(el('option', { value: g, textContent: g }));

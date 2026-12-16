@@ -38,6 +38,8 @@ ok(/Iniciar una idea/.test(texto()) && /Luna Run/.test(texto()), 'explorar sin p
 // Iniciar una idea abre el formulario completo.
 [...d.querySelectorAll('#incubadora-cuerpo button')].find((b) => /Iniciar una idea/.test(b.textContent)).click(); await espera();
 for (const n of ['titulo', 'resumen', 'descripcion', 'genero', 'inspiracionTipo', 'plataforma', 'abierto', 'buscamos']) ok(d.querySelector(`#incubadora-cuerpo [name="${n}"]`), `falta el campo ${n}`);
+{ const tipo = d.querySelector('#incubadora-cuerpo [name="inspiracionTipo"]'); const cual = d.querySelector('#incubadora-cuerpo [name="inspiracionInterna"]');
+  ok(tipo.options[0].textContent === 'Ninguno' && cual.options[0].textContent === 'No aplica' && !cual.closest('label').hidden && cual.value === '', 'inspiración: debe ofrecer Ninguno y, en Cuál, No aplica'); }
 // Mis proyectos y gestión.
 d.querySelectorAll('#incubadora-modo .chip')[1].click(); await espera(); await espera();
 ok(/1 postulante/.test(texto()) && /Gestionar/.test(texto()), 'mis proyectos no muestra lo pendiente');

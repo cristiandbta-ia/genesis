@@ -211,7 +211,8 @@ export default async function handler(req, res) {
       if (resumen.length < 10) return res.status(400).json({ error: 'Escribe la idea en una frase.' });
       if (!GENEROS.includes(b.genero)) return res.status(400).json({ error: 'Elige el género.' });
       if (descripcion.length < 10) return res.status(400).json({ error: 'Cuenta un poco más de tu idea.' });
-      const tipo = ['ninguna', 'interna', 'externa'].includes(b.inspiracionTipo) ? b.inspiracionTipo : 'ninguna';
+      let tipo = ['ninguna', 'interna', 'externa'].includes(b.inspiracionTipo) ? b.inspiracionTipo : 'ninguna';
+      if (tipo === 'interna' && !b.inspiracion) tipo = 'ninguna'; // «No aplica»
       let inspiracion = texto(b.inspiracion, 80) || null;
       if (tipo === 'interna') { const j = [...JUEGOS, ...MULTI].find((x) => x.id === b.inspiracion); if (!j) return res.status(400).json({ error: 'Elige el juego de Genesis que te inspiró.' }); inspiracion = j.nombre; }
       if (tipo === 'externa' && !inspiracion) return res.status(400).json({ error: 'Escribe cómo se llama el juego que te inspiró.' });
