@@ -3,7 +3,7 @@
 import { bolsa, dorada, cuenta, guardado, esNinos, monedasDeCuenta } from './genesis.js';
 import { leer } from './progreso-cliente.js';
 import { etiquetaDe } from './progreso.js';
-import { avisoNivel } from './avisos.js';
+import { pantallaNivel } from './avisos.js';
 
 const CLAVE = 'genesis.barra';
 const $ = (id) => document.getElementById(id);
@@ -29,7 +29,7 @@ export function actualizarBarra(cambios) {
   guardado.escribir(CLAVE, d); pintar(d);
   // Solo avisa si es la misma persona y su nivel subió (no al entrar a otra cuenta).
   if (antes && antes.nombre === d.nombre && antes.nivel && d.nivel > antes.nivel) {
-    avisoNivel(d.nivel);
+    pantallaNivel(antes.nivel, d.nivel);
     const n = $('hud-nivel'); if (n) { n.classList.remove('subio'); void n.offsetWidth; n.classList.add('subio'); }
   }
 }

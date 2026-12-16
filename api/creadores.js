@@ -62,14 +62,21 @@ export default async function handler(req, res) {
     if (b.accion === 'usuarios') {
       const yo = await permisosDe(u); if (!yo.admin) return res.status(403).json({ error: 'Solo administradores ven la lista de cuentas.' });
       const buscar = texto(b.buscar, 24);
-      const perfiles = await sb(`perfiles?select=id,nombre_visible,tipo,creado${buscar ? `&nombre_visible=ilike.*${encodeURIComponent(buscar)}*` : ''}&order=creado.desc&limit=100`);
+      const perfiles = await sb(`perfiles?select=id,nombre_visible,tipo,creado,intereses${buscar ? `&nombre_visible=ilike.*${encodeURIComponent(buscar)}*` : ''}&order=creado.desc&limit=1000`);
       const ids = perfiles.map((x) => x.id); const lista = ids.join(',');
-      const [prog, mon, tit, sem, temp, can] = ids.length ? await Promise.all([
+      const vacio = [[], [], [], [], [], [], [], [], [], [], [], [], [], []];
+      const [prog, mon, tit, sem, temp, can, conducta, libros, creadores, obras, equipoInc, proyectos, hype, ordenes] = ids.length ? await Promise.all([
         sb(`progreso?select=usuario_id,xp,estado&usuario_id=in.(${lista})`), sb(`monedas?select=usuario_id,saldo,banco,doradas_extra&usuario_id=in.(${lista})`),
         sb(`titulos?select=usuario_id,titulo,admin,elite&usuario_id=in.(${lista})`), sb(`premios_semana?select=usuario_id,xp&usuario_id=in.(${lista})`),
         sb(`premios_temporada?select=usuario_id,monedas,xp,doradas&usuario_id=in.(${lista})`), sb(`canjes?select=usuario_id,codigo&usuario_id=in.(${lista})`),
-      ]) : [[], [], [], [], [], []];
-      const usuarios = perfiles.map((x) => {
+        sb(`reportes?select=sobre,estado,valido&juego=eq.conducta&sobre=in.(${lista})`), sb(`libros?select=autor_id&publicado=eq.true&autor_id=in.(${lista})`),
+        sb(`creadores?select=usuario_id,tipos&usuario_id=in.(${lista})`), sb(`postulaciones?select=creador_id&estado=eq.revision&creador_id=in.(${lista})`),
+        sb(`inc_equipo?select=usuario_id&usuario_id=in.(${lista})`), sb(`inc_proyectos?select=creador_id,etapa,precio_demo,precio_juego&creador_id=in.(${lista})`),
+        sb(`inc_hype?select=usuario_id&usuario_id=in.(${lista})`), sb(`inc_ordenes?select=vendedor&activa=eq.true&restante=gt.0&vendedor=in.(${lista})`),
+      ]) : vacio;
+      const hoy = Date.now(); const dias = (f) => (f ? (hoy - new Date(`${f}T12:00:00-06:00`).getTime()) / 864e5 : Infinity);
+      const tiene = (filas, campo, id) => filas.some((y) => y[campo] === id);
+      const todos = perfiles.map((x) => {
         const p = prog.find((y) => y.usuario_id === x.id); const s = p ? p.estado || {} : {}; const m = mon.find((y) => y.usuario_id === x.id) || {};
         const t = tit.find((y) => y.usuario_id === x.id) || {};
         const premiosSemana = sem.filter((y) => y.usuario_id === x.id); const premiosTemp = temp.filter((y) => y.usuario_id === x.id); const canjes = can.filter((y) => y.usuario_id === x.id);
@@ -77,14 +84,36 @@ export default async function handler(req, res) {
         if (canjes.length >= 10) alertas.push(`${canjes.length} códigos canjeados`);
         if ((s.partidas || 0) < 5 && (p ? p.xp : 0) > 3000) alertas.push('mucha XP con pocas partidas');
         if ((m.banco || 0) > 50000 && !premiosTemp.length) alertas.push('muchas monedas guardadas sin premios de temporada');
+        const rep = conducta.filter((y) => y.sobre === x.id); const repAbiertos = rep.filter((y) => y.estado === 'nuevo' || y.valido).length;
+        if (repAbiertos) alertas.push(`${repAbiertos} ${repAbiertos === 1 ? 'reporte' : 'reportes'} de conducta`);
+        const intereses = x.intereses || []; const cr = creadores.find((y) => y.usuario_id === x.id);
+        const ultima = [s.ultimaVisita, s.ultimoDiaJuego].filter(Boolean).sort().pop() || '';
+        const proys = proyectos.filter((y) => y.creador_id === x.id);
+        const grupos = {
+          conducta: repAbiertos > 0, alertas: alertas.length > 0,
+          escritores: intereses.includes('escritura') || tiene(libros, 'autor_id', x.id) || Boolean(cr && (cr.tipos || []).includes('libros')),
+          desarrolladores: intereses.includes('desarrollo') || tiene(equipoInc, 'usuario_id', x.id) || proys.length > 0 || Boolean(cr && (cr.tipos || []).includes('juegos')),
+          streamers: intereses.includes('streaming'), artistas: intereses.includes('arte') || Boolean(cr && (cr.tipos || []).includes('arte')), musicos: intereses.includes('musica'),
+          elite: Boolean(t.elite), qa: ((s.cont || {}).qa || 0) > 0, beta: tiene(hype, 'usuario_id', x.id), revision: tiene(obras, 'creador_id', x.id),
+          nuevos: hoy - new Date(x.creado).getTime() < 7 * 864e5, inactivos: dias(ultima) > 30,
+          venden: tiene(libros, 'autor_id', x.id) || tiene(ordenes, 'vendedor', x.id) || proys.some((y) => (y.etapa === 'demo' && Number(y.precio_demo) > 0) || (y.etapa === 'lanzamiento' && Number(y.precio_juego) > 0)),
+          ninos: x.tipo === 'nino',
+        };
         return {
           id: x.id, nombre: x.nombre_visible, tipo: x.tipo, desde: x.creado, titulo: t.titulo || null, elite: t.elite || null, admin: Boolean(t.admin),
           nivel: nivelDe(p ? p.xp : 0).nivel, xp: p ? p.xp : 0, rol: rolDe({ insignias: {}, cont: {}, ...s }), partidas: s.partidas || 0, insignias: Object.keys(s.insignias || {}).length,
-          monedas: Math.floor(Number(m.saldo || 0) + Number(m.banco || 0) + 1e-9), doradasExtra: m.doradas_extra || 0,
-          premiosSemana: premiosSemana.length, premiosTemporada: premiosTemp.length, canjes: canjes.map((y) => y.codigo), alertas,
+          monedas: Math.floor(Number(m.saldo || 0) + Number(m.banco || 0) + 1e-9), doradasExtra: m.doradas_extra || 0, ultima, qa: (s.cont || {}).qa || 0, intereses,
+          premiosSemana: premiosSemana.length, premiosTemporada: premiosTemp.length, canjes: canjes.map((y) => y.codigo), alertas, reportesConducta: rep.length, grupos,
         };
       });
-      return res.status(200).json({ activo: true, usuarios, fundador: yo.fundador });
+      // Cuántos hay en cada filtro (para mostrarlo en la lista) y la lista ya filtrada y ordenada.
+      const cuentas = {}; for (const x of todos) for (const [k, v] of Object.entries(x.grupos)) if (v) cuentas[k] = (cuentas[k] || 0) + 1;
+      const filtro = String(b.filtro || ''); const titulo = String(b.titulo || ''); const rol = String(b.rol || '');
+      let usuarios = todos.filter((x) => (!filtro || x.grupos[filtro]) && (!titulo || (titulo === 'ninguno' ? !x.titulo : x.titulo === titulo)) && (!rol || x.rol === rol));
+      const orden = String(b.orden || 'nivel');
+      usuarios.sort(orden === 'recientes' ? (a, c) => String(c.desde).localeCompare(String(a.desde)) : orden === 'nombre' ? (a, c) => a.nombre.localeCompare(c.nombre, 'es') : orden === 'activos' ? (a, c) => String(c.ultima).localeCompare(String(a.ultima)) : (a, c) => c.xp - a.xp);
+      const total = usuarios.length; usuarios = usuarios.slice(0, 100);
+      return res.status(200).json({ activo: true, usuarios, total, cuentas, fundador: yo.fundador });
     }
     // Errores que reportan los jugadores: los ven los administradores.
     if (b.accion === 'reportes' || b.accion === 'reporte-revisado') {
@@ -93,18 +122,20 @@ export default async function handler(req, res) {
         const id = Number(b.id); if (!Number.isInteger(id)) return res.status(400).json({ error: 'Reporte desconocido.' });
         // Válido: el error era real y suma 1 punto al rol de QA de quien lo reportó (una sola vez por reporte).
         const valido = b.reabrir ? null : Boolean(b.valido);
-        const [antes] = await sb(`reportes?select=usuario_id,valido&id=eq.${id}`);
+        const [antes] = await sb(`reportes?select=usuario_id,valido,juego&id=eq.${id}`);
         if (!antes) return res.status(400).json({ error: 'Reporte desconocido.' });
         await sb(`reportes?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ estado: b.reabrir ? 'nuevo' : 'revisado', valido, revisado_por: u.id }) });
-        const suma = (valido === true ? 1 : 0) - (antes.valido === true ? 1 : 0);
+        const suma = antes.juego === 'conducta' ? 0 : (valido === true ? 1 : 0) - (antes.valido === true ? 1 : 0);
         if (suma && antes.usuario_id) await cambiarProgresoDe(antes.usuario_id, (x) => { x.cont.qa = Math.max(0, (x.cont.qa || 0) + suma); });
         return res.status(200).json({ activo: true, ok: true });
       }
       const estado = b.estado === 'revisado' ? 'revisado' : 'nuevo';
-      const lista = await sb(`reportes?select=id,usuario_id,juego,texto,version,estado,valido,creado&estado=eq.${estado}&order=creado.desc&limit=50`);
-      const ids = [...new Set(lista.map((x) => x.usuario_id).filter(Boolean))];
+      const tipo = b.tipo === 'conducta' ? '&juego=eq.conducta' : '&juego=neq.conducta';
+      const lista = await sb(`reportes?select=id,usuario_id,sobre,juego,texto,version,estado,valido,creado&estado=eq.${estado}${tipo}&order=creado.desc&limit=50`);
+      const ids = [...new Set(lista.flatMap((x) => [x.usuario_id, x.sobre]).filter(Boolean))];
       const nombres = ids.length ? await sb(`perfiles?select=id,nombre_visible&id=in.(${ids.join(',')})`) : [];
-      return res.status(200).json({ activo: true, reportes: lista.map(({ usuario_id: q, ...x }) => ({ ...x, quien: (nombres.find((n) => n.id === q) || {}).nombre_visible || 'Jugador' })) });
+      const nombre = (q) => (nombres.find((n) => n.id === q) || {}).nombre_visible || 'Jugador';
+      return res.status(200).json({ activo: true, reportes: lista.map(({ usuario_id: q, sobre, ...x }) => ({ ...x, quien: nombre(q), ...(sobre ? { sobre, sobreNombre: nombre(sobre) } : {}) })) });
     }
     if (b.accion === 'titulo') {
       const yo = await permisosDe(u); if (!yo.fundador) return res.status(403).json({ error: 'Solo los fundadores asignan títulos.' });

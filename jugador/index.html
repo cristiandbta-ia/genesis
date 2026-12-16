@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Jugador · Genesis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/comun/estilo.css">
+</head>
+<body>
+<header class="barra">
+<a class="marca-g" href="/#genesis" aria-label="Genesis: ver todo lo que hay">G</a>
+<div class="hud">
+<span class="hud-item" title="Monedas de la semana"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">70</b><span class="oculto"> monedas</span></span>
+<span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
+<span class="hud-nivel" id="hud-nivel">Nv 1</span>
+<a class="hud-nombre" id="hud-nombre" href="/#perfil">Invitado</a>
+</div>
+</header>
+<main id="jugador" aria-live="polite">
+<p class="sub">Cargando perfil…</p>
+</main>
+<script type="module" src="/comun/jugador.js"></script>
+<script type="module" src="/comun/barra.js"></script>
+</body>
+</html>

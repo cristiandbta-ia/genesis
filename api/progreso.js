@@ -9,16 +9,66 @@ import { semanaDe } from './_lib/juegos.js';
 import { cargar, guardar, respuesta, ahoraMexico, insigniasDeCierreDeMes, premiosDeSemana } from './_lib/progreso.js';
 import { sumarMonedas } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
+import { perfilPublico, esId } from './_lib/publico.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 const LUGARES_REPORTE = [...JUEGOS.map((j) => j.id), ...MULTI.map((m) => m.id), 'salon', 'tabla', 'tv', 'mercado', 'perfil', 'otro'];
-import { rolDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA } from '../comun/progreso.js';
+import { rolDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, INTERESES } from '../comun/progreso.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (!hayBaseDeDatos()) return res.status(200).json({ activo: false });
   const u = await usuarioDe(req);
+  // Perfil público de cualquier jugador (no hace falta cuenta para verlo).
+  if (req.method === 'GET' && req.query && req.query.publico) {
+    if (!esId(req.query.publico)) return res.status(400).json({ error: 'Jugador desconocido.' });
+    try {
+      const admin = u ? (await permisosDe(u)).admin : false;
+      const p = await perfilPublico(req.query.publico, u ? u.id : null, admin);
+      return p ? res.status(200).json({ activo: true, perfil: p }) : res.status(404).json({ error: 'Ese jugador no existe.' });
+    } catch (_) { return res.status(200).json({ activo: false, error: 'No se pudo leer el perfil.' }); }
+  }
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
+  // Perfil público: intereses y frase, seguir, publicar y borrar. Las cuentas de niño solo eligen intereses.
+  const social = ['perfil-editar', 'seguir', 'publicar', 'borrar-publicacion'];
+  if (req.method === 'POST' && req.body && social.includes(req.body.accion)) {
+    const b = req.body;
+    try {
+      const [yo] = await sb(`perfiles?select=id,tipo&id=eq.${u.id}`); if (!yo) return res.status(400).json({ error: 'Cuenta desconocida.' });
+      const nino = yo.tipo === 'nino';
+      if (b.accion === 'perfil-editar') {
+        const intereses = [...new Set((Array.isArray(b.intereses) ? b.intereses : []).map(String))].filter((x) => INTERESES.some(([k]) => k === x)).slice(0, 6);
+        const cambio = { intereses };
+        if (!nino && b.bio !== undefined) { const bio = String(b.bio || '').replace(/\s+/g, ' ').trim().slice(0, 160); cambio.bio = bio || null; }
+        await sb(`perfiles?id=eq.${u.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(cambio) });
+        return res.status(200).json({ activo: true, ok: true });
+      }
+      if (nino) return res.status(403).json({ error: 'Las cuentas de niño no pueden hacer esto.' });
+      if (b.accion === 'seguir') {
+        if (!esId(b.id) || b.id === u.id) return res.status(400).json({ error: 'Jugador desconocido.' });
+        const [otro] = await sb(`perfiles?select=tipo&id=eq.${b.id}`); if (!otro || otro.tipo === 'nino') return res.status(400).json({ error: 'No puedes seguir a esta cuenta.' });
+        if (b.seguir === false) await sb(`seguidores?seguidor=eq.${u.id}&seguido=eq.${b.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+        else await sb('seguidores?on_conflict=seguidor,seguido', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ seguidor: u.id, seguido: b.id }) });
+        return res.status(200).json({ activo: true, ok: true });
+      }
+      if (b.accion === 'publicar') {
+        const texto = String(b.texto || '').replace(/\s+/g, ' ').trim().slice(0, 280);
+        if (texto.length < 2) return res.status(400).json({ error: 'Escribe algo.' });
+        const hoy = new Date(Date.now() - 864e5).toISOString();
+        const recientes = await sb(`publicaciones?select=id&usuario_id=eq.${u.id}&creado=gte.${hoy}`);
+        if (recientes.length >= 5) return res.status(429).json({ error: 'Ya publicaste 5 veces hoy.' });
+        await sb('publicaciones', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ usuario_id: u.id, texto }) });
+        return res.status(200).json({ activo: true, ok: true });
+      }
+      if (b.accion === 'borrar-publicacion') {
+        const id = Number(b.id); if (!Number.isInteger(id)) return res.status(400).json({ error: 'Publicación desconocida.' });
+        const [x] = await sb(`publicaciones?select=usuario_id&id=eq.${id}`); if (!x) return res.status(400).json({ error: 'Publicación desconocida.' });
+        if (x.usuario_id !== u.id && !(await permisosDe(u)).admin) return res.status(403).json({ error: 'Solo quien la publicó o un administrador puede borrarla.' });
+        await sb(`publicaciones?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+        return res.status(200).json({ activo: true, ok: true });
+      }
+    } catch (_) { return res.status(200).json({ activo: false, error: 'No se pudo guardar.' }); }
+  }
   try {
     const s = await cargar(u);
     if (req.method === 'GET') {
@@ -63,12 +113,16 @@ export default async function handler(req, res) {
     } else if (b.accion === 'reportar') {
       // Reporte de error de un jugador: dónde pasó y qué pasó. Hasta 5 al día por cuenta.
       const donde = String(b.juego || ''); const texto = String(b.texto || '').replace(/\s+/g, ' ').trim().slice(0, 600);
-      if (!LUGARES_REPORTE.includes(donde)) return res.status(400).json({ error: 'Elige dónde pasó.' });
+      // Conducta: se reporta a un jugador desde su perfil público. No da XP (para que no se use de más).
+      const conducta = donde === 'conducta';
+      if (conducta && (!esId(b.sobre) || b.sobre === u.id)) return res.status(400).json({ error: 'Jugador desconocido.' });
+      if (!conducta && !LUGARES_REPORTE.includes(donde)) return res.status(400).json({ error: 'Elige dónde pasó.' });
       if (texto.length < 10) return res.status(400).json({ error: 'Cuéntanos un poco más.' });
       const hoyN = s.cont.reporteFecha === fecha ? s.cont.reportes || 0 : 0;
       if (hoyN >= 5) return res.status(429).json({ error: 'Ya enviaste 5 reportes hoy. Gracias.' });
-      await sb('reportes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ usuario_id: u.id, juego: donde, texto, version: String(b.version || '').slice(0, 20) || null }) });
+      await sb('reportes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ usuario_id: u.id, juego: donde, texto, version: String(b.version || '').slice(0, 20) || null, ...(conducta ? { sobre: b.sobre } : {}) }) });
       s.cont.reporteFecha = fecha; s.cont.reportes = hoyN + 1;
+      if (conducta) { await guardar(u, s); return res.status(200).json({ activo: true, ok: true }); }
       // Reportar da 1 XP. Si el equipo lo confirma, suma 1 punto al rol de QA.
       s.xp += 1; r = { xp: 1, insignias: [], detalle: [['Reporte de error', 1]] };
     } else if (b.accion === 'canjear') {

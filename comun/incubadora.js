@@ -46,6 +46,8 @@ async function subirImagen(id, archivo) {
   return r.ruta;
 }
 
+// Un enlace como /#incubadora-12 abre ese proyecto directo (desde un perfil público).
+export function irAProyecto(id) { gestion = null; abierto = Number(id) || null; }
 export async function abrirIncubadora(chips) {
   const c = $('incubadora-cuerpo'); if (!c) return;
   if (gestion) return pintarGestion(gestion.id, chips);

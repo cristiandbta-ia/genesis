@@ -518,3 +518,26 @@ create table if not exists inc_wishlist (
   primary key (proyecto, usuario_id)
 );
 alter table inc_wishlist enable row level security;
+-- Perfil público (dic 2026): intereses de una lista fija y una frase corta; reportes de conducta (a quién);
+-- fans (quién sigue a quién) y publicaciones cortas en el perfil.
+alter table perfiles add column if not exists intereses text[] not null default '{}';
+alter table perfiles add column if not exists bio text check (bio is null or char_length(bio) <= 160);
+alter table reportes add column if not exists sobre uuid references perfiles(id) on delete set null;
+create index if not exists reportes_sobre on reportes (sobre) where sobre is not null;
+create table if not exists seguidores (
+  seguidor uuid not null references perfiles(id) on delete cascade,
+  seguido uuid not null references perfiles(id) on delete cascade,
+  creado timestamptz default now(),
+  primary key (seguidor, seguido),
+  check (seguidor <> seguido)
+);
+create index if not exists seguidores_seguido on seguidores (seguido);
+alter table seguidores enable row level security;
+create table if not exists publicaciones (
+  id bigint generated always as identity primary key,
+  usuario_id uuid not null references perfiles(id) on delete cascade,
+  texto text not null check (char_length(texto) between 2 and 280),
+  creado timestamptz default now()
+);
+create index if not exists publicaciones_usuario on publicaciones (usuario_id, creado desc);
+alter table publicaciones enable row level security;

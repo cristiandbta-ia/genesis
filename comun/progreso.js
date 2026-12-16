@@ -107,6 +107,9 @@ export const TITULOS = { fundador: 'Fundador', asociado: 'Asociado', interno: 'I
 // Élite (C, B, A, S) llega sola jugando y se muestra junto al título.
 export function etiquetaDe(titulo, elite) { return [TITULOS[titulo], elite && `Élite ${elite}`].filter(Boolean).join(' · '); }
 
+// Intereses que un jugador puede marcar en su perfil público (lista fija, sin texto libre).
+export const INTERESES = [['escritura', 'Escribir'], ['desarrollo', 'Hacer juegos'], ['streaming', 'Streaming'], ['arte', 'Arte'], ['musica', 'Música'], ['pruebas', 'Probar juegos'], ['competir', 'Competir'], ['coleccionar', 'Coleccionar'], ['lectura', 'Leer'], ['apoyar', 'Apoyar proyectos']];
+
 // ---------- Catálogo ----------
 // grupo: jugar (por jugar), desempeno, rol, coleccion. dificultad: 1 (muy fácil) a 6 (legendaria).
 // pronto: depende de una parte de Genesis que aún no existe (se ve bloqueada). otorga: 'equipo' = la da el equipo.

@@ -19,6 +19,31 @@ export function aviso(texto, { tipo = 'xp', detalle = '', icono = '' } = {}) {
 }
 export const avisoNivel = (nivel) => aviso(`¡Subiste al nivel ${nivel}!`, { tipo: 'nivel', icono: '▲' });
 
+// Subir de nivel: pantalla amplia que dice de qué nivel a cuál subiste, con un botón Seguir.
+// Si sube varios niveles de golpe, se ve el salto completo (por ejemplo, del 4 al 6).
+export function pantallaNivel(desde, hasta) {
+  if (typeof document === 'undefined' || !document.body || !(hasta > desde)) return null;
+  const viejo = document.querySelector('.pantalla-nivel');
+  if (viejo) { desde = Math.min(desde, Number(viejo.dataset.desde) || desde); viejo.remove(); }
+  const hacer = (tag, clase, texto) => { const n = document.createElement(tag); if (clase) n.className = clase; if (texto != null) n.textContent = texto; return n; };
+  const fondo = hacer('div', 'pantalla-nivel'); fondo.dataset.desde = String(desde);
+  const caja = hacer('div', 'pantalla-nivel-caja'); caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-modal', 'true'); caja.setAttribute('aria-labelledby', 'pantalla-nivel-titulo');
+  const titulo = hacer('p', 'pantalla-nivel-titulo', '¡SUBISTE DE NIVEL!'); titulo.id = 'pantalla-nivel-titulo';
+  const salto = hacer('div', 'pantalla-nivel-salto');
+  const de = hacer('div', 'pantalla-nivel-de'); de.append(hacer('span', 'pantalla-nivel-pal', 'Nivel'), hacer('b', null, String(desde)));
+  const a = hacer('div', 'pantalla-nivel-a'); a.append(hacer('span', 'pantalla-nivel-pal', 'Nivel'), hacer('b', null, String(hasta)));
+  salto.append(de, hacer('span', 'pantalla-nivel-flecha', '→'), a);
+  salto.setAttribute('aria-label', `Del nivel ${desde} al nivel ${hasta}`);
+  const detalle = hacer('p', 'pantalla-nivel-sub', hasta - desde > 1 ? `Subiste ${hasta - desde} niveles de una vez.` : 'Sigue jugando para llegar al siguiente.');
+  const seguir = hacer('button', 'boton pantalla-nivel-seguir', 'Seguir'); seguir.type = 'button';
+  const cerrar = () => { fondo.classList.add('sale'); setTimeout(() => fondo.remove(), 250); document.removeEventListener('keydown', tecla); };
+  const tecla = (ev) => { if (ev.key === 'Escape' || ev.key === 'Enter') { ev.preventDefault(); cerrar(); } };
+  seguir.addEventListener('click', cerrar); document.addEventListener('keydown', tecla);
+  caja.append(titulo, salto, detalle, seguir); fondo.append(caja); document.body.append(fondo);
+  try { seguir.focus({ preventScroll: true }); } catch (_) {}
+  return fondo;
+}
+
 // r = { xp, detalle, insignias, antes, ahora }. Avisa la XP (con de dónde salió) y cada insignia nueva.
 // La subida de nivel la avisa la barra de arriba al ver el nivel nuevo.
 export function avisarProgreso(r) {

@@ -1,0 +1,120 @@
+// Perfil público, lista de cuentas del equipo con filtros y pantalla de subir de nivel (con la API simulada).
+// Uso: JSDOM_DIR=/ruta/con/node_modules/jsdom node pruebas/jugador.test.js
+const { JSDOM } = await import(process.env.JSDOM_DIR ? `${process.env.JSDOM_DIR}/lib/api.js` : 'jsdom');
+const { readFileSync } = await import('node:fs');
+const ok = (c, m) => { if (!c) throw new Error(m); };
+const espera = () => new Promise((r) => setTimeout(r, 10));
+const poner = (w) => {
+  for (const k of ['document', 'window', 'localStorage', 'location', 'history', 'HTMLElement', 'Event', 'CustomEvent', 'FormData', 'getComputedStyle']) globalThis[k] = k === 'window' ? w : w[k];
+  globalThis.addEventListener = w.addEventListener.bind(w);
+};
+const ID = '11111111-2222-3333-4444-555555555555';
+const perfil = (extra = {}) => ({
+  id: ID, nombre: 'PLAYER1', nino: false, desde: '2026-12-01T00:00:00Z', nivel: 12, rol: 'creador', titulo: 'pro', elite: 'B', partidas: 340, insignias: 41, mejorRacha: 9,
+  logros: [{ id: 'x', nombre: 'Leyenda de Torre', como: 'Llega a 100 en Torre.', dificultad: 5 }, { id: 'y', nombre: 'Primer salto', como: 'Juega Salto.', dificultad: 1 }],
+  juegos: [{ juego: 'Torre', partidas: 120, mejor: 104 }], mio: false, admin: false, bio: 'Hago juegos de plataformas', intereses: ['desarrollo', 'arte'],
+  productos: [{ tipo: 'libro', nombre: 'Luna', precio: 2, enlace: '/#mercado' }, { tipo: 'participacion', nombre: '5% de Luna Run', precio: 30, enlace: '/#incubadora-7' }],
+  proyectos: [{ id: 7, titulo: 'Luna Run', etapa: 'prototipo' }], publicaciones: [{ id: 3, texto: 'Ya casi sale la demo', creado: '2026-12-15T10:00:00Z' }],
+  fans: 12, siguiendo: 4, fansNombres: [{ id: 'a', nombre: 'PLAYER2' }], sigo: false, ...extra,
+});
+let respuesta = perfil(); const llamadas = [];
+globalThis.fetch = async (url, op = {}) => {
+  const u = String(url); const cuerpo = op.body ? JSON.parse(op.body) : null; llamadas.push([u, cuerpo]);
+  let json = { activo: false };
+  if (u.includes('publico=')) json = { activo: true, perfil: respuesta };
+  else if (u.startsWith('/api/progreso') && cuerpo) json = { activo: true, ok: true };
+  else if (u.startsWith('/api/creadores') && cuerpo && cuerpo.accion === 'usuarios') {
+    const todas = [
+      { id: ID, nombre: 'PLAYER1', tipo: 'adulto', nivel: 12, xp: 900, rol: 'creador', titulo: 'pro', elite: 'B', admin: false, partidas: 340, insignias: 41, monedas: 50, doradasExtra: 0, ultima: '2026-12-15', qa: 2, premiosSemana: 1, premiosTemporada: 0, canjes: [], alertas: ['1 reporte de conducta'], grupos: { conducta: true, desarrolladores: true } },
+      { id: 'b', nombre: 'Lectora', tipo: 'adulto', nivel: 3, xp: 40, rol: 'lector', titulo: null, elite: null, admin: false, partidas: 4, insignias: 5, monedas: 10, doradasExtra: 0, ultima: '', qa: 0, premiosSemana: 0, premiosTemporada: 0, canjes: [], alertas: [], grupos: { escritores: true } },
+    ];
+    const lista = todas.filter((x) => !cuerpo.filtro || x.grupos[cuerpo.filtro]);
+    json = { activo: true, usuarios: lista, total: lista.length, cuentas: { conducta: 1, escritores: 1, desarrolladores: 1 }, fundador: true };
+  } else if (u.startsWith('/api/creadores') && !cuerpo) json = { activo: true, equipo: true, permisos: { admin: true, fundador: true }, porRevisar: [], codigos: [], temporada: null };
+  return { ok: true, status: 200, json: async () => json, text: async () => JSON.stringify(json) };
+};
+
+// ---- Perfil público de otra persona ----
+{
+  const html = readFileSync(new URL('../jugador/index.html', import.meta.url), 'utf8');
+  const w = new JSDOM(html, { url: `https://genesis.test/jugador/?u=${ID}`, pretendToBeVisual: true }).window; poner(w);
+  w.localStorage.setItem('genesis.sesion', JSON.stringify({ access_token: 't', expira: Date.now() / 1000 + 3600, perfil: { id: 'otro', nombre: 'PLAYER2' } }));
+  await import(`../comun/jugador.js?a=1`); await espera(); await espera();
+  const t = w.document.getElementById('jugador').textContent;
+  for (const x of ['PLAYER1', 'Nivel 12', 'PRO · Élite B', 'Hago juegos de plataformas', 'Hacer juegos', 'LOGROS DESTACADOS', 'Leyenda de Torre', 'EN VENTA', '5% de Luna Run', 'Luna Run', 'Ya casi sale la demo', '12', 'PLAYER2']) ok(t.includes(x), `perfil público sin «${x}»`);
+  ok(!/Publicar/.test(t), 'en un perfil ajeno no se publica');
+  const boton = (txt) => [...w.document.querySelectorAll('#jugador button')].find((b) => b.textContent === txt);
+  ok(boton('Seguir') && boton('Reportar conducta'), 'faltan Seguir o Reportar conducta');
+  boton('Seguir').click(); await espera(); await espera();
+  ok(llamadas.some(([, b]) => b && b.accion === 'seguir' && b.id === ID && b.seguir === true), 'Seguir no llamó a la API');
+  boton('Reportar conducta').click(); await espera();
+  w.document.querySelector('.perfil-reporte textarea').value = 'Insultó a otros en una sala';
+  w.document.querySelector('.perfil-reporte').dispatchEvent(new w.Event('submit', { cancelable: true })); await espera(); await espera();
+  ok(llamadas.some(([, b]) => b && b.accion === 'reportar' && b.juego === 'conducta' && b.sobre === ID), 'el reporte de conducta no llegó');
+  console.log('perfil público ok · juego, logros, intereses, en venta, proyectos, publicaciones, fans, seguir y reportar');
+}
+
+// ---- Mi propio perfil: editar, publicar; y el de un niño, solo su juego ----
+{
+  respuesta = perfil({ mio: true });
+  const html = readFileSync(new URL('../jugador/index.html', import.meta.url), 'utf8');
+  const w = new JSDOM(html, { url: `https://genesis.test/jugador/?u=${ID}`, pretendToBeVisual: true }).window; poner(w);
+  await import(`../comun/jugador.js?a=2`); await espera(); await espera();
+  const d = w.document;
+  ok(!/Reportar conducta/.test(d.getElementById('jugador').textContent), 'no te puedes reportar a ti');
+  d.querySelector('#jugador textarea').value = 'Nuevo nivel de Luna Run';
+  d.querySelector('#jugador form').dispatchEvent(new w.Event('submit', { cancelable: true })); await espera(); await espera();
+  ok(llamadas.some(([, b]) => b && b.accion === 'publicar' && b.texto === 'Nuevo nivel de Luna Run'), 'publicar no llamó a la API');
+  [...d.querySelectorAll('#jugador button')].find((b) => b.textContent === 'Editar mi perfil').click(); await espera();
+  ok(d.querySelectorAll('.perfil-editar input[type=checkbox]').length === 10, 'editar: faltan los intereses');
+  d.querySelector('.perfil-editar').dispatchEvent(new w.Event('submit', { cancelable: true })); await espera(); await espera();
+  ok(llamadas.some(([, b]) => b && b.accion === 'perfil-editar' && b.intereses.includes('desarrollo')), 'editar no guardó');
+  respuesta = perfil({ nino: true, mio: false, productos: [], proyectos: [], publicaciones: [], intereses: [], bio: null, fansNombres: [] });
+  const w2 = new JSDOM(html, { url: `https://genesis.test/jugador/?u=${ID}`, pretendToBeVisual: true }).window; poner(w2);
+  await import(`../comun/jugador.js?a=3`); await espera(); await espera();
+  const t2 = w2.document.getElementById('jugador').textContent;
+  ok(/Cuenta de niño/.test(t2) && !/PUBLICACIONES/.test(t2) && !/Seguir/.test(t2) && /SU JUEGO/.test(t2), 'el perfil de niño debe mostrar solo su juego');
+  console.log('perfil propio ok · editar intereses y frase, publicar; cuenta de niño solo muestra su juego');
+}
+
+// ---- Equipo › Cuentas y títulos: una línea por cuenta y filtros ----
+{
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const w = new JSDOM(html, { url: 'https://genesis.test/#perfil-equipo', pretendToBeVisual: true }).window; poner(w);
+  w.localStorage.setItem('genesis.sesion', JSON.stringify({ access_token: 't', expira: Date.now() / 1000 + 3600, perfil: { id: 'otro', nombre: 'PLAYER2' } }));
+  const M = await import('../comun/mercado.js');
+  await M.pintarEquipo(); await espera();
+  const d = w.document;
+  [...d.querySelectorAll('#equipo-cuerpo .chip')].find((b) => /Cuentas/.test(b.textContent)).click(); await espera(); await espera();
+  const filas = d.querySelectorAll('.cuenta-fila');
+  ok(filas.length === 2, `deberían verse 2 cuentas (${filas.length})`);
+  const linea = filas[0].querySelector('.cuenta-linea').textContent;
+  ok(/PLAYER1/.test(linea) && /Nv 12/.test(linea) && /Creador/.test(linea) && /PRO · Élite B/.test(linea) && !/monedas/.test(linea), 'la línea debe tener solo nombre, nivel, rol y título: ' + linea);
+  ok(filas[0].querySelector('.cuenta-detalle').hidden, 'el detalle debe estar cerrado');
+  filas[0].querySelector('.cuenta-mas').click();
+  ok(!filas[0].querySelector('.cuenta-detalle').hidden && /monedas/.test(filas[0].textContent) && filas[0].querySelector('select'), 'Ver más no abre el detalle con el título');
+  ok(filas[0].querySelector('.cuenta-nombre').getAttribute('href') === `/jugador/?u=${ID}`, 'el nombre debe abrir el perfil público');
+  const mostrar = d.getElementById('cuentas-filtro');
+  ok(mostrar.options.length >= 15 && /Con reportes de conducta \(1\)/.test(mostrar.textContent) && /Streamers/.test(mostrar.textContent) && /Escritores \(1\)/.test(mostrar.textContent), 'filtros incompletos: ' + mostrar.textContent);
+  ok(d.getElementById('cuentas-titulo') && d.getElementById('cuentas-rol') && d.getElementById('cuentas-orden'), 'faltan filtros de título, rol u orden');
+  mostrar.value = 'escritores'; mostrar.dispatchEvent(new w.Event('change')); await espera(); await espera();
+  ok(d.querySelectorAll('.cuenta-fila').length === 1 && /Lectora/.test(d.querySelector('.cuenta-fila').textContent), 'el filtro de escritores no filtró');
+  ok(llamadas.some(([, b]) => b && b.accion === 'usuarios' && b.filtro === 'escritores'), 'el filtro no llegó a la API');
+  console.log('equipo ok · una línea por cuenta (nombre, nivel, rol, título), Ver más y filtros');
+}
+
+// ---- Subir de nivel: pantalla amplia con «Nivel X → Nivel Y» y Seguir ----
+{
+  const w = new JSDOM('<!doctype html><body></body>', { url: 'https://genesis.test/', pretendToBeVisual: true }).window; poner(w);
+  const { pantallaNivel } = await import('../comun/avisos.js');
+  pantallaNivel(4, 6); const d = w.document;
+  const p = d.querySelector('.pantalla-nivel');
+  ok(p && /SUBISTE DE NIVEL/.test(p.textContent) && d.querySelector('.pantalla-nivel-de b').textContent === '4' && d.querySelector('.pantalla-nivel-a b').textContent === '6', 'la pantalla de nivel no dice de qué nivel a cuál');
+  ok(/2 niveles/.test(p.textContent), 'debe decir que subió 2 niveles');
+  ok(!pantallaNivel(6, 6) && d.querySelectorAll('.pantalla-nivel').length === 1, 'sin subir no debe salir otra');
+  d.querySelector('.pantalla-nivel-seguir').click(); await new Promise((r) => setTimeout(r, 300));
+  ok(!d.querySelector('.pantalla-nivel'), 'Seguir no cerró la pantalla');
+  console.log('subir de nivel ok · pantalla amplia, de qué nivel a cuál, botón Seguir');
+}
+console.log('jugador ok');
+process.exit(0);

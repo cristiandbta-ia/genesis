@@ -139,20 +139,23 @@ let parteEquipo = 'obras';
 const LUGARES = { salon: 'Salón', tabla: 'Gran Tabla', tv: 'TV', mercado: 'Mercado', perfil: 'Perfil', otro: 'Otro' };
 function panelReportes() {
   const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'EQUIPO · ERRORES REPORTADOS' }));
-  let estado = 'nuevo';
+  let estado = 'nuevo'; let tipo = 'errores';
   const filtros = el('div', { className: 'acciones' }); const lista = el('div', { 'aria-live': 'polite' });
   const boton = (v, x) => { const b = el('button', { type: 'button', className: 'boton secundario', textContent: x }); b.addEventListener('click', () => { estado = v; cargar(); }); return b; };
-  filtros.append(boton('nuevo', 'Nuevos'), boton('revisado', 'Revisados'));
+  const tipoSel = el('select', { 'aria-label': 'Tipo de reporte' }, el('option', { value: 'errores', textContent: 'Errores del juego' }), el('option', { value: 'conducta', textContent: 'Conducta de jugadores' }));
+  tipoSel.addEventListener('change', () => { tipo = tipoSel.value; cargar(); });
+  filtros.append(tipoSel, boton('nuevo', 'Nuevos'), boton('revisado', 'Revisados'));
   const cargar = async () => {
     lista.textContent = ''; lista.append(el('p', { className: 'sub', textContent: 'Cargando…' }));
-    let r; try { r = await api('/api/creadores', { accion: 'reportes', estado }); } catch (err) { lista.textContent = ''; lista.append(el('p', { className: 'sub', textContent: err.message })); return; }
+    let r; try { r = await api('/api/creadores', { accion: 'reportes', estado, tipo }); } catch (err) { lista.textContent = ''; lista.append(el('p', { className: 'sub', textContent: err.message })); return; }
     lista.textContent = '';
-    if (!r.reportes.length) { lista.append(el('p', { className: 'sub', textContent: estado === 'nuevo' ? 'No hay errores nuevos.' : 'Aún no hay revisados.' })); return; }
+    if (!r.reportes.length) { lista.append(el('p', { className: 'sub', textContent: estado === 'nuevo' ? (tipo === 'conducta' ? 'No hay reportes de conducta nuevos.' : 'No hay errores nuevos.') : 'Aún no hay revisados.' })); return; }
     for (const x of r.reportes) {
       const accion = (txt, cuerpo) => { const b = el('button', { type: 'button', className: 'boton secundario', textContent: txt }); b.addEventListener('click', async () => { b.disabled = true; try { await api('/api/creadores', { accion: 'reporte-revisado', id: x.id, ...cuerpo }); cargar(); } catch (_) { b.disabled = false; } }); return b; };
-      const botones = estado === 'nuevo' ? [accion('Válido (+1 QA)', { valido: true }), accion('No válido', { valido: false })] : [accion('Volver a nuevos', { reabrir: true })];
+      const conducta = x.juego === 'conducta';
+      const botones = estado === 'nuevo' ? [accion(conducta ? 'Confirmado' : 'Válido (+1 QA)', { valido: true }), accion(conducta ? 'Sin falta' : 'No válido', { valido: false })] : [accion('Volver a nuevos', { reabrir: true })];
       lista.append(el('div', { className: 'obra' },
-        el('p', {}, el('strong', { textContent: LUGARES[x.juego] || ([...JUEGOS, ...MULTI].find((j) => j.id === x.juego) || { nombre: x.juego }).nombre }), ` · ${x.quien} · ${new Date(x.creado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}`),
+        el('p', {}, x.sobre ? el('a', { href: `/jugador/?u=${x.sobre}`, textContent: `Sobre ${x.sobreNombre}` }) : el('strong', { textContent: LUGARES[x.juego] || ([...JUEGOS, ...MULTI].find((j) => j.id === x.juego) || { nombre: x.juego }).nombre }), ` · ${x.quien} · ${new Date(x.creado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}`),
         el('p', { textContent: x.texto }), estado === 'revisado' ? el('p', { className: 'sub', textContent: x.valido ? 'Válido' : 'No válido' }) : null, el('div', { className: 'acciones' }, ...botones)));
     }
   };
@@ -163,31 +166,65 @@ function panelReportes() {
 // ---------- Usuarios (administradores) y títulos (fundadores) ----------
 const TITULOS_EQUIPO = [['', 'Sin título'], ['fundador', 'Fundador'], ['asociado', 'Asociado'], ['interno', 'Interno'], ['pro', 'PRO'], ['colega', 'Colega'], ['administrador', 'Administrador']];
 const ROLES_EQUIPO = { jugador: 'Jugador', lector: 'Lector', creador: 'Creador', mecenas: 'Mecenas', coleccionista: 'Coleccionista', espectador: 'Espectador', qa: 'QA' };
+// Filtros para buscar a las personas que hacen falta. Los primeros los pidió el fundador; el resto son ideas extra.
+const FILTROS_CUENTAS = [['', 'Todas las cuentas'], ['conducta', 'Con reportes de conducta'], ['alertas', 'Con alertas'], ['escritores', 'Escritores'], ['desarrolladores', 'Desarrolladores'], ['streamers', 'Streamers'],
+  ['artistas', 'Artistas'], ['musicos', 'Músicos'], ['elite', 'Élite (C, B, A o S)'], ['qa', 'QA con errores confirmados'], ['beta', 'Jugadores Beta (dieron Hype)'], ['revision', 'Creadores con obras en revisión'],
+  ['venden', 'Con productos en venta'], ['nuevos', 'Nuevos esta semana'], ['inactivos', 'Sin jugar hace 30 días'], ['ninos', 'Cuentas de niño']];
+const ORDEN_CUENTAS = [['nivel', 'Nivel'], ['activos', 'Última vez que jugó'], ['recientes', 'Más nuevas'], ['nombre', 'Nombre']];
+const filtrosCuentas = { filtro: '', titulo: '', rol: '', orden: 'nivel', buscar: '' };
 function panelUsuarios(permisos) {
   const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: permisos.fundador ? 'EQUIPO · CUENTAS Y TÍTULOS' : 'EQUIPO · CUENTAS' }));
-  const buscar = el('input', { maxLength: 24, placeholder: 'Buscar por nombre', 'aria-label': 'Buscar cuenta por nombre' });
+  const buscar = el('input', { maxLength: 24, placeholder: 'Buscar por nombre', 'aria-label': 'Buscar cuenta por nombre', value: filtrosCuentas.buscar });
   const f = el('form', { className: 'formulario' }, buscar, el('button', { type: 'submit', className: 'boton secundario', textContent: 'Buscar' }));
-  const lista = el('div', { 'aria-live': 'polite' });
+  const select = (clave, opciones, etiqueta) => {
+    const sel = el('select', { id: `cuentas-${clave}` });
+    for (const [v, x] of opciones) sel.append(el('option', { value: v, textContent: x, selected: v === filtrosCuentas[clave] }));
+    sel.addEventListener('change', () => { filtrosCuentas[clave] = sel.value; cargar(); });
+    return [el('label', {}, etiqueta, sel), sel];
+  };
+  const [lMostrar, sMostrar] = select('filtro', FILTROS_CUENTAS, 'Mostrar');
+  const [lTitulo] = select('titulo', [['', 'Todos'], ['ninguno', 'Sin título'], ...TITULOS_EQUIPO.filter(([v]) => v)], 'Título');
+  const [lRol] = select('rol', [['', 'Todos'], ...Object.entries(ROLES_EQUIPO)], 'Rol');
+  const [lOrden] = select('orden', ORDEN_CUENTAS, 'Ordenar');
+  const filtros = el('div', { className: 'filtros filtros-cuentas' }, lMostrar, lTitulo, lRol, lOrden);
+  const contador = el('p', { className: 'sub', role: 'status' });
+  const lista = el('div', { className: 'lista-cuentas', 'aria-live': 'polite' });
   const cargar = async () => {
     lista.textContent = ''; lista.append(el('p', { className: 'sub', textContent: 'Cargando cuentas…' }));
-    let r; try { r = await api('/api/creadores', { accion: 'usuarios', buscar: buscar.value }); } catch (err) { lista.textContent = ''; lista.append(el('p', { className: 'sub', textContent: err.message })); return; }
+    let r; try { r = await api('/api/creadores', { accion: 'usuarios', ...filtrosCuentas }); } catch (err) { lista.textContent = ''; lista.append(el('p', { className: 'sub', textContent: err.message })); return; }
+    // Cuántas cuentas hay en cada filtro.
+    for (const o of sMostrar.options) { const [v, x] = FILTROS_CUENTAS.find(([k]) => k === o.value); o.textContent = v ? `${x} (${(r.cuentas || {})[v] || 0})` : x; }
     lista.textContent = '';
-    if (!r.usuarios.length) { lista.append(el('p', { className: 'sub', textContent: 'No hay cuentas con ese nombre.' })); return; }
+    contador.textContent = r.total > r.usuarios.length ? `${r.total} cuentas · se ven las primeras ${r.usuarios.length}` : `${r.total} ${r.total === 1 ? 'cuenta' : 'cuentas'}`;
+    if (!r.usuarios.length) { lista.append(el('p', { className: 'sub', textContent: 'Nadie coincide con estos filtros.' })); return; }
     for (const u of r.usuarios) lista.append(filaUsuario(u, r.fundador, cargar));
   };
-  f.addEventListener('submit', (ev) => { ev.preventDefault(); cargar(); });
-  t.append(el('p', { className: 'sub', textContent: 'Desempeño, premios y alertas. Sin datos privados.' }), f, lista);
+  f.addEventListener('submit', (ev) => { ev.preventDefault(); filtrosCuentas.buscar = buscar.value; cargar(); });
+  t.append(f, filtros, contador, lista);
   cargar();
   return t;
 }
+// Cada cuenta en una línea: nombre, nivel, rol y título. Lo demás se abre con «Ver más».
 function filaUsuario(u, esFundador, recargar) {
   const n = (x) => Number(x || 0).toLocaleString('es-MX');
   const nombreTitulo = (TITULOS_EQUIPO.find((x) => x[0] === (u.titulo || '')) || ['', ''])[1];
-  const caja = el('div', { className: 'obra' },
-    el('p', {}, el('strong', { textContent: u.nombre }), `${u.titulo ? ` · ${nombreTitulo}` : ''}${u.elite ? ` · Élite ${u.elite}` : ''}${u.admin ? ' · administra' : ''}${u.tipo === 'nino' ? ' · cuenta de niño' : ''}`),
-    el('p', { className: 'sub', textContent: `Nivel ${u.nivel} · ${n(u.xp)} XP · ${ROLES_EQUIPO[u.rol] || 'Jugador'} · ${n(u.partidas)} partidas · ${u.insignias} insignias` }),
-    el('p', { className: 'sub', textContent: `${n(u.monedas)} monedas · ${u.doradasExtra} doradas guardadas · ${u.premiosSemana} premios semanales · ${u.premiosTemporada} de temporada · ${u.canjes.length} códigos canjeados` }));
-  if (u.alertas.length) caja.append(el('p', { className: 'alerta-cuenta', textContent: `Revisar: ${u.alertas.join(' · ')}` }));
+  const etiqueta = [u.titulo ? nombreTitulo : '', u.elite ? `Élite ${u.elite}` : ''].filter(Boolean).join(' · ') || '—';
+  const mas = el('button', { type: 'button', className: 'cuenta-mas', textContent: 'Ver más', 'aria-expanded': 'false' });
+  const detalle = el('div', { className: 'cuenta-detalle', hidden: true });
+  const caja = el('div', { className: `cuenta-fila${u.alertas.length ? ' con-alerta' : ''}` },
+    el('div', { className: 'cuenta-linea' },
+      el('a', { className: 'cuenta-nombre', href: `/jugador/?u=${u.id}`, textContent: u.nombre }),
+      el('span', { className: 'cuenta-dato', textContent: `Nv ${u.nivel}` }),
+      el('span', { className: 'cuenta-dato', textContent: ROLES_EQUIPO[u.rol] || 'Jugador' }),
+      el('span', { className: 'cuenta-dato cuenta-titulo', textContent: etiqueta }),
+      mas),
+    detalle);
+  mas.addEventListener('click', () => { detalle.hidden = !detalle.hidden; mas.textContent = detalle.hidden ? 'Ver más' : 'Ver menos'; mas.setAttribute('aria-expanded', String(!detalle.hidden)); });
+  const ultima = u.ultima ? new Date(`${u.ultima}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) : 'nunca';
+  detalle.append(
+    el('p', { className: 'sub', textContent: `${n(u.xp)} XP · ${n(u.partidas)} partidas · ${u.insignias} insignias · jugó por última vez: ${ultima}${u.tipo === 'nino' ? ' · cuenta de niño' : ''}${u.admin ? ' · administra' : ''}` }),
+    el('p', { className: 'sub', textContent: `${n(u.monedas)} monedas · ${u.doradasExtra} doradas guardadas · ${u.premiosSemana} premios semanales · ${u.premiosTemporada} de temporada · ${u.canjes.length} códigos canjeados${u.qa ? ` · ${u.qa} errores confirmados` : ''}` }));
+  if (u.alertas.length) detalle.append(el('p', { className: 'alerta-cuenta', textContent: `Revisar: ${u.alertas.join(' · ')}` }));
   if (esFundador) {
     const titulo = el('select', { 'aria-label': `Título de ${u.nombre}` });
     for (const [v, x] of TITULOS_EQUIPO) titulo.append(el('option', { value: v, textContent: x, selected: v === (u.titulo || '') }));
@@ -202,8 +239,9 @@ function filaUsuario(u, esFundador, recargar) {
       try { await api('/api/creadores', { accion: 'titulo', id: u.id, titulo: titulo.value || null, admin: admin.checked }); aviso.textContent = 'Listo.'; setTimeout(recargar, 800); }
       catch (err) { aviso.textContent = err.message; guardar.disabled = false; }
     });
-    caja.append(el('div', { className: 'acciones' }, titulo, adminCampo, guardar), aviso);
+    detalle.append(el('div', { className: 'acciones' }, titulo, adminCampo, guardar), aviso);
   }
+  detalle.append(el('a', { className: 'boton secundario', href: `/jugador/?u=${u.id}`, textContent: 'Ver perfil público' }));
   return caja;
 }
 

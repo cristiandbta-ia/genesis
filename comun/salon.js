@@ -3,7 +3,7 @@ import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, mo
 import { refrescarBarra } from './barra.js';
 import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, prepararCanje, esDelEquipo, pintarEquipo } from './mercado.js';
 import { banner } from './anuncios.js';
-import { abrirIncubadora, pintarApoyos } from './incubadora.js';
+import { abrirIncubadora, pintarApoyos, irAProyecto } from './incubadora.js';
 import { avisarProgreso } from './avisos.js';
 import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, etiquetaDe } from './progreso.js';
 import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
@@ -21,7 +21,8 @@ const alAbrir = { tabla: () => { cargarTabla(); actividad('abrir-tabla').catch((
 function mostrar() {
   const h = location.hash.slice(1); const sub = h.startsWith('perfil-') ? h.slice(7) : null;
   if (sub) servicio = sub === 'equipo' || SERVICIOS.some(([x]) => x === sub) ? sub : 'cuenta';
-  const p = sub ? 'perfil' : PESTANAS.includes(h) ? h : 'salon';
+  const proy = /^incubadora-(\d+)$/.exec(h); if (proy) irAProyecto(proy[1]);
+  const p = sub ? 'perfil' : proy ? 'incubadora' : PESTANAS.includes(h) ? h : 'salon';
   for (const x of PESTANAS) $(x).classList.toggle('oculto', x !== p);
   document.querySelectorAll('nav.menu a').forEach((a) => { const activo = a.dataset.pestana === p; a.classList.toggle('activo', activo); if (activo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   window.scrollTo(0, 0);
@@ -319,7 +320,7 @@ function pintarPerfil(p) {
   c.append(el('p', { textContent: `Hola, ${p.nombre}. Tu moneda dorada y tus marcas de la semana entran a la Gran Tabla con este nombre.` }));
   const b = el('button', { className: 'boton secundario', type: 'button', textContent: 'Cerrar sesión' });
   b.addEventListener('click', () => { cuenta.salir(); $('perfil-aviso').textContent = 'Cerraste sesión.'; pintarPerfil(null); pintarSalon(); refrescarBarra(); actualizarEquipo(); });
-  c.append(b);
+  c.append(el('a', { className: 'boton', href: '/jugador/', textContent: 'Ver mi perfil público' }), b);
 }
 document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { $('perfil-aviso').textContent = ''; verForm(b.dataset.ir); }));
 for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.get('correo'), d.get('clave'))], ['f-entrar', (d) => cuenta.entrar(d.get('correo'), d.get('clave'))]]) {

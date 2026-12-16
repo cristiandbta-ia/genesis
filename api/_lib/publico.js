@@ -1,0 +1,54 @@
+// Perfil público de un jugador: lo básico de su juego, sus mejores logros, intereses, lo que vende,
+// sus publicaciones y sus fans. Solo datos públicos. Las cuentas de niño muestran solo lo de juego.
+import { sb } from './supabase.js';
+import { titulosDe } from './permisos.js';
+import { COLECCIONABLES, INTERESES, nivelDe, rolDe } from '../../comun/progreso.js';
+import { JUEGOS } from '../../juegos/catalogo.js';
+import { MULTI } from '../../multi/catalogo.js';
+
+export const esId = (x) => /^[0-9a-f-]{36}$/.test(String(x || ''));
+const nombreJuego = (id) => ([...JUEGOS, ...MULTI].find((j) => j.id === id) || { nombre: id }).nombre;
+
+export async function perfilPublico(id, yo = null, admin = false) {
+  const [p] = await sb(`perfiles?select=id,nombre_visible,tipo,creado,intereses,bio&id=eq.${id}`);
+  if (!p) return null;
+  const nino = p.tipo === 'nino';
+  const [prog] = await sb(`progreso?select=xp,estado&usuario_id=eq.${id}`);
+  const s = (prog && prog.estado) || {}; const xp = prog ? prog.xp : 0;
+  const t = (await titulosDe([id]))[id] || {};
+  const ins = s.insignias || {};
+  // Logros destacados: los más difíciles primero; a igual dificultad, los más recientes.
+  const logros = COLECCIONABLES.filter((x) => ins[x.id]).sort((a, b) => b.dificultad - a.dificultad || String(ins[b.id]).localeCompare(String(ins[a.id]))).slice(0, 6)
+    .map((x) => ({ id: x.id, nombre: x.nombre, como: x.como, dificultad: x.dificultad }));
+  const juegos = Object.entries(s.porJuego || {}).filter(([, v]) => v.partidas > 0).sort((a, b) => b[1].partidas - a[1].partidas).slice(0, 3)
+    .map(([j, v]) => ({ juego: nombreJuego(j), partidas: v.partidas, mejor: v.mejor || 0 }));
+  const base = {
+    id, nombre: p.nombre_visible, nino, desde: p.creado, nivel: nivelDe(xp).nivel, rol: rolDe({ insignias: {}, cont: {}, ...s }), titulo: t.titulo || null, elite: t.elite || null,
+    partidas: s.partidas || 0, insignias: Object.keys(ins).length, mejorRacha: s.mejorRachaVisita || 0, logros, juegos, mio: yo === id, admin,
+  };
+  if (nino) return { ...base, intereses: [], bio: null, productos: [], proyectos: [], publicaciones: [], fans: 0, siguiendo: 0, fansNombres: [], sigo: false };
+  const [libros, ordenes, proyectos, pubs, fans, siguiendo] = await Promise.all([
+    sb(`libros?select=id,titulo,precio&autor_id=eq.${id}&publicado=eq.true&order=creado.desc&limit=12`),
+    sb(`inc_ordenes?select=id,proyecto,restante,precio&vendedor=eq.${id}&activa=eq.true&restante=gt.0&limit=12`),
+    sb(`inc_proyectos?select=id,titulo,etapa,precio_demo,precio_juego&creador_id=eq.${id}&order=actualizado.desc&limit=12`),
+    sb(`publicaciones?select=id,texto,creado&usuario_id=eq.${id}&order=creado.desc&limit=10`),
+    sb(`seguidores?select=seguidor,creado&seguido=eq.${id}&order=creado.desc&limit=1000`),
+    sb(`seguidores?select=seguido&seguidor=eq.${id}&limit=1000`),
+  ]);
+  // Lo que vende: libros en la Biblioteca, demos o juegos de sus proyectos y participaciones en venta.
+  const nombresProy = ordenes.length ? await sb(`inc_proyectos?select=id,titulo&id=in.(${[...new Set(ordenes.map((o) => o.proyecto))].join(',')})`) : [];
+  const productos = [
+    ...libros.map((l) => ({ tipo: 'libro', nombre: l.titulo, precio: l.precio, enlace: '/#mercado' })),
+    ...proyectos.filter((x) => x.etapa === 'lanzamiento' && Number(x.precio_juego) > 0).map((x) => ({ tipo: 'juego', nombre: x.titulo, precio: Math.ceil(Number(x.precio_juego)), enlace: `/#incubadora-${x.id}` })),
+    ...proyectos.filter((x) => x.etapa === 'demo' && Number(x.precio_demo) > 0).map((x) => ({ tipo: 'demo', nombre: x.titulo, precio: Math.ceil(Number(x.precio_demo)), enlace: `/#incubadora-${x.id}` })),
+    ...ordenes.map((o) => ({ tipo: 'participacion', nombre: `${Number(o.restante)}% de ${(nombresProy.find((x) => x.id === o.proyecto) || { titulo: 'un proyecto' }).titulo}`, precio: Math.ceil(Number(o.precio)), enlace: `/#incubadora-${o.proyecto}` })),
+  ];
+  const primeros = fans.slice(0, 8).map((f) => f.seguidor);
+  const nombres = primeros.length ? await sb(`perfiles?select=id,nombre_visible&id=in.(${primeros.join(',')})`) : [];
+  return {
+    ...base, bio: p.bio || null, intereses: (p.intereses || []).filter((x) => INTERESES.some(([k]) => k === x)),
+    productos, proyectos: proyectos.map((x) => ({ id: x.id, titulo: x.titulo, etapa: x.etapa })), publicaciones: pubs,
+    fans: fans.length, siguiendo: siguiendo.length, fansNombres: primeros.map((q) => ({ id: q, nombre: (nombres.find((n) => n.id === q) || {}).nombre_visible || 'Jugador' })),
+    sigo: Boolean(yo && fans.some((f) => f.seguidor === yo)),
+  };
+}
