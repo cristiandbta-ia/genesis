@@ -470,3 +470,12 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 
 .perfil-redes{display:grid;gap:6px;margin-bottom:8px}
 .gamer-redes{margin-top:6px}
+.grupo-fila{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--linea);flex-wrap:wrap}
+.grupo-botones{display:flex;gap:6px}
+.grupo-botones .boton.chico,.grupo-fila>.boton.chico{margin:0}
+.grupo-nombre{font-size:18px;font-weight:700;margin:4px 0 6px}
+.grupo-miembros{list-style:none;padding:0;margin:0 0 8px}
+.grupo-miembros li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--linea)}
+.grupo-miembros li .boton.chico{margin:0 0 0 auto}
+.grupo-crear{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.grupo-crear input{flex:1 1 140px}

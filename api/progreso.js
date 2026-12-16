@@ -10,6 +10,7 @@ import { cargar, guardar, respuesta, ahoraMexico, insigniasDeCierreDeMes, premio
 import { sumarMonedas, pagarConDorada, aLaBolsa } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
+import { grupos } from './_lib/grupos.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 const LUGARES_REPORTE = [...JUEGOS.map((j) => j.id), ...MULTI.map((m) => m.id), 'salon', 'tabla', 'tv', 'mercado', 'perfil', 'otro'];
@@ -22,6 +23,8 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (!hayBaseDeDatos()) return res.status(200).json({ activo: false });
   const u = await usuarioDe(req);
+  // Equipos (máximo 4) y clanes.
+  if ((req.method === 'GET' && req.query && req.query.grupos) || (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('grupo-'))) return grupos(req, res, u);
   // Perfil público de cualquier jugador (no hace falta cuenta para verlo).
   if (req.method === 'GET' && req.query && req.query.publico) {
     if (!esId(req.query.publico)) return res.status(400).json({ error: 'Jugador desconocido.' });

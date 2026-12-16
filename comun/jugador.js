@@ -57,6 +57,22 @@ function pintar(p) {
     acciones.append(botonReportar(p, aviso));
   } else acciones.append(el('a', { className: 'boton secundario', href: '/#perfil', textContent: 'Entra para hacerte fan' }));
   c.append(tarjetaGamer(p, { acciones: el('div', {}, acciones, aviso), propio: p.mio }));
+  // ---- Equipo y clan ----
+  if (!p.nino && p.grupos) {
+    const linea = (tipo) => { const g = p.grupos[tipo]; return g ? `${g.nombre}${g.etiqueta ? ` [${g.etiqueta}]` : ''} · ${g.miembros}/${g.cupo}` : (tipo === 'equipo' ? 'Sin equipo' : 'Sin clan'); };
+    const av = el('p', { className: 'sub', role: 'status' });
+    const botones = el('div', { className: 'acciones' });
+    const accion = (texto, cuerpo, ok) => { const b = el('button', { type: 'button', className: 'boton secundario', textContent: texto }); b.addEventListener('click', async () => { b.disabled = true; try { await api(cuerpo); av.textContent = ok; } catch (err) { av.textContent = err.message; b.disabled = false; } }); botones.append(b); };
+    if (p.mio) botones.append(el('a', { className: 'boton secundario', href: '/#perfil-comunidad', textContent: 'Administrar equipo y clan' }));
+    else if (conCuenta && p.misGrupos) {
+      for (const tipo of ['equipo', 'clan']) {
+        const mio = p.misGrupos[tipo]; const suyo = p.grupos[tipo]; const nombre = tipo === 'equipo' ? 'equipo' : 'clan';
+        if (mio && mio.lider && !suyo) accion(`Invitar a mi ${nombre}`, { accion: 'grupo-invitar', grupo: mio.id, jugador: p.id }, 'Invitación enviada.');
+        if (!mio && suyo && suyo.miembros < suyo.cupo) accion(`Pedir entrar a su ${nombre}`, { accion: 'grupo-pedir', grupo: suyo.id }, 'Solicitud enviada. Quien lidera decide.');
+      }
+    }
+    c.append(tarjeta('EQUIPO Y CLAN', el('p', { textContent: `Equipo: ${linea('equipo')}` }), el('p', { textContent: `Clan: ${linea('clan')}` }), botones.childNodes.length ? botones : null, av));
+  }
   // ---- Logros destacados ----
   if (p.logros.length) {
     const g = el('div', { className: 'coleccion' });

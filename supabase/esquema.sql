@@ -960,3 +960,53 @@ do $$ declare f record; begin
     execute format('grant execute on function %s to service_role', f.firma);
   end loop;
 end $$;
+
+-- Equipos (competitivos, máximo 4) y clanes (hasta 50). Una cuenta: un equipo y un clan. Solo el servidor los toca.
+create table if not exists public.grupos (
+  id uuid primary key default gen_random_uuid(),
+  tipo text not null check (tipo in ('equipo','clan')),
+  nombre text not null check (char_length(nombre) between 3 and 24),
+  etiqueta text check (etiqueta ~ '^[A-Z0-9]{2,5}$'),
+  lider uuid not null references public.perfiles(id) on delete cascade,
+  creado timestamptz not null default now()
+);
+create unique index if not exists grupos_nombre_unico on public.grupos (lower(nombre));
+create table if not exists public.grupo_miembros (
+  grupo_id uuid not null references public.grupos(id) on delete cascade,
+  usuario_id uuid not null references public.perfiles(id) on delete cascade,
+  tipo text not null check (tipo in ('equipo','clan')),
+  rol text not null default 'miembro' check (rol in ('lider','miembro')),
+  unido timestamptz not null default now(),
+  primary key (grupo_id, usuario_id),
+  constraint grupo_miembros_usuario_id_tipo unique (usuario_id, tipo)
+);
+create table if not exists public.grupo_solicitudes (
+  id bigint generated always as identity primary key,
+  grupo_id uuid not null references public.grupos(id) on delete cascade,
+  usuario_id uuid not null references public.perfiles(id) on delete cascade,
+  tipo text not null check (tipo in ('invitacion','solicitud')),
+  de uuid references public.perfiles(id) on delete set null,
+  estado text not null default 'pendiente' check (estado in ('pendiente','aceptada','rechazada','cancelada')),
+  creado timestamptz not null default now(),
+  resuelto timestamptz
+);
+create unique index if not exists grupo_solicitud_pendiente on public.grupo_solicitudes (grupo_id, usuario_id) where estado = 'pendiente';
+create index if not exists grupo_solicitudes_usuario on public.grupo_solicitudes (usuario_id) where estado = 'pendiente';
+alter table public.grupos enable row level security;
+alter table public.grupo_miembros enable row level security;
+alter table public.grupo_solicitudes enable row level security;
+revoke all on public.grupos, public.grupo_miembros, public.grupo_solicitudes from anon, authenticated;
+-- El cupo se revisa en la base (aunque lleguen dos aceptaciones al mismo tiempo).
+create or replace function public.grupo_cupo() returns trigger language plpgsql security definer set search_path = public as $$
+declare g record; n int;
+begin
+  select * into g from public.grupos where id = new.grupo_id for update;
+  if g is null then raise exception 'grupo no existe'; end if;
+  new.tipo := g.tipo;
+  select count(*) into n from public.grupo_miembros where grupo_id = new.grupo_id;
+  if n >= (case when g.tipo = 'equipo' then 4 else 50 end) then raise exception 'grupo lleno'; end if;
+  return new;
+end $$;
+drop trigger if exists grupo_cupo on public.grupo_miembros;
+create trigger grupo_cupo before insert on public.grupo_miembros for each row execute function public.grupo_cupo();
+revoke execute on function public.grupo_cupo() from public, anon, authenticated;
