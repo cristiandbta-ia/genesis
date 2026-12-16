@@ -502,3 +502,19 @@ end $$;
 
 revoke execute on function inc_reparto(bigint, numeric), inc_dar_hype(bigint, uuid), inc_comprar(bigint, uuid, numeric), inc_liberar(bigint) from public, anon, authenticated;
 grant execute on function inc_reparto(bigint, numeric), inc_dar_hype(bigint, uuid), inc_comprar(bigint, uuid, numeric), inc_liberar(bigint) to service_role;
+-- Incubadora: inicio de proyecto completo, imágenes, novedades, postulaciones con rol y wishlist.
+alter table inc_proyectos add column if not exists resumen text check (char_length(resumen) <= 160);
+alter table inc_proyectos add column if not exists genero text;
+alter table inc_proyectos add column if not exists portada text;
+alter table inc_proyectos add column if not exists buscamos text;
+alter table inc_comentarios add column if not exists imagen text;
+alter table inc_comentarios drop constraint if exists inc_comentarios_tipo_check;
+alter table inc_comentarios add constraint inc_comentarios_tipo_check check (tipo in ('comentario','mejora','bug','esbozo','equipo','novedad'));
+alter table inc_postulaciones add column if not exists rol text;
+create table if not exists inc_wishlist (
+  proyecto bigint not null references inc_proyectos(id) on delete cascade,
+  usuario_id uuid not null references perfiles(id) on delete cascade,
+  creado timestamptz default now(),
+  primary key (proyecto, usuario_id)
+);
+alter table inc_wishlist enable row level security;

@@ -5,7 +5,7 @@
 //                            vender, cancelar-orden, comprar, reclamar, resolver-reclamo, liberar
 // Reparto de lo que genera un juego: 75 % creadores (el creador fija a quién y cuánto), 10 % jugadores Beta (Hype,
 // partes iguales) y 15 % fundadores. Se paga en monedas con decimales al banco de cada quien (funciones inc_* en la base).
-import { hayBaseDeDatos, sb, usuarioDe } from './_lib/supabase.js';
+import { hayBaseDeDatos, sb, usuarioDe, enlaceSubida, enlaceLectura } from './_lib/supabase.js';
 import { cobrarMonedas, sumarMonedas, r4 } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
 import { cambiarProgresoDe } from './_lib/progreso.js';
@@ -14,6 +14,19 @@ import { MULTI } from '../multi/catalogo.js';
 
 export const ETAPAS = ['idea', 'prototipo', 'produccion', 'demo', 'qa', 'lanzamiento'];
 const CREADORES = 75; const BETA = 10; const FUNDADORES = 15;
+export const GENEROS = ['Arcade', 'Acción', 'Aventura', 'Plataformas', 'Puzzle', 'Ritmo', 'Estrategia', 'Deportes', 'Carreras', 'RPG', 'Simulación', 'Narrativo', 'Multijugador', 'Otro'];
+const NOMBRE_ETAPA = { idea: 'Idea', prototipo: 'Prototipo', produccion: 'Producción', demo: 'Demo', qa: 'QA', lanzamiento: 'Lanzamiento' };
+// Imágenes del proyecto: van al almacén privado «obras» y se muestran con un enlace temporal.
+const rutaValida = (id, r) => (typeof r === 'string' && new RegExp(`^incubadora/${id}/[a-z0-9-]{8,40}\\.(png|jpg|webp)$`).test(r) ? r : null);
+const verImagen = async (r) => (r ? enlaceLectura('obras', r).catch(() => null) : null);
+// Avisos: quienes siguen el proyecto (wishlist, Hype, equipo) lo ven la próxima vez que entran.
+async function avisar(id, texto, excluir) {
+  const [w, h, e] = await Promise.all([sb(`inc_wishlist?select=usuario_id&proyecto=eq.${id}`), sb(`inc_hype?select=usuario_id&proyecto=eq.${id}`), sb(`inc_equipo?select=usuario_id&proyecto=eq.${id}`)]);
+  const ids = [...new Set([...w, ...h, ...e].map((x) => x.usuario_id))].filter((x) => x !== excluir).slice(0, 200);
+  for (const u of ids) {
+    try { await cambiarProgresoDe(u, (s) => { s.cont.pendientes = [...(s.cont.pendientes || []), [texto, 0]].slice(-30); return { xp: 0, insignias: [], detalle: [] }; }); } catch { /* sin progreso */ }
+  }
+}
 const texto = (v, max) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, max);
 const enlace = (v) => { const t = String(v || '').trim(); return /^https:\/\/[^\s<>"']{3,300}$/.test(t) ? t : null; };
 const fechaValida = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null);
@@ -55,17 +68,18 @@ async function sincronizarCreadores(id) {
 async function detalle(id, u, yo) {
   const [p] = await sb(`inc_proyectos?select=*&id=eq.${id}`);
   if (!p) return null;
-  const [equipo, comentarios, likes, hype, part, ordenes, operaciones, reclamos, postulaciones, accesos] = await Promise.all([
+  const [equipo, comentarios, likes, hype, part, ordenes, operaciones, reclamos, postulaciones, accesos, wishlist] = await Promise.all([
     sb(`inc_equipo?select=usuario_id,rol,pct&proyecto=eq.${id}`),
-    sb(`inc_comentarios?select=id,usuario_id,tipo,texto,enlace,etapa,creado&proyecto=eq.${id}&order=creado.desc&limit=100`),
+    sb(`inc_comentarios?select=id,usuario_id,tipo,texto,enlace,imagen,etapa,creado&proyecto=eq.${id}&order=creado.desc&limit=100`),
     sb(`inc_likes?select=usuario_id&proyecto=eq.${id}`),
     sb(`inc_hype?select=usuario_id,creado&proyecto=eq.${id}&order=creado.asc`),
     sb(`inc_participaciones?select=usuario_id,origen,pct&proyecto=eq.${id}&pct=gt.0`),
     sb(`inc_ordenes?select=id,vendedor,pct,restante,precio,creado&proyecto=eq.${id}&activa=eq.true&order=precio.asc`),
     sb(`inc_operaciones?select=pct,precio,total,creado&proyecto=eq.${id}&order=creado.desc&limit=200`),
     sb(`inc_reclamos?select=id,usuario_id,texto,estado,creado&proyecto=eq.${id}&order=creado.desc`),
-    sb(`inc_postulaciones?select=usuario_id,mensaje,estado,creado&proyecto=eq.${id}&order=creado.asc`),
+    sb(`inc_postulaciones?select=usuario_id,mensaje,rol,estado,creado&proyecto=eq.${id}&order=creado.asc`),
     u ? sb(`inc_accesos?select=tipo&proyecto=eq.${id}&usuario_id=eq.${u.id}`) : [],
+    sb(`inc_wishlist?select=usuario_id&proyecto=eq.${id}`),
   ]);
   const ids = [p.creador_id, ...equipo.map((x) => x.usuario_id), ...comentarios.map((x) => x.usuario_id), ...hype.map((x) => x.usuario_id), ...part.map((x) => x.usuario_id), ...ordenes.map((x) => x.vendedor), ...postulaciones.map((x) => x.usuario_id), ...reclamos.map((x) => x.usuario_id)];
   const n = await nombres(ids); const nom = (x) => n[x] || 'Jugador';
@@ -78,16 +92,18 @@ async function detalle(id, u, yo) {
   const veJuego = p.etapa === 'lanzamiento' && (enEquipo || yo.admin || Number(p.precio_juego) === 0 || tiene('juego'));
   // Promedios por 1 %: compra = lo que se ha pagado en operaciones; venta = lo que se pide en órdenes abiertas.
   const pesoOp = operaciones.reduce((t, o) => t + Number(o.pct), 0); const pesoOr = ordenes.reduce((t, o) => t + Number(o.restante), 0);
+  const imagenes = Object.fromEntries(await Promise.all([p.portada, ...comentarios.map((c) => c.imagen)].filter(Boolean).map(async (r) => [r, await verImagen(r)])));
   const porDueno = {};
   for (const x of part) { const k = x.usuario_id; porDueno[k] = porDueno[k] || { nombre: nom(k), pct: 0, origenes: [] }; porDueno[k].pct = r4(porDueno[k].pct + Number(x.pct)); porDueno[k].origenes.push(x.origen); }
   return {
-    id: p.id, titulo: p.titulo, descripcion: p.descripcion, etapa: p.etapa, abierto: p.abierto, creador: nom(p.creador_id),
+    id: p.id, titulo: p.titulo, resumen: p.resumen, descripcion: p.descripcion, genero: p.genero, buscamos: p.buscamos, portada: imagenes[p.portada] || null, etapa: p.etapa, abierto: p.abierto, creador: nom(p.creador_id),
+    wishlist: wishlist.length, enWishlist: Boolean(u && wishlist.some((x) => x.usuario_id === u.id)),
     inspiracion: { tipo: p.inspiracion_tipo, nombre: p.inspiracion }, plataforma: p.plataforma, plataformaNombre: p.plataforma_nombre,
     fechaDemo: p.fecha_demo, fechaLanzamiento: p.fecha_lanzamiento, precioDemo: Number(p.precio_demo), precioJuego: Number(p.precio_juego), demoHasta: p.demo_hasta,
     enlaceDemo: veDemo ? p.enlace_demo : null, enlaceJuego: veJuego ? p.enlace_juego : null,
     generado: Number(p.generado), distribuido: Number(p.distribuido), retenido: Number(p.retenido),
     equipo: equipo.map((m) => ({ nombre: nom(m.usuario_id), id: esCreador ? m.usuario_id : undefined, rol: m.rol, pct: Number(m.pct) })),
-    comentarios: comentarios.map((c) => ({ id: c.id, quien: nom(c.usuario_id), tipo: c.tipo, texto: c.texto, enlace: c.enlace, etapa: c.etapa, creado: c.creado })),
+    comentarios: comentarios.map((c) => ({ id: c.id, quien: nom(c.usuario_id), tipo: c.tipo, texto: c.texto, enlace: c.enlace, imagen: imagenes[c.imagen] || null, etapa: c.etapa, creado: c.creado })),
     likes: likes.length, meGusta: Boolean(u && likes.some((x) => x.usuario_id === u.id)),
     hypes: hype.length, conHype: Boolean(u && hype.some((x) => x.usuario_id === u.id)),
     beta: esCreador || enEquipo || yo.admin ? hype.map((x) => nom(x.usuario_id)) : undefined,
@@ -97,7 +113,7 @@ async function detalle(id, u, yo) {
     promedioCompra: pesoOp ? r4(operaciones.reduce((t, o) => t + Number(o.precio) * Number(o.pct), 0) / pesoOp) : null,
     promedioVenta: pesoOr ? r4(ordenes.reduce((t, o) => t + Number(o.precio) * Number(o.restante), 0) / pesoOr) : null,
     reclamos: reclamos.map((r) => ({ id: r.id, quien: nom(r.usuario_id), texto: yo.admin || esCreador ? r.texto : undefined, estado: r.estado, creado: r.creado })),
-    postulaciones: esCreador ? postulaciones.map((x) => ({ id: x.usuario_id, nombre: nom(x.usuario_id), mensaje: x.mensaje, estado: x.estado })) : undefined,
+    postulaciones: esCreador ? postulaciones.map((x) => ({ id: x.usuario_id, nombre: nom(x.usuario_id), rol: x.rol, resumen: x.mensaje, estado: x.estado })) : undefined,
     miPostulacion: u ? (postulaciones.find((x) => x.usuario_id === u.id) || {}).estado || null : null,
     yo: { creador: esCreador, equipo: enEquipo, admin: yo.admin, fundador: yo.fundador, demo: tiene('demo'), juego: tiene('juego'), cuenta: Boolean(u) },
   };
@@ -116,28 +132,34 @@ export default async function handler(req, res) {
         return d ? res.status(200).json({ activo: true, proyecto: d }) : res.status(404).json({ error: 'Ese proyecto no existe.' });
       }
       const etapa = ETAPAS.includes(q.etapa) ? q.etapa : null;
-      const lista = await sb(`inc_proyectos?select=id,titulo,descripcion,etapa,creador_id,abierto,generado,creado${etapa ? `&etapa=eq.${etapa}` : ''}&order=creado.desc&limit=60`);
+      const lista = await sb(`inc_proyectos?select=id,titulo,resumen,descripcion,genero,portada,etapa,creador_id,abierto,generado,creado${etapa ? `&etapa=eq.${etapa}` : ''}&order=creado.desc&limit=60`);
       const ids = lista.map((x) => x.id);
-      const [likes, hype] = ids.length ? await Promise.all([sb(`inc_likes?select=proyecto&proyecto=in.(${ids.join(',')})`), sb(`inc_hype?select=proyecto&proyecto=in.(${ids.join(',')})`)]) : [[], []];
+      const [likes, hype, wish] = ids.length ? await Promise.all([sb(`inc_likes?select=proyecto&proyecto=in.(${ids.join(',')})`), sb(`inc_hype?select=proyecto&proyecto=in.(${ids.join(',')})`), sb(`inc_wishlist?select=proyecto,usuario_id&proyecto=in.(${ids.join(',')})`)]) : [[], [], []];
+      const portadas = Object.fromEntries(await Promise.all(lista.filter((x) => x.portada).map(async (x) => [x.id, await verImagen(x.portada)])));
       const n = await nombres(lista.map((x) => x.creador_id));
-      const proyectos = lista.map((x) => ({ id: x.id, titulo: x.titulo, descripcion: x.descripcion.slice(0, 140), etapa: x.etapa, abierto: x.abierto, creador: n[x.creador_id] || 'Jugador', generado: Number(x.generado), likes: likes.filter((l) => l.proyecto === x.id).length, hypes: hype.filter((l) => l.proyecto === x.id).length }));
+      const proyectos = lista.map((x) => ({ id: x.id, titulo: x.titulo, descripcion: (x.resumen || x.descripcion).slice(0, 160), genero: x.genero, portada: portadas[x.id] || null, wishlist: wish.filter((l) => l.proyecto === x.id).length, enWishlist: Boolean(u && wish.some((l) => l.proyecto === x.id && l.usuario_id === u.id)), etapa: x.etapa, abierto: x.abierto, creador: n[x.creador_id] || 'Jugador', generado: Number(x.generado), likes: likes.filter((l) => l.proyecto === x.id).length, hypes: hype.filter((l) => l.proyecto === x.id).length }));
       // Tus apoyos: cuánto ganaste por cada juego y qué participaciones tienes.
-      let apoyos = null;
+      let apoyos = null; let deseos = null;
       if (u) {
         const [g, p] = await Promise.all([sb(`inc_ganancias?select=proyecto,monto&usuario_id=eq.${u.id}`), sb(`inc_participaciones?select=proyecto,origen,pct&usuario_id=eq.${u.id}&pct=gt.0`)]);
         const pids = [...new Set([...g.map((x) => x.proyecto), ...p.map((x) => x.proyecto)])];
         const titulos = pids.length ? Object.fromEntries((await sb(`inc_proyectos?select=id,titulo,etapa&id=in.(${pids.join(',')})`)).map((x) => [x.id, x])) : {};
+        const w = await sb(`inc_wishlist?select=proyecto&usuario_id=eq.${u.id}`);
+        const wl = w.length ? await sb(`inc_proyectos?select=id,titulo,etapa&id=in.(${w.map((x) => x.proyecto).join(',')})`) : [];
+        deseos = wl.map((x) => ({ id: x.id, titulo: x.titulo, etapa: x.etapa }));
         apoyos = pids.map((id) => ({ id, titulo: (titulos[id] || {}).titulo, etapa: (titulos[id] || {}).etapa, ganado: r4((g.find((x) => x.proyecto === id) || {}).monto || 0), pct: sumaPct(p.filter((x) => x.proyecto === id)) }));
       }
-      return res.status(200).json({ activo: true, proyectos, apoyos, cuenta: Boolean(u) });
+      return res.status(200).json({ activo: true, proyectos, apoyos, deseos, generos: GENEROS, cuenta: Boolean(u) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     if (!u) return res.status(401).json({ error: 'Entra a tu cuenta para participar.' });
     const b = req.body || {};
 
     if (b.accion === 'crear') {
-      const titulo = texto(b.titulo, 60); const descripcion = texto(b.descripcion, 1500);
+      const titulo = texto(b.titulo, 60); const descripcion = texto(b.descripcion, 1500); const resumen = texto(b.resumen, 160);
       if (titulo.length < 3) return res.status(400).json({ error: 'Ponle un nombre a tu idea.' });
+      if (resumen.length < 10) return res.status(400).json({ error: 'Escribe la idea en una frase.' });
+      if (!GENEROS.includes(b.genero)) return res.status(400).json({ error: 'Elige el género.' });
       if (descripcion.length < 10) return res.status(400).json({ error: 'Cuenta un poco más de tu idea.' });
       const tipo = ['ninguna', 'interna', 'externa'].includes(b.inspiracionTipo) ? b.inspiracionTipo : 'ninguna';
       let inspiracion = texto(b.inspiracion, 80) || null;
@@ -145,7 +167,7 @@ export default async function handler(req, res) {
       if (tipo === 'externa' && !inspiracion) return res.status(400).json({ error: 'Escribe cómo se llama el juego que te inspiró.' });
       const recientes = await sb(`inc_proyectos?select=id&creador_id=eq.${u.id}&creado=gte.${new Date(Date.now() - 86400000).toISOString()}`);
       if (recientes.length >= 3) return res.status(429).json({ error: 'Puedes postular hasta 3 ideas al día.' });
-      const [p] = await sb('inc_proyectos', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ creador_id: u.id, titulo, descripcion, abierto: Boolean(b.abierto), inspiracion_tipo: tipo, inspiracion: tipo === 'ninguna' ? null : inspiracion }) });
+      const [p] = await sb('inc_proyectos', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ creador_id: u.id, titulo, resumen, descripcion, genero: b.genero, buscamos: b.abierto ? texto(b.buscamos, 120) || null : null, plataforma: ['genesis', 'externo', 'exclusivo'].includes(b.plataforma) ? b.plataforma : null, abierto: Boolean(b.abierto), inspiracion_tipo: tipo, inspiracion: tipo === 'ninguna' ? null : inspiracion }) });
       // Reparto inicial: 75 % al creador, 15 % a los fundadores en partes iguales. El 10 % Beta llega con el Hype.
       await sb('inc_equipo', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ proyecto: p.id, usuario_id: u.id, rol: 'Creador', pct: CREADORES }) });
       await sincronizarCreadores(p.id);
@@ -167,6 +189,10 @@ export default async function handler(req, res) {
       const c = {};
       if (b.descripcion !== undefined) { const d = texto(b.descripcion, 1500); if (d.length < 10) return res.status(400).json({ error: 'La descripción es muy corta.' }); c.descripcion = d; }
       if (b.abierto !== undefined) c.abierto = Boolean(b.abierto);
+      if (b.resumen !== undefined) { const r = texto(b.resumen, 160); if (r.length < 10) return res.status(400).json({ error: 'El resumen es muy corto.' }); c.resumen = r; }
+      if (b.genero !== undefined) { if (!GENEROS.includes(b.genero)) return res.status(400).json({ error: 'Elige el género.' }); c.genero = b.genero; }
+      if (b.buscamos !== undefined) c.buscamos = texto(b.buscamos, 120) || null;
+      if (b.portada !== undefined) { c.portada = b.portada ? rutaValida(id, b.portada) : null; if (b.portada && !c.portada) return res.status(400).json({ error: 'Imagen no válida.' }); }
       if (b.plataforma !== undefined) c.plataforma = ['genesis', 'externo', 'exclusivo'].includes(b.plataforma) ? b.plataforma : null;
       if (b.plataformaNombre !== undefined) c.plataforma_nombre = texto(b.plataformaNombre, 40) || null;
       if (b.fechaDemo !== undefined) c.fecha_demo = fechaValida(b.fechaDemo);
@@ -181,6 +207,19 @@ export default async function handler(req, res) {
       return ok();
     }
 
+    // Subir una imagen (portada o novedad): devuelve un enlace para mandar el archivo directo al almacén.
+    if (b.accion === 'imagen') {
+      if (!enEquipo && !yo.fundador) return res.status(403).json({ error: 'Solo el equipo sube imágenes.' });
+      const ext = ['png', 'jpg', 'webp'].includes(b.ext) ? b.ext : null; if (!ext) return res.status(400).json({ error: 'Usa PNG, JPG o WebP.' });
+      const ruta = `incubadora/${id}/${Math.random().toString(36).slice(2, 12)}-${Date.now().toString(36)}.${ext}`;
+      return ok({ ruta, subida: await enlaceSubida('obras', ruta) });
+    }
+    // Wishlist: guardar el proyecto para seguirlo y recibir avisos.
+    if (b.accion === 'wishlist') {
+      if (b.quitar) await sb(`inc_wishlist?proyecto=eq.${id}&usuario_id=eq.${u.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      else await sb('inc_wishlist?on_conflict=proyecto,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id }) });
+      return ok();
+    }
     // Avanzar de etapa: el creador hasta producción; demo, QA y lanzamiento los autoriza un fundador.
     if (b.accion === 'etapa') {
       const i = ETAPAS.indexOf(p.etapa); const destino = ETAPAS[i + 1];
@@ -189,7 +228,11 @@ export default async function handler(req, res) {
       if (deFundador ? !yo.fundador : !(esCreador || yo.fundador)) return res.status(403).json({ error: deFundador ? 'Un fundador autoriza esta etapa.' : 'Solo el creador avanza su proyecto.' });
       if (destino === 'demo' && !(p.enlace_demo && Number(p.precio_demo) >= 0)) return res.status(400).json({ error: 'Falta el enlace de la demo.' });
       if (destino === 'lanzamiento' && !p.enlace_juego) return res.status(400).json({ error: 'Falta el enlace del juego.' });
-      await sb(`inc_proyectos?id=eq.${id}&etapa=eq.${p.etapa}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ etapa: destino, actualizado: new Date().toISOString() }) });
+      const movido = await sb(`inc_proyectos?id=eq.${id}&etapa=eq.${p.etapa}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ etapa: destino, actualizado: new Date().toISOString() }) });
+      if (movido.length) {
+        await sb('inc_comentarios', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id, tipo: 'novedad', texto: `${p.titulo} pasó a ${NOMBRE_ETAPA[destino]}.`, etapa: destino }) });
+        await avisar(id, `${p.titulo} pasó a ${NOMBRE_ETAPA[destino]}`, u.id);
+      }
       return ok({ etapa: destino });
     }
 
@@ -201,15 +244,18 @@ export default async function handler(req, res) {
 
     if (b.accion === 'comentar') {
       const t = texto(b.texto, 800); if (t.length < 2) return res.status(400).json({ error: 'Escribe algo.' });
-      let tipo = ['comentario', 'mejora', 'bug', 'esbozo', 'equipo'].includes(b.tipo) ? b.tipo : 'comentario';
-      if (tipo === 'esbozo' && !enEquipo) tipo = 'comentario';
+      let tipo = ['comentario', 'mejora', 'bug', 'esbozo', 'equipo', 'novedad'].includes(b.tipo) ? b.tipo : 'comentario';
+      if ((tipo === 'esbozo' || tipo === 'novedad') && !enEquipo) tipo = 'comentario';
+      const imagen = b.imagen ? rutaValida(id, b.imagen) : null;
+      if (b.imagen && (!imagen || !enEquipo)) return res.status(400).json({ error: 'Imagen no válida.' });
       if (tipo === 'equipo' && !yo.admin) tipo = 'comentario';
       if (tipo === 'bug' && !['demo', 'qa', 'lanzamiento'].includes(p.etapa)) tipo = 'mejora';
       const link = b.enlace ? enlace(b.enlace) : null;
       if (b.enlace && !link) return res.status(400).json({ error: 'El enlace debe empezar con https://' });
       const hoy = await sb(`inc_comentarios?select=id&usuario_id=eq.${u.id}&creado=gte.${new Date(Date.now() - 86400000).toISOString()}`);
       if (hoy.length >= 40) return res.status(429).json({ error: 'Llegaste al límite de comentarios de hoy.' });
-      await sb('inc_comentarios', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id, tipo, texto: t, enlace: link, etapa: p.etapa }) });
+      await sb('inc_comentarios', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id, tipo, texto: t, enlace: link, imagen, etapa: p.etapa }) });
+      if (tipo === 'novedad' && b.avisar) await avisar(id, `Novedad en ${p.titulo}`, u.id);
       return ok();
     }
 
@@ -217,7 +263,7 @@ export default async function handler(req, res) {
     if (b.accion === 'postular') {
       if (!p.abierto || !['idea', 'prototipo', 'produccion'].includes(p.etapa)) return res.status(400).json({ error: 'Este equipo no recibe postulaciones.' });
       if (enEquipo) return res.status(400).json({ error: 'Ya eres parte del equipo.' });
-      await sb('inc_postulaciones?on_conflict=proyecto,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id, mensaje: texto(b.mensaje, 300) || null }) });
+      await sb('inc_postulaciones?on_conflict=proyecto,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id, rol: texto(b.rol, 30) || null, mensaje: texto(b.resumen || b.mensaje, 300) || null }) });
       return ok();
     }
     if (b.accion === 'decidir') {
@@ -225,7 +271,7 @@ export default async function handler(req, res) {
       const quien = String(b.usuario || ''); if (!/^[0-9a-f-]{36}$/.test(quien)) return res.status(400).json({ error: 'Cuenta desconocida.' });
       const acepta = Boolean(b.aceptar);
       await sb(`inc_postulaciones?proyecto=eq.${id}&usuario_id=eq.${quien}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ estado: acepta ? 'aceptada' : 'rechazada' }) });
-      if (acepta) await sb('inc_equipo?on_conflict=proyecto,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: quien, rol: texto(b.rol, 30) || 'Equipo', pct: 0 }) });
+      if (acepta) await sb('inc_equipo?on_conflict=proyecto,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: quien, rol: texto(b.rol, 30) || (await sb(`inc_postulaciones?select=rol&proyecto=eq.${id}&usuario_id=eq.${quien}`))[0]?.rol || 'Equipo', pct: 0 }) });
       return ok();
     }
     // Equipo y porcentajes: el creador reparte el 75 % entre su equipo. Se fija hasta QA (después son participaciones).

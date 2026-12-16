@@ -215,3 +215,9 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .maquina .precio{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--tinta)}
 .maquina .precio .ico-moneda{width:14px;height:14px}
 #equipo-cuerpo>.chips{margin-bottom:10px}
+.iniciar-idea{width:100%;margin-bottom:12px}
+.proyecto-mini{float:right;width:64px;height:64px;object-fit:cover;border-radius:8px;margin-left:10px;border:2px solid var(--linea)}
+.proyecto-fila::after{content:'';display:block;clear:both}
+.proyecto-portada{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin:6px 0}
+.proyecto-resumen{font-weight:700;margin:4px 0}
+.comentario-imagen{display:block;max-width:100%;max-height:260px;border-radius:8px;margin:6px 0}
