@@ -115,7 +115,7 @@ export async function bazar(req, res, u) {
   }
   if (b.accion === 'bazar-comprar') {
     const id = Number(b.venta); if (!Number.isInteger(id)) return res.status(400).json({ error: 'Venta desconocida.' });
-    await leerMonedas(u); // recarga las monedas de la semana antes de cobrar
+    await leerMonedas(u); // suma las monedas del día antes de cobrar
     const [v] = await sb(`baz_ventas?select=id,vendedor,moneda,precio&id=eq.${id}&activa=eq.true`);
     if (!v) return res.status(400).json({ error: 'Esa venta ya no está.' });
     if (v.vendedor === u.id) return res.status(400).json({ error: 'Es tu propia venta.' });

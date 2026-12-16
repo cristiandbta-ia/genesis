@@ -19,15 +19,15 @@ export const guardado = {
 export const esNinos = () => new URLSearchParams(location.search).get('ninos') === '1' || location.pathname.startsWith('/ninos');
 
 export const fechaLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-function lunesDe(d = new Date()) { const x = new Date(d); const dia = (x.getDay() + 6) % 7; x.setDate(x.getDate() - dia); return fechaLocal(x); }
+export const MONEDAS_DIA = 50;
 
-export const MONEDAS_SEMANA = 70;
-
-// Monedas temporales del invitado: viven en este teléfono hasta que existan las cuentas.
+// Monedas temporales del invitado: viven en este teléfono. Cada día que entra suma 50 y se acumulan.
 export function bolsa() {
   const clave = esNinos() ? 'genesis.bolsa.ninos' : 'genesis.bolsa';
   let b = guardado.leer(clave, null);
-  if (!b || b.semana !== lunesDe()) { b = { saldo: MONEDAS_SEMANA, semana: lunesDe() }; guardado.escribir(clave, b); }
+  const hoy = fechaLocal();
+  if (!b) { b = { saldo: MONEDAS_DIA, dia: hoy }; guardado.escribir(clave, b); }
+  else if (b.dia !== hoy) { b = { saldo: (Number(b.saldo) || 0) + MONEDAS_DIA, dia: hoy }; guardado.escribir(clave, b); }
   return {
     saldo: b.saldo,
     gastar(n) { if (b.saldo < n) return false; b.saldo -= n; guardado.escribir(clave, b); return true; },

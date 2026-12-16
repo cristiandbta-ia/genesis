@@ -274,7 +274,7 @@ export const COLECCIONABLES = [
   c('variedad', 'Variedad', 'Juega 3 juegos distintos en un día.', 'jugar', 1),
   c('tarde', 'Tarde de arcade', 'Juega 5 partidas en un día.', 'jugar', 1),
   c('maraton', 'Maratón', 'Juega 20 partidas en un día.', 'jugar', 3),
-  c('sin-monedas', 'Sin monedas', 'Gasta todas tus monedas de la semana.', 'jugar', 2),
+  c('sin-monedas', 'Sin monedas', 'Gasta todas tus monedas.', 'jugar', 2),
   c('duelo', 'Primer duelo ganado', 'Gana tu primer 1 vs 1.', 'jugar', 1),
   // ---- Desempeño ----
   ...ARCADE.flatMap(([id, nombre]) => ['bronce', 'plata', 'oro'].map((m, k) => c(`${id}-${m}`, `${nombre} de ${m}`, `Llega a ${METAS[id].texto} ${METAS[id].valores[k]} en ${nombre}.`, 'desempeno', k + 2, { meta: [id, k] }))),

@@ -1,26 +1,28 @@
 // Monedas de una cuenta. Hay dos bolsas:
-//   saldo: las 70 de la semana, se renuevan cada lunes (hora de Ciudad de México).
-//   banco: las que ganas (premios, códigos, temporada); se guardan y no se borran el lunes.
-// Se gasta primero el saldo de la semana y luego el banco. Solo el servidor las cambia.
+//   saldo: las monedas básicas del día: cada día que entras (hora de Ciudad de México) se suman 50 y se acumulan.
+//          El día que no entras no recibes nada (no se recuperan días). La columna semana_recarga guarda el último día que recibiste.
+//   banco: las que ganas (premios, códigos, temporada); se guardan.
+// Se gasta primero el saldo y luego el banco. Solo el servidor las cambia.
 // Las monedas tienen decimales (la Incubadora reparte fracciones), pero se muestran sin ellos.
 import { sb } from './supabase.js';
-import { semanaDe } from './juegos.js';
 import { hoy } from './firma.js';
 
-export const MONEDAS_SEMANA = 70;
+export const MONEDAS_DIA = 50;
 const CAMPOS = 'saldo,banco,semana_recarga,ultima_dorada,doradas_extra,bq';
 export const r4 = (x) => Math.round(Number(x || 0) * 1e4) / 1e4;
 export const visibles = (x) => Math.floor(r4(x) + 1e-9);
 
 async function fila(u) {
-  const semana = semanaDe(hoy());
+  const dia = hoy();
   let [m] = await sb(`monedas?select=${CAMPOS}&usuario_id=eq.${u.id}`);
   if (!m) {
-    [m] = await sb('monedas?on_conflict=usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ usuario_id: u.id, saldo: MONEDAS_SEMANA, semana_recarga: semana }) });
+    [m] = await sb('monedas?on_conflict=usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ usuario_id: u.id, saldo: MONEDAS_DIA, semana_recarga: dia }) });
     if (!m) [m] = await sb(`monedas?select=${CAMPOS}&usuario_id=eq.${u.id}`);
-  } else if (m.semana_recarga < semana) {
-    const [n] = await sb(`monedas?usuario_id=eq.${u.id}&semana_recarga=lt.${semana}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ saldo: MONEDAS_SEMANA, semana_recarga: semana }) });
-    if (n) m = n; else [m] = await sb(`monedas?select=${CAMPOS}&usuario_id=eq.${u.id}`);
+  }
+  // Primer ingreso del día: +50 que se suman a lo que ya tenías. Solo cambia si nadie la cambió entre la lectura y la escritura.
+  for (let intento = 0; m && m.semana_recarga < dia && intento < 5; intento += 1) {
+    const [n] = await sb(`monedas?usuario_id=eq.${u.id}&semana_recarga=lt.${dia}&saldo=eq.${m.saldo}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ saldo: r4(Number(m.saldo) + MONEDAS_DIA), semana_recarga: dia }) });
+    [m] = n ? [n] : await sb(`monedas?select=${CAMPOS}&usuario_id=eq.${u.id}`);
   }
   return { ...m, saldo: r4(m.saldo), banco: r4(m.banco), doradas_extra: r4(m.doradas_extra), bq: Number(m.bq || 0) };
 }

@@ -28,7 +28,7 @@ export default async function handler(req, res) {
           await aLaBolsa('dorada', 1, 'maquina'); // la moneda gastada en una máquina de Genesis va a la bolsa interna
         } else {
           const c = await cobrarMoneda(u);
-          if (!c.cobrada) return res.status(409).json({ error: 'Se acabaron tus monedas de la semana. El lunes recibes más.', sinMonedas: true, saldo: c.saldo });
+          if (!c.cobrada) return res.status(409).json({ error: 'Se acabaron tus monedas. Mañana, al entrar, recibes 50 más.', sinMonedas: true, saldo: c.saldo });
           saldo = c.saldo;
           await aLaBolsa('comun', 1, 'maquina');
         }

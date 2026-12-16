@@ -240,7 +240,7 @@ const prepararSiguiente = () => { proxima = pedirPartida('libre').catch(() => se
 // ---------- Flujos ----------
 async function partidaLibre() {
   await usar(VERSION);
-  const SIN = ['SIN MONEDAS', 'Se acabaron tus monedas de la semana. El lunes recibes más.'];
+  const SIN = ['SIN MONEDAS', 'Se acabaron tus monedas. Mañana, al entrar, recibes 50 más.'];
   // Con cuenta, las monedas viven en la cuenta: se cobran en el servidor al empezar (sin pedir la partida antes).
   const srv = await monedasDeCuenta();
   saldo(srv ? srv.saldo : bolsa().saldo);
