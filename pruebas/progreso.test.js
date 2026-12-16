@@ -78,7 +78,7 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
   { const s2 = estadoVacio(); for (let k = 0; k < 3; k += 1) sumarProyecto(s2, 'wishProy', 7); sumarProyecto(s2, 'comentProy', 7); sumarProyecto(s2, 'wishProy', 8);
     ok(s2.cont.wishProy.length === 2 && rolDe(s2) === 'interesado' && personajeDe('interesado') === 'Visionario', 'Interesado: cada proyecto cuenta una vez'); }
   ok(rolDe({ ...estadoVacio(), insignias: { 'rol-streamer': '2026-12-16' } }) === 'streamer' && personajeDe('streamer') === 'Señor de los Dragones', 'Streamer');
-  ok(personajeDe('jugador') === 'Ninja' && personajeDe('qa') === 'Juez' && personajeDe('lector') === 'Alma elemental' && personajeDe('escritor') === 'Árbol sabio' && personajeDe('inversionista') === 'Criador de bestias' && personajeDe('mecenas') === 'Mercader del desierto', 'personajes de los roles');
+  ok(personajeDe('jugador') === 'Ninja' && personajeDe('qa') === 'Juez' && personajeDe('lector') === 'Alma elemental' && personajeDe('escritor') === 'Árbol sabio' && personajeDe('inversionista') === 'Criador de bestias' && personajeDe('mecenas') === 'Mercader del desierto' && personajeDe('coleccionista') === 'Paladín' && personajeDe('espectador') === 'Vidente', 'personajes de los roles');
   ok(Object.keys(ROLES).every((k) => PERSONAJES[k]), 'cada rol tiene personaje');
   { const ins = (k) => Object.fromEntries(Array.from({ length: k }, (_, i) => [`x${i}`, '2026-12-01']));
     ok(puntosDeRoles({ ...estadoVacio(), insignias: ins(29) }).coleccionista === 0 && puntosDeRoles({ ...estadoVacio(), insignias: ins(30) }).coleccionista === 30, 'Coleccionista: 1 por insignia desde las 30');
@@ -86,6 +86,7 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
     ok(puntosDeRoles(b).coleccionista === 20 + 5 + 10 + 100 && b.cont.compras === 4 && rolDe(b) === 'coleccionista', `Coleccionista: compras del Bazar con rareza (${puntosDeRoles(b).coleccionista})`);
     const m = estadoVacio(); registrarCompraBazar(m, 'magnifica'); registrarCompraBazar(m, 'unica');
     ok(puntosDeRoles(m).coleccionista === 10 + 120000 + 1200, 'Coleccionista: única y magnífica'); }
+  ok(rolDe({ ...estadoVacio(), cont: { 'ver-repeticion': 5 } }) === 'espectador', 'Espectador: repeticiones vistas');
   ok(Object.keys(TITULOS).length === 6 && TITULOS.pro === 'PRO' && !TITULOS.elite, 'títulos');
   ok(etiquetaDe('fundador', 'C') === 'Fundador · Élite C' && etiquetaDe(null, 'S') === 'Élite S' && etiquetaDe(null, null) === '', 'etiqueta de título y élite'); }
 console.log(`progreso ok · nivel 8 = ${xpTotal(8)} XP, 21 = ${xpTotal(21)}, 42 = ${xpTotal(42)} · ${COLECCIONABLES.length} insignias`);

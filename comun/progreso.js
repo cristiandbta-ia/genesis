@@ -89,11 +89,11 @@ export const PUBLICAR = { libro: { xp: 200, monedas: 20, doradas: 1, fama: 10 },
 // Rol: lo que más hace cada cuenta, según su avance (se calcula solo). Cada rol tiene su personaje.
 export const ROLES = {
   jugador: 'Jugador', competitivo: 'Competitivo', qa: 'Tester', streamer: 'Streamer', creador: 'Creador de contenido', desarrollador: 'Desarrollador',
-  escritor: 'Escritor', lector: 'Lector', interesado: 'Interesado', mecenas: 'Mecenas', inversionista: 'Inversionista', coleccionista: 'Coleccionista',
+  escritor: 'Escritor', lector: 'Lector', interesado: 'Interesado', mecenas: 'Mecenas', inversionista: 'Inversionista', coleccionista: 'Coleccionista', espectador: 'Espectador',
 };
 export const PERSONAJES = {
   jugador: 'Ninja', competitivo: 'Caza demonios', qa: 'Juez', streamer: 'Señor de los Dragones', creador: 'Elfo bardo', desarrollador: 'Mago',
-  escritor: 'Árbol sabio', lector: 'Alma elemental', interesado: 'Visionario', mecenas: 'Mercader del desierto', inversionista: 'Criador de bestias', coleccionista: 'Coleccionista',
+  escritor: 'Árbol sabio', lector: 'Alma elemental', interesado: 'Visionario', mecenas: 'Mercader del desierto', inversionista: 'Criador de bestias', coleccionista: 'Paladín', espectador: 'Vidente',
 };
 const n = (s, k) => (s.cont && s.cont[k]) || 0;
 // Rarezas de los objetos del Bazar y lo que suma al rol de Coleccionista comprar uno (además de los 5 por comprar).
@@ -134,6 +134,8 @@ export function puntosDeRoles(s) {
     inversionista: 10 * n(s, 'hypes') + 8 * n(s, 'participaciones'),
     // Coleccionista: 1 por insignia, pero solo desde las 30; 5 por compra en el Bazar y extra según la rareza.
     coleccionista: (insignias(s) >= 30 ? insignias(s) : 0) + 5 * n(s, 'comprasBazar') + puntosRarezas(s),
+    // Espectador: mira la TV de Genesis (2 por repetición vista).
+    espectador: 2 * n(s, 'ver-repeticion'),
   };
 }
 export function rolDe(s) {
