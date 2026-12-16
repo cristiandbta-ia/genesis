@@ -1,6 +1,6 @@
 # Kit de desarrolladores de Genesis
 
-Guía de trabajo para personas y agentes de código (Claude Code, Codex, Cursor) que hacen máquinas para el salón de Genesis.
+Guía de trabajo para personas y agentes de código (Claude Code, Codex, Cursor) que hacen juegos con Genesis. Sirve para entender e inspirarse en la filosofía y las mecánicas de Genesis: cómo es una máquina, cómo se conecta con la economía y cómo avanza un juego en la Incubadora.
 
 **Privado.** Este kit vive solo en el repositorio privado de Genesis. No se publica en npm ni en ningún sitio, y no abre nada en internet. No lo compartas fuera del equipo.
 
@@ -60,15 +60,86 @@ Las revisa el probador.
 10. **Ayuda corta:** hasta 200 letras **(propuesta)**.
 11. **Peso:** hasta 500 KB por juego, sin contar lo común **(propuesta)**.
 
-## 5. La Incubadora
+## 5. La Incubadora, paso a paso
 
-Un juego nuevo entra como idea y avanza por etapas: idea, prototipo, producción, demo, QA y lanzamiento.
+La Incubadora es donde un juego nace como idea y llega a lanzarse con la comunidad. Así funciona hoy en el código (`api/incubadora.js` y las funciones `inc_*` de la base).
 
-- Al iniciar una idea se piden: nombre, la idea en una frase, cómo se juega, género, inspiración (ninguna, un juego de Genesis o uno externo con su nombre), dónde se publicaría (Genesis, externo o exclusivo) y si buscas equipo y qué roles.
-- Reparto de lo que gana el juego: 75 % creadores (el creador lo reparte en su equipo), 10 % Jugadores Beta (quienes dieron Hype), 15 % fundadores. Un reclamo de autoría retiene la parte de los creadores.
-- El equipo gana 1 XP por cada moneda gastada en su juego.
-- Hoy el creador avanza hasta producción y un fundador autoriza demo, QA y lanzamiento (así quedó construido; Cristian puede cambiarlo).
-- `node kit/genesis-kit.mjs ficha <id>` te arma la ficha. Se pega en Genesis › Incubadora › Iniciar una idea, con tu cuenta.
+### Quién hace qué
+
+| Etapa | Quién la abre | Qué se puede hacer |
+|---|---|---|
+| 1. Idea | El creador, al iniciarla | Comentar, dar me gusta, proponer mejoras, guardar en wishlist y postularse al equipo si está abierto |
+| 2. Prototipo | El creador | Lo mismo, más esbozos y primeros vistazos del equipo |
+| 3. Producción | El creador | Lo mismo, más el Hype |
+| 4. Demo | Un fundador | Acceso a la demo solo para Jugadores Beta, reporte de errores y mercado de participaciones |
+| 5. QA | Un fundador | Lo mismo que en la demo: se pulen errores y mejoras antes del lanzamiento |
+| 6. Lanzamiento | Un fundador | El juego se compra o se juega gratis, y el mercado sigue abierto |
+
+Hoy el creador avanza hasta producción y un fundador autoriza demo, QA y lanzamiento (así quedó construido; Cristian puede cambiarlo). Las etapas solo avanzan una a la vez. Cada cambio de etapa se publica como novedad y avisa a quienes siguen el proyecto (wishlist, Hype y equipo).
+
+### 1. Iniciar una idea
+
+En Genesis › Incubadora › Iniciar una idea, con tu cuenta. Se pide:
+
+- **Nombre** (hasta 60 letras) y **la idea en una frase** (de 10 a 160 letras).
+- **Cómo se juega** (de 10 a 1500 letras) y **género**: Arcade, Acción, Aventura, Plataformas, Puzzle, Ritmo, Estrategia, Deportes, Carreras, RPG, Simulación, Narrativo, Multijugador u Otro.
+- **Inspiración:** ninguna, un juego de Genesis (se elige de la lista) o uno externo con su nombre. Todo juego declara de dónde viene.
+- **Dónde se publicaría:** en Genesis, externo (por ejemplo Steam) o exclusivo.
+- **Si buscas equipo** y qué roles.
+
+Hasta 3 ideas al día por cuenta. Al crearla, el creador recibe el 75 % y los fundadores el 15 %, repartido entre ellos. El 10 % de los Jugadores Beta llega con el Hype.
+
+### 2. Armar el equipo (idea, prototipo y producción)
+
+- Si el creador abrió el equipo, cualquiera se postula con su rol y un resumen corto.
+- El creador acepta o rechaza a cada quien. Entrar al equipo de otro suma al rol Constructor del reino; dirigir un proyecto suma al rol Mago.
+- El creador reparte el 75 % entre su equipo como quiera (debe sumar 75 y él sigue dentro). Puede cambiarlo hasta producción.
+- El equipo sube imágenes y publica esbozos y novedades (con aviso a los seguidores). El creador pone la portada y las fechas de demo y lanzamiento.
+
+### 3. Hype (solo en producción)
+
+- Cuesta 1 moneda, uno por jugador. El equipo no da Hype a su propio juego.
+- Quien da Hype es **Jugador Beta**: el 10 % se reparte en partes iguales entre todos ellos, y se vuelve a repartir con cada Hype nuevo.
+- Esa moneda se reparte como cualquier otra que genere el juego.
+
+### 4. Demo y QA (las autoriza un fundador)
+
+- Para pasar a demo hace falta el enlace de la demo y su precio (puede ser 0).
+- La demo es solo para Jugadores Beta, pagando su precio en monedas, y puede tener fecha límite.
+- Desde la demo se pueden reportar errores (antes, lo que se reporta cuenta como mejora).
+- **Desde la demo el reparto del equipo queda fijo**: ya no se cambian porcentajes, ahora son participaciones.
+
+### 5. Lanzamiento (lo autoriza un fundador)
+
+- Hace falta el enlace del juego. El precio puede ser 0; si cuesta, se paga en monedas y se reparte.
+
+### Cómo se reparte lo que genera un juego
+
+Cada moneda que entra (Hype, demo, juego) se reparte al momento según las participaciones:
+
+- 75 % creadores, en la proporción que fijó el creador.
+- 10 % Jugadores Beta, en partes iguales.
+- 15 % fundadores.
+
+Va al banco de monedas de cada quien, con decimales, y cada jugador ve en Perfil › Apoyos cuánto ganó por juego. Cada persona del equipo gana además 1 XP por cada moneda que genera el juego.
+
+### Mercado de participaciones (demo, QA y lanzamiento)
+
+- Quien tiene participaciones pone a la venta un porcentaje con un precio por cada 1 %, en monedas básicas.
+- Cualquiera compra todo o parte de una venta abierta. El proyecto muestra el precio promedio de compra y de venta.
+- Las ventas abiertas de todos los proyectos se ven en Incubadora › Mercado, con filtro por proyecto.
+- Comprar suma a los roles Mercader del desierto e Inversionista (Criador de bestias); vender, a Mercader del desierto.
+
+### Reclamo de autoría
+
+- Cualquiera que no sea el creador puede reclamar que la idea es suya, explicando por qué.
+- Mientras haya un reclamo abierto, la parte de los creadores queda retenida; los demás siguen cobrando.
+- Un fundador acepta o rechaza el reclamo. Cuando no queda ninguno abierto, libera lo retenido, que va a los creadores.
+- Hoy, si un reclamo se acepta, cambiar quién cobra se hace a mano: el sistema todavía no lo hace solo.
+
+### Desde el kit
+
+`node kit/genesis-kit.mjs ficha <id>` arma la ficha de la idea. Se pega a mano en Iniciar una idea: el kit no envía nada.
 
 ## 6. El kit
 
