@@ -3,7 +3,7 @@
 // cielo en bandas tramadas, sol, ciudad con ventanas, zonas (torres, puerto, puente, barrio, sierra, desierto),
 // carril de pits con talleres y mecánicos, arco de meta, deportivos vistos de atrás, nitro, roces y choques con chispas, humo y HUD en cajas.
 // Todo se ubica con una sola cámara: cam = distancia del jugador − PJ; cada cosa está a (su distancia − cam) de la cámara.
-import { ANCHO, ALTO, PIT_X, NITRO_PASOS, PARADA } from './sim.js';
+import { ANCHO, ALTO, PIT_X, NITRO_PASOS, PARADA, MENU_PASOS, CUENTA_PASOS } from './sim.js';
 import { MAPAS, AUTOS, curvaEn, zonaEn, rumboEn, largoMapa } from './datos.js';
 import { musica } from '../../comun/musica.js';
 
@@ -26,6 +26,8 @@ const CIELOS = {
     estrellas: 26, sol: { y: 128, r: 30, c0: [255, 232, 96], c1: [255, 52, 140], franjas: true } },
   amanecer: { bandas: [[34, 60, 110], [70, 90, 140], [130, 110, 160], [200, 130, 170], [240, 150, 160], [255, 176, 150], [255, 200, 150], [255, 224, 170], [255, 240, 200]],
     estrellas: 10, sol: { y: 146, r: 24, c0: [255, 252, 214], c1: [255, 204, 130], halo: true } },
+  noche: { bandas: [[6, 6, 24], [10, 10, 38], [18, 12, 58], [32, 16, 78], [54, 20, 96], [86, 26, 110], [124, 34, 118], [168, 44, 120], [214, 70, 130]],
+    estrellas: 70, sol: { y: 92, r: 13, c0: [240, 240, 255], c1: [196, 196, 232], halo: true, luna: true } },
 };
 // lados: objetos de la orilla (se alternan); lejos/cerca: ciudad del horizonte.
 const ZONAS = {
@@ -141,7 +143,12 @@ function poli(g, pts, c) { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], 
 function linea(g, x0, y0, x1, y1, c, w = 1) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
 
 function sol(g, S, cx, paso) {
-  if (S.halo) for (const [hr, a] of [[S.r + 10, 0.12], [S.r + 5, 0.24]]) { g.fillStyle = `rgba(${S.c0.join(',')},${a})`; g.beginPath(); g.arc(cx, S.y, hr, Math.PI, 0); g.fill(); }
+  if (S.halo) for (const [hr, a] of [[S.r + 10, 0.12], [S.r + 5, 0.24]]) { g.fillStyle = `rgba(${S.c0.join(',')},${a})`; g.beginPath(); g.arc(cx, S.y, hr, S.luna ? 0 : Math.PI, S.luna ? Math.PI * 2 : 0); g.fill(); }
+  if (S.luna) { // luna llena con cráteres
+    for (let y = S.y - S.r; y <= S.y + S.r; y += 1) { const dx = Math.floor(Math.sqrt(Math.max(0, S.r * S.r - (y - S.y) * (y - S.y)))); g.fillStyle = rgb(mez(S.c0, S.c1, (y - (S.y - S.r)) / (2 * S.r))); g.fillRect(cx - dx, y, dx * 2, 1); }
+    g.fillStyle = rgb(som(S.c1, 0.84)); for (const [ox, oy, r] of [[-4, -3, 3], [5, 2, 2], [-1, 6, 2], [3, -6, 1]]) g.fillRect(cx + ox - r, S.y + oy - r, r * 2, r * 2);
+    return;
+  }
   for (let y = S.y - S.r; y <= S.y; y += 1) {
     if (S.franjas && y > S.y - 18 && (y + Math.floor(paso / 6)) % 6 < 1 + Math.floor((y - (S.y - 18)) / 6)) continue;
     const dx = Math.floor(Math.sqrt(Math.max(0, S.r * S.r - (y - S.y) * (y - S.y))));
@@ -326,7 +333,7 @@ const filas = new Float32Array(BH + 2);
 // Forma del carril de pits (0 fuera, 1 completo) en la distancia w.
 const formaPits = (w, ent, sal, L) => { const f = mod(w, L); return f > ent && f < sal ? suave((f - ent) / 900) * (1 - suave((f - (sal - 900)) / 900)) : 0; };
 
-function escena(g, e) {
+function escena(g, e, sinJugador = false) {
   const M = MAPAS[e.mapa], A = AUTOS[e.auto], CI = CIELOS[M.cielo], L = largoMapa(M), [ENT, CAJA, SAL] = M.pits;
   const cam = e.dist - PJ, Zh = ZONAS[zonaEn(M, e.dist + 4000)], rumbo = rumboEn(M, e.dist) / 4000;
   const camX = e.x * (0.6 + 0.35 * suave((Math.abs(e.x) - 900) / 800)); // la cámara sigue al auto, más cuando entra a pits
@@ -398,7 +405,7 @@ function escena(g, e) {
   for (const vuelta of [Math.floor(cam / L), Math.floor(cam / L) + 1]) {
     const b = vuelta * L;
     items.push({ z: b - cam, tipo: 'meta' });
-    [2600, 1800, 1000].forEach((atras, j) => items.push({ z: b + ENT - atras - cam, tipo: 'letrero', lat: 1350, entrada: j === 2 }));
+    [2600, 1800, 1000].forEach((atras, j) => { if (b + ENT - atras > 0) items.push({ z: b + ENT - atras - cam, tipo: 'letrero', lat: 1350, entrada: j === 2 }); }); // no antes de la salida
     for (let x = ENT + 700, n = 0; x < SAL - 600; x += 650, n += 1) items.push({ z: b + x - cam, tipo: 'taller', lat: 2950, semilla: n + vuelta });
     [[-70, -400], [-70, 400], [90, -400], [90, 400]].forEach(([dz, lat], q) => items.push({ z: b + CAJA + dz - cam, tipo: 'mecanico', lat: PIT_X + lat, q }));
   }
@@ -407,7 +414,7 @@ function escena(g, e) {
   items.sort((a, b) => b.z - a.z);
 
   for (const it of items) {
-    if (it.jugador) { jugador(g, e, A, camX); continue; }
+    if (it.jugador) { if (!sinJugador) jugador(g, e, A, camX); continue; }
     if (it.rival) {
       const q = it.rival, P = proy(q.x, it.z); if (!P) continue;
       const s = ANCHO_AUTO * P.p, roza = q.roce === 1 && e.roceT > 0 && Math.abs(q.z - e.dist) < 220;
@@ -484,8 +491,10 @@ function llama(g, x, y) { poli(g, [[x + 6, y], [x + 12, y + 10], [x + 9, y + 22]
 
 function minimapa(g, M, e, x0, y0, w, h) {
   if (!cache['mapa' + M.id]) { // vuelta del mapa: se integra el rumbo y se cierra el dibujo
-    const pts = []; let a = -Math.PI / 2, x = 0, y = 0; const L = largoMapa(M), n = 120;
-    for (let i = 0; i <= n; i += 1) { pts.push([x, y]); a += (curvaEn(M, (i * L) / n) * (L / n)) / 1e5 + ((2 * Math.PI) / n) * 0.6; x += Math.cos(a); y += Math.sin(a); }
+    const pts = [], L = largoMapa(M), n = 120, giro = (d) => (curvaEn(M, d) * (L / n)) / 1e5;
+    let a = -Math.PI / 2, x = 0, y = 0, total = 0; for (let i = 0; i < n; i += 1) total += giro((i * L) / n);
+    const base = (2 * Math.PI - total) / n; // la vuelta completa gira 360°: el dibujo cierra
+    for (let i = 0; i <= n; i += 1) { pts.push([x, y]); a += giro((i * L) / n) + base; x += Math.cos(a); y += Math.sin(a); }
     const [ex, ey] = pts[n]; pts.forEach((pt, i) => { pt[0] -= (ex * i) / n; pt[1] -= (ey * i) / n; });
     cache['mapa' + M.id] = pts;
   }
@@ -533,9 +542,76 @@ function hud(g, e, C, f) {
   letra(g, f, 'KM/H', 270, 616, 10, '#c8bee6');
 }
 
+
+// ---------- menú: elegir carrera y auto (el fondo es la carrera elegida, en marcha)
+function vista(e) { // estado de muestra para el fondo del menú: recorre el mapa elegido
+  return { ...e, dist: (e.paso * 55) % largoMapa(MAPAS[e.mapa]) + 200, x: 0, carril: 1, vel: 0, rivales: [], pit: 0, vidas: 3, turboT: 0, inv: 0, roceT: 0, choqueT: 0, turbo: 0 };
+}
+function flecha(g, x, y, lado, color) { poli(g, [[x, y - 16], [x + lado * 16, y], [x, y + 16]], color); }
+function barra(g, f, nombre, x, y, k, color) {
+  letra(g, f, nombre, x, y, 11, '#c8bee6');
+  g.fillStyle = '#2a1e48'; g.fillRect(x + 118, y + 1, 150, 10);
+  g.fillStyle = color; g.fillRect(x + 118, y + 1, Math.round(150 * Math.max(0.08, Math.min(1, k))), 10);
+}
+function menu(g, e, C, f) {
+  const esMapa = e.fase === 'mapa', M = MAPAS[e.mapa], A = AUTOS[e.auto], v = vista(e);
+  // fondo
+  if (bajo) {
+    const b = bajo.getContext('2d'); escena(b, v, !esMapa);
+    if (!esMapa) { // vitrina: el auto grande, con su luz en el piso
+      const flota = Math.round(Math.sin(e.paso / 20) * 2);
+      b.fillStyle = `rgba(${hex(A.color).join(',')},0.25)`; b.beginPath(); b.ellipse(BW / 2, 262, 66, 10, 0, 0, Math.PI * 2); b.fill();
+      auto(b, BW / 2, 258 + flota, 116, hex(A.color), e.paso, Math.sin(e.paso / 30) * 3, false);
+    }
+    g.imageSmoothingEnabled = false; g.drawImage(bajo, 0, 0, ANCHO, ALTO);
+  } else escena(g, v, !esMapa);
+  // panel de arriba
+  g.fillStyle = 'rgba(14,6,30,0.78)'; g.fillRect(0, 34, ANCHO, esMapa ? 214 : 196);
+  g.fillStyle = C.a1 || '#FF3DCB'; g.fillRect(0, 34, ANCHO, 3);
+  letra(g, f, esMapa ? '1/2 · ELIGE LA CARRERA' : '2/2 · ELIGE TU AUTO', ANCHO / 2, 48, 12, C.suave || '#b9a6d9', 'center');
+  const nombre = esMapa ? M.nombre : A.nombre, color = esMapa ? '#ffe23c' : A.color, n = esMapa ? MAPAS.length : AUTOS.length, sel = esMapa ? e.mapa : e.auto;
+  letra(g, f, nombre, ANCHO / 2, 70, 36, color, 'center');
+  flecha(g, 34, 90, -1, '#fff'); flecha(g, ANCHO - 34, 90, 1, '#fff');
+  for (let k = 0; k < n; k += 1) { g.fillStyle = k === sel ? color : 'rgba(255,255,255,0.25)'; g.fillRect(ANCHO / 2 - n * 10 + k * 20 + 4, 118, 12, 6); }
+  if (esMapa) {
+    const zonas = M.zonas.map(([, z]) => z.toUpperCase()).join(' · ');
+    letra(g, f, zonas, ANCHO / 2, 134, 11, '#c8bee6', 'center');
+    minimapa(g, M, v, ANCHO / 2 - 60, 154, 120, 84);
+  } else {
+    letra(g, f, A.lema, ANCHO / 2, 134, 11, '#c8bee6', 'center');
+    barra(g, f, 'VELOCIDAD', 30, 160, (A.vmax - 28) / 16, '#ff6e1e');
+    barra(g, f, 'ACELERACIÓN', 30, 182, (A.acel - 0.25) / 0.5, '#5aff82');
+    barra(g, f, 'AGARRE', 30, 204, (A.agarre - 40) / 40, C.a2 || '#2EE6E6');
+  }
+  // abajo: cómo elegir y cuánto falta para que elija solo
+  caja(g, 8, 560, 168, 72, '#8c78be'); caja(g, 184, 560, 168, 72, '#ff961e');
+  letra(g, f, '◀  ▶', 92, 572, 22, '#fff', 'center'); letra(g, f, 'CAMBIA', 92, 604, 12, '#c8bee6', 'center');
+  llama(g, 210, 574); letra(g, f, 'NITRO', 278, 574, 18, '#ffbe46', 'center'); letra(g, f, 'ELIGE', 278, 604, 12, '#c8bee6', 'center');
+  g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(8, 548, ANCHO - 16, 4);
+  g.fillStyle = color; g.fillRect(8, 548, Math.round((ANCHO - 16) * (1 - e.menuT / MENU_PASOS)), 4);
+}
+
+// Cuenta regresiva en la parrilla y «¡YA!» al salir.
+function cuenta(g, e, f) {
+  const enCuenta = e.fase === 'cuenta', num = enCuenta ? Math.ceil(e.cuentaT / 60) : 0;
+  if (!enCuenta && e.carreraT > 50) return;
+  const verde = !enCuenta, x0 = ANCHO / 2 - 66;
+  g.fillStyle = 'rgba(14,6,30,0.8)'; g.fillRect(x0, 70, 132, 44); g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(x0 + 1, 71, 130, 42);
+  for (let k = 0; k < 3; k += 1) {
+    const encendida = verde || 4 - num > k;
+    g.fillStyle = verde ? '#5aff82' : encendida ? '#ff3c3c' : '#3a2030';
+    g.beginPath(); g.arc(x0 + 26 + k * 40, 92, 13, 0, Math.PI * 2); g.fill();
+  }
+  const texto = verde ? '¡YA!' : String(num), t = verde ? e.carreraT / 50 : 1 - (e.cuentaT % 60) / 60;
+  g.globalAlpha = verde ? 1 - t : 1;
+  letra(g, f, texto, ANCHO / 2, 210 - (verde ? 0 : 10 * (1 - t)), verde ? 64 : 80, verde ? '#5aff82' : '#ffe23c', 'center');
+  g.globalAlpha = 1;
+}
+
 let bajo = null;
 export function dibujar(g, e, C, f) {
   if (bajo === null && typeof document !== 'undefined') bajo = lienzo(BW, BH);
+  if (e.fase === 'mapa' || e.fase === 'auto') { menu(g, e, C, f); return; }
   if (bajo) {
     const b = bajo.getContext('2d'); escena(b, e);
     // sacudida de pantalla al chocar o rozar, y destello blanco del choque
@@ -548,12 +624,18 @@ export function dibujar(g, e, C, f) {
     else if (e.roceT > 21) { g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(0, 0, ANCHO, ALTO); }
   } else escena(g, e); // fuera del navegador (probador): se dibuja directo
   hud(g, e, C, f);
+  cuenta(g, e, f);
 }
 
 // Sonido con el motor de Genesis (comun/musica.js).
 export function sonar(e, audio) {
   const M = musica(audio); if (!M || e.paso <= 0) return;
   const paso = e.paso - 1; const PULSO = 30; const numero = Math.floor(paso / PULSO);
+  if (e.ultimo === 'cambio') M.nota('koto', e.fase === 'mapa' ? e.mapa * 2 : e.auto * 2, Math.floor(e.paso / 30), 'bien', 0);
+  else if (e.ultimo === 'elegir') M.efecto('moneda', Math.floor(e.paso / 30));
+  else if (e.ultimo === 'cuenta') M.efecto('estrella', Math.floor(e.paso / 30));
+  else if (e.ultimo === 'salida') M.efecto('seccion', Math.floor(e.paso / 30));
+  if (e.fase !== 'carrera') return;
   if (paso % PULSO === 0 && e.pit !== 2) M.pulso(numero, 120, Math.min(3, Math.floor(e.vel / 14)), e.turboT > 0);
   if (e.ultimo === 'adelanto') M.nota('koto', e.carril * 2, numero, 'bien', (e.carril - 1) * 0.35);
   else if (e.ultimo === 'turbo') M.efecto('moneda', numero);

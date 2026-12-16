@@ -1,12 +1,14 @@
-// Ruta Neón · reglas. Carrera de 3 carriles con mapas y autos (ver datos.js), nitro, roces, choques y pits.
+// Ruta Neón · reglas. Menú (carrera y auto), cuenta regresiva y carrera de 3 carriles con nitro, roces, choques y pits.
+// El menú es parte de la partida: elegir con ◀ ▶ y confirmar con NITRO se guarda como acciones, así la repetición sale idéntica.
 // Reglas de Genesis: todo el azar sale de azar(semilla); solo sumas, restas, multiplicaciones, divisiones y Math.floor/min/max/abs;
 // una acción como máximo por paso (-1 izquierda, 1 derecha, 2 nitro; 0 es «no hizo nada»).
-// El mapa y el auto salen de la semilla (la repetición es idéntica).
 import { azar } from '../motor.js';
 import { MAPAS, AUTOS, curvaEn, largoMapa } from './datos.js';
 
 export const ID = 'ruta-neon', ACCIONES = [-1, 1, 2];
-export const ANCHO = 360, ALTO = 640, PASOS_POR_SEGUNDO = 60, PASOS_MAX = 60 * 75; // vertical, 75 s como máximo
+export const ANCHO = 360, ALTO = 640, PASOS_POR_SEGUNDO = 60, PASOS_MAX = 60 * 90; // vertical, 90 s como máximo
+// Cada pantalla del menú elige sola a los 6 s; luego 3 s de cuenta y 75 s de carrera (90 s en total como máximo).
+export const MENU_PASOS = 60 * 6, CUENTA_PASOS = 60 * 3, CARRERA_PASOS = 60 * 75;
 export const xCarril = (c) => (c - 1) * 560; // posición lateral: la ruta va de -1000 a 1000
 export const PIT_X = 1700; // centro del carril de pits, a la derecha de la ruta
 export const NITRO_PASOS = 150, PARADA = 120; // nitro 2.5 s; parada en pits 2 s
@@ -15,15 +17,42 @@ const hacia = (x, meta, paso) => x + Math.max(-paso, Math.min(paso, meta - x));
 const cruzo = (antes, ahora, punto, L) => Math.floor((antes - punto) / L) < Math.floor((ahora - punto) / L);
 
 export function crear(semilla) {
-  const s = semilla >>> 0;
-  return { r: azar(semilla), paso: 0, puntos: 0, fin: false, ultimo: null, mapa: s % MAPAS.length, auto: Math.floor(s / MAPAS.length) % AUTOS.length,
-    carril: 1, x: 0, vel: 0, dist: 0, vidas: 3, turbo: 0, turboT: 0, inv: 0, adel: 0, sig: 3000, rivales: [],
+  return { r: azar(semilla), paso: 0, puntos: 0, fin: false, ultimo: null, fase: 'mapa', menuT: 0, cuentaT: 0, carreraT: 0, mapa: 0, auto: 0,
+    carril: 1, x: 0, vel: 0, dist: -700, vidas: 3, turbo: 0, turboT: 0, inv: 0, adel: 0, sig: 3000, rivales: [],
     pit: 0, pitT: 0, pitCaja: 0, pitSal: 0, roceT: 0, roceLado: 0, choqueT: 0, choqueLado: 0 };
+}
+
+// Menú y cuenta regresiva. Devuelve true mientras la carrera no ha empezado.
+function antesDeCorrer(e, a) {
+  if (e.fase === 'mapa' || e.fase === 'auto') {
+    const clave = e.fase, n = clave === 'mapa' ? MAPAS.length : AUTOS.length;
+    if (a === -1 || a === 1) { e[clave] = (e[clave] + a + n) % n; e.ultimo = 'cambio'; }
+    e.menuT += 1; // el tiempo de cada pantalla no se reinicia: la partida nunca pasa de 90 s
+    if (a === 2 || e.menuT >= MENU_PASOS) {
+      e.menuT = 0; e.ultimo = 'elegir';
+      if (clave === 'mapa') e.fase = 'auto';
+      else { // a la parrilla: dos rivales adelante para la salida
+        e.fase = 'cuenta'; e.cuentaT = CUENTA_PASOS;
+        const A = AUTOS[e.auto];
+        for (const [dz, c] of [[500, 0], [1100, 2]]) e.rivales.push({ z: e.dist + dz, c, x: xCarril(c), v: Math.floor(A.vmax * 0.5) + Math.floor(e.r() * 8), estado: 0, k: Math.floor(e.r() * 8), roce: 0, lado: 0 });
+      }
+    }
+    return true;
+  }
+  if (e.fase === 'cuenta') {
+    e.cuentaT -= 1;
+    if (e.cuentaT <= 0) { e.fase = 'carrera'; e.ultimo = 'salida'; }
+    else if (e.cuentaT % 60 === 0) e.ultimo = 'cuenta';
+    return e.fase === 'cuenta';
+  }
+  return false;
 }
 
 export function avanzar(e, a) {
   if (e.fin) return;
   e.ultimo = null;
+  if (antesDeCorrer(e, a)) { e.paso += 1; if (e.paso >= PASOS_MAX) { e.fin = true; e.ultimo = 'fin'; } return; }
+  if (e.ultimo === 'salida') a = 0;
   const A = AUTOS[e.auto], M = MAPAS[e.mapa], L = largoMapa(M), [ENT, CAJA, SAL] = M.pits;
   if (e.pit === 0) {
     if (a === -1) e.carril = Math.max(0, e.carril - 1);
@@ -95,7 +124,7 @@ export function avanzar(e, a) {
   if (e.roceT > 0) e.roceT -= 1;
   if (e.choqueT > 0) e.choqueT -= 1;
 
-  e.puntos = Math.floor(e.dist / 2000) + 3 * e.adel;
-  e.paso += 1;
-  if (e.vidas <= 0 || e.paso >= PASOS_MAX) { e.fin = true; e.ultimo = 'fin'; }
+  e.puntos = Math.max(0, Math.floor(e.dist / 2000)) + 3 * e.adel;
+  e.paso += 1; e.carreraT += 1;
+  if (e.vidas <= 0 || e.carreraT >= CARRERA_PASOS || e.paso >= PASOS_MAX) { e.fin = true; e.ultimo = 'fin'; }
 }

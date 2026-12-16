@@ -8,10 +8,13 @@ export const MAPAS = [
     zonas: [[0, 'torres'], [0.26, 'puerto'], [0.55, 'puente'], [0.76, 'barrio']], cielo: 'atardecer', pits: [400, 3000, 5600] },
   { id: 'montana', nombre: 'MONTAÑA', tramos: [[3000, 0], [3500, 48], [2500, -52], [3000, 36], [2500, 0], [3500, -44], [2500, 56], [3000, -30]],
     zonas: [[0, 'sierra'], [0.5, 'desierto']], cielo: 'amanecer', pits: [300, 1500, 2700] },
+  { id: 'noche', nombre: 'NOCHE', tramos: [[5000, 0], [4000, -30], [3000, 0], [4500, 40], [3500, 0], [5000, -26], [4000, 30]],
+    zonas: [[0, 'torres'], [0.38, 'barrio'], [0.68, 'puente']], cielo: 'noche', pits: [400, 2600, 4800] },
 ];
 export const AUTOS = [
-  { id: 'ligero', nombre: 'LIGERO', vmax: 34, acel: 0.7, agarre: 78, color: '#2EE6E6' },
-  { id: 'pesado', nombre: 'PESADO', vmax: 42, acel: 0.38, agarre: 52, color: '#FF3C96' },
+  { id: 'ligero', nombre: 'LIGERO', vmax: 34, acel: 0.7, agarre: 78, color: '#2EE6E6', lema: 'ÁGIL Y FIRME' },
+  { id: 'neon', nombre: 'NEÓN', vmax: 38, acel: 0.52, agarre: 64, color: '#FFD23C', lema: 'EQUILIBRADO' },
+  { id: 'pesado', nombre: 'PESADO', vmax: 42, acel: 0.38, agarre: 52, color: '#FF3C96', lema: 'RÁPIDO, DIFÍCIL DE DOMAR' },
 ];
 export const largoMapa = (m) => m.tramos.reduce((s, t) => s + t[0], 0);
 // Curva del mapa en la distancia d (el mapa se repite).

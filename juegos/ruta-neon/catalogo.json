@@ -5,7 +5,7 @@
   "color": "--a1",
   "version": 1,
   "rankeable": false,
-  "ayuda": "Cambia de carril y rebasa: cada rebase carga el nitro. Si chocas quedas dañado: entra a pits por el carril derecho para reparar. Tres choques y se acaba.",
+  "ayuda": "Elige carrera y auto con ◀ ▶ y NITRO. Rebasa para cargar el nitro. Si chocas quedas dañado: entra a pits por el carril derecho para reparar. Tres choques y se acaba.",
   "toque": "mitades",
   "controles": [
     {
