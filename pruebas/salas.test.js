@@ -93,7 +93,7 @@ try {
   for (let vuelta = 0; vuelta < 40000 && !visible('final'); vuelta += 1) {
     const f = cuadros; cuadros = []; reloj += 50; for (const x of f) x(reloj);
     k += 1;
-    const botones = [...d.querySelectorAll('#mandos button')];
+    const botones = [...d.querySelectorAll('#mandos button, .palanca-boton')];
     if (botones.length && azar() < 0.15) { const b = botones[Math.floor(azar() * botones.length)]; b.dispatchEvent(new w.Event('pointerdown', { cancelable: true })); if (azar() < 0.5) b.dispatchEvent(new w.Event('pointerup')); }
     await espera(rol === 'anfitrion' ? 2 : 1);
   }

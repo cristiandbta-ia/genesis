@@ -77,7 +77,7 @@ for (const j of JUEGOS) {
   if (j.rankeable && !/modo=reto/.test((d.getElementById('usar-dorada') || {}).href || '')) throw new Error(`${j.id}: no ofrece usar la moneda dorada aquí`);
   d.getElementById('empezar').click();
   await espera(); await espera();
-  const botones = [...d.querySelectorAll('#mandos button')];
+  const botones = [...d.querySelectorAll('#mandos button, .palanca-boton')];
   if (botones.length !== j.controles.length) throw new Error(`${j.id}: faltan botones`);
   let k = 0;
   await bombear(2000, () => {
@@ -161,8 +161,11 @@ for (const j of JUEGOS) {
   const { w, fotos } = await probarMaquina(m, '/multi/tripulacion2/', 'multi', 'multi');
   const d = w.document; const mia = () => JSON.parse(fotos.anfitrion.at(-1)).jug[0];
   d.getElementById('practicar').click(); await espera();
-  const filas = [...d.querySelectorAll('#mandos .fila-mandos')].map((f) => [...f.querySelectorAll('button')].map((b) => b.textContent).join(' '));
-  if (filas.join(' | ') !== 'DISPARAR MISIL') throw new Error('tripulacion2: botones mal acomodados: ' + filas.join(' | '));
+  // Thumbstick abajo a la izquierda y DISPARAR / MISIL abajo a la derecha, sobre la cabina (no en la vista de los meteoros).
+  const capa = d.getElementById('palanca-capa');
+  if (!capa || !capa.querySelector('.palanca .palanca-perilla') || [...capa.querySelectorAll('.palanca-boton')].map((b) => b.textContent).join(' ') !== 'DISPARAR MISIL') throw new Error('tripulacion2: falta el thumbstick o sus botones');
+  if (parseFloat(capa.style.height) > 20) throw new Error('tripulacion2: los controles tapan la vista: ' + capa.style.height);
+  if (!d.getElementById('mandos').classList.contains('con-palanca')) throw new Error('tripulacion2: los botones de abajo deben esconderse con el thumbstick');
   const lienzo = d.getElementById('lienzo');
   lienzo.getBoundingClientRect = () => ({ left: 0, top: 0, width: 360, height: 640 });
   const ev = (tipo, x, y) => { const e = new w.Event(tipo, { cancelable: true }); e.clientX = x; e.clientY = y; e.pointerId = 1; e.pointerType = 'touch'; lienzo.dispatchEvent(e); };
@@ -172,13 +175,24 @@ for (const j of JUEGOS) {
   if (Math.abs(mia().mx - 305) > 1 || Math.abs(mia().my - 405) > 1) throw new Error(`tripulacion2: arrastrar no movió la mira (${mia().mx}, ${mia().my})`);
   ev('pointermove', 100, 100); await new Promise((r) => setTimeout(r, 130)); await bombear(6);
   if (Math.abs(mia().mx - 305) > 1) throw new Error('tripulacion2: la mira se movió sin el dedo');
-  const disparar = d.querySelector('#mandos button');
+  // Thumbstick: la perilla se arrastra y la mira avanza hacia ese lado mientras se sostiene.
+  const base = capa.querySelector('.palanca'); base.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 });
+  const pv = (tipo, x, y) => { const e = new w.Event(tipo, { cancelable: true }); e.clientX = x; e.clientY = y; e.pointerId = 7; base.dispatchEvent(e); };
+  const antesX = mia().mx;
+  pv('pointerdown', 50, 50); pv('pointermove', 5, 50);
+  for (let k = 0; k < 5; k += 1) { await bombear(6); await new Promise((r) => setTimeout(r, 100)); } await bombear(6);
+  if (!(mia().mx < antesX - 40)) throw new Error(`tripulacion2: el thumbstick no movió la mira a la izquierda (${antesX} → ${mia().mx})`);
+  if (!/translate\(-45px/.test(capa.querySelector('.palanca-perilla').style.transform)) throw new Error('la perilla no sigue al dedo: ' + capa.querySelector('.palanca-perilla').style.transform);
+  pv('pointerup', 5, 50); await new Promise((r) => setTimeout(r, 120)); await bombear(6); const quieta = mia().mx;
+  for (let k = 0; k < 3; k += 1) { await bombear(6); await new Promise((r) => setTimeout(r, 100)); }
+  if (Math.abs(mia().mx - quieta) > 1 || capa.querySelector('.palanca-perilla').style.transform) throw new Error('tripulacion2: al soltar, la mira sigue o la perilla no regresa');
+  const disparar = capa.querySelector('.palanca-boton');
   disparar.dispatchEvent(new w.Event('pointerdown', { cancelable: true })); await bombear(2);
   if (!mia().fuego) throw new Error('tripulacion2: mantener DISPARAR no disparó');
   disparar.dispatchEvent(new w.Event('pointerup')); await bombear(2);
   if (mia().fuego) throw new Error('tripulacion2: soltar DISPARAR no dejó de disparar');
   await bombear(6000, () => visible(w, 'final'));
-  console.log('tripulacion2: la mira se mueve arrastrando y DISPARAR se mantiene');
+  console.log('tripulacion2: thumbstick abajo a la izquierda, DISPARAR y MISIL translúcidos a la derecha; la mira también se mueve arrastrando');
 }
 
 // Juegos en línea: practicar solo (equipo) o contra la máquina (1 vs 1) sin red.
@@ -187,7 +201,7 @@ for (const m of MULTI) {
   const d = w.document;
   if (!visible(w, 'sala')) throw new Error(`${m.id}: no mostró la sala`);
   d.getElementById('practicar').click(); await espera();
-  const botones = [...d.querySelectorAll('#mandos button')];
+  const botones = [...d.querySelectorAll('#mandos button, .palanca-boton')];
   if (!botones.length) throw new Error(`${m.id}: sin botones`);
   if (m.id === 'galactica') {
     const filas = [...d.querySelectorAll('#mandos .fila-mandos')].map((f) => [...f.querySelectorAll('button')].map((b) => b.textContent).join(' '));

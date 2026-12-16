@@ -117,7 +117,7 @@ function alMensaje(evento, d) {
       if (!enJuego) { jugadores = jugadores.filter((p) => p.id !== d.id); canal.enviar('sala', { jugadores }); pintarEspera(); }
     } else if (evento === 'in' && d.id) {
       const j = jugadores.findIndex((p) => p.id === d.id);
-      if (j > 0 && sim.ACCIONES.includes(d.a) && colas[j] && colas[j].length < 6) colas[j].push(d.a);
+      if (j > 0 && sim.ACCIONES.includes(d.a) && colas[j]) { if (sim.esMira && sim.esMira(d.a)) { colas[j] = colas[j].filter((x) => !sim.esMira(x)); colas[j].push(d.a); } else if (colas[j].length < 6) colas[j].push(d.a); }
     }
     return;
   }
@@ -138,10 +138,62 @@ function alMensaje(evento, d) {
 let colas = []; let jugando = false;
 function tocar(a) {
   if (!jugando || !a) return;
+  // Mover la mira: vale la última posición, así que reemplaza la que esperaba en la fila.
+  if (anfitrion && sim.esMira && sim.esMira(a)) { colas[yo] = colas[yo].filter((x) => !sim.esMira(x)); colas[yo].push(a); return; }
   if (anfitrion) { if (colas[yo].length < 6) colas[yo].push(a); } else canal.enviar('in', { id: miId, a });
+}
+// ---------- Thumbstick (juegos con mira y «palanca», como Tripulación 2) ----------
+// Una palanca circular abajo a la izquierda mueve la mira (más lejos del centro = más rápido) y los botones van
+// abajo a la derecha. Todo translúcido sobre la cabina, fuera de donde caen los meteoros.
+let estadoActual = null; let palancaVuelta = 0;
+function armarPalanca() {
+  const caja = $('pantalla'); let capa = document.getElementById('palanca-capa'); if (capa) capa.remove();
+  if (!sim.palanca) return false;
+  capa = document.createElement('div'); capa.id = 'palanca-capa'; capa.className = 'palanca-capa';
+  capa.style.height = `${Math.round(sim.palanca.alto * 100)}%`;
+  const base = document.createElement('div'); base.className = 'palanca'; base.setAttribute('role', 'slider'); base.setAttribute('aria-label', 'Mover tu mira');
+  const perilla = document.createElement('div'); perilla.className = 'palanca-perilla'; base.append(perilla);
+  const botones = document.createElement('div'); botones.className = 'palanca-botones';
+  for (const c of sim.controles(yo, jugadores.length)) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = `palanca-boton${c.principal ? ' principal' : ''}`; b.textContent = c.etiqueta; b.setAttribute('aria-label', c.aria);
+    b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); b.classList.add('apretado'); tocar(c.accion); });
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { if (b.classList.contains('apretado')) { b.classList.remove('apretado'); if (c.soltar) tocar(c.soltar); } });
+    botones.append(b);
+  }
+  capa.append(base, botones); caja.append(capa);
+  // La mira propia empieza donde la tiene la partida; la palanca le da velocidad.
+  let dedo = null; let vx = 0; let vy = 0; let ax = 0.5; let ay = 0.4; let previo = 0;
+  const desdeEstado = () => { const m = estadoActual && sim.palanca.mira(estadoActual, yo); if (m) { ax = m[0]; ay = m[1]; } };
+  desdeEstado();
+  const mover = (ev) => {
+    const r = base.getBoundingClientRect(); const radio = r.width / 2 || 1;
+    let dx = ev.clientX - (r.left + radio); let dy = ev.clientY - (r.top + radio);
+    const d = Math.hypot(dx, dy); if (d > radio) { dx = (dx / d) * radio; dy = (dy / d) * radio; }
+    perilla.style.transform = `translate(${dx}px, ${dy}px)`;
+    const f = Math.min(1, d / radio); const curva = f < 0.12 ? 0 : f ** 1.6; // zona muerta y más precisión cerca del centro
+    vx = d ? (dx / Math.max(d, 1e-6)) * curva : 0; vy = d ? (dy / Math.max(d, 1e-6)) * curva : 0;
+  };
+  const soltar = () => { dedo = null; vx = 0; vy = 0; perilla.style.transform = ''; base.classList.remove('activa'); };
+  base.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (base.setPointerCapture) try { base.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } dedo = ev.pointerId; base.classList.add('activa'); desdeEstado(); mover(ev); });
+  base.addEventListener('pointermove', (ev) => { if (ev.pointerId === dedo) { ev.preventDefault(); mover(ev); } });
+  for (const t of ['pointerup', 'pointercancel']) base.addEventListener(t, (ev) => { if (ev.pointerId === dedo) soltar(); });
+  const vuelta = ++palancaVuelta; const VEL = 0.9; // pantallas por segundo con la palanca al tope
+  const cuadro = (ahora) => {
+    if (vuelta !== palancaVuelta || !document.getElementById('palanca-capa')) return;
+    const dt = previo ? Math.min(0.05, (ahora - previo) / 1000) : 0; previo = ahora;
+    if (jugando && (vx || vy)) {
+      ax = Math.max(0, Math.min(1, ax + vx * VEL * dt)); ay = Math.max(0, Math.min(1 - sim.palanca.alto, ay + vy * VEL * dt * 0.5625));
+      enviarMira(sim.apuntar(ax, ay));
+    }
+    requestAnimationFrame(cuadro);
+  };
+  requestAnimationFrame(cuadro);
+  return true;
 }
 function armarMandos() {
   const m = $('mandos'); m.textContent = '';
+  if (armarPalanca()) { m.classList.add('con-palanca'); return; }
+  m.classList.remove('con-palanca');
   const lista = sim.controles(yo, jugadores.length);
   // Los botones van en filas (fila 1 arriba, 2 abajo) para que siempre quepan en la pantalla del celular.
   const filas = new Map();
@@ -172,7 +224,9 @@ lienzo.style.touchAction = 'none';
 let ultimaMira = 0; let miraEnviada = 0; let miraPendiente = 0; let miraTimer = null;
 function moverMira(ev) {
   const r = lienzo.getBoundingClientRect(); if (!r.width || !r.height) return;
-  const a = sim.apuntar((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height);
+  enviarMira(sim.apuntar((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height));
+}
+function enviarMira(a) {
   if (!a || a === miraEnviada) return;
   const ahora = performance.now();
   if (ahora - ultimaMira >= 90) { ultimaMira = ahora; miraEnviada = a; tocar(a); return; }
@@ -209,7 +263,7 @@ function empezar(semillaRecibida) {
   yo = Math.max(0, jugadores.findIndex((p) => p.id === miId));
   const semilla = semillaRecibida || 1 + Math.floor(Math.random() * 2147483646);
   if (anfitrion && canal) canal.enviar('empieza', { semilla, jugadores });
-  const e = sim.crear(semilla, n);
+  const e = sim.crear(semilla, n); estadoActual = e;
   colas = jugadores.map(() => []); tics = { paso: 0, entradas: new Map(), controles: new Map(), ultimo: performance.now(), n: -1 };
   enJuego = true; jugando = true; armarMandos();
   ver(['pantalla']); $('mandos').classList.remove('oculto'); aviso(anfitrion && !canal ? '' : 'Partida en línea.');

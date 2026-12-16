@@ -25,3 +25,14 @@ body[data-tipo="multi"] .pantalla{height:min(54vh,640px)}
 .fila-mandos .boton{min-width:0;min-height:56px;padding:0 4px;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
 .fila-mandos .boton.palabra{font-size:14px;letter-spacing:0}
 .fila-mandos .boton{overflow:hidden;white-space:nowrap}
+
+/* Thumbstick y botones translúcidos sobre la cabina (fuera de donde caen los meteoros). */
+.palanca-capa{position:absolute;left:3px;right:3px;bottom:3px;display:flex;align-items:center;justify-content:space-between;padding:0 6px;pointer-events:none;min-height:84px}
+.palanca{pointer-events:auto;position:relative;width:min(96px,30%);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.10),rgba(255,255,255,.04));border:2px solid rgba(255,255,255,.35);box-shadow:inset 0 0 18px rgba(0,0,0,.35);touch-action:none;opacity:.7;transition:opacity .15s}
+.palanca.activa{opacity:.95}
+.palanca-perilla{position:absolute;left:50%;top:50%;width:44%;aspect-ratio:1;margin:-22% 0 0 -22%;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85),rgba(46,230,230,.55));border:2px solid rgba(255,255,255,.6);box-shadow:0 0 12px rgba(46,230,230,.5);pointer-events:none}
+.palanca-botones{pointer-events:auto;display:flex;align-items:flex-end;gap:10px}
+.palanca-boton{width:58px;aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(255,138,31,.28);color:#fff;font:700 10px var(--texto);letter-spacing:.02em;opacity:.75;touch-action:none;-webkit-user-select:none;user-select:none}
+.palanca-boton.principal{width:78px;background:rgba(255,61,203,.32);font-size:11px}
+.palanca-boton.apretado{opacity:1;transform:scale(.94);box-shadow:0 0 14px rgba(255,255,255,.4)}
+.mandos.con-palanca{display:none}

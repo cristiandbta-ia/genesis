@@ -17,6 +17,10 @@ export const controles = () => [
   { etiqueta: 'DISPARAR', accion: FUEGO, soltar: ALTO_FUEGO, principal: true, aria: 'Disparar el arma común (mantén presionado)', fila: 1, ancho: 2 },
   { etiqueta: 'MISIL', accion: MISIL, aria: 'Lanzar un misil a donde apunta tu mira', fila: 1 },
 ];
+// En el teléfono la mira se mueve con un thumbstick abajo a la izquierda y DISPARAR y MISIL van abajo a la derecha,
+// translúcidos y sobre la cabina, para que el dedo no tape los meteoros.
+export const esMira = (a) => a >= MIRA;
+export const palanca = { alto: (ALTO - VISTA) / ALTO, mira: (e, j) => e.jug[j] && [e.jug[j].meta[0] / ANCHO, e.jug[j].meta[1] / ALTO] };
 // Arrastrar el dedo (o mover el ratón) sobre la pantalla mueve tu mira: x, y van de 0 a 1 sobre el lienzo.
 export function apuntar(x, y) {
   const cx = Math.max(0, Math.min(COLS - 1, Math.floor((x * ANCHO) / CELDA)));
