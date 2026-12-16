@@ -160,3 +160,9 @@ body.rv{max-width:760px}
 @media (prefers-reduced-motion:no-preference){.rv-sticker{transition:transform .3s}.rv-sticker:hover{transform:rotate(-4deg) scale(1.05)}}
 .rv-titular{font-family:var(--texto)}
 .rv-tarjeta.destacada .rv-titular{font-family:var(--display);font-weight:400;letter-spacing:.01em;line-height:1.15}
+.rv-impreso .rv-cuerpo{display:block}
+.rv-impreso .rv-cuerpo>*{margin:0 0 14px}
+.rv-impreso .rv-cuerpo>ul,.rv-impreso .rv-cuerpo>ol{display:block;padding-left:22px}
+.rv-impreso .rv-cuerpo li{margin-bottom:6px}
+.rv-impreso .rv-cuerpo>figure.rv-prompt{display:flex}
+.rv-columnas>aside,.rv-columnas>figure,.rv-columnas>blockquote{break-inside:avoid}
