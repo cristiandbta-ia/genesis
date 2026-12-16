@@ -1,0 +1,14 @@
+{
+  "id": "plantilla",
+  "nombre": "Esquiva",
+  "genero": "Arcade",
+  "color": "--a2",
+  "version": 1,
+  "rankeable": true,
+  "ayuda": "Cambia de carril: atrapa estrellas (+1, cada 5 seguidas +4) y esquiva bloques. Cada 10 s sube el nivel. Tres golpes y se acaba.",
+  "toque": "mitades",
+  "controles": [
+    { "etiqueta": "◀", "accion": -1, "aria": "Mover a la izquierda" },
+    { "etiqueta": "▶", "accion": 1, "aria": "Mover a la derecha" }
+  ]
+}
