@@ -1,4 +1,4 @@
-// Motor de avatares de Genesis: un jugador de medio cuerpo (cabeza, cuello y torso con un control).
+// Motor de avatares de Genesis: un jugador de medio cuerpo (cabeza, cuello y torso).
 // Se arma por capas: ropa, accesorio de cuello, cara, cabello y sombrero, cada uno con su paleta.
 // La configuración es un objeto chico de números (índices) que se guarda en la cuenta;
 // sin configuración, el avatar sale de la cuenta (siempre el mismo para la misma persona).
@@ -21,7 +21,7 @@ export const PARTES = [
   { id: 'sombrero', nombre: 'Sombrero', estilo: 'sombrero', estilos: SOMBREROS, color: 'sombreroColor', paleta: COLORES },
   { id: 'cuello', nombre: 'Cuello', estilo: 'cuello', estilos: CUELLOS, color: 'cuelloColor', paleta: COLORES },
   { id: 'ropa', nombre: 'Ropa', estilo: 'ropa', estilos: ROPAS, color: 'ropaColor', paleta: COLORES },
-  { id: 'luz', nombre: 'Brillo y control', color: 'luz', paleta: COLORES },
+  { id: 'luz', nombre: 'Brillo', color: 'luz', paleta: COLORES },
 ];
 const TOPES = { piel: PIELES.length, cara: CARAS.length, cabello: CABELLOS.length, cabelloColor: COLORES_PELO.length, sombrero: SOMBREROS.length, sombreroColor: COLORES.length, cuello: CUELLOS.length, cuelloColor: COLORES.length, ropa: ROPAS.length, ropaColor: COLORES.length, luz: COLORES.length };
 
@@ -112,11 +112,11 @@ const CARA = [['puntos', 'sonrisa'], ['feliz', 'abierta'], ['guino', 'sonrisa'],
 function sombrero(tipo, color) {
   const s = sombra(color);
   if (tipo === 1) return `<path d="M30 58 Q28 26 60 22 Q92 26 90 58" stroke="${OSCURO}" stroke-width="5" fill="none"/><rect x="22" y="50" width="12" height="20" rx="5" fill="${OSCURO}"/><rect x="86" y="50" width="12" height="20" rx="5" fill="${OSCURO}"/><rect x="24" y="54" width="8" height="12" rx="3" fill="${color}"/><rect x="88" y="54" width="8" height="12" rx="3" fill="${color}"/>`;
-  if (tipo === 2) return `<path d="M32 44 Q32 18 60 18 Q88 18 88 44 Z" fill="${color}"/><path d="M60 44 Q86 40 104 48 Q86 50 60 48 Z" fill="${s}"/><circle cx="60" cy="19" r="3" fill="${s}"/>`;
-  if (tipo === 3) return `<path d="M32 44 Q32 18 60 18 Q88 18 88 44 Z" fill="${color}"/><path d="M60 44 Q34 40 16 46 Q34 50 60 48 Z" fill="${s}"/><circle cx="60" cy="19" r="3" fill="${s}"/>`;
-  if (tipo === 4) return `<path d="M30 46 Q30 14 60 14 Q90 14 90 46 Z" fill="${color}"/><rect x="28" y="40" width="64" height="9" rx="4" fill="${s}"/><circle cx="60" cy="12" r="7" fill="#F3EAFF"/>`;
-  if (tipo === 5) return `<path d="M24 44 Q60 34 96 44 Q60 52 24 44 Z" fill="${s}"/><path d="M38 42 L58 0 L82 42 Z" fill="${color}"/><path d="M52 16 L55 20 L60 20 L56 23 L58 28 L53 25 L49 28 L50 23 L46 20 L51 20 Z" fill="#FFD84A"/>`;
-  if (tipo === 6) return `<path d="M30 44 Q60 36 90 44 L90 52 Q60 44 30 52 Z" fill="${color}"/><rect x="50" y="40" width="20" height="10" rx="2" fill="#C9D3E0" stroke="${s}" stroke-width="1.5"/><path d="M56 45 H64" stroke="${OSCURO}" stroke-width="1.5"/><path d="M90 48 Q100 52 98 64 M90 50 Q104 50 106 60" stroke="${color}" stroke-width="3" fill="none"/>`;
+  if (tipo === 2) return `<path d="M29 47 Q28 16 60 16 Q92 16 91 47 Z" fill="${color}"/><path d="M60 45 Q88 40 106 49 Q88 52 60 49 Z" fill="${s}"/><circle cx="60" cy="17" r="3" fill="${s}"/>`;
+  if (tipo === 3) return `<path d="M29 47 Q28 16 60 16 Q92 16 91 47 Z" fill="${color}"/><path d="M60 45 Q32 40 14 49 Q32 52 60 49 Z" fill="${s}"/><circle cx="60" cy="17" r="3" fill="${s}"/>`;
+  if (tipo === 4) return `<path d="M29 47 Q28 14 60 14 Q92 14 91 47 Z" fill="${color}"/><rect x="27" y="40" width="66" height="10" rx="5" fill="${s}"/><circle cx="60" cy="12" r="7" fill="#F3EAFF"/>`;
+  if (tipo === 5) return `<path d="M30 46 Q44 30 56 2 Q60 -2 63 4 Q76 30 90 46 Z" fill="${color}"/><path d="M36 38 Q60 32 84 38" stroke="${s}" stroke-width="4" fill="none"/><path d="M20 47 Q60 34 100 47 Q60 56 20 47 Z" fill="${s}"/><path d="M57 14 L59.5 18.5 L64.5 19 L60.8 22.3 L61.8 27.2 L57 24.8 L52.2 27.2 L53.2 22.3 L49.5 19 L54.5 18.5 Z" fill="#FFD84A"/>`;
+  if (tipo === 6) return `<path d="M32 44 Q60 35 88 44 L88 52 Q60 43 32 52 Z" fill="${color}"/><rect x="50" y="40" width="20" height="10" rx="2" fill="#C9D3E0" stroke="${s}" stroke-width="1.5"/><path d="M56 45 H64" stroke="${OSCURO}" stroke-width="1.5"/><path d="M90 48 Q100 52 98 64 M90 50 Q104 50 106 60" stroke="${color}" stroke-width="3" fill="none"/>`;
   if (tipo === 7) return `<path d="M38 36 L40 16 L50 28 L60 12 L70 28 L80 16 L82 36 Z" fill="#FFD84A" stroke="#C9A227" stroke-width="1.5"/><circle cx="60" cy="27" r="3" fill="${color}"/><circle cx="46" cy="31" r="2" fill="${color}"/><circle cx="74" cy="31" r="2" fill="${color}"/>`;
   if (tipo === 8) return `<path d="M34 38 L36 12 L54 28 Z M86 38 L84 12 L66 28 Z" fill="${color}"/><path d="M38 32 L39 18 L49 27 Z M82 32 L81 18 L71 27 Z" fill="#FF7AB8"/>`;
   return '';
@@ -127,21 +127,19 @@ export function avatarSVG(cfg, id = '') {
   const c = normalizar(cfg, id); const h = semilla(id);
   const piel = PIELES[c.piel]; const pelo = COLORES_PELO[c.cabelloColor]; const luz = COLORES[c.luz];
   const [o, b] = CARA[c.cara];
+  const tapa = [2, 3, 4, 5].includes(c.sombrero); // gorras, gorro y mago cubren la parte de arriba del cabello
   return `<svg viewBox="0 0 120 140" aria-hidden="true">
 <defs><radialGradient id="aura${h}${c.luz}" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="${luz}" stop-opacity=".45"/><stop offset="1" stop-color="${luz}" stop-opacity="0"/></radialGradient></defs>
 <circle cx="60" cy="62" r="58" fill="url(#aura${h}${c.luz})"/>
-${cabelloAtras(c.cabello, pelo)}
+${tapa ? `<clipPath id="bajo${h}"><rect x="0" y="40" width="120" height="100"/></clipPath><g clip-path="url(#bajo${h})">${cabelloAtras(c.cabello, pelo)}</g>` : cabelloAtras(c.cabello, pelo)}
 ${ropa(c.ropa, COLORES[c.ropaColor], luz)}
 <rect x="52" y="82" width="16" height="14" fill="${piel}"/><rect x="52" y="82" width="16" height="5" fill="${sombra(piel, 0.85)}"/>
 ${cuello(c.cuello, COLORES[c.cuelloColor])}
 <ellipse cx="60" cy="58" rx="27" ry="29" fill="${piel}"/>
 <ellipse cx="33" cy="60" rx="4" ry="6" fill="${piel}"/><ellipse cx="87" cy="60" rx="4" ry="6" fill="${piel}"/>
-${cabelloFrente(c.cabello, pelo)}
+${tapa ? `<g clip-path="url(#bajo${h})">${cabelloFrente(c.cabello, pelo)}</g>` : cabelloFrente(c.cabello, pelo)}
 ${ojos(o)}${boca(b)}
 <circle cx="43" cy="69" r="4" fill="#FF7AB8" opacity=".4"/><circle cx="77" cy="69" r="4" fill="#FF7AB8" opacity=".4"/>
 ${sombrero(c.sombrero, COLORES[c.sombreroColor])}
-<rect x="42" y="121" width="36" height="15" rx="7.5" fill="${OSCURO}" stroke="${luz}" stroke-width="2"/>
-<rect x="47" y="127" width="7" height="2.5" fill="${luz}"/><rect x="49.25" y="124.75" width="2.5" height="7" fill="${luz}"/>
-<circle cx="68" cy="126" r="2.2" fill="#FF3DCB"/><circle cx="72.5" cy="130" r="2.2" fill="#7CFF4F"/>
 </svg>`;
 }

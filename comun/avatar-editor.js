@@ -31,6 +31,7 @@ export function abrirEditorAvatar(actual, id, alGuardar = () => {}) {
       }
       if (parte.paleta) {
         const tonos = el('div', { className: 'avatar-tonos', role: 'radiogroup', 'aria-label': `Color de ${parte.nombre.toLowerCase()}` });
+        tonos.style.setProperty('--cols', String(Math.ceil(parte.paleta.length / 2))); // dos filas parejas
         parte.paleta.forEach((color, k) => {
           const b = el('button', { type: 'button', className: `avatar-tono${cfg[parte.color] === k ? ' elegido' : ''}`, role: 'radio', 'aria-checked': String(cfg[parte.color] === k), 'aria-label': `Color ${k + 1}` });
           b.style.setProperty('--tono', color);
