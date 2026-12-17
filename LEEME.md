@@ -98,7 +98,7 @@ Cadena de bloques simulada, moneda de juego sin valor en dinero. Página `/bitqu
 Equipo › Temporada: cerrar pide confirmar y queda programado 7 días (`temporadas.cierre_*`), con cuenta regresiva y «Revertir». Se cierra sola con el cron diario de Vercel (`/api/creadores?cron=temporadas`) o al abrir el panel; los premios cuentan hasta el día en que se programó.
 
 ## Revista (vista previa, rama `revista`)
-Revista digital de videojuegos dentro de Genesis. Nombre provisional «Revista Genesis» (`NOMBRE` en `api/_lib/revista/config.js`).
+Revista digital de videojuegos dentro de Genesis. Nombre «Revista Retro Neón» (lo eligió Cristian el 16 dic) (`NOMBRE` en `api/_lib/revista/config.js`).
 - Secciones fijas: Noticias, Reseñas, Entrevistas, Eventos, Devlog y «De la mesa a la pantalla» (videojuegos inspirados en juegos de mesa). Cada una con su formato fijo (`FORMATOS`): la reseña lleva ficha, calificación del 0 al 10 con cuatro criterios, veredicto, lo mejor y lo que falla; la noticia, «Por qué importa» y fuentes; la entrevista, aprobación de la persona entrevistada; el evento, qué, cuándo, dónde y lo destacado; el devlog, prompts para copiar.
 - Páginas armadas en el servidor (legibles para buscadores, con datos estructurados, sitemap y RSS): viven dentro de `/api/biblioteca?revista=…` porque Vercel Hobby permite 12 funciones y ya están todas. `vercel.json` manda `/revista` y `/revista/*` ahí. Código en `api/_lib/revista/` (config, texto seguro, plantilla, contenido, rutas).
 - Portada (17 dic): 4 banners con imagen y título (los 4 más nuevos) y un patrocinio; neón solo como acento. Imágenes propias en `comun/img/revista/`. Nada interno en lo publicado: solo datos públicos con fuentes.

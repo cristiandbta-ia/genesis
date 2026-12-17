@@ -1,7 +1,7 @@
 // Revista de Genesis · configuración editorial (secciones, formatos fijos, escala de calificación y espacios de anuncios).
 // Lo marcado como PROPUESTA está a la espera de que Cristian lo confirme.
 // NOMBRE es provisional: cambiarlo aquí cambia toda la revista.
-export const NOMBRE = 'Revista Genesis';
+export const NOMBRE = 'Revista Retro Neón';
 export const LEMA = 'Videojuegos con huella latina';
 export const BASE = '/revista';
 

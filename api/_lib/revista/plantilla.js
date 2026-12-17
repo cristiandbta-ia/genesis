@@ -159,12 +159,18 @@ function videosHTML(f) {
   return `<section class="rv-videos"><h2>Apóyalos con una vista</h2><ul>${items.map((x) => `<li><a href="${esc(x.u)}" rel="noopener nofollow" target="_blank">${esc(x.nombre ? `${x.nombre} (YouTube)` : 'Ver en YouTube')}</a></li>`).join('')}</ul></section>`;
 }
 
+// «{plata}» y «{dorada}» en un precio se muestran con el símbolo de la moneda.
+function conMonedas(v) {
+  return esc(v).replace(/\{plata\}/g, '<span class="ico-moneda rv-moneda" role="img" aria-label="de plata"></span>')
+    .replace(/\{dorada\}/g, '<span class="dorada rv-moneda" role="img" aria-label="moneda dorada"></span>');
+}
+
 function fichaHTML(a) {
   const f = a.ficha || {}; const campos = FORMATOS[a.seccion] || [];
   const fila = (n, v) => (v === undefined || v === null || v === '' ? '' : `<div><dt>${esc(n)}</dt><dd>${v}</dd></div>`);
   if (a.seccion === 'resenas') {
     const nota = Number(f.nota); const sello = selloDe(nota);
-    const datos = campos.filter((c) => ['juego', 'estudio', 'pais', 'plataformas', 'lanzamiento', 'precio', 'jugado_en', 'horas', 'copia', 'edad'].includes(c.id) && !(c.id === 'copia' && f.copia === 'Juego de la casa')).map((c) => fila(c.nombre, esc(f[c.id]))).join('');
+    const datos = campos.filter((c) => ['juego', 'estudio', 'pais', 'plataformas', 'lanzamiento', 'precio', 'jugado_en', 'horas', 'copia', 'edad'].includes(c.id) && !(c.id === 'copia' && f.copia === 'Juego de la casa')).map((c) => fila(c.nombre, c.id === 'precio' ? conMonedas(f[c.id]) : esc(f[c.id]))).join('');
     const criterios = CRITERIOS.filter((c) => f[`c_${c.id}`] != null).map((c) => { const v = Number(f[`c_${c.id}`]); return `<li><span>${esc(c.nombre)}</span><span class="rv-barra" role="img" aria-label="${v} de 10"><i style="width:${Math.max(0, Math.min(10, v)) * 10}%"></i></span><b>${v}</b></li>`; }).join('');
     const lista = (v) => (Array.isArray(v) ? v : String(v || '').split('\n')).filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join('');
     const conNota = Number.isFinite(nota) && f.nota !== undefined && f.nota !== null && f.nota !== '';
