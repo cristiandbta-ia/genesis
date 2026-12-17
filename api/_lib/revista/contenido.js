@@ -105,26 +105,16 @@ Si caen tres bloques exactos seguidos, el bloque siguiente crece 20 píxeles de 
 
 En Torre usamos esa misma idea: tres exactos seguidos ensanchan la torre. Es un premio que se siente justo porque devuelve lo que la habilidad te había quitado.
 
-## 3. Haz que la partida se pueda repetir igual
-
-Si quieres que tu juego tenga repeticiones o tabla de puntajes, la partida tiene que poder repetirse paso a paso. Pide que el azar salga de una **semilla** y que se guarden los toques con su número de cuadro:
-
-\`\`\`prompt
-Usa un generador de azar con semilla (por ejemplo mulberry32) en lugar de Math.random.
-Guarda cada toque como el número de cuadro en que pasó. Agrega un botón "Ver repetición"
-que vuelva a jugar la partida con la misma semilla y los mismos toques, sin que el jugador toque nada.
-\`\`\`
-
-## 4. Revisa el balance con esta lista
+## 3. Revisa el balance con esta lista
 
 - ¿Una partida dura entre 30 y 90 segundos?
 - ¿El primer error es culpa del jugador y no del juego?
 - ¿Se entiende cómo jugar sin leer nada?
 - ¿El puntaje de tu quinta partida es mejor que el de la primera?
 
-## 5. Llévalo a la Incubadora
+## 4. Llévalo a la Incubadora
 
-Si te gustó lo que salió, súbelo como idea en la Incubadora de Genesis con **Iniciar una idea** y declara tu inspiración. Ahí la comunidad lo juega, comenta y te ayuda a llevarlo a la siguiente etapa.`,
+Si te gustó lo que salió, súbelo como idea en la Incubadora de Genesis con **Iniciar una idea** y declara tu inspiración. Ahí la comunidad puede verla, seguirla y comentarla.`,
     fuentes: [],
   },
   {
