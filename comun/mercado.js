@@ -42,7 +42,7 @@ export function abrirMercado(chips, p = parte) {
 // ---------- Bazar ----------
 // Objetos de los juegos que venden y compran los jugadores, en 4 monedas. Filtros por juego, rareza y moneda.
 const RAREZA = { comun: ['Común', 'var(--suave)'], 'poco-comun': ['Poco común', 'var(--acento)'], rara: ['Rara', 'var(--a2)'], epica: ['Épica', 'var(--a1)'], legendaria: ['Legendaria', 'var(--a3)'], mitica: ['Mítica', '#C77DFF'], magnifica: ['Magnífica', '#FFD84A'] };
-const MONEDA = { comun: ['Comunes', 'moneda común'], dorada: ['Doradas', 'moneda dorada'], diamante: ['Diamantes', 'diamante'], bq: ['BitQuest (BQ)', 'BQ'] };
+const MONEDA = { comun: ['Plata', 'plata'], dorada: ['Doradas', 'moneda dorada'], diamante: ['Diamantes', 'diamante'], bq: ['BitQuest (BQ)', 'BQ'] };
 const filtrosBazar = { juego: '', rareza: '', moneda: '', orden: 'recientes' };
 const nombreJuego = (id) => ([...JUEGOS, ...MULTI].find((j) => j.id === id) || { nombre: { otro: 'Otro', arte: 'Arte (Pegaso)', audio: 'Audio (Nigromante)' }[id] || id }).nombre;
 function icoMoneda(m) {
@@ -142,7 +142,7 @@ export async function pintarBazar() {
   const bi = d.bolsaInterna;
   c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BOLSA DE GENESIS · SOLO FUNDADORES' }),
     el('p', { className: 'saldos-baz' }, ...Object.keys(MONEDA).flatMap((m, i) => [i ? ' · ' : '', precioDe(bi[m] || 0, m)])),
-    el('p', { className: 'sub', textContent: 'Crece con el 2 % de cada venta del Bazar, las monedas que se gastan en las máquinas de Genesis y la parte de Genesis en los libros. Los BQ se minan.' })));
+    el('p', { className: 'sub', textContent: 'Crece con el 2 % de cada venta del Bazar, la plata que se gasta en las máquinas de Genesis y la parte de Genesis en los libros. Los BQ se minan.' })));
 }
 function botonBazar(texto, cuerpo, aviso, clase = 'boton secundario') {
   const b = el('button', { type: 'button', className: clase, textContent: texto });
@@ -173,9 +173,9 @@ async function pintarBiblioteca() {
       leer.addEventListener('click', () => abrirLector(l));
       acc.append(leer, el('span', { className: 'sub', textContent: l.mio ? 'Es tuyo' : 'Ya es tuyo' }));
     } else if (!b.conCuenta) {
-      acc.append(el('a', { className: 'boton secundario', href: '#perfil', textContent: 'Entra para comprar' }), el('span', { className: 'precio', textContent: `${l.precio} monedas` }));
+      acc.append(el('a', { className: 'boton secundario', href: '#perfil', textContent: 'Entra para comprar' }), el('span', { className: 'precio', textContent: `${l.precio} de plata` }));
     } else {
-      const comprar = el('button', { type: 'button', className: 'boton', textContent: `Comprar · ${l.precio} monedas` });
+      const comprar = el('button', { type: 'button', className: 'boton', textContent: `Comprar · ${l.precio} de plata` });
       comprar.addEventListener('click', async () => {
         comprar.disabled = true; aviso.textContent = 'Comprando…';
         try {
@@ -346,7 +346,7 @@ function filaUsuario(u, esFundador, recargar) {
   const ultima = u.ultima ? new Date(`${u.ultima}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) : 'nunca';
   detalle.append(
     el('p', { className: 'sub', textContent: `${n(u.xp)} XP · ${n(u.partidas)} partidas · ${u.insignias} logros · jugó por última vez: ${ultima}${u.tipo === 'nino' ? ' · cuenta de niño' : ''}${u.admin ? ' · administra' : ''}` }),
-    el('p', { className: 'sub', textContent: `${n(u.monedas)} monedas · ${u.doradasExtra} doradas guardadas · ${u.premiosSemana} premios semanales · ${u.premiosTemporada} de temporada · ${u.canjes.length} códigos canjeados${u.qa ? ` · ${u.qa} errores confirmados` : ''}` }));
+    el('p', { className: 'sub', textContent: `${n(u.monedas)} de plata · ${u.doradasExtra} doradas guardadas · ${u.premiosSemana} premios semanales · ${u.premiosTemporada} de temporada · ${u.canjes.length} códigos canjeados${u.qa ? ` · ${u.qa} errores confirmados` : ''}` }));
   if (u.alertas.length) detalle.append(el('p', { className: 'alerta-cuenta', textContent: `Revisar: ${u.alertas.join(' · ')}` }));
   if (esFundador) {
     const titulo = el('select', { 'aria-label': `Título de ${u.nombre}` });
@@ -384,9 +384,9 @@ export async function pintarCreadores() {
   // Panel del creador.
   const cr = d.creador;
   const panel = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: `CREADOR · ${cr.nombre.toUpperCase()}` }),
-    el('p', { textContent: `💎 ${Math.floor(Number(cr.diamantes || 0) + 1e-9)} ${Math.floor(Number(cr.diamantes || 0) + 1e-9) === 1 ? 'diamante' : 'diamantes'} · ${Number(cr.regalias).toFixed(1)} monedas en regalías · ${cr.fama} de fama · ${d.libros.reduce((t, l) => t + l.lectores, 0)} lectores` }),
+    el('p', { textContent: `💎 ${Math.floor(Number(cr.diamantes || 0) + 1e-9)} ${Math.floor(Number(cr.diamantes || 0) + 1e-9) === 1 ? 'diamante' : 'diamantes'} · ${Number(cr.regalias).toFixed(1)} de plata en regalías · ${cr.fama} de fama · ${d.libros.reduce((t, l) => t + l.lectores, 0)} lectores` }),
     el('p', { className: 'sub', textContent: `Creas: ${cr.tipos.map((t) => (TIPOS.find((x) => x[0] === t) || [t, t])[1]).join(', ')}.` }));
-  for (const l of d.libros) panel.append(el('p', { className: 'sub', textContent: `«${l.titulo}»: ${l.lectores} ${l.lectores === 1 ? 'lector' : 'lectores'} · ${l.precio} monedas` }));
+  for (const l of d.libros) panel.append(el('p', { className: 'sub', textContent: `«${l.titulo}»: ${l.lectores} ${l.lectores === 1 ? 'lector' : 'lectores'} · ${l.precio} de plata` }));
   const editar = el('button', { type: 'button', className: 'boton secundario', textContent: 'Cambiar mi perfil de creador' });
   editar.addEventListener('click', () => { panel.replaceWith(formularioAlta(cr)); });
   panel.append(el('div', { className: 'acciones' }, editar));
@@ -416,7 +416,7 @@ function formularioAlta(cr) {
       el('li', { textContent: 'Subes solo obras tuyas o con permiso de sus autores.' }),
       el('li', { textContent: 'El equipo revisa cada obra antes de publicarla.' }),
       el('li', { textContent: 'Dices si usaste inteligencia artificial para crearla.' }),
-      el('li', { textContent: 'Recibes el 80 % de lo que se gaste en tu obra, en monedas de Genesis.' }),
+      el('li', { textContent: 'Recibes el 80 % de lo que se gaste en tu obra, en plata de Genesis.' }),
       el('li', { textContent: 'No pedimos datos personales.' })));
     f.append(el('label', { className: 'casilla' }, el('input', { type: 'checkbox', name: 'acepto', required: true }), ' Acepto las reglas de creadores'));
   }
@@ -445,7 +445,7 @@ function formularioObra() {
   f.append(campo('De qué trata (600 letras)', el('textarea', { name: 'descripcion', maxLength: 600, rows: 3 })));
   const edad = el('select', { name: 'edad' }); for (const e of EDADES) edad.append(el('option', { value: e, textContent: e }));
   f.append(campo('Para quién', edad));
-  f.append(campo('Precio sugerido en monedas (0 a 50)', el('input', { name: 'precio', type: 'number', min: 0, max: 50, value: 2 })));
+  f.append(campo('Precio sugerido en plata (0 a 50)', el('input', { name: 'precio', type: 'number', min: 0, max: 50, value: 2 })));
   const archivo = el('input', { name: 'archivo', type: 'file', accept: '.epub,application/epub+zip,image/png,image/jpeg,image/webp,application/zip,.zip' });
   f.append(campo('Archivo (hasta 50 MB)', archivo));
   const enlace = el('input', { name: 'enlace', type: 'url', placeholder: 'https://' });
@@ -479,7 +479,7 @@ function panelRevision(lista) {
   const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'EQUIPO · OBRAS POR REVISAR' }));
   if (!lista.length) { t.append(el('p', { className: 'sub', textContent: 'No hay obras por revisar.' })); return t; }
   for (const p of lista) {
-    const precio = el('input', { type: 'number', min: 0, max: 50, value: p.precio_sugerido ?? 0, 'aria-label': 'Precio en monedas' });
+    const precio = el('input', { type: 'number', min: 0, max: 50, value: p.precio_sugerido ?? 0, 'aria-label': 'Precio en plata' });
     const nota = el('input', { maxLength: 300, placeholder: 'Nota para el creador (opcional)', 'aria-label': 'Nota para el creador' });
     const aviso = el('p', { className: 'sub', role: 'status' });
     const decidir = async (decision) => {
@@ -493,7 +493,7 @@ function panelRevision(lista) {
       el('p', {}, el('strong', { textContent: p.titulo }), ` · ${p.tipo} · de ${p.creador || 'creador'}`),
       el('p', { className: 'sub', textContent: `${p.edad || 'Todo público'}${p.con_ia ? ' · hecho con ayuda de IA' : ''}${p.descripcion ? ` · ${p.descripcion}` : ''}` }),
       p.ver ? el('a', { href: p.ver, target: '_blank', rel: 'noopener', textContent: 'Ver el archivo' }) : p.enlace ? el('a', { href: p.enlace, target: '_blank', rel: 'noopener noreferrer', textContent: 'Abrir el enlace' }) : null,
-      campo('Precio en monedas', precio), nota, el('div', { className: 'acciones' }, aprobar, rechazar), aviso));
+      campo('Precio en plata', precio), nota, el('div', { className: 'acciones' }, aprobar, rechazar), aviso));
   }
   return t;
 }
@@ -540,7 +540,7 @@ function panelCodigos(lista) {
   });
   t.append(f);
   for (const c of lista || []) {
-    const da = [c.monedas && `${c.monedas} monedas`, c.xp && `${c.xp} XP`, c.doradas && `${c.doradas} dorada`, c.diamantes && `${c.diamantes} diamante`].filter(Boolean).join(' · ');
+    const da = [c.monedas && `${c.monedas} de plata`, c.xp && `${c.xp} XP`, c.doradas && `${c.doradas} dorada`, c.diamantes && `${c.diamantes} diamante`].filter(Boolean).join(' · ');
     const alternar = el('button', { type: 'button', className: 'boton secundario', textContent: c.activo ? 'Pausar' : 'Activar' });
     alternar.addEventListener('click', async () => { try { await api('/api/creadores', { accion: 'codigo-activo', codigo: c.codigo, activo: !c.activo }); pintarEquipo(); } catch (_) { /* sin cambio */ } });
     t.append(el('div', { className: 'obra' },

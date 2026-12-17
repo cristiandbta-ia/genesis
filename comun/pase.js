@@ -36,7 +36,7 @@ function misiones(p) {
   return ul;
 }
 const hechas = (p) => p.misiones.filter((m) => m.hecha).length;
-const premioTexto = (pr) => `Cada misión: +${pr.monedas} monedas y +${pr.xp} XP. Las 5: logro «Pase común».`;
+const premioTexto = (pr) => `Cada misión: +${pr.monedas} de plata y +${pr.xp} XP. Las 5: logro «Pase común».`;
 
 // Tarjeta del pase que ya compraste (Perfil y Salón).
 export function tarjetaComprado(p, { enlace = true } = {}) {

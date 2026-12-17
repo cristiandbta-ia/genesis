@@ -14,8 +14,8 @@ async function api(ruta, cuerpo) {
   if (!r.ok || j.error) throw new Error(j.error || 'No se pudo. Inténtalo de nuevo.');
   return j;
 }
-const MONEDAS = [['comun', 'Monedas comunes'], ['dorada', 'Monedas doradas'], ['diamante', 'Diamantes'], ['bq', 'BitQuest (BQ)']];
-const nombreMoneda = (m) => ({ comun: 'monedas', dorada: 'doradas', diamante: 'diamantes', bq: 'BQ' }[m] || m);
+const MONEDAS = [['comun', 'Plata'], ['dorada', 'Monedas doradas'], ['diamante', 'Diamantes'], ['bq', 'BitQuest (BQ)']];
+const nombreMoneda = (m) => ({ comun: 'de plata', dorada: 'doradas', diamante: 'diamantes', bq: 'BQ' }[m] || m);
 const duracion = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '');
 const ESTADO = { revision: 'En revisión del equipo', aprobada: 'A la venta', rechazada: 'Rechazada', retirada: 'Retirada' };
 

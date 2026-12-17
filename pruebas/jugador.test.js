@@ -103,7 +103,7 @@ globalThis.fetch = async (url, op = {}) => {
   ok(/PLAYER1/.test(linea) && /Nv 12/.test(linea) && /Elfo bardo/.test(linea) && /PRO · Élite B/.test(linea) && !/monedas/.test(linea), 'la línea debe tener solo nombre, nivel, rol y título: ' + linea);
   ok(filas[0].querySelector('.cuenta-detalle').hidden, 'el detalle debe estar cerrado');
   filas[0].querySelector('.cuenta-mas').click();
-  ok(!filas[0].querySelector('.cuenta-detalle').hidden && /monedas/.test(filas[0].textContent) && filas[0].querySelector('select'), 'Ver más no abre el detalle con el título');
+  ok(!filas[0].querySelector('.cuenta-detalle').hidden && /de plata/.test(filas[0].textContent) && filas[0].querySelector('select'), 'Ver más no abre el detalle con el título');
   ok(filas[0].querySelector('.cuenta-nombre').getAttribute('href') === `/jugador/?u=${ID}`, 'el nombre debe abrir el perfil público');
   const mostrar = d.getElementById('cuentas-filtro');
   ok(mostrar.options.length >= 15 && /Con reportes de conducta \(1\)/.test(mostrar.textContent) && /Streamers/.test(mostrar.textContent) && /Escritores \(1\)/.test(mostrar.textContent), 'filtros incompletos: ' + mostrar.textContent);
