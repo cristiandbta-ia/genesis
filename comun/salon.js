@@ -433,5 +433,5 @@ banner($('banner'));
 // Mapa de la G: los nombres de los juegos salen del catálogo.
 { const nombres = (l) => { const n = l.map((x) => x.nombre); return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : n.join(''); };
   const poner = (id, l) => { const e = $(id); if (e && l.length) e.textContent = nombres(l); };
-  poner('mapa-arcade', JUEGOS); poner('mapa-equipo', MULTI.filter((m) => m.tipo === 'equipo')); poner('mapa-duelos', MULTI.filter((m) => m.tipo === 'duelo')); }
+  poner('mapa-arcade', JUEGOS); poner('mapa-equipo', MULTI.filter((m) => m.tipo === 'equipo' && !m.prueba)); poner('mapa-duelos', MULTI.filter((m) => m.tipo === 'duelo')); }
 mostrar();
