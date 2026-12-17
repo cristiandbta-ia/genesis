@@ -1,5 +1,5 @@
 // Plantilla de Genesis · Esquiva. Cámbiala por tu juego: conserva las exportaciones y las reglas de abajo.
-// Reglas (las revisa el probador):
+// Reglas de compatibilidad (las revisa el probador; el servidor repite la partida para validar el puntaje):
 // - todo el azar sale de azar(semilla); nada de Math.random ni de la hora;
 // - solo sumas, restas, multiplicaciones, divisiones y Math.floor/min/max/abs/round (sin seno ni coseno);
 // - una acción como máximo por paso; 0 es «no hizo nada»;
