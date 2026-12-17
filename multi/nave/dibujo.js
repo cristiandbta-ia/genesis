@@ -100,7 +100,7 @@ export function dibujar(g, e, C, f, yo = 0, nombres = []) {
     for (let k = 0; k < 4 + m.tam * 2; k += 1) { const a = k * 1.7 + m.x; g.moveTo(m.x, m.y); g.lineTo(m.x + Math.cos(a) * (6 + m.tam * 5), m.y + Math.sin(a) * (6 + m.tam * 5)); }
     g.stroke(); sinBrillo(g); g.globalAlpha = 1;
   }
-  const meta = yoP ? urgente(e, yo) : null;
+  const meta = yoP ? (e.urgente ? e.urgente(e, yo) : urgente(e, yo)) : null;
   // Cuartos: piso con baldosas, puerta al pasillo, consola con su ícono; se iluminan cuando alguien los opera.
   for (const k of LISTA) {
     const c = CUARTOS[k]; const activo = e.activos[k]; const fuego = e.fuegos[k];
@@ -209,7 +209,7 @@ export function dibujar(g, e, C, f, yo = 0, nombres = []) {
   barra(g, C, f, 268, 5, 82, 'CALOR', e.calor, '#FF8A1F', e.calor > 80, t);
   texto(g, C, f, `${e.puntos} PTS`, 10, 34, C.acento, 13, 'left');
   texto(g, C, f, `NIVEL ${e.nivel}`, ANCHO - 10, 34, C.a2, 12, 'right');
-  const aviso = e.lluvia > 0 ? '¡LLUVIA DE METEOROS!' : e.fuga > 0 ? '¡FUGA! · A TRAJES' : e.gravedad > 0 ? 'SIN GRAVEDAD · más lentos' : e.calor > 85 ? '¡REACTOR CALIENTE!' : e.energia <= 0 ? 'SIN ENERGÍA' : e.casco < 30 ? '¡CASCO CRÍTICO!' : '';
+  const aviso = (e.avisoNave && e.avisoNave(e, yo)) || (e.lluvia > 0 ? '¡LLUVIA DE METEOROS!' : e.fuga > 0 ? '¡FUGA! · A TRAJES' : e.gravedad > 0 ? 'SIN GRAVEDAD · más lentos' : e.calor > 85 ? '¡REACTOR CALIENTE!' : e.energia <= 0 ? 'SIN ENERGÍA' : e.casco < 30 ? '¡CASCO CRÍTICO!' : '');
   if (aviso) texto(g, C, f, aviso, ANCHO / 2, 34, (t >> 3) % 2 ? '#FF5A3D' : '#FFD84A', 12);
   // Primera partida: tutorial de 3 pasos en la barra de abajo; después, solo un recordatorio al inicio.
   const paso = yoP && t > 0 && !e.fin ? tutorial(e, yoP) : null;
@@ -226,7 +226,7 @@ export function dibujar(g, e, C, f, yo = 0, nombres = []) {
     const c = CUARTOS[yoP.cuarto];
     const accion = c ? (e.fuegos[yoP.cuarto] ? (yoP.usar ? 'apagando' : 'mantén USAR') : yoP.usar ? 'operando' : 'mantén USAR') : '';
     texto(g, C, f, c ? `${TITULO[yoP.cuarto]} · ${accion}` : 'PASILLO', 122, ALTO - 42, c ? c.color : C.suave, 11, 'left');
-    texto(g, C, f, c ? (e.fuegos[yoP.cuarto] ? 'Apaga el fuego para que funcione' : QUE[yoP.cuarto]) : meta ? `Ve a ${TITULO[meta]}: sigue la flecha` : 'Toca un cuarto o usa el control', 122, ALTO - 25, C.tinta, 10, 'left');
+    texto(g, C, f, c ? (e.fuegos[yoP.cuarto] ? 'Apaga el fuego para que funcione' : (e.queCuarto && e.queCuarto(e, yo, yoP.cuarto)) || QUE[yoP.cuarto]) : meta ? `Ve a ${TITULO[meta]}: sigue la flecha` : 'Toca un cuarto o usa el control', 122, ALTO - 25, C.tinta, 10, 'left');
   }
   // Fin: la nave se apaga.
   if (e.fin) {

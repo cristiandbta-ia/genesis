@@ -12,6 +12,12 @@ const id = document.body.dataset.juego;
 const info = multiPorId(id);
 const sim = await import(`../multi/${id}/sim.js`);
 const pantalla = await import(`../multi/${id}/dibujo.js`);
+// Juegos con vistas (Tripulación 2: la nave y los cañones): cada vista trae sus controles, su palanca y su forma de apuntar.
+let vistaYo = null;
+const vistaDe = (e) => (sim.vista && e ? sim.vista(e, yo) : null);
+const pal = () => (sim.palancaDe ? sim.palancaDe(vistaYo) : sim.palanca);
+const controlesDe = () => sim.controles(yo, jugadores.length, vistaYo);
+const apuntarA = (x, y) => sim.apuntar(x, y, vistaYo);
 // Sonido: el juego que trae música (como Banda) suena desde el primer toque en la página.
 let audio = null;
 const encenderSonido = () => { if (audio || !pantalla.sonar) return; try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { audio = null; } };
@@ -153,29 +159,29 @@ function verMiraPropia(x, y) { miraVista = [x * ANCHO_LIENZO(), y * ALTO_LIENZO(
 const ANCHO_LIENZO = () => lienzo.width; const ALTO_LIENZO = () => lienzo.height;
 function armarPalanca() {
   const caja = $('mandos'); let capa = document.getElementById('palanca-capa'); if (capa) capa.remove();
-  if (!sim.palanca) return false;
+  const P = pal(); if (!P) return false;
   capa = document.createElement('div'); capa.id = 'palanca-capa'; capa.className = 'palanca-capa';
   const base = document.createElement('div'); base.className = 'palanca'; base.setAttribute('role', 'slider'); base.setAttribute('aria-label', 'Mover tu mira');
   const perilla = document.createElement('div'); perilla.className = 'palanca-perilla'; base.append(perilla);
   const botones = document.createElement('div'); botones.className = 'palanca-botones';
-  for (const c of sim.controles(yo, jugadores.length)) {
+  for (const c of controlesDe()) {
     const b = document.createElement('button'); b.type = 'button'; b.className = `palanca-boton${c.principal ? ' principal' : ''}`; b.textContent = c.etiqueta; b.setAttribute('aria-label', c.aria);
     b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); b.classList.add('apretado'); tocar(c.accion); });
     for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { if (b.classList.contains('apretado')) { b.classList.remove('apretado'); if (c.soltar) tocar(c.soltar); } });
     botones.append(b);
   }
   capa.append(base, botones); caja.append(capa);
-  if (sim.palanca.modo === 'posicion') {
+  if (P.modo === 'posicion') {
   // La palanca mueve la mira en proporción a cuánto la empujas: media palanca = media distancia, y al soltar se
   // queda quieta donde está (no sigue de largo). Solo al tope, pegada al borde, sigue avanzando despacio y parejo
   // para llegar a lo que quede lejos.
-  const ALCANCE = sim.palanca.alcance || 0.45; // fracción del ancho que recorre la mira con la palanca al tope
-  const BORDE = sim.palanca.borde || 0.5;      // pantallas por segundo al tope, siempre igual (sin acelerar)
-  const topeY = 1 - sim.palanca.alto; const ratio = ANCHO_LIENZO() / ALTO_LIENZO();
+  const ALCANCE = P.alcance || 0.45; // fracción del ancho que recorre la mira con la palanca al tope
+  const BORDE = P.borde || 0.5;      // pantallas por segundo al tope, siempre igual (sin acelerar)
+  const topeY = 1 - P.alto; const ratio = ANCHO_LIENZO() / ALTO_LIENZO();
   let dedo = null; let fx = 0; let fy = 0; let tope = false; let bx = 0.5; let by = 0.4; let ax = 0.5; let ay = 0.4; let previo = 0; let conocida = false;
-  const desdeEstado = () => { if (conocida) return; const m = estadoActual && sim.palanca.mira(estadoActual, yo); if (m) { ax = m[0]; ay = m[1]; conocida = true; } };
+  const desdeEstado = () => { if (conocida) return; const m = estadoActual && P.mira(estadoActual, yo); if (m) { ax = m[0]; ay = m[1]; conocida = true; } };
   desdeEstado();
-  const fijar = (x, y) => { ax = Math.max(0, Math.min(1, x)); ay = Math.max(0, Math.min(topeY, y)); verMiraPropia(ax, ay); enviarMira(sim.apuntar(ax, ay)); };
+  const fijar = (x, y) => { ax = Math.max(0, Math.min(1, x)); ay = Math.max(0, Math.min(topeY, y)); verMiraPropia(ax, ay); enviarMira(apuntarA(ax, ay)); };
   const mover = (ev) => {
     const r = base.getBoundingClientRect(); const radio = r.width / 2 || 1;
     let dx = ev.clientX - (r.left + radio); let dy = ev.clientY - (r.top + radio);
@@ -210,7 +216,7 @@ function armarPalanca() {
   // Modo velocidad (La nave): la palanca da velocidad a la mira.
   // La mira propia empieza donde la tiene la partida; la palanca le da velocidad.
   let dedo = null; let vx = 0; let vy = 0; let ax = 0.5; let ay = 0.4; let previo = 0;
-  const desdeEstado = () => { const m = estadoActual && sim.palanca.mira(estadoActual, yo); if (m) { ax = m[0]; ay = m[1]; } };
+  const desdeEstado = () => { const m = estadoActual && P.mira(estadoActual, yo); if (m) { ax = m[0]; ay = m[1]; } };
   desdeEstado();
   const mover = (ev) => {
     const r = base.getBoundingClientRect(); const radio = r.width / 2 || 1;
@@ -224,13 +230,13 @@ function armarPalanca() {
   base.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (base.setPointerCapture) try { base.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } dedo = ev.pointerId; base.classList.add('activa'); desdeEstado(); mover(ev); });
   base.addEventListener('pointermove', (ev) => { if (ev.pointerId === dedo) { ev.preventDefault(); mover(ev); } });
   for (const t of ['pointerup', 'pointercancel']) base.addEventListener(t, (ev) => { if (ev.pointerId === dedo) soltar(); });
-  const vuelta = ++palancaVuelta; const VEL = sim.palanca.vel || 1.4; // pantallas por segundo con la palanca al tope
+  const vuelta = ++palancaVuelta; const VEL = P.vel || 1.4; // pantallas por segundo con la palanca al tope
   const cuadro = (ahora) => {
     if (vuelta !== palancaVuelta || !document.getElementById('palanca-capa')) return;
     const dt = previo ? Math.min(0.05, (ahora - previo) / 1000) : 0; previo = ahora;
     if (jugando && (vx || vy)) {
-      ax = Math.max(0, Math.min(1, ax + vx * VEL * dt)); ay = Math.max(0, Math.min(1 - sim.palanca.alto, ay + vy * VEL * dt * 0.5625));
-      verMiraPropia(ax, ay); enviarMira(sim.apuntar(ax, ay));
+      ax = Math.max(0, Math.min(1, ax + vx * VEL * dt)); ay = Math.max(0, Math.min(1 - P.alto, ay + vy * VEL * dt * 0.5625));
+      if (!sim.miraDe || sim.miraDe(estadoActual, yo)) verMiraPropia(ax, ay); enviarMira(apuntarA(ax, ay));
     }
     requestAnimationFrame(cuadro);
   };
@@ -241,7 +247,7 @@ function armarMandos() {
   const m = $('mandos'); m.textContent = '';
   if (armarPalanca()) { m.classList.add('con-palanca'); return; }
   m.classList.remove('con-palanca');
-  const lista = sim.controles(yo, jugadores.length);
+  const lista = controlesDe();
   // Los botones van en filas (fila 1 arriba, 2 abajo) para que siempre quepan en la pantalla del celular.
   const filas = new Map();
   for (const c of lista) { const k = c.fila || 2; if (!filas.has(k)) filas.set(k, []); filas.get(k).push(c); }
@@ -271,8 +277,8 @@ lienzo.style.touchAction = 'none';
 let ultimaMira = 0; let miraEnviada = 0; let miraPendiente = 0; let miraTimer = null;
 function moverMira(ev) {
   const r = lienzo.getBoundingClientRect(); if (!r.width || !r.height) return;
-  const x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)); const y = Math.max(0, Math.min(1 - ((sim.palanca && sim.palanca.alto) || 0), (ev.clientY - r.top) / r.height));
-  verMiraPropia(x, y); enviarMira(sim.apuntar(x, y));
+  const x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)); const y = Math.max(0, Math.min(1 - ((pal() && pal().alto) || 0), (ev.clientY - r.top) / r.height));
+  if (!sim.miraDe || sim.miraDe(estadoActual, yo)) verMiraPropia(x, y); enviarMira(apuntarA(x, y));
 }
 function enviarMira(a) {
   if (!a || a === miraEnviada) return;
@@ -291,7 +297,7 @@ lienzo.addEventListener('pointerdown', (ev) => {
   ev.preventDefault();
   if (sim.apuntar) { apuntando.add(ev.pointerId); miraEnviada = 0; moverMira(ev); return; }
   const r = lienzo.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width; const y = (ev.clientY - r.top) / r.height;
-  const lista = sim.controles(yo, jugadores.length);
+  const lista = controlesDe();
   let c = null;
   if (sim.toque) { const a = sim.toque(x, yo, jugadores.length, y); c = a ? (lista.find((b) => b.accion === a) || { accion: a, soltar: sim.soltarDe ? sim.soltarDe(a) : 0 }) : null; }
   else c = lista.find((b) => b.etiqueta === (x < 0.5 ? '◀' : '▶')) || null;
@@ -313,7 +319,7 @@ function empezar(semillaRecibida) {
   if (anfitrion && canal) canal.enviar('empieza', { semilla, jugadores });
   const e = sim.crear(semilla, n); estadoActual = e; miraVista = null;
   colas = jugadores.map(() => []); tics = { paso: 0, entradas: new Map(), controles: new Map(), ultimo: performance.now(), n: -1 };
-  enJuego = true; jugando = true; armarMandos();
+  vistaYo = vistaDe(e); enJuego = true; jugando = true; armarMandos();
   ver(['pantalla']); $('mandos').classList.remove('oculto'); aviso(anfitrion && !canal ? '' : 'Partida en línea.');
   const mia = ++corrida; const pasos = reloj(); let pendientes = []; let seq = 0;
   const paso = () => {
@@ -343,7 +349,9 @@ function empezar(semillaRecibida) {
       if (performance.now() - tics.ultimo > 4000 && !e.fin) aviso('Esperando al anfitrión…');
     }
     // Tu mira se dibuja donde está tu dedo (la de la partida la alcanza en unos pasos).
-    const p = e.jug && e.jug[yo]; const prevista = p && miraVista && typeof p.mx === 'number' && performance.now() < miraVistaHasta && !e.fin;
+    // Juegos con vistas: si cambió dónde estás (la nave o los cañones), cambian los controles.
+    if (sim.vista && jugando) { const v = vistaDe(e); if (v !== vistaYo) { vistaYo = v; miraVista = null; armarMandos(); } }
+    const p = sim.miraDe ? sim.miraDe(e, yo) : e.jug && e.jug[yo]; const prevista = p && miraVista && typeof p.mx === 'number' && performance.now() < miraVistaHasta && !e.fin;
     const real = prevista ? [p.mx, p.my] : null;
     if (prevista) { p.mx = miraVista[0]; p.my = miraVista[1]; }
     pantalla.dibujar(g, e, C, fuente, yo, jugadores.map((p2) => p2.nombre));

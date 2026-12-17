@@ -164,7 +164,7 @@ for (const m of MULTI) {
 
 // Tripulación 2: la mira se mueve, el arma común rompe, los grandes se parten y los misiles revientan.
 {
-  const sim = await import('../multi/tripulacion2/sim.js');
+  const sim = await import('../multi/tripulacion2/frente.js');
   const e = sim.crear(3, 2); e.rocas = []; e.paso = 1;
   const cero = () => [0, 0];
   sim.avanzar(e, [sim.apuntar(0.5, 250 / 640), 0]);
@@ -195,6 +195,34 @@ for (const m of MULTI) {
   const b = sim.crear(5, 2); while (!b.fin) sim.avanzar(b, [sim.bot(b, 0), sim.bot(b, 1)]);
   if (b.paso < a.paso * 3) throw new Error('tripulacion2: los bots no defienden la nave');
   console.log(`tripulacion2: mira, arma común, meteoros que se parten y misiles funcionan; sin defenderse ${Math.round(a.paso / 60)} s, con bots ${Math.round(b.paso / 60)} s`);
+}
+
+// Tripulación 2 completa: empieza en la nave, la alerta lleva a la artillería, USAR sube a los cañones y la oleada
+// termina con todos de vuelta en la nave. Los golpes de la oleada le quitan casco a la nave.
+{
+  const sim = await import('../multi/tripulacion2/sim.js');
+  const e = sim.crear(4, 2);
+  if (e.vista.join() !== 'nave,nave' || e.fase !== 'calma') throw new Error('tripulacion2: no empieza dentro de la nave');
+  if (sim.controles(0, 2, 'nave')[0].accion !== sim.USAR || !sim.controles(0, 2, 'frente').some((c) => c.accion === sim.MISIL)) throw new Error('tripulacion2: controles por vista');
+  while (e.fase === 'calma') sim.avanzar(e, [0, 0]);
+  if (e.fase !== 'alerta') throw new Error('tripulacion2: no sonó la alerta');
+  // USAR fuera de la artillería no sube a los cañones; en la artillería sí.
+  sim.avanzar(e, [sim.USAR, 0]); if (sim.vista(e, 0) !== 'nave') throw new Error('tripulacion2: subió a los cañones sin estar en la artillería');
+  const [ax, ay] = [180 / 360, 422 / 640];
+  sim.avanzar(e, [sim.SOLTAR, 0]); sim.avanzar(e, [sim.apuntar(ax, ay, 'nave'), 0]);
+  let k = 0; while (e.jug[0].cuarto !== 'artilleria' && k < 600) { sim.avanzar(e, [0, 0]); k += 1; }
+  sim.avanzar(e, [sim.USAR, 0]);
+  if (sim.vista(e, 0) !== 'frente' || sim.vista(e, 1) !== 'nave') throw new Error('tripulacion2: USAR en la artillería no subió a los cañones');
+  sim.avanzar(e, [sim.VOLVER, 0]); if (sim.vista(e, 0) !== 'nave') throw new Error('tripulacion2: NAVE no regresó a la nave');
+  sim.avanzar(e, [sim.USAR, 0]); while (e.fase === 'alerta') sim.avanzar(e, [0, 0]);
+  if (e.fase !== 'oleada') throw new Error('tripulacion2: no empezó la oleada');
+  const casco = e.casco; while (e.fase === 'oleada' && !e.fin) sim.avanzar(e, [0, 0]);
+  if (e.casco >= casco) throw new Error('tripulacion2: la oleada sin defensa no le quitó casco a la nave');
+  if (!e.fin && e.vista.join() !== 'nave,nave') throw new Error('tripulacion2: al terminar la oleada no volvieron a la nave');
+  // Con bots aguantan varias oleadas.
+  const b = sim.crear(11, 2); while (!b.fin && b.paso < 60 * 60 * 10) sim.avanzar(b, [sim.bot(b, 0), sim.bot(b, 1)]);
+  if (b.oleada < 2) throw new Error('tripulacion2: los bots no pasaron de la primera oleada');
+  console.log(`tripulacion2 completa: nave → alerta → artillería → cañones → nave; con bots ${b.oleada} oleadas en ${Math.round(b.paso / 60)} s`);
 }
 
 // Banda: cada quien con su propia pantalla de Ritmo de 4 carriles, mismas reglas, top en vivo.

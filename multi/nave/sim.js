@@ -82,7 +82,7 @@ function lanzar(e) {
   e.meteoros.push({ id: e.sigue++, x, y, dx: (tx - x) / pasos, dy: (ty - y) / pasos, hp: tam, max: tam, tam, golpe: 0 });
 }
 
-function incendiar(e) {
+export function incendiar(e) {
   const libres = LISTA.filter((k) => !e.fuegos[k]);
   // Al principio no más de 2 incendios a la vez; desde el nivel 4, hasta 3.
   if (!libres.length || LISTA.length - libres.length >= (e.nivel < 4 ? 2 : 3)) return;
@@ -115,8 +115,10 @@ export function avanzar(e, acciones) {
   if (nivel > e.nivel) { e.nivel = nivel; e.eventos.push({ tipo: 'nivel' }); }
   // Eventos de la nave: lluvia, fuga de oxígeno o falla de gravedad.
   // Llegan cada 18 a 28 s, nunca dos juntos; en el nivel 1 todavía no falla la gravedad.
-  if (e.paso >= e.proxEvento && !e.lluvia && !e.fuga && !e.gravedad) {
-    const t = e.r(); e.evento = e.nivel < 2 ? (t < 0.55 ? 'lluvia' : 'fuga') : t < 0.4 ? 'lluvia' : t < 0.7 ? 'fuga' : 'gravedad';
+  // e.sinMeteoros: la nave va dentro de Tripulación 2, donde los meteoros llegan en oleadas por la artillería
+  // (aquí no caen desde arriba ni hay lluvia); e.pausaEventos detiene los eventos durante la alerta y la oleada.
+  if (e.paso >= e.proxEvento && !e.lluvia && !e.fuga && !e.gravedad && !e.pausaEventos) {
+    const t = e.r(); e.evento = e.sinMeteoros ? (e.nivel < 2 || t < 0.6 ? 'fuga' : 'gravedad') : e.nivel < 2 ? (t < 0.55 ? 'lluvia' : 'fuga') : t < 0.4 ? 'lluvia' : t < 0.7 ? 'fuga' : 'gravedad';
     if (e.evento === 'lluvia') e.lluvia = 420;
     else if (e.evento === 'fuga') { e.fuga = 150; e.fugaEn = FUGAS[Math.floor(e.r() * FUGAS.length)]; }
     else e.gravedad = 500;
@@ -174,7 +176,7 @@ export function avanzar(e, acciones) {
   }
   // Meteoros nuevos y los que llegan.
   const cada = Math.max(22, Math.round((210 - e.nivel * 12) / (e.lluvia > 0 ? 2.5 : 1) / (0.8 + 0.1 * e.n)));
-  if (e.paso >= 120 && e.paso % cada === 0) lanzar(e);
+  if (!e.sinMeteoros && e.paso >= 120 && e.paso % cada === 0) lanzar(e);
   for (const m of e.meteoros) {
     if (m.hp <= 0) continue;
     m.x += m.dx; m.y += m.dy; if (m.golpe > 0) m.golpe -= 1;

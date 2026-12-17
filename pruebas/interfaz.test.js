@@ -159,16 +159,26 @@ for (const j of JUEGOS) {
 {
   const m = MULTI.find((x) => x.id === 'tripulacion2');
   const { w, fotos } = await probarMaquina(m, '/multi/tripulacion2/', 'multi', 'multi');
-  const d = w.document; const mia = () => JSON.parse(fotos.anfitrion.at(-1)).jug[0];
+  const d = w.document; const estado = () => JSON.parse(fotos.anfitrion.at(-1)); const mia = () => estado().f.jug[0];
   d.getElementById('practicar').click(); await espera();
-  // Thumbstick abajo a la izquierda y DISPARAR / MISIL abajo a la derecha, sobre la cabina (no en la vista de los meteoros).
-  const capa = d.getElementById('palanca-capa');
-  if (!capa || !capa.querySelector('.palanca .palanca-perilla') || [...capa.querySelectorAll('.palanca-boton')].map((b) => b.textContent).join(' ') !== 'DISPARAR MISIL') throw new Error('tripulacion2: falta el thumbstick o sus botones');
-  if (capa.closest('.pantalla') || !capa.closest('#mandos')) throw new Error('tripulacion2: los controles deben ir debajo de la pantalla, no encima');
-  if (!d.getElementById('mandos').classList.contains('con-palanca') || d.querySelector('#mandos .fila-mandos')) throw new Error('tripulacion2: con el thumbstick no van los botones de siempre');
   const lienzo = d.getElementById('lienzo');
   lienzo.getBoundingClientRect = () => ({ left: 0, top: 0, width: 360, height: 640 });
   const ev = (tipo, x, y) => { const e = new w.Event(tipo, { cancelable: true }); e.clientX = x; e.clientY = y; e.pointerId = 1; e.pointerType = 'touch'; lienzo.dispatchEvent(e); };
+  // Empieza dentro de la nave: solo USAR. Tocar la artillería te lleva caminando; con la alerta, USAR sube a los cañones.
+  const botones = () => [...d.getElementById('palanca-capa').querySelectorAll('.palanca-boton')].map((b) => b.textContent).join(' ');
+  await bombear(2);
+  if (botones() !== 'USAR' || estado().vista[0] !== 'nave') throw new Error(`tripulacion2: no empieza en la nave con USAR (${botones()})`);
+  ev('pointerdown', 180, 422); ev('pointerup', 180, 422);
+  await bombear(400, () => estado().fase === 'alerta' && estado().jug[0].cuarto === 'artilleria');
+  if (estado().fase !== 'alerta' || estado().jug[0].cuarto !== 'artilleria') throw new Error('tripulacion2: no llegó la alerta o no caminó a la artillería');
+  const usar = d.getElementById('palanca-capa').querySelector('.palanca-boton');
+  usar.dispatchEvent(new w.Event('pointerdown', { cancelable: true })); await bombear(3);
+  if (estado().vista[0] !== 'frente') throw new Error('tripulacion2: USAR en la artillería no subió a los cañones');
+  // Thumbstick abajo a la izquierda y DISPARAR / MISIL / NAVE abajo a la derecha, sobre la cabina (no en la vista de los meteoros).
+  const capa = d.getElementById('palanca-capa');
+  if (!capa || !capa.querySelector('.palanca .palanca-perilla') || botones() !== 'DISPARAR MISIL NAVE') throw new Error(`tripulacion2: falta el thumbstick o sus botones (${botones()})`);
+  if (capa.closest('.pantalla') || !capa.closest('#mandos')) throw new Error('tripulacion2: los controles deben ir debajo de la pantalla, no encima');
+  if (!d.getElementById('mandos').classList.contains('con-palanca') || d.querySelector('#mandos .fila-mandos')) throw new Error('tripulacion2: con el thumbstick no van los botones de siempre');
   ev('pointerdown', 40, 60); await bombear(10);
   if (Math.abs(mia().mx - 45) > 1 || Math.abs(mia().my - 65) > 1) throw new Error(`tripulacion2: tocar no movió la mira (${mia().mx}, ${mia().my})`);
   ev('pointermove', 300, 400); await new Promise((r) => setTimeout(r, 130)); await bombear(10); ev('pointerup', 300, 400);
@@ -192,7 +202,7 @@ for (const j of JUEGOS) {
   disparar.dispatchEvent(new w.Event('pointerup')); await bombear(2);
   if (mia().fuego) throw new Error('tripulacion2: soltar DISPARAR no dejó de disparar');
   await bombear(6000, () => visible(w, 'final'));
-  console.log('tripulacion2: thumbstick abajo a la izquierda, DISPARAR y MISIL translúcidos a la derecha; la mira también se mueve arrastrando');
+  console.log('tripulacion2: empieza en la nave, la alerta lleva a la artillería y USAR sube a los cañones; thumbstick, DISPARAR, MISIL y NAVE; la mira también se mueve arrastrando');
 }
 
 // Juegos en línea: practicar solo (equipo) o contra la máquina (1 vs 1) sin red.
