@@ -103,7 +103,7 @@ function campoFicha(def, valor) {
   if (def.tipo === 'select') { control = el('select', { name: nombre }, el('option', { value: '', textContent: 'Elige…' }), ...def.opciones.map((o) => el('option', { value: o, textContent: o, selected: o === valor }))); }
   else if (def.tipo === 'nota') control = el('input', { type: 'number', name: nombre, min: 0, max: 10, step: 0.5, value: valor ?? '' });
   else if (def.tipo === 'lineas') control = el('textarea', { name: nombre, rows: 3, value: Array.isArray(valor) ? valor.join('\n') : valor || '', placeholder: `Una por renglón (máximo ${def.max})` });
-  else control = el('input', { type: def.tipo === 'enlace' ? 'url' : 'text', name: nombre, maxLength: def.max || 300, value: valor || '' });
+  else control = el('input', { type: def.tipo === 'enlace' && nombre !== 'jugar' ? 'url' : 'text', name: nombre, maxLength: def.max || 300, value: valor || '' });
   return el('label', {}, `${def.nombre}${def.obligatorio ? ' *' : ''}`, control);
 }
 

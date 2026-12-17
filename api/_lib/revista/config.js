@@ -39,10 +39,14 @@ export const CRITERIOS = [
 export const EDADES = ['Todo público', '7 años o más', '10 años o más', '13 años o más', '16 años o más', '18 años o más'];
 export const COPIAS = ['Comprada por la revista', 'Cedida por el estudio', 'Juego de la casa', 'Gratis para todos'];
 
+// Juegos externos citados: solo su tráiler o demo en YouTube, para apoyarlos con vistas. Sin enlaces a tiendas ni a donde jugarlos.
+const VIDEOS = { id: 'videos', nombre: 'Tráilers o demos en YouTube de los juegos citados (uno por renglón: Juego | enlace)', tipo: 'lineas', max: 6 };
+
 // Formato fijo de cada sección: los datos de la ficha. tipo: texto, lineas (una por renglón), nota, select, enlace, casilla.
 export const FORMATOS = {
   noticias: [
     { id: 'por_que_importa', nombre: 'Por qué importa', tipo: 'texto', max: 280, obligatorio: true },
+    VIDEOS,
   ],
   resenas: [
     { id: 'juego', nombre: 'Juego', tipo: 'texto', max: 80, obligatorio: true },
@@ -61,7 +65,8 @@ export const FORMATOS = {
     { id: 'lo_mejor', nombre: 'Lo mejor', tipo: 'lineas', max: 4, obligatorio: true },
     { id: 'lo_que_falla', nombre: 'Lo que falla', tipo: 'lineas', max: 4, obligatorio: true },
     { id: 'si_te_gusto', nombre: 'Si te gustó…', tipo: 'texto', max: 120 },
-    { id: 'tienda', nombre: 'Dónde comprarlo o apoyarlo', tipo: 'enlace' },
+    { id: 'jugar', nombre: 'Jugar ahora, solo si es un juego de Genesis (por ejemplo /juegos/ritmo/)', tipo: 'enlace' },
+    { id: 'video', nombre: 'Tráiler o demo en YouTube (juegos externos: nunca enlaces a tiendas)', tipo: 'enlace' },
     { id: 'promocion', nombre: 'Juego del programa «Promociona tu juego»', tipo: 'casilla' },
   ],
   entrevistas: [
@@ -70,10 +75,12 @@ export const FORMATOS = {
     { id: 'estudio', nombre: 'Estudio', tipo: 'texto', max: 80 },
     { id: 'pais', nombre: 'País', tipo: 'texto', max: 40 },
     { id: 'juego', nombre: 'Juego del que hablamos', tipo: 'texto', max: 80 },
+    VIDEOS,
     { id: 'medio', nombre: 'Cómo fue', tipo: 'select', opciones: ['En persona', 'Videollamada', 'Por escrito'], obligatorio: true },
     { id: 'aprobada', nombre: 'La persona entrevistada leyó y aprobó el texto final', tipo: 'casilla', obligatorio: true },
   ],
   eventos: [
+    VIDEOS,
     { id: 'evento', nombre: 'Evento', tipo: 'texto', max: 80, obligatorio: true },
     { id: 'fecha_evento', nombre: 'Cuándo fue', tipo: 'texto', max: 60, obligatorio: true },
     { id: 'lugar', nombre: 'Dónde', tipo: 'texto', max: 80, obligatorio: true },
@@ -88,6 +95,7 @@ export const FORMATOS = {
     { id: 'resultado', nombre: 'Al terminar tendrás', tipo: 'texto', max: 160, obligatorio: true },
   ],
   mesa: [
+    VIDEOS,
     { id: 'juego_mesa', nombre: 'Juego de mesa', tipo: 'texto', max: 80, obligatorio: true },
     { id: 'videojuego', nombre: 'Videojuego', tipo: 'texto', max: 80, obligatorio: true },
     { id: 'relacion', nombre: 'Relación', tipo: 'select', opciones: ['Adaptación oficial', 'Inspirado en', 'Toma una mecánica'], obligatorio: true },
@@ -110,7 +118,7 @@ export const ESPACIOS = {
 export const LIMITES = { titulo: [8, 110], entrada: [20, 280], cuerpo: [200, 30000], fuentes: 12 };
 
 // «Promociona tu juego» (PROPUESTA): un colega postula su videojuego externo (Steam, itch.io, consolas, celular) y Genesis
-// le da publicidad interna, reseña honesta y videos con el material que el estudio autoriza, invitando a comprarlo o apoyarlo.
+// le da publicidad interna, reseña honesta y videos con el material que el estudio autoriza, invitando a ver su video promocional en YouTube (sin enlaces a tiendas en lo publicado).
 export const PROMO = {
   semanas: 4,
   cupos: 2, // juegos promocionados al mismo tiempo
@@ -123,10 +131,10 @@ export const PROMO = {
   copias: ['Enviaré una clave para la reseña', 'Hay demo o versión gratis pública', 'Por ahora no'],
   pide: ['Reseña', 'Video corto', 'Video de gameplay', 'Publicidad en Genesis', 'Noticia de lanzamiento'],
   paquete: [
-    ['Ficha en la vitrina', 'Tu juego en «Juegos promocionados» con botón directo a tu tienda (Steam, itch.io, Epic, consolas o celular).'],
+    ['Ficha en la vitrina', 'Tu juego en «Juegos promocionados» con botón a tu video promocional en YouTube.'],
     ['Publicidad en Genesis', 'Tu juego rota en los espacios de anuncios de la revista y en la pausa entre partidas del salón, marcado «Promocionado».'],
     ['Reseña honesta', 'Con el formato de la revista y calificación independiente. Si solo hay demo, «Primeras impresiones» sin calificación.'],
-    ['Videos', 'Un video corto vertical y uno de gameplay con tu tráiler, tus capturas o lo que jugamos, siempre con crédito y enlace a tu tienda.'],
+    ['Videos', 'Un video corto vertical y uno de gameplay con tu tráiler, tus capturas o lo que jugamos, siempre con crédito y enlace a tu video promocional.'],
     ['Noticia', 'Si lanzas, sales en acceso anticipado o abres demo durante la promoción, lo contamos en Noticias.'],
   ],
   reglas: [

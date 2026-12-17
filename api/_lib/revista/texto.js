@@ -7,6 +7,13 @@ export function enlaceSeguro(v) {
   try { const u = new URL(String(v || '').trim()); return u.protocol === 'https:' ? u.toString() : ''; } catch { return ''; }
 }
 
+// Solo videos de YouTube (tráiler, demo o video promocional): la revista no enlaza a tiendas ni a donde jugar juegos externos.
+export function enlaceYouTube(v) {
+  const u = enlaceSeguro(v); if (!u) return '';
+  const h = new URL(u).hostname.replace(/^(www|m)\./, '');
+  return h === 'youtube.com' || h === 'youtu.be' ? u : '';
+}
+
 export function slugDe(titulo) {
   return String(titulo || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70).replace(/-+$/g, '') || 'articulo';
