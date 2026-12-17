@@ -28,8 +28,9 @@ ok(r.detalle.some(([t]) => /5 partidas seguidas/.test(t)), 'sin bono de 5 seguid
 ok(registrarVisita(s, '2026-12-15').xp === 1 && registrarVisita(s, '2026-12-15').xp === 0 && registrarVisita(s, '2026-12-16').xp === 2, 'visita y racha');
 for (let d = 17; d <= 30; d += 1) registrarVisita(s, `2026-12-${d}`);
 ok(registrarVisita(s, '2026-12-31').xp === XP.rachaTope, 'la racha de visitas no tiene tope');
-// En línea: bono solo con 2 o más personas.
-ok(registrarEnLinea(estadoVacio(), { juego: 'banda', personas: 1, fecha: '2026-12-15', hora: 12 }).detalle.length === 0, 'en línea solo dio bono');
+// En línea: el bono de partida en línea solo con 2 o más personas; solo contra la máquina da el de práctica.
+{ const d = registrarEnLinea(estadoVacio(), { juego: 'banda', personas: 1, fecha: '2026-12-15', hora: 12 }).detalle;
+  ok(!d.some(([t]) => /Partida en línea/.test(t)) && d.some(([t, x]) => /Práctica/.test(t) && x === XP.practica), 'en línea solo dio bono o no dio práctica'); }
 r = registrarEnLinea(s, { juego: 'banda', personas: 4, anfitrion: true, logros: ['banda-primero', 'inventada'], fecha: '2026-12-15', hora: 12 });
 ok(r.detalle.some(([, x]) => x === XP.enLinea) && r.insignias.some((b) => b.id === 'cuarteto') && r.insignias.some((b) => b.id === 'banda-primero'), 'partida en línea de 4');
 // Actividad y unir: unir solo pasa insignias fáciles de jugar.

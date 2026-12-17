@@ -53,4 +53,13 @@ for (const j of [...JUEGOS_EN_LINEA, 'nave']) {
   assert.ok(r2.xp >= XP.enLinea, `${j} da ${r2.xp} XP`);
 }
 
+// Practicar solo contra la máquina también da XP por partida.
+{ const r3 = registrarEnLinea(estadoVacio(), { juego: 'rebote', personas: 1, segundos: 0, fecha: '2026-12-16', hora: 12 });
+  assert.equal(r3.detalle.find(([t]) => t.startsWith('Práctica'))[1], XP.practica); }
+
+// Ajedrez practicando solo: 5 seguidas dan el bono y una partida larga da XP por minutos.
+{ const s4 = estadoVacio(); let seg = 0, min = 0;
+  for (let k = 0; k < 5; k += 1) { const r4 = registrarEnLinea(s4, { juego: 'ajedrez', personas: 1, segundos: 30 * 60, fecha: '2026-12-16', hora: 12 }); seg += xpDe(r4, 'seguidas'); min += xpDe(r4, 'min activos'); }
+  assert.equal(seg, XP.seguidas5); assert.equal(min, 5 * 3 * XP.tiempo); }
+
 console.log('tiempo ok · 5 XP por 10 min, tope 3 h, doble al volver, seguidas en todos los juegos');
