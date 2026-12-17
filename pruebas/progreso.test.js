@@ -123,6 +123,10 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
     ok(r2.coleccionista - r0.coleccionista === 15 && r2.mecenas - r0.mecenas === 16, 'un pase raro suma además su rareza (10) a los dos roles');
   }
   ok(['poco-comun', 'rara', 'epica', 'legendaria', 'mitica', 'magnifica'].every((x) => porId[`pase-${x}`] && porId[`pase-${x}`].pronto), 'insignias de pase por rareza');
+  { const s = estadoVacio(); registrarVisita(s, '2026-12-10'); registrarVisita(s, '2026-12-11'); s.protectores = 2; registrarVisita(s, '2026-12-14');
+    ok(s.rachaVisita === 3 && s.protectores === 0, `2 protectores cubren 2 días sin entrar: racha ${s.rachaVisita}, quedan ${s.protectores}`);
+    const v = estadoVacio(); registrarVisita(v, '2026-12-10'); v.protectores = 1; registrarVisita(v, '2026-12-13');
+    ok(v.rachaVisita === 1 && v.protectores === 1, 'con 1 protector y 2 días sin entrar la racha se corta y el protector se guarda'); }
   { const s = estadoVacio(); s.insignias = {}; const r = registrarCompraBazar(s, 'mitica', '2026-12-16');
     ok(r.insignias.some((b) => b.id === 'obj-mitica') && s.insignias['obj-mitica'] && !s.insignias['obj-mitica-5'], 'un objeto mítico no dio su logro');
     for (let i = 0; i < 4; i += 1) registrarCompraBazar(s, 'mitica', '2026-12-16');

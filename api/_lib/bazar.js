@@ -6,6 +6,8 @@
 // BQ queda listo en el código pero cerrado: solo los fundadores lo usan hasta que se abra (BQ_ABIERTO).
 //   GET ?bazar=1                                   → ventas abiertas, tu bolsa de objetos, tus saldos y la bolsa interna
 //   GET ?bazar=pieza&id=                           → historial de una pieza: dueños, precios y regalías
+// Venta de monedas: diamantes y BQ a precio libre, cobrando en plata o doradas (lo que vendes queda apartado).
+//   POST { accion: 'bazar-monedas-vender', moneda, cantidad, cobra, precio } · 'bazar-monedas-quitar' { oferta } · 'bazar-monedas-comprar' { oferta }
 //   POST { accion: 'bazar-vender', objeto, moneda, precio } → pones a la venta un objeto de tu bolsa
 //   POST { accion: 'bazar-quitar', venta }         → quitas tu venta
 //   POST { accion: 'bazar-comprar', venta }        → compras
@@ -21,7 +23,7 @@ export const REGALIA = 0.05;
 // BitQuest: todo está listo para pagar en BQ, pero no se abre a los jugadores hasta que el fundador lo diga.
 export const BQ_ABIERTO = false;
 export const monedasPara = (fundador) => (BQ_ABIERTO || fundador ? MONEDAS_BAZAR : MONEDAS_BAZAR.filter((m) => m !== 'bq'));
-const decimales = (moneda) => (moneda === 'bq' ? 8 : 4);
+const decimales = () => 4; // BQ en unidades desde 0.0001; doradas y diamantes también con 4 decimales
 const redondear = (x, moneda) => { const f = 10 ** decimales(moneda); return Math.round(Number(x) * f) / f; };
 
 async function saldos(u, fundador) {
@@ -71,6 +73,9 @@ export async function bazar(req, res, u) {
       fundador ? sb('bolsa_interna?select=moneda,cantidad') : Promise.resolve(null),
     ]);
     const ventas = ventas0.filter((v) => permitidas.includes(v.moneda));
+    const ofertas0 = (await sb('baz_monedas?select=id,vendedor,moneda,cantidad,cobra,precio,creado&activa=eq.true&order=creado.desc&limit=200')).filter((o) => permitidas.includes(o.moneda) && permitidas.includes(o.cobra));
+    const nOfertas = await nombresDe(ofertas0.map((o) => o.vendedor));
+    const ofertas = ofertas0.map((o) => ({ id: o.id, moneda: o.moneda, cantidad: Number(o.cantidad), cobra: o.cobra, precio: Number(o.precio), creado: o.creado, vendedor: nOfertas[o.vendedor] || 'Jugador', vendedorId: o.vendedor, mia: Boolean(u && o.vendedor === u.id) }));
     const inv = ventas.length ? await sb(`inventario?select=id,objeto,ejemplar,codigo&id=in.(${ventas.map((v) => v.inventario).join(',')})`) : [];
     const mios = u && !nino ? await sb(`inventario?select=id,objeto,obtenido,origen,ejemplar,codigo&dueno=eq.${u.id}&order=obtenido.desc&limit=500`) : [];
     const colDe = await coleccionables([...inv, ...mios]);
@@ -87,6 +92,7 @@ export async function bazar(req, res, u) {
       bolsaDeObjetos: mios.map((x) => ({ id: x.id, origen: x.origen, obtenido: x.obtenido, objeto: obj(x.objeto), coleccionable: colDe(x), venta: (ventas0.find((v) => v.inventario === x.id) || {}).id || null })),
       saldos: u && !nino ? await saldos(u, fundador) : null,
       bolsaInterna: bolsa ? Object.fromEntries(bolsa.map((b) => [b.moneda, Number(b.cantidad)])) : null,
+      ofertas: nino ? [] : ofertas, venderMonedas: permitidas.filter((m) => m === 'diamante' || m === 'bq'),
       comision: COMISION, regalia: REGALIA, monedas: permitidas, bqAbierto: BQ_ABIERTO,
     });
   }
@@ -106,6 +112,37 @@ export async function bazar(req, res, u) {
     const nueva = await sb('baz_ventas', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ inventario: id, vendedor: u.id, moneda, precio }) }).catch(() => null);
     if (!nueva || !nueva.length) return res.status(400).json({ error: 'Ese objeto ya está a la venta.' });
     return res.status(200).json({ activo: true, ok: true, venta: nueva[0].id });
+  }
+  if (b.accion === 'bazar-monedas-vender') {
+    const moneda = String(b.moneda || ''); const cobra = String(b.cobra || '');
+    if (!['diamante', 'bq'].includes(moneda) || !permitidas.includes(moneda)) return res.status(400).json({ error: moneda === 'bq' ? 'BitQuest aún no está abierto.' : 'Elige qué vendes: diamantes o BQ.' });
+    if (!['comun', 'dorada'].includes(cobra)) return res.status(400).json({ error: 'Elige si cobras en plata o en doradas.' });
+    const cantidad = moneda === 'diamante' ? Math.floor(Number(b.cantidad)) : Math.floor(Number(b.cantidad) * 1e4) / 1e4;
+    if (!(cantidad >= (moneda === 'bq' ? 0.0001 : 1)) || cantidad > 1e9) return res.status(400).json({ error: moneda === 'bq' ? 'Vende desde 0.0001 BQ.' : 'Vende al menos 1 diamante.' });
+    const precio = cobra === 'comun' ? Math.round(Number(b.precio)) : Math.round(Number(b.precio) * 1e4) / 1e4;
+    if (!(precio > 0) || precio > 1e9) return res.status(400).json({ error: 'Pon un precio mayor que cero.' });
+    try { const id = await sb('rpc/baz_monedas_publicar', { method: 'POST', body: JSON.stringify({ p_vendedor: u.id, p_moneda: moneda, p_cantidad: cantidad, p_cobra: cobra, p_precio: precio }) }); return res.status(200).json({ activo: true, ok: true, oferta: id }); }
+    catch (_) { return res.status(409).json({ error: moneda === 'bq' ? 'No tienes esos BQ.' : 'No tienes esos diamantes.' }); }
+  }
+  if (b.accion === 'bazar-monedas-quitar') {
+    const id = Number(b.oferta); if (!Number.isInteger(id)) return res.status(400).json({ error: 'Oferta desconocida.' });
+    try { await sb('rpc/baz_monedas_quitar', { method: 'POST', body: JSON.stringify({ p_id: id, p_vendedor: u.id }) }); return res.status(200).json({ activo: true, ok: true }); }
+    catch (_) { return res.status(400).json({ error: 'Esa oferta ya no está.' }); }
+  }
+  if (b.accion === 'bazar-monedas-comprar') {
+    const id = Number(b.oferta); if (!Number.isInteger(id)) return res.status(400).json({ error: 'Oferta desconocida.' });
+    const [o] = await sb(`baz_monedas?select=moneda,cobra,activa&id=eq.${id}`);
+    if (!o || !o.activa) return res.status(400).json({ error: 'Esa oferta ya no está.' });
+    if (!permitidas.includes(o.moneda)) return res.status(400).json({ error: 'BitQuest aún no está abierto.' });
+    await leerMonedas(u);
+    try { const r = await sb('rpc/baz_monedas_comprar', { method: 'POST', body: JSON.stringify({ p_id: id, p_comprador: u.id }) }); return res.status(200).json({ activo: true, ok: true, ...r, saldos: await saldos(u, permitidas.includes('bq')) }); }
+    catch (err) {
+      const msg = JSON.stringify((err && err.detalle) || '');
+      if (msg.includes('creador')) return res.status(400).json({ error: 'Para recibir diamantes date de alta en Perfil › Creadores.' });
+      if (msg.includes('propia')) return res.status(400).json({ error: 'Es tu propia oferta.' });
+      if (msg.includes('fondos')) return res.status(409).json({ error: 'No te alcanza para esta compra.', sinMonedas: true });
+      return res.status(400).json({ error: 'Esa oferta ya no está.' });
+    }
   }
   if (b.accion === 'bazar-quitar') {
     const id = Number(b.venta); if (!Number.isInteger(id)) return res.status(400).json({ error: 'Venta desconocida.' });
