@@ -59,7 +59,7 @@ for (const j of JUEGOS) {
   mkdirSync(new URL(`juegos/${j.id}/`, raiz), { recursive: true });
   writeFileSync(new URL(`juegos/${j.id}/index.html`, raiz), html);
 }
-for (const j of MULTI) {
+for (const j of MULTI.filter((x) => !x.propia)) {
   const html = `${cabeza(j.nombre)}
 <body data-juego="${j.id}" data-tipo="multi">
 <header class="barra">
