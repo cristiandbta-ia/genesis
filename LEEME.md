@@ -96,3 +96,14 @@ Cadena de bloques simulada, moneda de juego sin valor en dinero. Página `/bitqu
 
 ## Temporada: cierre en dos pasos
 Equipo › Temporada: cerrar pide confirmar y queda programado 7 días (`temporadas.cierre_*`), con cuenta regresiva y «Revertir». Se cierra sola con el cron diario de Vercel (`/api/creadores?cron=temporadas`) o al abrir el panel; los premios cuentan hasta el día en que se programó.
+
+## Revista (vista previa, rama `revista`)
+Revista digital de videojuegos dentro de Genesis. Nombre provisional «Revista Genesis» (`NOMBRE` en `api/_lib/revista/config.js`).
+- Secciones fijas: Noticias, Reseñas, Entrevistas, Eventos, Devlog y «De la mesa a la pantalla» (videojuegos inspirados en juegos de mesa). Cada una con su formato fijo (`FORMATOS`): la reseña lleva ficha, calificación del 0 al 10 con cuatro criterios, veredicto, lo mejor y lo que falla; la noticia, «Por qué importa» y fuentes; la entrevista, aprobación de la persona entrevistada; el evento, qué, cuándo, dónde y lo destacado; el devlog, prompts para copiar.
+- Páginas armadas en el servidor (legibles para buscadores, con datos estructurados, sitemap y RSS): viven dentro de `/api/biblioteca?revista=…` porque Vercel Hobby permite 12 funciones y ya están todas. `vercel.json` manda `/revista` y `/revista/*` ahí. Código en `api/_lib/revista/` (config, texto seguro, plantilla, contenido, rutas).
+- Artículos: los del repositorio (`api/_lib/revista/contenido.js`) y los de la Redacción (`/revista/redaccion/`, tabla `articulos` en `supabase/revista.sql`, aplicada el 16 dic). Escriben fundadores, administradores y creadores; publica el equipo o pide cambios.
+- Publicidad: espacios marcados «Publicidad» (`ESPACIOS`) que hoy muestran anuncios de la casa (`config/anuncios.json`); nunca en cuentas de niño ni dentro de la ficha de una reseña.
+- Promociona tu juego (`/revista/promociona`, botón fijo en la barra de secciones, la portada y el pie): un colega con cuenta de adulto postula su videojuego externo con el enlace a su tienda; el equipo lo acepta con fecha en Redacción › Promociones (4 semanas, 2 a la vez, `PROMO` en config). Recibe ficha en `/revista/promocionados` con botón a su tienda, rotación en los anuncios de la revista y en la pausa entre partidas (`comun/anuncios.js` lee `?revista=_promos`, marcado «Promocionado»; juegos para mayores solo a adultos), reseña honesta y videos con su material. Tabla `promociones` en `supabase/revista.sql`.
+- Juegos de mesa: `/mesa/` (tienda paralela del Mercado, `config/tienda-mesa.json`): solo estructura, sin productos ni cobros hasta decidir modelo, pagos y envíos.
+- El sitio sigue con `noindex`: quitarlo en `/revista` cuando haya nombre público y dominio.
+- Prueba: `node pruebas/revista.test.js`.

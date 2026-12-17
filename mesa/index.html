@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Juegos de mesa · Genesis</title>
+<meta name="description" content="Tienda de juegos de mesa de Genesis: del tablero a la pantalla.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/comun/estilo.css">
+<link rel="stylesheet" href="/comun/revista.css">
+<link rel="stylesheet" href="/comun/mesa.css">
+</head>
+<body class="rv">
+<header class="barra">
+<a class="marca-g" href="/#genesis" aria-label="Genesis: ver todo lo que hay">G</a>
+<div class="hud">
+<span class="hud-item" title="Monedas de la semana"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">70</b><span class="oculto"> monedas</span></span>
+<span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
+<span class="hud-nivel" id="hud-nivel">Nv 1</span>
+<a class="hud-nombre" id="hud-nombre" href="/#perfil" aria-label="Tu perfil">Invitado</a>
+</div>
+</header>
+<main class="rv-main">
+<section class="rv-intro">
+<h1>Juegos de mesa</h1>
+<p>Juegos de mesa de verdad, para la mesa de tu casa. Cada uno con su lado digital: lo que inspiró en los videojuegos y en Genesis.</p>
+<p class="rv-propuesta">En construcción: aún no vendemos ni cobramos.</p>
+</section>
+<form class="formulario mesa-filtros" id="mesa-filtros" aria-label="Filtros">
+<label>Categoría<select name="categoria" id="mesa-categoria"><option value="">Todas</option></select></label>
+<label>Jugadores<select name="jugadores"><option value="">Cualquiera</option><option value="1">Solo</option><option value="2">2</option><option value="4">3 a 4</option><option value="5">5 o más</option></select></label>
+<label>Orden<select name="orden"><option value="nuevos">Más nuevos</option><option value="precio">Precio</option><option value="nombre">Nombre</option></select></label>
+</form>
+<section id="mesa-productos" class="mesa-grid" aria-live="polite"><p class="sub">Cargando…</p></section>
+<section class="rv-bloque" aria-labelledby="t-ejemplo">
+<div class="rv-bloque-cabeza"><h2 id="t-ejemplo">Así se verá cada juego</h2></div>
+<article class="mesa-producto ejemplo" aria-label="Ejemplo de ficha, no es un producto real">
+<div class="mesa-foto" aria-hidden="true"><span>FOTO</span></div>
+<div class="mesa-datos">
+<p class="mesa-sello">Ejemplo · no es un producto real</p>
+<h3>Nombre del juego</h3>
+<p class="sub">Editorial · País</p>
+<ul class="mesa-chips"><li>2 a 4 jugadores</li><li>10 años o más</li><li>30 min</li></ul>
+<p class="mesa-precio">$ 000 MXN</p>
+<p class="sub">Inspiró a: un videojuego o una máquina de Genesis, con su reseña en la revista.</p>
+<button class="boton" type="button" disabled>Comprar</button>
+</div>
+</article>
+</section>
+<section class="rv-bloque">
+<h2>Lo que falta decidir</h2>
+<ul class="rv-reglas">
+<li><b>Modelo:</b> venta propia, enlaces de afiliado o consignación con editoriales.</li>
+<li><b>Pagos:</b> en pesos de verdad (no en monedas del salón). Opciones: tarjeta, Mercado Pago y pago en tienda de conveniencia.</li>
+<li><b>Envíos:</b> paquetería, cobertura (México primero) y quién empaca.</li>
+<li><b>Devoluciones y facturas:</b> política y quién las emite.</li>
+<li><b>Edad:</b> las cuentas de niño ven la tienda, pero no compran.</li>
+</ul>
+</section>
+<p><a href="/revista/mesa">Lee «De la mesa a la pantalla» en la revista</a></p>
+</main>
+<script type="module" src="/comun/mesa.js"></script>
+<script type="module" src="/comun/barra.js"></script>
+</body>
+</html>
