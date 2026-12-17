@@ -41,7 +41,7 @@ window.addEventListener('hashchange', mostrar);
 function maquina(j, enLinea = false) {
   const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/juegos/${j.id}/` });
   a.innerHTML = `<svg width="64" height="88" viewBox="0 0 64 88" aria-hidden="true"><rect x="6" y="0" width="52" height="88" rx="4" fill="var(${j.color})"/><rect x="10" y="4" width="44" height="12" fill="var(--pantalla)"/><rect x="12" y="20" width="40" height="36" fill="var(--pantalla)"/>${ARTE[j.id] || ''}<circle cx="22" cy="66" r="4" fill="var(--tinta)"/><circle cx="40" cy="66" r="3" fill="var(--pantalla)"/><circle cx="48" cy="66" r="3" fill="var(--pantalla)"/></svg>`;
-  a.append(el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'genero', textContent: j.genero }), enLinea ? el('span', { className: 'costo', textContent: j.tipo === 'duelo' ? '2 jugadores' : `1 a ${j.max} jugadores` }) : precio(j.costo || 1));
+  a.append(el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'genero', textContent: j.genero }), enLinea ? el('span', { className: 'costo', textContent: j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores` }) : precio(j.costo || 1));
   return a;
 }
 // Costo de una máquina: la moneda plateada y cuántas cuesta.
@@ -62,8 +62,8 @@ async function pintarSalon() {
   }
   const m = $('maquinas'); m.textContent = '';
   for (const j of JUEGOS) m.append(maquina(j));
-  $('equipo').textContent = ''; $('duelos').textContent = '';
-  for (const j of MULTI.filter((x) => !x.prueba)) $(j.tipo === 'duelo' ? 'duelos' : 'equipo').append(maquina(j, true));
+  $('equipo').textContent = ''; $('duelos').textContent = ''; if ($('propios')) $('propios').textContent = '';
+  for (const j of MULTI.filter((x) => !x.prueba)) { const caja = $(j.tipo === 'duelo' ? 'duelos' : j.tipo === 'solo' ? 'propios' : 'equipo'); if (caja) caja.append(maquina(j, true)); }
   pintarUltimos();
   pintarPaseComprado('salon-pase');
 }
@@ -433,5 +433,5 @@ banner($('banner'));
 // Mapa de la G: los nombres de los juegos salen del catálogo.
 { const nombres = (l) => { const n = l.map((x) => x.nombre); return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : n.join(''); };
   const poner = (id, l) => { const e = $(id); if (e && l.length) e.textContent = nombres(l); };
-  poner('mapa-arcade', JUEGOS); poner('mapa-equipo', MULTI.filter((m) => m.tipo === 'equipo' && !m.prueba)); poner('mapa-duelos', MULTI.filter((m) => m.tipo === 'duelo')); }
+  poner('mapa-arcade', JUEGOS); poner('mapa-equipo', MULTI.filter((m) => m.tipo === 'equipo' && !m.prueba)); poner('mapa-duelos', MULTI.filter((m) => m.tipo === 'duelo')); poner('mapa-propios', MULTI.filter((m) => m.tipo === 'solo')); }
 mostrar();
