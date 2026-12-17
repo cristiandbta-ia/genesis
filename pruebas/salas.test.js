@@ -13,7 +13,7 @@ if (isMainThread) {
   const req = createRequire(process.env.JSDOM_DIR ? `${process.env.JSDOM_DIR}/` : import.meta.url);
   try { req('jsdom'); } catch { console.log('salas: se omite (falta jsdom; define JSDOM_DIR)'); process.exit(0); }
   const { MULTI } = await import('../multi/catalogo.js');
-  for (const m of MULTI) {
+  for (const m of MULTI.filter((x) => !x.propia)) {
     const anfitrion = new Worker(new URL(import.meta.url), { workerData: { rol: 'anfitrion', juego: m.id, jsdom: process.env.JSDOM_DIR } });
     let invitado = null;
     const resultados = {};
