@@ -6,6 +6,7 @@
 import { ANCHO, ALTO, PIT_X, NITRO_PASOS, PARADA, MENU_PASOS, CUENTA_PASOS, TABLA, RIVALES as N_RIVALES, LLEGADA_PASOS } from './sim.js';
 import { MAPAS, AUTOS, curvaEn, zonaEn, rumboEn, largoMapa, barrera, formaPits, PIT_IN, PIT_ANCHO, BARRERA } from './datos.js';
 import { musica } from '../../comun/musica.js';
+import { tocar, apagar, destello, VARIANTE_DE_MAPA } from './musica.js';
 
 const BW = 180, BH = 320, HOR = 150, ZK = 18000, PJ = 150; // lienzo bajo, horizonte, profundidad y distancia del jugador a la cámara
 const ZMIN = ZK / (BH - HOR), SEG = 320, ESC = 0.00088, ANCHO_AUTO = 480; // un poco más angosto que un carril (560), igual que en las reglas
@@ -728,22 +729,20 @@ export function dibujar(g, e, C, f) {
   if (e.fase === 'llegada') llegada(g, e, f);
 }
 
-// Sonido con el motor de Genesis (comun/musica.js).
+// Sonido: la música synthwave del motor de video (musica.js) y los efectos del motor de Genesis (comun/musica.js).
 export function sonar(e, audio) {
+  if (!audio) return;
+  const variante = VARIANTE_DE_MAPA[e.mapa] || 'vice';
+  if (e.fin) apagar(audio, 2.5);
+  else tocar(audio, variante, e.fase === 'mapa' || e.fase === 'auto' ? 0.6 : e.pit === 2 ? 0.55 : e.fase === 'llegada' ? 1 : 0.85);
   const M = musica(audio); if (!M || e.paso <= 0) return;
-  const paso = e.paso - 1; const PULSO = 30; const numero = Math.floor(paso / PULSO);
-  if (e.ultimo === 'cambio') M.nota('koto', e.fase === 'mapa' ? e.mapa * 2 : e.auto * 2, Math.floor(e.paso / 30), 'bien', 0);
-  else if (e.ultimo === 'elegir') M.efecto('moneda', Math.floor(e.paso / 30));
-  else if (e.ultimo === 'cuenta') M.efecto('estrella', Math.floor(e.paso / 30));
-  else if (e.ultimo === 'salida') M.efecto('seccion', Math.floor(e.paso / 30));
-  if (e.fase !== 'carrera' && e.fase !== 'llegada') return;
-  if (paso % PULSO === 0 && e.pit !== 2) M.pulso(numero, 120, Math.min(3, Math.floor(e.vel / 14)), e.turboT > 0);
-  if (e.ultimo === 'adelanto') M.nota('koto', e.carril * 2, numero, 'bien', Math.max(-0.6, Math.min(0.6, e.x / 1600)));
-  else if (e.ultimo === 'turbo') M.efecto('moneda', numero);
+  const numero = Math.floor((e.paso - 1) / 30);
+  if (e.ultimo === 'cambio') destello(audio, variante, e.fase === 'mapa' ? e.mapa : e.auto);
+  else if (e.ultimo === 'adelanto') destello(audio, variante, e.adel % 3);
+  else if (e.ultimo === 'elegir' || e.ultimo === 'turbo') M.efecto('moneda', numero);
+  else if (e.ultimo === 'cuenta') M.efecto('estrella', numero);
+  else if (e.ultimo === 'salida' || e.ultimo === 'pits' || e.ultimo === 'ultima' || e.ultimo === 'vuelta') M.efecto('seccion', numero);
   else if (e.ultimo === 'choque' || e.ultimo === 'roce') M.efecto('fallo', numero);
-  else if (e.ultimo === 'pits') M.efecto('seccion', numero);
-  else if (e.ultimo === 'reparado') M.efecto('nivel', numero);
-  else if (e.ultimo === 'meta') M.efecto('nivel', numero);
-  else if (e.ultimo === 'ultima' || e.ultimo === 'vuelta') M.efecto('seccion', numero);
+  else if (e.ultimo === 'reparado' || e.ultimo === 'meta') M.efecto('nivel', numero);
   else if (e.ultimo === 'fin_carrera' || e.ultimo === 'fin') M.efecto('fin', numero);
 }
