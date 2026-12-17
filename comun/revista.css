@@ -214,3 +214,12 @@ body.rv{max-width:760px}
 @media (min-width:640px){.rv-banners{grid-template-columns:repeat(3,1fr)}.rv-banner{height:220px}.rv-banner:first-child{grid-column:1/-1;height:320px}}
 .rv-impreso .rv-cuerpo.sin-capital p:first-of-type::first-letter{float:none;font:inherit;color:inherit;margin:0}
 .rv-banner::after{background:linear-gradient(180deg,rgba(26,15,46,0) 25%,rgba(26,15,46,.95) 100%)}
+/* Jugar ahora en las reseñas */
+.rv-jugar{margin:.4rem 0 1rem}
+.rv-veredicto>.rv-jugar{grid-column:1/-1;margin:.2rem 0 0}
+.rv-jugar .boton{font-size:1.05rem;padding:.7rem 1.4rem}
+/* Tráilers en YouTube de los juegos citados */
+.rv-videos{margin:1.4rem 0;padding:1rem 1.1rem;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.03)}
+.rv-videos h2{font-size:1rem;margin:0 0 .5rem}
+.rv-videos ul{margin:0;padding-left:1.1rem}
+.rv-videos li{margin:.3rem 0}

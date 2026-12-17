@@ -54,7 +54,7 @@ assert.equal((await pedir('promocionados')).estado, 200);
 assert.ok(promo.cuerpo.includes('name="donde"') && promo.cuerpo.includes('name="redes"') && promo.cuerpo.includes('name="enlaces"'), 'formulario sin dónde, enlaces o redes');
 assert.deepEqual((await pedir('_promos')).json, { promos: [] });
 assert.ok(faltaEnPromo({ juego: '', estudio: '', tienda: '', datos: { descripcion: '' } }).length >= 5);
-assert.deepEqual(faltaEnPromo({ juego: 'Mi juego', estudio: 'Estudio', tienda: 'https://store.steampowered.com/app/1', datos: { donde: ['Steam'], etapa: 'Lanzado', descripcion: 'x'.repeat(40), edad: 'Todo público', copia: 'Por ahora no', derechos: true, material: true, honesta: true } }), []);
+assert.deepEqual(faltaEnPromo({ juego: 'Mi juego', estudio: 'Estudio', tienda: 'https://store.steampowered.com/app/1', datos: { donde: ['Steam'], trailer: 'https://www.youtube.com/watch?v=abc', etapa: 'Lanzado', descripcion: 'x'.repeat(40), edad: 'Todo público', copia: 'Por ahora no', derechos: true, material: true, honesta: true } }), []);
 for (const r of ['sobre', 'anunciate']) assert.equal((await pedir(r)).estado, 200, r);
 const mapa = await pedir('sitemap.xml'); assert.ok(mapa.cuerpo.includes('<urlset') && mapa.cuerpo.includes('https://prueba.genesis/revista/noticias/'));
 const feed = await pedir('rss.xml'); assert.ok(feed.cuerpo.includes('<rss') && feed.cuerpo.includes('<item>'));
@@ -62,3 +62,20 @@ assert.equal((await pedir('noticias/no-existe')).estado, 404);
 assert.equal((await pedir('nada/de/nada')).estado, 404);
 const red = await pedir('_redaccion'); assert.equal(red.estado, 200); assert.equal(red.json.conCuenta, false); assert.ok(red.json.formatos.resenas.length);
 console.log('Revista: ok', ARTICULOS.length, 'artículos,', SECCIONES.length, 'secciones');
+
+// Juegos externos: solo enlaces a YouTube; «Jugar ahora» solo para juegos de Genesis.
+{
+  const { enlaceYouTube } = await import('../api/_lib/revista/texto.js');
+  assert.equal(enlaceYouTube('https://store.steampowered.com/app/1'), '');
+  assert.ok(enlaceYouTube('https://youtu.be/abc'));
+  const { paginaArticulo } = await import('../api/_lib/revista/plantilla.js');
+  const { ARTICULOS } = await import('../api/_lib/revista/contenido.js');
+  const ritmo = ARTICULOS.find((a) => a.slug.startsWith('ritmo'));
+  assert.ok(paginaArticulo(ritmo, [], 'https://x.test').includes('href="/juegos/ritmo/">Jugar ahora'));
+  const lags = ARTICULOS.find((a) => a.slug.startsWith('lags'));
+  const html = paginaArticulo(lags, [], 'https://x.test');
+  assert.ok(html.includes('rv-videos') && !/steampowered|itch\.io/.test(html));
+  const devlog = ARTICULOS.find((a) => a.seccion === 'devlog');
+  assert.ok(!/repetici|tabla de puntajes|Gran Tabla/i.test(devlog.cuerpo));
+}
+console.log('Revista: enlaces ok');

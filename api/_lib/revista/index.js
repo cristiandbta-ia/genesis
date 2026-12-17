@@ -19,7 +19,7 @@ import { sb, hayBaseDeDatos } from '../supabase.js';
 import { permisosDe } from '../permisos.js';
 import { SECCIONES, seccionPorId, FORMATOS, LIMITES, CRITERIOS, ESCALA, EDADES, COPIAS, NOMBRE, ESPACIOS, PROMO } from './config.js';
 import { cambiarProgresoDe } from '../progreso.js';
-import { slugDe, enlaceSeguro } from './texto.js';
+import { slugDe, enlaceSeguro, enlaceYouTube } from './texto.js';
 import { ARTICULOS } from './contenido.js';
 import { portada, paginaSeccion, paginaArticulo, paginaSobre, paginaAnunciate, noEncontrada, sitemap, rss, paginaPromociona, paginaPromocionados } from './plantilla.js';
 
@@ -109,7 +109,7 @@ function limpiarPromo(b) {
     pais: txt(b.pais, 40), genero: txt(b.genero, 60), etapa: PROMO.etapas.includes(b.etapa) ? b.etapa : '',
     donde: [...new Set((Array.isArray(b.donde) ? b.donde : []).filter((x) => PROMO.tiendas.includes(x)))],
     enlaces: listaEnlaces(b.enlaces, PROMO.maxEnlaces), redes: listaEnlaces(b.redes, PROMO.maxRedes),
-    lanzamiento: txt(b.lanzamiento, 40), precio: txt(b.precio, 40), trailer: enlaceSeguro(b.trailer).slice(0, 300), prensa: enlaceSeguro(b.prensa).slice(0, 300),
+    lanzamiento: txt(b.lanzamiento, 40), precio: txt(b.precio, 40), trailer: enlaceYouTube(b.trailer).slice(0, 300), prensa: enlaceSeguro(b.prensa).slice(0, 300),
     descripcion: txt(b.descripcion, 400), edad: EDADES.includes(b.edad) ? b.edad : '', copia: PROMO.copias.includes(b.copia) ? b.copia : '',
     pide: (Array.isArray(b.pide) ? b.pide : []).filter((x) => PROMO.pide.includes(x)),
     derechos: b.derechos === true, material: b.material === true, honesta: b.honesta === true,
@@ -122,6 +122,7 @@ export function faltaEnPromo(p) {
   if (p.estudio.length < 2) f.push('Estudio');
   if (!p.tienda) f.push('Enlace oficial del juego (https)');
   if (!(p.datos.donde || []).length) f.push('Dónde está o estará tu juego');
+  if (!p.datos.trailer) f.push('Tu video promocional en YouTube');
   if (!p.datos.etapa) f.push('Etapa');
   if (p.datos.descripcion.length < 40) f.push('Descripción (mínimo 40 letras)');
   if (!p.datos.edad) f.push('Para quién es');
@@ -190,7 +191,7 @@ function limpiarFicha(seccion, ficha) {
     if (c.tipo === 'nota') { const n = Math.round(Number(v) * 2) / 2; if (v !== '' && v != null && Number.isFinite(n) && n >= 0 && n <= 10) f[c.id] = n; }
     else if (c.tipo === 'lineas') { const l = (Array.isArray(v) ? v : String(v || '').split('\n')).map((x) => txt(String(x), 140)).filter(Boolean).slice(0, c.max || 5); if (l.length) f[c.id] = l; }
     else if (c.tipo === 'select') { if (c.opciones.includes(v)) f[c.id] = v; }
-    else if (c.tipo === 'enlace') { const u = enlaceSeguro(v); if (u) f[c.id] = u.slice(0, 300); }
+    else if (c.tipo === 'enlace') { const u = c.id === 'jugar' ? (/^\/(juegos|multi)\/[a-z0-9/_-]*$/i.test(String(v || '').trim()) ? String(v).trim() : '') : c.id === 'video' ? enlaceYouTube(v) : enlaceSeguro(v); if (u) f[c.id] = u.slice(0, 300); }
     else if (c.tipo === 'casilla') { if (v === true) f[c.id] = true; }
     else { const t = txt(v, c.max || 200); if (t) f[c.id] = t; }
   }
