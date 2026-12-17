@@ -1,5 +1,6 @@
 // Tienda de Genesis: vitrina de productos y una ficha por producto con lo que contiene.
 //   Pase de batalla común: 1 moneda dorada · Moneda dorada: 20 de plata · Protector de racha: 5 de plata.
+//   Los precios se ven como el ícono de la moneda y el número (sin la palabra «de plata»).
 // Al tocar un producto se abre su ficha (con su arte, lo que trae y el botón de compra). Atrás vuelve a la vitrina.
 import { cuenta, monedasDeCuenta } from './genesis.js';
 import { refrescarBarra } from './barra.js';
@@ -28,12 +29,16 @@ const ARTE = {
   protector: `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="tr1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2EE6E6"/><stop offset="1" stop-color="#1A5BFF"/></linearGradient></defs><path d="M60 16l38 14v26c0 26-17 40-38 48-21-8-38-22-38-48V30z" fill="url(#tr1)" stroke="#E6FBFF" stroke-width="3"/><path d="M60 38c8 9 14 14 14 24a14 14 0 0 1-28 0c0-5 3-9 6-12 1 5 3 7 6 8-2-8 0-14 2-20z" fill="#FF8A1F" stroke="#FFD84A" stroke-width="2"/></svg>`,
 };
 const PRODUCTOS = [
-  { id: 'pase', nombre: 'Pase de batalla común', lema: '5 misiones con premio en cada una', precio: '1 dorada', moneda: 'dorada', etiqueta: 'Común', brillo: '#FF3DCB' },
-  { id: 'dorada', nombre: 'Moneda dorada', lema: 'Juega la Gran Tabla competitiva', precio: `${PRECIO_DORADA} de plata`, moneda: 'plata', brillo: '#FFD84A' },
-  { id: 'protector', nombre: 'Protector de racha', lema: 'Tu racha sigue aunque faltes un día', precio: `${PROTECTOR.precio} de plata`, moneda: 'plata', brillo: '#2EE6E6' },
+  { id: 'pase', nombre: 'Pase de batalla común', lema: '5 misiones con premio en cada una', precio: 1, moneda: 'dorada', etiqueta: 'Común', brillo: '#FF3DCB' },
+  { id: 'dorada', nombre: 'Moneda dorada', lema: 'Juega la Gran Tabla competitiva', precio: PRECIO_DORADA, moneda: 'plata', brillo: '#FFD84A' },
+  { id: 'protector', nombre: 'Protector de racha', lema: 'Tu racha sigue aunque faltes un día', precio: PROTECTOR.precio, moneda: 'plata', brillo: '#2EE6E6' },
 ];
 const arte = (id, clase) => { const s = el('div', { className: clase }); s.innerHTML = ARTE[id]; return s; };
 const ico = (m) => el('span', { className: m === 'dorada' ? 'ico-moneda dorada-mini' : 'ico-moneda', 'aria-hidden': 'true' });
+// Un monto como se ve en la Tienda: el ícono de la moneda y el número (sin la palabra). Para lectores de pantalla dice la moneda.
+const nombreDe = (n, m) => (m === 'dorada' ? (n === 1 ? 'moneda dorada' : 'monedas doradas') : 'de plata');
+const cifra = (n, m) => el('span', { className: 'cifra-moneda' }, ico(m), el('b', { textContent: String(n) }), el('span', { className: 'solo-lector', textContent: ` ${nombreDe(n, m)}` }));
+const textoCompra = (b, n, m) => { b.textContent = 'Comprar ahora · '; b.append(cifra(n, m)); };
 
 let caja = null; let datos = null; let bolsa = null;
 export async function pintarTienda(id = 'tienda-monedas') {
@@ -52,8 +57,8 @@ function cabecera() {
     el('h2', { className: 'tienda-titulo', textContent: 'Juega más, cuida tu racha y gana logros' }),
     cuenta.actual()
       ? el('div', { className: 'tienda-saldo' },
-        el('span', {}, ico('plata'), el('b', { textContent: bolsa ? String(bolsa.saldo) : '—' }), ' plata'),
-        el('span', {}, ico('dorada'), el('b', { textContent: bolsa ? String(bolsa.doradas) : '—' }), ' doradas'),
+        el('span', { title: 'Tu plata' }, ico('plata'), el('b', { textContent: bolsa ? String(bolsa.saldo) : '—' }), el('span', { className: 'solo-lector', textContent: ' de plata' })),
+        el('span', { title: 'Tus monedas doradas' }, ico('dorada'), el('b', { textContent: bolsa ? String(bolsa.doradas) : '—' }), el('span', { className: 'solo-lector', textContent: ' monedas doradas' })),
         el('span', {}, '🛡 ', el('b', { textContent: String((p && p.protectores) || 0) }), ' protectores'))
       : el('a', { className: 'boton secundario', href: '#perfil', textContent: 'Entra a tu cuenta para comprar' }));
 }
@@ -68,7 +73,7 @@ function vitrina() {
       p.etiqueta ? el('span', { className: 'tienda-insignia', textContent: p.etiqueta }) : null,
       el('strong', { className: 'tienda-nombre', textContent: p.nombre }),
       el('span', { className: 'tienda-lema', textContent: enCurso ? 'Tu pase está en curso' : p.lema }),
-      el('span', { className: 'tienda-precio' }, ico(p.moneda), ` ${p.precio}`));
+      el('span', { className: 'tienda-precio' }, cifra(p.precio, p.moneda)));
     b.style.setProperty('--brillo', p.brillo);
     b.addEventListener('click', () => ficha(p.id));
     grilla.append(b);
@@ -85,7 +90,7 @@ function ficha(id) {
   t.style.setProperty('--brillo', p.brillo);
   t.append(volver, el('div', { className: 'tienda-ficha-cabeza' }, arte(id, 'tienda-arte grande'),
     el('div', {}, p.etiqueta ? el('span', { className: 'tienda-insignia', textContent: p.etiqueta }) : null,
-      el('h2', { className: 'tienda-titulo', textContent: p.nombre }), el('p', { className: 'tienda-precio grande' }, ico(p.moneda), ` ${p.precio}`))));
+      el('h2', { className: 'tienda-titulo', textContent: p.nombre }), el('p', { className: 'tienda-precio grande' }, cifra(p.precio, p.moneda)))));
   const contiene = el('ul', { className: 'tienda-contiene' });
   const aviso = el('p', { className: 'sub', role: 'status' });
   const compra = el('div', { className: 'tienda-compra' });
@@ -95,10 +100,10 @@ function ficha(id) {
     for (const m of P.misiones) contiene.append(el('li', { textContent: m.texto }));
     t.append(el('p', { className: 'etiqueta', textContent: 'QUÉ CONTIENE' }), contiene,
       el('p', { className: 'etiqueta', textContent: 'PREMIOS' }),
-      el('ul', { className: 'tienda-contiene' }, el('li', { textContent: `+${PASE_PREMIO.monedas} de plata y +${PASE_PREMIO.xp} XP por cada misión` }), el('li', { textContent: 'Logro «Pase común» al completar las 5' }), el('li', { textContent: 'Suma a tus roles de Coleccionista y Mercader' })),
+      el('ul', { className: 'tienda-contiene' }, el('li', {}, '+', cifra(PASE_PREMIO.monedas, 'plata'), ` y +${PASE_PREMIO.xp} XP por cada misión`), el('li', { textContent: 'Logro «Pase común» al completar las 5' }), el('li', { textContent: 'Suma a tus roles de Coleccionista y Mercader' })),
       el('p', { className: 'sub', textContent: `Pases por rareza: ${RAREZAS_PASE.map(([, n], k) => (k ? n : `${n} (ya disponible)`)).join(', ')}. Los demás llegan pronto.` }));
     if (datos && datos.pase && !datos.pase.completo) { t.append(el('p', { className: 'etiqueta', textContent: 'TU PASE EN CURSO' }), tarjetaComprado(datos.pase, { enlace: false })); caja.append(t); return; }
-    botonCompra(compra, aviso, 'Comprar ahora · 1 dorada', 'Se paga con una moneda dorada guardada; si no tienes, con la de hoy.', async () => {
+    botonCompra(compra, aviso, [1, 'dorada'], 'Se paga con una moneda dorada guardada; si no tienes, con la de hoy.', async () => {
       const r = await fetch('/api/progreso', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ accion: 'pase-comprar', tipo: 'comun' }) });
       const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'No se pudo comprar. Inténtalo de nuevo.');
       try { avisarProgreso(j); } catch (_) {}
@@ -112,18 +117,18 @@ function ficha(id) {
     const cuantas = el('input', { type: 'number', min: 1, max: 100, value: 1, 'aria-label': 'Cuántas monedas doradas' });
     const total = () => Math.max(1, Math.min(100, Math.round(Number(cuantas.value) || 1)));
     compra.append(el('label', { className: 'tienda-cantidad' }, 'Cuántas ', cuantas));
-    const b = botonCompra(compra, aviso, `Comprar ahora · ${PRECIO_DORADA} de plata`, null, async () => {
+    const b = botonCompra(compra, aviso, [PRECIO_DORADA, 'plata'], null, async () => {
       const n = total(); await pedir({ accion: 'tienda-dorada', cantidad: n }); refrescarBarra(); bolsa = await monedasDeCuenta();
       return n === 1 ? 'Listo: tienes 1 moneda dorada más.' : `Listo: tienes ${n} monedas doradas más.`;
     });
-    cuantas.addEventListener('input', () => { b.textContent = `Comprar ahora · ${total() * PRECIO_DORADA} de plata`; });
+    cuantas.addEventListener('input', () => textoCompra(b, total() * PRECIO_DORADA, 'plata'));
   } else {
     const tengo = (datos && datos.protectores) || 0;
     t.append(el('p', { textContent: 'Si un día no entras a Genesis, un protector se usa solo y tu racha sigue como si hubieras venido.' }));
     for (const x of ['Cubre un día sin entrar', 'Sirve para tu racha de visitas y para la de juego', `Puedes guardar hasta ${PROTECTOR.max}`, 'Se usa solo cuando lo necesitas']) contiene.append(el('li', { textContent: x }));
     const cuenta2 = el('p', { className: 'tienda-tengo', textContent: `Tienes ${tengo} de ${PROTECTOR.max}` });
     t.append(el('p', { className: 'etiqueta', textContent: 'CÓMO FUNCIONA' }), contiene, cuenta2);
-    const b = botonCompra(compra, aviso, `Comprar ahora · ${PROTECTOR.precio} de plata`, null, async () => {
+    const b = botonCompra(compra, aviso, [PROTECTOR.precio, 'plata'], null, async () => {
       const r = await pedir({ accion: 'tienda-protector' }); datos = { ...(datos || {}), protectores: r.protectores }; refrescarBarra();
       cuenta2.textContent = `Tienes ${r.protectores} de ${PROTECTOR.max}`; if (r.protectores >= PROTECTOR.max) b.disabled = true;
       return 'Listo: tu racha está protegida un día más.';
@@ -136,8 +141,9 @@ function ficha(id) {
 }
 
 // Botón de compra con confirmación.
-function botonCompra(lugar, aviso, texto, nota, comprar) {
-  const b = el('button', { type: 'button', className: 'boton tienda-comprar', textContent: texto });
+function botonCompra(lugar, aviso, [monto, moneda], nota, comprar) {
+  const b = el('button', { type: 'button', className: 'boton tienda-comprar' });
+  textoCompra(b, monto, moneda);
   // Sin cuenta el botón está igual: al tocarlo te lleva a entrar y vuelves aquí para terminar la compra.
   if (!cuenta.actual()) {
     b.addEventListener('click', () => { aviso.textContent = 'Entra a tu cuenta y vuelve a la Tienda para terminar la compra.'; location.hash = '#perfil'; });

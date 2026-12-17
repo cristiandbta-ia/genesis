@@ -16,6 +16,8 @@ const el = (tag, props = {}, ...hijos) => {
   for (const h of hijos) if (h != null) n.append(h);
   return n;
 };
+// Un monto en plata: el ícono y el número (sin la palabra «de plata»; el lector de pantalla sí la dice).
+const cifraPlata = (n, clase = '') => el('span', { className: `cifra-moneda ${clase}`.trim() }, el('span', { className: 'ico-moneda', 'aria-hidden': 'true' }), el('b', { textContent: String(n) }), el('span', { className: 'solo-lector', textContent: ' de plata' }));
 async function api(ruta, cuerpo) {
   const r = await fetch(ruta, cuerpo ? { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify(cuerpo) } : { headers: await cuenta.cabeceras() });
   const j = await r.json().catch(() => ({}));
@@ -203,9 +205,9 @@ async function pintarBiblioteca() {
       leer.addEventListener('click', () => abrirLector(l));
       acc.append(leer, el('span', { className: 'sub', textContent: l.mio ? 'Es tuyo' : 'Ya es tuyo' }));
     } else if (!b.conCuenta) {
-      acc.append(el('a', { className: 'boton secundario', href: '#perfil', textContent: 'Entra para comprar' }), el('span', { className: 'precio', textContent: `${l.precio} de plata` }));
+      acc.append(el('a', { className: 'boton secundario', href: '#perfil', textContent: 'Entra para comprar' }), cifraPlata(l.precio, 'precio'));
     } else {
-      const comprar = el('button', { type: 'button', className: 'boton', textContent: `Comprar · ${l.precio} de plata` });
+      const comprar = el('button', { type: 'button', className: 'boton' }, 'Comprar · ', cifraPlata(l.precio));
       comprar.addEventListener('click', async () => {
         comprar.disabled = true; aviso.textContent = 'Comprando…';
         try {
