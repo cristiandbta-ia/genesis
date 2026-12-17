@@ -132,7 +132,7 @@ Si te gustó lo que salió, súbelo como idea en la Incubadora de Genesis con **
       juego: 'Ritmo',
       estudio: 'Genesis',
       plataformas: 'Navegador en celular, tableta y PC',
-      precio: '1 moneda por partida',
+      precio: '1 {plata} por partida',
       jugado_en: 'Celular',
       copia: 'Juego de la casa',
       edad: 'Todo público',

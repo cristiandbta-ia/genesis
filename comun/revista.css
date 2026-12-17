@@ -230,3 +230,5 @@ body.rv{max-width:760px}
 .rv-conv-texto{flex:1 1 200px;font-size:.95rem}
 .rv-conv-boton{font-weight:700;padding:6px 12px;border-radius:999px;background:var(--acento);color:var(--a1tinta,#120a1f);white-space:nowrap}
 @media (min-width:900px){.rv-convocatoria{max-width:1100px;margin:12px auto 4px}}
+/* Símbolo de moneda dentro de un precio */
+.rv-moneda{width:14px;height:14px;vertical-align:-2px;margin:0 2px}
