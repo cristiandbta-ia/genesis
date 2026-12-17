@@ -19,7 +19,7 @@ export const MULTI = [
   { id: 'ajedrez', nombre: 'Ajedrez contrarreloj', tipo: 'duelo', min: 2, max: 2, genero: '1 vs 1 · ajedrez 3D', color: '--a3', propia: true,
     ayuda: 'Ajedrez clásico en 3D con 30 segundos por jugada: si no mueves a tiempo, pierdes. Una moneda decide quién empieza.' },
   // Juego propio para una persona, con su página en 3D (Three.js): da experiencia por el tiempo que juegas.
-  { id: 'querencia', nombre: 'Querencia', tipo: 'solo', min: 1, max: 1, genero: 'Granja · 1 jugador', color: '--a2', propia: true,
+  { id: 'querencia', nombre: 'Querencia', tipo: 'solo', min: 1, max: 1, genero: 'Granja · 1 jugador', color: '--a2', propia: true, miniatura: '/multi/querencia/img/miniatura.webp',
     ayuda: 'Tu granja junto al mar: siembra, cría animales, hornea y vende. Cumple pedidos de vecinos, camiones y barcos, y concursa con tus calabazas.' },
   { id: 'rebote', nombre: 'Rebote', tipo: 'duelo', min: 2, max: 2, genero: '1 vs 1 · pelota', color: '--a1',
     ayuda: 'Mantén presionado ◀ o ▶ para mover tu paleta. Si la mueves al pegarle, la pelota sale con efecto. Gana quien llegue a 5.' },
