@@ -543,3 +543,8 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .tienda-compra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .tienda-cantidad input{width:64px;min-height:38px;padding:0 8px;border-radius:8px;border:2px solid var(--linea);background:var(--fondo);color:var(--tinta)}
 .tienda-volver{margin-bottom:6px}
+
+/* Montos con ícono: la moneda y el número. El texto oculto lo leen los lectores de pantalla. */
+.cifra-moneda{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+.boton .cifra-moneda .ico-moneda{width:15px;height:15px}
+.solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

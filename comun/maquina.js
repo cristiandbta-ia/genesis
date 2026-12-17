@@ -177,7 +177,8 @@ async function grabarClip(r) {
 // ---------- Pantallas ----------
 function esperarToque(titulo, texto, boton, conDorada = false, doradaLibre = dorada.disponible()) {
   return new Promise((listo) => {
-    $('inicio-titulo').textContent = titulo; $('inicio-texto').textContent = texto; $('empezar').textContent = boton;
+    $('inicio-titulo').textContent = titulo; $('inicio-texto').textContent = texto;
+    if (Array.isArray(boton)) conPrecio($('empezar'), ...boton); else $('empezar').textContent = boton;
     $('inicio').classList.remove('oculto'); $('final').classList.add('oculto'); $('clip').classList.add('oculto');
     $('empezar').onclick = () => { $('inicio').classList.add('oculto'); encenderSonido(); listo(); };
     // La moneda dorada se puede usar en cualquier máquina rankeable.
@@ -221,6 +222,15 @@ function resumen(e) {
   if (id === 'ritmo') return `${e.seccion !== undefined && e.energia !== undefined ? `Sección ${e.seccion + 1} · ` : ''}Mejor racha ${e.mejorCombo} · `;
   return '';
 }
+// Un botón con precio: el texto, el ícono de la plata y el número (sin la palabra «de plata»).
+function conPrecio(nodo, texto, n = 1) {
+  nodo.textContent = `${texto} · `;
+  const c = document.createElement('span'); c.className = 'cifra-moneda';
+  const i = document.createElement('span'); i.className = 'ico-moneda'; i.setAttribute('aria-hidden', 'true');
+  const b = document.createElement('b'); b.textContent = String(n);
+  const l = document.createElement('span'); l.className = 'solo-lector'; l.textContent = ' de plata';
+  c.append(i, b, l); nodo.append(c);
+}
 const saldo = (n = bolsa().saldo) => { $('modo').textContent = `${n} de plata`; actualizarBarra({ monedas: n }); };
 
 // ---------- Servidor: semilla firmada y Gran Tabla ----------
@@ -246,7 +256,7 @@ async function partidaLibre() {
   saldo(srv ? srv.saldo : bolsa().saldo);
   if ((srv ? srv.saldo : bolsa().saldo) < 1) { mostrarFinal(...SIN, false); return; }
   if (!srv && !proxima) prepararSiguiente();
-  await esperarToque(info.nombre.toUpperCase(), info.ayuda, 'Jugar · 1 de plata', true, srv ? srv.dorada : undefined);
+  await esperarToque(info.nombre.toUpperCase(), info.ayuda, ['Jugar', 1], true, srv ? srv.dorada : undefined);
   let p; let quedan;
   if (srv) {
     try { p = await pedirPartida('libre'); } catch (err) { if (err.sinMonedas) { saldo(0); mostrarFinal(...SIN, false); return; } p = null; }
@@ -312,7 +322,7 @@ async function verGuardada() {
       if (x.semilla) { r = { s: x.semilla, e: x.entradas, p: x.puntos, v: x.version || 1 }; quien = x.nombre_visible || ''; }
     } catch (_) {}
   }
-  if (!r) { mostrarFinal('REPETICIÓN', 'No encontré esta partida.', true); $('otra').textContent = 'Jugar · 1 de plata'; return; }
+  if (!r) { mostrarFinal('REPETICIÓN', 'No encontré esta partida.', true); conPrecio($('otra'), 'Jugar'); return; }
   await usar(r.v);
   const puntos = r.p != null ? r.p : simular(sim, r.s, r.e).puntos;
   ultima = { s: r.s, e: r.e, puntos, v: r.v || 1 };
@@ -321,7 +331,7 @@ async function verGuardada() {
   if (de && num) fetch('/api/vista', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ de, id: Number(num), visitante: visitante() }) }).catch(() => {});
   await verRepeticion(ultima);
   mostrarFinal('REPETICIÓN', `${quien ? `${quien} hizo` : 'Esta partida hizo'} ${puntos} puntos. ¿La superas?`, true);
-  $('otra').textContent = 'Jugar · 1 de plata';
+  conPrecio($('otra'), 'Jugar');
 }
 
 $('otra').addEventListener('click', () => { $('final').classList.add('oculto'); partidaLibre(); });
