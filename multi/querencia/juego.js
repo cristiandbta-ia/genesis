@@ -1069,7 +1069,7 @@ addEventListener('resize', resize);
 let quality = 'Alta'; setQuality(quality);
 setPier(S.pier.broken);
 syncViews(); hud(); renderTray(); applyDay(dayT); placeCam();
-$('load').remove();
+if (window.querenciaLista) window.querenciaLista(); else $('load')?.remove();
 const begin = land => {
   $('start').remove(); audioStart(); setSound(true); started = true;
   if (land) goLandscape();

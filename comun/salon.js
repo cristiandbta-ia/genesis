@@ -40,7 +40,8 @@ window.addEventListener('hashchange', mostrar);
 // ---------- Salón ----------
 function maquina(j, enLinea = false) {
   const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/juegos/${j.id}/` });
-  a.innerHTML = `<svg width="64" height="88" viewBox="0 0 64 88" aria-hidden="true"><rect x="6" y="0" width="52" height="88" rx="4" fill="var(${j.color})"/><rect x="10" y="4" width="44" height="12" fill="var(--pantalla)"/><rect x="12" y="20" width="40" height="36" fill="var(--pantalla)"/>${ARTE[j.id] || ''}<circle cx="22" cy="66" r="4" fill="var(--tinta)"/><circle cx="40" cy="66" r="3" fill="var(--pantalla)"/><circle cx="48" cy="66" r="3" fill="var(--pantalla)"/></svg>`;
+  if (j.miniatura) a.append(el('img', { className: 'miniatura', src: j.miniatura, alt: '', width: 88, height: 88, loading: 'lazy', decoding: 'async' }));
+  else a.innerHTML = `<svg width="64" height="88" viewBox="0 0 64 88" aria-hidden="true"><rect x="6" y="0" width="52" height="88" rx="4" fill="var(${j.color})"/><rect x="10" y="4" width="44" height="12" fill="var(--pantalla)"/><rect x="12" y="20" width="40" height="36" fill="var(--pantalla)"/>${ARTE[j.id] || ''}<circle cx="22" cy="66" r="4" fill="var(--tinta)"/><circle cx="40" cy="66" r="3" fill="var(--pantalla)"/><circle cx="48" cy="66" r="3" fill="var(--pantalla)"/></svg>`;
   a.append(el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'genero', textContent: j.genero }), enLinea ? el('span', { className: 'costo', textContent: j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores` }) : precio(j.costo || 1));
   return a;
 }

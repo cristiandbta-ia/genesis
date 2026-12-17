@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Querencia · Genesis</title>
 <meta name="claude:search" content="Prueba de mecánica jugable de un juego de granja en 3D isométrico low-poly hecho con Three.js. Se siembra, riega y cosecha trigo, zanahoria, col, girasol y calabaza; se reparan el gallinero y el molino, se hornea en una panadería y se entregan pedidos al camión de la carretera y al barco del muelle. Tiene niveles, desbloqueos, monedas, estrellas, encanto por decorar, modo construir con cuadrícula y ciclo de día y noche. Parecido a los juegos acogedores de granja y construcción.">
+<link rel="preload" as="image" href="img/carga.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -109,7 +110,13 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,236,200,.4);backdrop-filter:blur(2px);cursor:pointer;z-index:10}
 #start div{background:var(--pill);border-radius:28px;padding:22px 26px;text-align:center;box-shadow:0 6px 0 rgba(90,50,20,.2);max-width:84vw}
 #start b{display:block;font-size:26px;font-weight:700;margin-bottom:4px}
-#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:600;z-index:11}
+#load{position:fixed;inset:0;z-index:20;background:#3d4a24;overflow:hidden;transition:opacity .45s}
+#load.fuera{opacity:0;pointer-events:none}
+#load .fondo{position:absolute;inset:-30px;background:url(img/carga-chica.webp) center/cover;filter:blur(18px) brightness(.8)}
+#load .lienzo{position:absolute;left:50%;top:50%;width:min(100vw,177.78vh);aspect-ratio:16/9;transform:translate(-50%,-50%);background:url(img/carga.webp) center/100% 100% no-repeat;box-shadow:0 0 40px rgba(0,0,0,.35)}
+#load .barra{position:absolute;left:79.39%;top:89.29%;width:16.29%;height:2.38%;padding:.3%;border-radius:999px;background:#c8b27c;box-sizing:border-box}
+#load .riel{width:100%;height:100%;border-radius:999px;background:#4a4a23;overflow:hidden}
+#load .lleno{height:100%;width:4%;border-radius:999px;background:linear-gradient(90deg,#ecd9a2,#fff4cf);box-shadow:0 0 6px 1px rgba(255,236,170,.9);transition:width .25s linear}
 #err{position:fixed;left:8px;right:8px;top:70px;background:#fff;color:#a00;font:12px monospace;padding:8px;border-radius:8px;white-space:pre-wrap;display:none;z-index:20}
 #left{display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:auto}
 #need{display:flex;flex-direction:column;gap:4px;align-items:flex-start;cursor:pointer}
@@ -156,7 +163,20 @@ body.land #mcard{width:min(78vw,600px);padding:14px 18px;gap:8px}body.land #mcar
 </head>
 <body>
 <div id="sky"></div><div id="stars"></div>
-<div id="load" class="pill">Preparando la granja…</div>
+<div id="load" role="progressbar" aria-label="Cargando tu granja" aria-valuemin="0" aria-valuemax="100"><div class="fondo"></div><div class="lienzo"><div class="barra"><div class="riel"><div class="lleno" id="lleno"></div></div></div></div></div>
+<script>
+(() => {
+  // Pantalla de carga: la barra avanza sola mientras baja el juego y se llena al terminar.
+  const ini = performance.now(); let p = 4, hecho = false;
+  const pon = v => { const b = document.getElementById('lleno'); if (b) b.style.width = v + '%'; document.getElementById('load')?.setAttribute('aria-valuenow', Math.round(v)); };
+  const paso = setInterval(() => { if (!hecho) { p += (92 - p) * .06; pon(p); } }, 120);
+  window.querenciaLista = () => {
+    hecho = true; clearInterval(paso); pon(100);
+    const espera = Math.max(450, 1400 - (performance.now() - ini));
+    setTimeout(() => { const l = document.getElementById('load'); if (!l) return; l.classList.add('fuera'); setTimeout(() => l.remove(), 500); }, espera);
+  };
+})();
+</script>
 <canvas id="c"></canvas>
 <div id="vig"></div>
 <div id="bubs"></div>
