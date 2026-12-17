@@ -1,0 +1,49 @@
+// Tiempo activo, regreso al día siguiente y partidas seguidas en todos los juegos.
+import assert from 'node:assert/strict';
+import { estadoVacio, registrarPartida, registrarEnLinea, segundosActivos, XP, TIEMPO } from '../comun/progreso.js';
+
+const PPS = 60;
+const toquesCada = (seg, total) => { const t = []; for (let p = 0; p < total * PPS; p += seg * PPS) t.push([p, 1]); return t; };
+const partida = (s, fecha, minutos, toques = toquesCada(2, minutos * 60)) =>
+  registrarPartida(s, { juego: 'carrera', e: { puntos: 10, paso: minutos * 60 * PPS }, modo: 'libre', fecha, hora: 12, entradas: toques });
+const xpDe = (r, txt) => r.detalle.filter(([t]) => t.includes(txt)).reduce((a, [, x]) => a + x, 0);
+
+// Segundos activos: los tramos de más de 20 s sin tocar solo cuentan 20 s.
+assert.equal(segundosActivos([[0, 1], [60 * PPS, 1]], 120 * PPS), 40);
+assert.equal(segundosActivos([], 20 * 60 * PPS), 20);
+assert.equal(segundosActivos(toquesCada(2, 1200), 1200 * PPS), 1200);
+
+// Día 1: 20 minutos activos = 2 bloques = 10 XP. Sin tocar nada no da tiempo.
+let s = estadoVacio();
+assert.equal(xpDe(partida(s, '2026-12-16', 20), 'min activos'), 10);
+assert.equal(xpDe(partida(s, '2026-12-16', 20, []), 'min activos'), 0);
+// Una partida de 9 minutos no llega a un bloque.
+assert.equal(xpDe(partida(s, '2026-12-16', 9), 'min activos'), 0);
+
+// Día 2, mismo juego: bono pequeño por volver y los primeros 20 minutos valen doble.
+let r = partida(s, '2026-12-17', 30);
+assert.equal(xpDe(r, 'Volviste'), XP.regreso);
+assert.equal(xpDe(r, 'min activos'), 5 * 2 + 5 * 2 + 5); // 2 bloques dobles + 1 normal
+r = partida(s, '2026-12-17', 20);
+assert.equal(xpDe(r, 'Volviste'), 0); // el bono es una vez al día
+assert.equal(xpDe(r, 'min activos'), 10); // el doble ya se usó
+
+// Tope: 3 horas al día. 10 partidas de 20 min el mismo día dan 18 bloques (90 XP) y luego nada.
+s = estadoVacio(); let total = 0;
+for (let k = 0; k < 10; k += 1) total += xpDe(partida(s, '2026-12-20', 20), 'min activos');
+assert.equal(total, (TIEMPO.topeDia / TIEMPO.bloque) * XP.tiempo);
+assert.equal(s.tiempoDia.segundos, TIEMPO.topeDia);
+
+// Juegos en línea: también cuentan las partidas seguidas, el regreso y el tiempo.
+s = estadoVacio(); let seguidas = 0;
+for (let k = 0; k < 5; k += 1) { r = registrarEnLinea(s, { juego: 'galactica', personas: 2, segundos: 600, fecha: '2026-12-16', hora: 12 }); seguidas += xpDe(r, 'seguidas'); }
+assert.equal(seguidas, XP.seguidas5);
+assert.equal(s.cont.seguidas5, 1);
+r = registrarEnLinea(s, { juego: 'galactica', personas: 2, segundos: 600, fecha: '2026-12-17', hora: 12 });
+assert.equal(xpDe(r, 'Volviste'), XP.regreso);
+assert.equal(xpDe(r, 'min activos'), 10);
+// Cambiar de juego reinicia las seguidas.
+registrarPartida(s, { juego: 'salto', e: { puntos: 1, paso: 60 }, modo: 'libre', fecha: '2026-12-17', hora: 12, entradas: [] });
+assert.deepEqual(s.seguidas, { juego: 'salto', n: 1 });
+
+console.log('tiempo ok · 5 XP por 10 min, tope 3 h, doble al volver, seguidas en todos los juegos');

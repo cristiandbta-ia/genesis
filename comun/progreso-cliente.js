@@ -27,9 +27,9 @@ async function servidor(cuerpo) {
 const conCuenta = () => Boolean(cuenta.actual());
 
 // Partida arcade sin cuenta (con cuenta la cuenta el servidor al validar la partida).
-export function partidaLocal(juego, e, modo, sinMonedas) {
+export function partidaLocal(juego, e, modo, sinMonedas, entradas) {
   const s = local(); const xp0 = s.xp; const d = new Date();
-  const r = registrarPartida(s, { juego, e, modo, fecha: fechaLocal(d), hora: d.getHours(), sinMonedas });
+  const r = registrarPartida(s, { juego, e, modo, fecha: fechaLocal(d), hora: d.getHours(), sinMonedas, entradas });
   guardarLocal(s); return resumen(s, r, xp0);
 }
 export async function enLinea(datos) {
