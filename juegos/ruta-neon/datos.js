@@ -3,15 +3,15 @@
 // Auto: vmax (velocidad tope), acel (aceleración por paso), giro (velocidad de lado con el volante a tope), agarre (qué tan rápido responde).
 // Barreras: a cada lado hay bordillo, tierra y una barrera (guardarraíl, baranda del puente o muro de pits); quien la golpea, choca.
 export const MAPAS = [
-// pits: lista de [entrada, caja, salida] en rectas (la meta está en 0). Se entra por la derecha con el auto dañado.
-// vueltas: largo de la carrera.
+// pits: lista de [entrada, caja, salida] en la recta que sigue a la curva 3 (la meta está en 0). Se entra por la derecha.
+// vueltas: largo de la carrera. Las vueltas son cortas (unos 11 s) para que 5 quepan en los 90 s de una partida.
 // zonas: [desde (fracción de la vuelta), escenario]. El dibujo arma cada escenario (torres, puerto, puente, barrio, sierra).
-  { id: 'costa', nombre: 'COSTA', tramos: [[6000, 0], [5000, 28], [4000, 0], [5000, -34], [3000, 0], [6000, 22], [4000, -22]],
-    zonas: [[0, 'torres'], [0.26, 'puerto'], [0.55, 'puente'], [0.76, 'barrio']], cielo: 'atardecer', vueltas: 2, pits: [[400, 3000, 5600], [11200, 13000, 14800]] },
-  { id: 'montana', nombre: 'MONTAÑA', tramos: [[3000, 0], [3500, 48], [2500, -52], [3000, 36], [2500, 0], [3500, -44], [2500, 56], [3000, -30]],
-    zonas: [[0, 'sierra'], [0.5, 'desierto']], cielo: 'amanecer', vueltas: 3, pits: [[300, 1500, 2700], [12100, 13300, 14400]] },
-  { id: 'noche', nombre: 'NOCHE', tramos: [[5000, 0], [4000, -30], [3000, 0], [4500, 40], [3500, 0], [5000, -26], [4000, 30]],
-    zonas: [[0, 'torres'], [0.38, 'barrio'], [0.68, 'puente']], cielo: 'noche', vueltas: 2, pits: [[400, 2600, 4800], [9200, 10600, 11900]] },
+  { id: 'costa', nombre: 'COSTA', tramos: [[2000, 0], [2000, 28], [1400, 0], [2000, -34], [1200, 0], [2200, 24], [3000, 0], [1700, -26]],
+    zonas: [[0, 'torres'], [0.26, 'puerto'], [0.55, 'puente'], [0.76, 'barrio']], cielo: 'atardecer', vueltas: 5, pits: [[11000, 12300, 13600]] },
+  { id: 'montana', nombre: 'MONTAÑA', tramos: [[1800, 0], [2000, 48], [1600, -52], [2000, 40], [3000, 0], [2000, -44], [1600, 56], [1500, -30]],
+    zonas: [[0, 'sierra'], [0.5, 'desierto']], cielo: 'amanecer', vueltas: 5, pits: [[7600, 8900, 10200]] },
+  { id: 'noche', nombre: 'NOCHE', tramos: [[2200, 0], [2000, -30], [1400, 0], [2200, 40], [1200, 0], [2000, -28], [3000, 0], [1500, 30]],
+    zonas: [[0, 'torres'], [0.38, 'barrio'], [0.68, 'puente']], cielo: 'noche', vueltas: 5, pits: [[11200, 12500, 13800]] },
 ];
 export const AUTOS = [
   { id: 'ligero', nombre: 'LIGERO', vmax: 24, acel: 0.5, giro: 23, agarre: 0.17, color: '#2EE6E6', lema: 'ÁGIL Y FIRME' },
@@ -58,4 +58,10 @@ export function pitsEn(m, d) {
 export function barrera(m, d, lado) {
   const b = BARRERA[zonaEn(m, d)];
   return lado > 0 ? Math.max(b, PIT_IN + PIT_ANCHO * formaPits(m, d)) : b;
+}
+// Dónde empieza la curva número n (1, 2, 3…) de la vuelta: ahí va el aviso de gasolina de la curva 3.
+export function inicioCurva(m, n) {
+  let d = 0, k = 0;
+  for (const [largo, curva] of m.tramos) { if (curva) { k += 1; if (k === n) return d; } d += largo; }
+  return 0;
 }

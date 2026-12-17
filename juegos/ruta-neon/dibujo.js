@@ -3,8 +3,8 @@
 // cielo en bandas tramadas, sol, ciudad con ventanas, zonas (torres, puerto, puente, barrio, sierra, desierto),
 // carril de pits con talleres y mecánicos, arco de meta, deportivos vistos de atrás, nitro, roces y choques con chispas, humo y HUD en cajas.
 // Todo se ubica con una sola cámara: cam = distancia del jugador − PJ; cada cosa está a (su distancia − cam) de la cámara.
-import { ANCHO, ALTO, PIT_X, NITRO_PASOS, PARADA, MENU_PASOS, CUENTA_PASOS, TABLA, RIVALES as N_RIVALES, LLEGADA_PASOS } from './sim.js';
-import { MAPAS, AUTOS, curvaEn, zonaEn, rumboEn, largoMapa, barrera, formaPits, PIT_IN, PIT_ANCHO, BARRERA } from './datos.js';
+import { ANCHO, ALTO, PIT_X, NITRO_PASOS, MENU_PASOS, CUENTA_PASOS, TABLA, RIVALES as N_RIVALES, LLEGADA_PASOS, GAS_BAJA, GAS_PARA_PITS } from './sim.js';
+import { MAPAS, AUTOS, curvaEn, zonaEn, rumboEn, largoMapa, barrera, formaPits, PIT_IN, PIT_ANCHO, BARRERA, inicioCurva } from './datos.js';
 import { musica } from '../../comun/musica.js';
 import { tocar, apagar, destello, VARIANTE_DE_MAPA } from './musica.js';
 
@@ -330,6 +330,16 @@ function mecanico(g, x, y, s, k, activo, paso) {
   if (activo) R(g, x + 12 * u, y - 56 * u - mov, 12 * u, 12 * u, '#1a1822'); // pistola de neumáticos
 }
 
+// Arco de aviso antes de la curva 3: «PITS» con flecha y surtidor, parpadeando en naranja.
+function arcoPits(g, cx, hw, y, s, paso) {
+  const xl = cx - hw * 1.3, xr = cx + hw * 1.3, top = y - s * 1.2, pw = Math.max(1, s * 0.05), bh = Math.max(4, s * 0.3), on = (paso >> 3) % 2 === 0;
+  R(g, xl - pw / 2, top, pw, y - top, '#d6d2ec'); R(g, xr - pw / 2, top, pw, y - top, '#d6d2ec');
+  R(g, xl, top, xr - xl, bh, on ? '#ff8a1f' : '#c85a14'); R(g, xl, top, xr - xl, Math.max(1, bh * 0.1), '#ffd29a');
+  const ph = (bh * 0.55) / 5; pixTexto(g, cx - bh * 0.6, top + bh * 0.22, 'PITS', ph, '#1a1028');
+  const ax = cx + bh * 1.3, ay = top + bh * 0.5; R(g, ax - bh * 0.5, ay - bh * 0.08, bh * 0.6, bh * 0.16, '#1a1028'); poli(g, [[ax + bh * 0.1, ay - bh * 0.25], [ax + bh * 0.45, ay], [ax + bh * 0.1, ay + bh * 0.25]], '#1a1028');
+  const sx = cx - bh * 2.4; R(g, sx - bh * 0.25, top + bh * 0.2, bh * 0.4, bh * 0.62, '#1a1028'); R(g, sx - bh * 0.17, top + bh * 0.28, bh * 0.24, bh * 0.16, on ? '#ff8a1f' : '#c85a14'); // surtidor
+}
+
 function arcoMeta(g, cx, hw, y, s, paso) {
   const xl = cx - hw * 1.3, xr = cx + hw * 1.3, top = y - s * 1.15, pw = Math.max(1, s * 0.05), bh = Math.max(3, s * 0.24), n = 18, cw = (xr - xl) / n;
   R(g, xl - pw / 2, top, pw, y - top, '#d6d2ec'); R(g, xr - pw / 2, top, pw, y - top, '#d6d2ec');
@@ -340,6 +350,9 @@ function arcoMeta(g, cx, hw, y, s, paso) {
 // Curva «suavizada» alrededor de d: promedio un poco hacia adelante, para que la vista entre y salga de la curva sin saltos.
 const GIRO_VISTA = 0.075; // cuánto se corre el punto de fuga por punto de curva
 function giroVista(M, d) { let s = 0; for (let k = -2; k <= 8; k += 1) s += curvaEn(M, d + k * 180); return s / 11; }
+
+// 29 rivales: 8 colores en 4 tonos
+const colorRival = (k) => som(RIVALES[k % RIVALES.length], [1, 0.78, 1.18, 0.62][Math.floor(k / RIVALES.length) % 4]);
 
 // ---------- escena completa en el lienzo bajo
 const filas = new Float32Array(BH + 2);
@@ -446,6 +459,8 @@ function escena(g, e, sinJugador = false) {
       for (let x = ENT + 700, n = 0; x < SAL - 600; x += 650, n += 1) items.push({ z: b + x - cam, tipo: 'taller', lat: 2950, semilla: n + vuelta + ENT });
       if ((e.pit === 1 || e.pit === 2) && Math.abs(b + CAJA - e.pitCaja) < 10) [[-70, -400], [-70, 400], [90, -400], [90, 400]].forEach(([dz, lat], q) => items.push({ z: b + CAJA + dz - cam, tipo: 'mecanico', lat: PIT_X + lat, q })); // el equipo sale cuando llegas
     }
+    // curva 3: arco sobre la ruta que pide entrar a pits cuando la gasolina está baja (o el auto dañado)
+    if ((e.gas < GAS_BAJA || e.vidas < 3) && e.pit === 0) items.push({ z: b + inicioCurva(M, 3) - 250 - cam, tipo: 'arcoPits' });
     // aviso de curva: tres flechas afuera de la curva antes de entrar
     let d0 = b;
     for (const [largo, curva] of M.tramos) {
@@ -464,11 +479,12 @@ function escena(g, e, sinJugador = false) {
       const s = ANCHO_AUTO * P.p, roza = q.roce === 1 && e.roceT > 0 && Math.abs(q.z - e.dist) < 220;
       const tiembla = roza ? (rnd(e.paso * 5 + 3)() - 0.5) * 2 : 0;
       const giro = q.estado === 2 ? Math.sin(e.paso / 3) * 10 : 0, viraQ = q.estado === 2 ? Math.sin(e.paso / 5) * 0.8 : Math.max(-1, Math.min(1, (giroVista(M, q.z) / 45) * 0.5 + (xCarril(q.c) - q.x) / 260));
-      auto(g, P.x + tiembla, P.y, s, q.estado === 2 ? [110, 104, 120] : RIVALES[q.k % RIVALES.length], e.paso + q.k * 13, giro, q.estado === 2 || roza || q.vel < q.v - 1.5, false, viraQ);
+      auto(g, P.x + tiembla, P.y, s, q.estado === 2 ? [110, 104, 120] : colorRival(q.k), e.paso + q.k * 13, giro, q.estado === 2 || roza || q.vel < q.v - 1.5, false, viraQ);
       if (q.estado === 2) humo(g, P.x, P.y, s, e.paso + q.k * 9, true);
       continue;
     }
     if (it.tipo === 'torreta') { const P = proy(0, it.z); if (P) torreta(g, P, it.z, proy, e.paso); continue; }
+    if (it.tipo === 'arcoPits') { const P = proy(0, it.z); if (P && P.p > 0.004) arcoPits(g, P.x, 1000 * P.p, P.y, 1200 * P.p, e.paso); continue; }
     if (it.tipo === 'meta') { const P = proy(0, it.z); if (P && P.p > 0.004) arcoMeta(g, P.x, 1000 * P.p, P.y, 1200 * P.p, e.paso); continue; }
     const P = proy(it.lat, it.z); if (!P) continue;
     const s = 1000 * P.p * 0.9; if (s < 2) continue;
@@ -534,7 +550,7 @@ function jugador(g, e, A, camX) {
   if (nitro > 0.05) { const r = rnd(e.paso * 3 + 1); xj += (r() - 0.5) * 2 * nitro; by += (r() - 0.5) * 2 * nitro; }
   if (e.roceT > 0) { const k = e.roceT / 24, r = rnd(e.paso * 7 + 7); xj += (r() - 0.5) * 3 * k; by += (r() - 0.5) * 2 * k; inclina += -e.roceLado * 8 * k * Math.sin(e.roceT * 0.9); }
   if (e.choqueT > 0) { const k = e.choqueT / 40, r = rnd(e.paso * 11 + 3); xj += (r() - 0.5) * 6 * k; by += (r() - 0.5) * 4 * k; inclina += -e.choqueLado * 14 * k * Math.sin(e.choqueT * 0.7); }
-  if (e.pit === 2 && e.pitT > 12 && e.pitT < PARADA - 10) by -= 2; // gato: el auto se levanta durante la parada
+  if (e.pit === 2 && e.pitT > 12 && e.pitT < e.pitTotal - 10) by -= 2; // gato: el auto se levanta durante la parada
   // líneas de velocidad: fuertes con nitro, suaves a alta velocidad
   const kl = Math.max(nitro, Math.max(0, (e.vel - A.vmax * 0.9) / (A.vmax * 0.6)) * 0.5);
   if (kl > 0.1) { const r = rnd(e.paso * 3 + 1); g.strokeStyle = `rgba(235,248,255,${0.25 + 0.35 * kl})`; g.lineWidth = 1; g.beginPath(); for (let k = 0; k < Math.floor(18 * kl); k += 1) { const a = 0.2 + r() * 2.7, r0 = 30 + r() * 80, r1 = r0 + 15 + r() * 40; g.moveTo(BW / 2 + Math.cos(a) * r0 * 1.2, HOR + 6 + Math.sin(a) * r0); g.lineTo(BW / 2 + Math.cos(a) * r1 * 1.2, HOR + 6 + Math.sin(a) * r1); } g.stroke(); }
@@ -573,7 +589,7 @@ function minimapa(g, M, e, x0, y0, w, h) {
   g.lineJoin = 'round';
   for (const [c, lw] of [['#6e64af', 6], ['#3ce6ff', 2]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); pts.forEach(([x, y], i) => { const [px, py] = mp([x, y]); if (i) g.lineTo(px, py); else g.moveTo(px, py); }); g.closePath(); g.stroke(); }
   const [mx, my] = mp(pts[0]); R(g, mx - 4, my - 1, 8, 3, '#fff'); // meta
-  for (const q of e.rivales) { const [rx, ry] = en(q.z); R(g, rx - 2, ry - 2, 4, 4, q.estado === 2 ? '#8a8496' : rgb(RIVALES[q.k % RIVALES.length])); }
+  for (const q of e.rivales) { const [rx, ry] = en(q.z); R(g, rx - 1, ry - 1, 3, 3, q.estado === 2 ? '#8a8496' : rgb(colorRival(q.k))); }
   const [px, py] = en(e.dist); g.fillStyle = '#ff3c96'; g.fillRect(px - 4, py - 4, 8, 8); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(px - 4, py - 4, 8, 8);
 }
 
@@ -603,14 +619,20 @@ function hud(g, e, C, f) {
   letra(g, f, String(kmh), 344, 46, 15, e.turboT > 0 ? '#ffb43c' : (C.a2 || '#2EE6E6'), 'right');
   letra(g, f, 'KM/H', 344, 62, 9, '#c8bee6', 'right');
   // arriba al centro: estado (pits o daño), solo cuando hay algo que avisar
-  const danado = e.vidas < 3 && e.pit === 0, faltaPits = Math.min(...M.pits.map((q) => mod(q[0] - e.dist, L))), aPits = danado && faltaPits < 7000;
-  if (e.suelo === 2 && e.pit === 0) { caja(g, 116, 26, 132, 30, parpadeo ? '#ffb43c' : '#8c5a28'); letra(g, f, '¡FUERA!', 182, 32, 16, '#ffbe46', 'center'); }
+  // gasolina: barra bajo la marcha (verde, amarilla, roja)
+  const gas = Math.max(0, e.gas), colGas = gas > GAS_BAJA ? '#5aff82' : gas > 18 ? '#ffd23c' : (parpadeo ? '#ff4646' : '#8c283c');
+  caja(g, 256, 80, 96, 22, gas > GAS_BAJA ? '#6c5c9c' : colGas);
+  letra(g, f, 'GAS', 264, 86, 9, '#c8bee6');
+  g.fillStyle = '#2a1e48'; g.fillRect(288, 86, 56, 10); g.fillStyle = colGas; g.fillRect(288, 86, Math.round((56 * gas) / 100), 10);
+  const bajo = gas < GAS_BAJA, danado = (e.vidas < 3 || bajo) && e.pit === 0, faltaPits = Math.min(...M.pits.map((q) => mod(q[0] - e.dist, L))), aPits = danado && faltaPits < 7000;
+  if (gas <= 0 && e.pit === 0) { caja(g, 116, 26, 132, 30, parpadeo ? '#ff4646' : '#8c283c'); letra(g, f, 'SIN GAS', 182, 32, 16, '#ff6464', 'center'); }
+  else if (e.suelo === 2 && e.pit === 0) { caja(g, 116, 26, 132, 30, parpadeo ? '#ffb43c' : '#8c5a28'); letra(g, f, '¡FUERA!', 182, 32, 16, '#ffbe46', 'center'); }
   else if (e.pit || danado) {
     caja(g, 116, 26, 132, 30, e.pit ? (e.pit === 2 && parpadeo ? '#5aff82' : '#3ce6ff') : parpadeo ? '#ff4646' : '#8c283c');
-    if (e.pit === 2) { letra(g, f, 'PITS', 126, 34, 12, '#5ae6ff'); g.fillStyle = '#3a2a5e'; g.fillRect(170, 36, 68, 10); g.fillStyle = '#5aff82'; g.fillRect(170, 36, (68 * (PARADA - e.pitT)) / PARADA, 10); }
+    if (e.pit === 2) { letra(g, f, 'PITS', 126, 34, 12, '#5ae6ff'); g.fillStyle = '#3a2a5e'; g.fillRect(170, 36, 68, 10); g.fillStyle = '#5aff82'; g.fillRect(170, 36, (68 * (e.pitTotal - e.pitT)) / Math.max(1, e.pitTotal), 10); }
     else if (e.pit) letra(g, f, 'PITS', 182, 32, 16, '#5ae6ff', 'center');
     else if (aPits) letra(g, f, `PITS ▶ ${Math.max(10, Math.round((faltaPits * 0.03) / 10) * 10)} m`, 182, 34, 13, parpadeo ? '#ff6464' : '#ffb0b0', 'center');
-    else letra(g, f, 'DAÑO', 182, 32, 16, '#ff6464', 'center');
+    else letra(g, f, bajo ? 'GAS BAJA' : 'DAÑO', 182, 32, bajo ? 14 : 16, '#ff6464', 'center');
   }
   // abajo a la izquierda: posición y vuelta (a un lado de la palanca)
   const destello = e.ultimo === 'adelanto', pos = e.posFinal || e.pos;
@@ -657,7 +679,7 @@ function menu(g, e, C, f) {
   flecha(g, 34, 90, -1, '#fff'); flecha(g, ANCHO - 34, 90, 1, '#fff');
   for (let k = 0; k < n; k += 1) { g.fillStyle = k === sel ? color : 'rgba(255,255,255,0.25)'; g.fillRect(ANCHO / 2 - n * 10 + k * 20 + 4, 118, 12, 6); }
   if (esMapa) {
-    const zonas = M.zonas.map(([, z]) => z.toUpperCase()).join(' · ');
+    const zonas = `${M.vueltas} VUELTAS · ${N_RIVALES + 1} AUTOS · ` + M.zonas.map(([, z]) => z.toUpperCase()).join(' · ');
     letra(g, f, zonas, ANCHO / 2, 134, 11, '#c8bee6', 'center');
     minimapa(g, M, v, ANCHO / 2 - 60, 154, 120, 84);
   } else {
@@ -708,7 +730,7 @@ function avisoVuelta(g, e, f) {
 // Llegada: los autos siguen solos; aparece la posición y los puntos que vale. Bandera a cuadros y confeti en el podio.
 function llegada(g, e, f) {
   const t = LLEGADA_PASOS - e.llegadaT, k = Math.min(1, t / 30), pos = e.posFinal, podio = pos <= 3;
-  const titulo = e.motivo === 'meta' ? '¡META!' : e.motivo === 'vidas' ? 'SIN VIDAS' : '¡TIEMPO!';
+  const titulo = e.motivo === 'meta' ? '¡META!' : e.motivo === 'vidas' ? 'SIN VIDAS' : e.motivo === 'gasolina' ? 'SIN GASOLINA' : '¡TIEMPO!';
   if (podio && e.motivo === 'meta') { // confeti
     const r = rnd(7), cols = ['#ffe23c', '#ff3ccb', '#3ce6ff', '#5aff82', '#ff961e'];
     for (let i = 0; i < 70; i += 1) { const x = r() * ANCHO, v = 1.5 + r() * 2.5, y = ((r() * ALTO + t * v * 2) % (ALTO + 20)) - 20; g.fillStyle = cols[i % 5]; g.fillRect(x + Math.sin(t / 9 + i) * 6, y, 4, 6); }

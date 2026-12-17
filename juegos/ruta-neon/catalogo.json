@@ -5,7 +5,7 @@
   "color": "--a1",
   "version": 1,
   "rankeable": false,
-  "ayuda": "Carrera de 8 autos. Conduce con la palanca: las curvas te empujan afuera y la barrera choca. Rebasa para cargar el nitro; dañado, entra a pits por la derecha. Tu lugar da los puntos.",
+  "ayuda": "Carrera de 30 autos a 5 vueltas. Conduce con la palanca y rebasa para cargar el nitro. La gasolina no alcanza: carga en pits (aviso en la curva 3). Tu lugar da los puntos.",
   "toque": "mitades",
   "controles": [
     {
