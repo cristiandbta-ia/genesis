@@ -1,6 +1,6 @@
 // Tiempo activo, regreso al día siguiente y partidas seguidas en todos los juegos.
 import assert from 'node:assert/strict';
-import { estadoVacio, registrarPartida, registrarEnLinea, segundosActivos, XP, TIEMPO } from '../comun/progreso.js';
+import { estadoVacio, registrarPartida, registrarEnLinea, segundosActivos, XP, TIEMPO, JUEGOS_EN_LINEA, JUEGOS_CON_XP_EN_LINEA } from '../comun/progreso.js';
 
 const PPS = 60;
 const toquesCada = (seg, total) => { const t = []; for (let p = 0; p < total * PPS; p += seg * PPS) t.push([p, 1]); return t; };
@@ -45,5 +45,12 @@ assert.equal(xpDe(r, 'min activos'), 10);
 // Cambiar de juego reinicia las seguidas.
 registrarPartida(s, { juego: 'salto', e: { puntos: 1, paso: 60 }, modo: 'libre', fecha: '2026-12-17', hora: 12, entradas: [] });
 assert.deepEqual(s.seguidas, { juego: 'salto', n: 1 });
+
+// Todos los juegos en línea, en equipo y 1 vs 1 dan XP (también La nave, que no tiene logros propios).
+for (const j of [...JUEGOS_EN_LINEA, 'nave']) {
+  assert.ok(JUEGOS_CON_XP_EN_LINEA.includes(j), `${j} no da XP`);
+  const r2 = registrarEnLinea(estadoVacio(), { juego: j, personas: 2, segundos: 0, fecha: '2026-12-16', hora: 12 });
+  assert.ok(r2.xp >= XP.enLinea, `${j} da ${r2.xp} XP`);
+}
 
 console.log('tiempo ok · 5 XP por 10 min, tope 3 h, doble al volver, seguidas en todos los juegos');
