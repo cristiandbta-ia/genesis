@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540"><defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a0f2e"/><stop offset="1" stop-color="#3a2466"/></linearGradient><radialGradient id="l" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="#ffd84a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd84a" stop-opacity="0"/></radialGradient></defs>
+<rect width="960" height="540" fill="url(#f)"/><circle cx="480" cy="230" r="260" fill="url(#l)"/>
+<g fill="none" stroke="#2EE6E6" stroke-opacity=".25" stroke-width="2"><path d="M0 470h960M0 500h960M0 530h960"/></g>
+<g transform="translate(480 250)"><path d="M-90-150h180v70c0 70-40 120-90 120s-90-50-90-120z" fill="#ffd84a" stroke="#1a0f2e" stroke-width="8"/>
+<path d="M-90-130h-50c0 60 25 95 70 100M90-130h50c0 60-25 95-70 100" fill="none" stroke="#ffd84a" stroke-width="16" stroke-linecap="round"/>
+<path d="M-18 40h36v60h-36z" fill="#e0a810"/><path d="M-80 100h160l-14 50h-132z" fill="#5B3A8C" stroke="#1a0f2e" stroke-width="6"/>
+<path d="M-40-110l12 24 26 4-19 18 5 26-24-12-24 12 5-26-19-18 26-4z" fill="#fff6c9" transform="translate(40 0)"/></g>
+<g fill="#7CFF4F"><circle cx="190" cy="160" r="5"/><circle cx="770" cy="120" r="6"/><circle cx="820" cy="330" r="4"/><circle cx="140" cy="360" r="4"/></g>
+<g fill="#FF3DCB"><path d="M230 90l6 14 14 6-14 6-6 14-6-14-14-6 14-6z"/><path d="M730 230l5 11 11 5-11 5-5 11-5-11-11-5 11-5z"/></g></svg>

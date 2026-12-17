@@ -13,7 +13,7 @@ function pintar() {
   if (orden === 'precio') lista = lista.sort((a, b) => a.precio - b.precio);
   if (orden === 'nombre') lista = lista.sort((a, b) => a.nombre.localeCompare(b.nombre));
   const c = $('mesa-productos'); c.textContent = '';
-  if (!lista.length) { c.append(el('p', { className: 'sub', textContent: config.productos.length ? 'Nada con esos filtros.' : 'Muy pronto, los primeros juegos.' })); return; }
+  if (!lista.length) { if (config.productos.length) c.append(el('p', { className: 'sub', textContent: 'Nada con esos filtros.' })); return; }
   for (const p of lista) {
     const comprar = el('button', { className: 'boton', type: 'button', textContent: esNino() ? 'Pide a un adulto' : 'Comprar', disabled: !config.activa || esNino() });
     c.append(el('article', { className: 'mesa-producto' },
@@ -31,6 +31,7 @@ async function iniciar() {
   const s = $('mesa-categoria');
   for (const c of config.categorias || []) s.append(el('option', { value: c, textContent: c }));
   $('mesa-filtros').addEventListener('change', pintar);
+  $('mesa-filtros').classList.toggle('oculto', !(config.productos || []).length);
   pintar();
 }
 iniciar();
