@@ -115,7 +115,10 @@ export default async function handler(req, res) {
       // Tope diario para que no se pueda inflar: hasta 40 partidas en línea con XP por día.
       s.cont.enLineaDia = s.cont.enLineaFecha === fecha ? (s.cont.enLineaDia || 0) + 1 : 1; s.cont.enLineaFecha = fecha;
       if (s.cont.enLineaDia > 40) return res.status(200).json({ activo: true, ...respuesta(s, { xp: 0, insignias: [], detalle: [] }, xp0) });
-      r = registrarEnLinea(s, { juego: d.juego, personas: Math.max(1, Math.min(4, Number(d.personas) || 1)), anfitrion: Boolean(d.anfitrion), invitado: Boolean(d.invitado), revancha: Boolean(d.revancha), gane: d.gane === undefined ? undefined : Boolean(d.gane), perfecto: Boolean(d.perfecto), logros: Array.isArray(d.logros) ? d.logros.slice(0, 8) : [], fecha, hora });
+      // Minutos activos que manda el teléfono: hasta 20 min por partida y nunca más que el tiempo real desde la anterior.
+      const ahoraMs = Date.now(); const desde = Math.floor((ahoraMs - (Number(s.cont.enLineaHora) || 0)) / 1000); s.cont.enLineaHora = ahoraMs;
+      const segundos = Math.max(0, Math.min(Math.floor(Number(d.segundos) || 0), 20 * 60, desde));
+      r = registrarEnLinea(s, { segundos, juego: d.juego, personas: Math.max(1, Math.min(4, Number(d.personas) || 1)), anfitrion: Boolean(d.anfitrion), invitado: Boolean(d.invitado), revancha: Boolean(d.revancha), gane: d.gane === undefined ? undefined : Boolean(d.gane), perfecto: Boolean(d.perfecto), logros: Array.isArray(d.logros) ? d.logros.slice(0, 8) : [], fecha, hora });
       if (r.monedas) await sumarMonedas(u, { monedas: r.monedas });
     } else if (b.accion === 'avatar') {
       // Tu avatar: solo números de las listas de estilos y paletas (se revisan aquí).

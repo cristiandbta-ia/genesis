@@ -279,7 +279,7 @@ async function partidaLibre() {
       premios(v.progreso);
     }).catch(() => {});
   } else {
-    premios(partidaLocal(id, e, 'libre', sinMonedas));
+    premios(partidaLocal(id, e, 'libre', sinMonedas, entradas));
     if (!cuenta.actual()) $('aviso').textContent = 'Crea tu cuenta en Perfil para que tus marcas entren a la Gran Tabla.';
   }
   const k = visita.sumar();
@@ -306,7 +306,7 @@ async function partidaReto() {
     const v = await enviarPartida(reto.token, entradas, e.puntos);
     const extra = v.guardado ? `Quedó en la Gran Tabla de hoy de ${info.nombre}.` : ({ invitado: 'Crea tu cuenta en Perfil para entrar a la Gran Tabla.', ya_jugaste: 'Tu cuenta ya usó su moneda dorada de hoy.', sin_base: 'La Gran Tabla aún no está encendida.' }[v.aviso] || 'No se pudo guardar en la Gran Tabla.');
     mostrarFinal(v.valido ? 'RETO VALIDADO' : 'RETO NO VALIDADO', v.valido ? `El servidor repitió tu partida y confirmó ${v.puntos} puntos. ${extra}` : (v.motivo || 'No se pudo validar.'), false);
-    if (v.progreso) premios(v.progreso); else if (v.valido && v.aviso === 'invitado') premios(partidaLocal(id, e, 'reto', false));
+    if (v.progreso) premios(v.progreso); else if (v.valido && v.aviso === 'invitado') premios(partidaLocal(id, e, 'reto', false, entradas));
   } catch (_) { mostrarFinal('SIN CONEXIÓN', `Hiciste ${e.puntos} puntos, pero no se pudo validar.`, false); }
   $('aviso').textContent = '';
 }

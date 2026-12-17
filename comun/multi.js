@@ -3,6 +3,7 @@
 // Los demás corren la misma simulación con la misma semilla y esos toques, así todos ven lo mismo.
 import { guardado, cuenta, estadisticas } from './genesis.js';
 import { enLinea, mostrarPremios, visitaDelDia } from './progreso-cliente.js';
+import { segundosActivos } from './progreso.js';
 import { actualizarBarra, refrescarBarra, fraccionesDe } from './barra.js';
 import { multiPorId, COLORES } from '../multi/catalogo.js';
 import { conectar } from './tiempo-real.js';
@@ -136,8 +137,10 @@ function alMensaje(evento, d) {
 
 // ---------- Controles ----------
 let colas = []; let jugando = false;
+let misToques = []; // pasos en que tocaste: sirven para contar tus minutos activos
 function tocar(a) {
   if (!jugando || !a) return;
+  if (estadoActual && misToques[misToques.length - 1] !== estadoActual.paso && misToques.length < 200000) misToques.push(estadoActual.paso);
   // Mover la mira: vale la última posición, así que reemplaza la que esperaba en la fila.
   if (anfitrion && sim.esMira && sim.esMira(a)) { colas[yo] = colas[yo].filter((x) => !sim.esMira(x)); colas[yo].push(a); return; }
   if (anfitrion) { if (colas[yo].length < 6) colas[yo].push(a); } else canal.enviar('in', { id: miId, a });
@@ -262,7 +265,7 @@ function empezar(semillaRecibida) {
   yo = Math.max(0, jugadores.findIndex((p) => p.id === miId));
   const semilla = semillaRecibida || 1 + Math.floor(Math.random() * 2147483646);
   if (anfitrion && canal) canal.enviar('empieza', { semilla, jugadores });
-  const e = sim.crear(semilla, n); estadoActual = e;
+  const e = sim.crear(semilla, n); estadoActual = e; misToques = [];
   colas = jugadores.map(() => []); tics = { paso: 0, entradas: new Map(), controles: new Map(), ultimo: performance.now(), n: -1 };
   enJuego = true; jugando = true; armarMandos();
   ver(['pantalla']); $('mandos').classList.remove('oculto'); aviso(anfitrion && !canal ? '' : 'Partida en línea.');
@@ -328,7 +331,7 @@ function terminar(e) {
   const viejo = $('final').querySelector('.premios'); if (viejo) viejo.remove();
   // Experiencia e insignias de la partida en línea (solo cuenta como en línea si jugaron otras personas).
   partidasSala += 1;
-  const datos = { juego: id, personas: humanos, anfitrion: anfitrion && humanos >= 2, invitado: !anfitrion, revancha: duelo && partidasSala > 1, logros: logrosDe(e) };
+  const datos = { juego: id, personas: humanos, anfitrion: anfitrion && humanos >= 2, invitado: !anfitrion, revancha: duelo && partidasSala > 1, logros: logrosDe(e), segundos: segundosActivos(misToques, e.paso) };
   if (duelo && humanos === 2) { datos.gane = e.ganador === yo; datos.perfecto = datos.gane && e.marcador[1 - yo] === 0; }
   enLinea(datos).then((r) => { mostrarPremios($('final'), r); if (r && r.ahora) actualizarBarra({ nivel: r.ahora.nivel }, fraccionesDe(r)); }).catch(() => {});
   $('otra').classList.toggle('oculto', !anfitrion);
