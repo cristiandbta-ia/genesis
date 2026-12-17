@@ -420,6 +420,25 @@ export const estadoVacio = () => ({
   seguidas: { juego: '', n: 0 }, rachaVisita: 0, mejorRachaVisita: 0, ultimaVisita: '', cont: {}, enLinea: { partidas: 0, juegos: [], duelos: {} },
 });
 const ayer = (fecha) => { const d = new Date(`${fecha}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+// Protectores de racha (se compran en la Tienda por 5 de plata): cada uno cubre un día que no entraste.
+// Un mismo día cubierto sirve para la racha de visitas y la de juego. Se usan solos, al volver.
+export const PROTECTOR = { precio: 5, max: 5 };
+function seSalva(s, ultimo, fecha) {
+  if (!ultimo || ultimo >= fecha) return false;
+  const faltan = []; let d = ayer(fecha);
+  while (d > ultimo && faltan.length <= PROTECTOR.max) { faltan.push(d); d = ayer(d); }
+  if (d > ultimo) return false; // más días de los que se pueden cubrir
+  s.protegidos = (s.protegidos || []).filter((x) => x >= ultimo);
+  const nuevos = faltan.filter((x) => !s.protegidos.includes(x));
+  if (nuevos.length > (s.protectores || 0)) return false;
+  s.protectores = (s.protectores || 0) - nuevos.length; s.protegidos.push(...nuevos);
+  if (nuevos.length) { s.cont.protectoresUsados = (s.cont.protectoresUsados || 0) + nuevos.length; }
+  return true;
+}
+export function comprarProtector(s) {
+  if ((s.protectores || 0) >= PROTECTOR.max) return `Ya tienes ${PROTECTOR.max} protectores, el máximo.`;
+  s.protectores = (s.protectores || 0) + 1; return null;
+}
 const diaSemana = (fecha) => new Date(`${fecha}T12:00:00Z`).getUTCDay(); // 0 domingo … 6 sábado
 const lunesDe = (fecha) => { const d = new Date(`${fecha}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 
@@ -463,7 +482,7 @@ function revisarGenerales(s, fecha, nuevas) {
 function tocarDia(s, fecha, hora, juego, nuevas) {
   const ids = [];
   if (s.ultimoDiaJuego !== fecha) {
-    s.rachaJuego = s.ultimoDiaJuego === ayer(fecha) ? s.rachaJuego + 1 : 1;
+    s.rachaJuego = s.ultimoDiaJuego === ayer(fecha) || seSalva(s, s.ultimoDiaJuego, fecha) ? s.rachaJuego + 1 : 1;
     s.mejorRachaJuego = Math.max(s.mejorRachaJuego, s.rachaJuego); s.ultimoDiaJuego = fecha;
     if (s.rachaJuego >= 2) s.cont.diasRacha = (s.cont.diasRacha || 0) + 1; // para el rol de Jugador
   }
@@ -538,7 +557,7 @@ export function registrarEnLinea(s, { juego, personas, anfitrion, invitado, reva
 // Entrar a Genesis en el día: XP mínima que se multiplica por los días de racha.
 export function registrarVisita(s, fecha) {
   if (s.ultimaVisita === fecha) return { xp: 0, insignias: [], detalle: [], racha: s.rachaVisita };
-  s.rachaVisita = s.ultimaVisita === ayer(fecha) ? s.rachaVisita + 1 : 1; s.ultimaVisita = fecha;
+  s.rachaVisita = s.ultimaVisita === ayer(fecha) || seSalva(s, s.ultimaVisita, fecha) ? s.rachaVisita + 1 : 1; s.ultimaVisita = fecha;
   s.mejorRachaVisita = Math.max(s.mejorRachaVisita, s.rachaVisita);
   const xp = XP.visita * Math.min(XP.rachaTope, s.rachaVisita); s.xp += xp;
   return { xp, insignias: [], detalle: [[s.rachaVisita > 1 ? `Visita · racha de ${s.rachaVisita} días` : 'Visita del día', xp]], racha: s.rachaVisita };

@@ -7,7 +7,7 @@
 import { hayBaseDeDatos, usuarioDe, sb } from './_lib/supabase.js';
 import { semanaDe } from './_lib/juegos.js';
 import { cargar, guardar, respuesta, ahoraMexico, insigniasDeCierreDeMes, premiosDeSemana, cambiarProgresoDe } from './_lib/progreso.js';
-import { sumarMonedas, pagarConDorada, aLaBolsa } from './_lib/monedas.js';
+import { sumarMonedas, pagarConDorada, aLaBolsa, cobrarMonedas, leerMonedas } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
 import { grupos } from './_lib/grupos.js';
@@ -17,7 +17,7 @@ const LUGARES_REPORTE = [...JUEGOS.map((j) => j.id), ...MULTI.map((m) => m.id), 
 import { normalizar as normalizarAvatar } from '../comun/avatar.js';
 import { vitrinaDe, inventarioDe, normalizarVitrina } from '../comun/vitrina.js';
 import { normalizarRedes } from '../comun/redes.js';
-import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, INTERESES, PASES, puedeComprarPase, comprarPase, vistaPase, guiaDeRoles } from '../comun/progreso.js';
+import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, INTERESES, PASES, puedeComprarPase, comprarPase, vistaPase, guiaDeRoles, PROTECTOR, comprarProtector } from '../comun/progreso.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -84,7 +84,7 @@ export default async function handler(req, res) {
       const n = nivelDe(s.xp);
       // Título: el que dio el equipo. Élite: el nivel que ganó jugando (C, B, A o S).
       const permisos = await permisosDe(u);
-      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), vitrina: vitrinaDe(s), inventario: inventarioDe(s), guia: guiaDeRoles(s) });
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(s), inventario: inventarioDe(s), guia: guiaDeRoles(s) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     const b = req.body || {}; const { fecha, hora } = ahoraMexico(); const xp0 = s.xp;
@@ -128,6 +128,23 @@ export default async function handler(req, res) {
       s.vitrina = normalizarVitrina(b, s);
       await guardar(u, s);
       return res.status(200).json({ activo: true, ok: true, vitrina: vitrinaDe(s) });
+    } else if (b.accion === 'tienda-dorada' || b.accion === 'tienda-protector') {
+      // Tienda: monedas doradas a 20 de plata y protectores de racha a 5 de plata. Niños no compran.
+      const [yo] = await sb(`perfiles?select=tipo&id=eq.${u.id}`);
+      if (yo && yo.tipo === 'nino') return res.status(403).json({ error: 'Las cuentas de niño no compran en la Tienda.' });
+      await leerMonedas(u); // suma la plata del día antes de cobrar
+      if (b.accion === 'tienda-dorada') {
+        const n = Math.round(Number(b.cantidad) || 1); if (!(n >= 1 && n <= 100)) return res.status(400).json({ error: 'Elige de 1 a 100 doradas.' });
+        try { await sb('rpc/tienda_dorada', { method: 'POST', body: JSON.stringify({ p_usuario: u.id, p_cantidad: n }) }); }
+        catch (err) { return res.status(409).json({ error: `Necesitas ${20 * n} de plata.`, sinMonedas: true }); }
+        return res.status(200).json({ activo: true, ok: true, doradas: n, monedas: await leerMonedas(u) });
+      }
+      const no = comprarProtector({ ...s }); if (no) return res.status(400).json({ error: no });
+      const cobro = await cobrarMonedas(u, PROTECTOR.precio);
+      if (!cobro.cobrada) return res.status(409).json({ error: `Necesitas ${PROTECTOR.precio} de plata.`, sinMonedas: true });
+      await aLaBolsa('comun', PROTECTOR.precio, 'protector de racha');
+      comprarProtector(s); await guardar(u, s);
+      return res.status(200).json({ activo: true, ok: true, protectores: s.protectores, monedas: await leerMonedas(u) });
     } else if (b.accion === 'pase-comprar') {
       // Pase de batalla en la Tienda: 1 moneda dorada (primero una guardada, si no la del día). Niños no compran.
       const tipo = String(b.tipo || 'comun');

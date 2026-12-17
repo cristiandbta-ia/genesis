@@ -1240,3 +1240,74 @@ alter table public.objetos drop constraint if exists objetos_rareza_check;
 update public.objetos set rareza = 'epica' where rareza = 'especial';
 update public.objetos set rareza = 'legendaria' where rareza = 'unica';
 alter table public.objetos add constraint objetos_rareza_check check (rareza in ('comun','poco-comun','rara','epica','legendaria','mitica','magnifica','especial','unica'));
+
+-- ===== Tienda de doradas y venta de monedas (16 dic, migración tienda_doradas_y_venta_de_monedas) =====
+-- Tipo de cambio y venta de monedas en el Bazar (16 dic, reglas de Cristian):
+--  · La Tienda vende monedas doradas a 20 de plata (la moneda común) cada una.
+--  · Diamantes y BQ se venden en el Bazar a precio libre (en comunes o doradas). BQ en unidades desde 0.0001.
+--    Lo que pones a la venta queda apartado hasta que se vende o lo quitas. Genesis se queda el 2 % del precio.
+create table if not exists public.baz_monedas (
+  id bigint generated always as identity primary key,
+  vendedor uuid not null references public.perfiles(id) on delete cascade,
+  moneda text not null check (moneda in ('diamante','bq')),
+  cantidad numeric(20,8) not null check (cantidad > 0),
+  cobra text not null check (cobra in ('comun','dorada')),
+  precio numeric(20,8) not null check (precio > 0),
+  activa boolean not null default true,
+  comprador uuid references public.perfiles(id) on delete set null,
+  creado timestamptz not null default now(),
+  cerrado timestamptz
+);
+create index if not exists baz_monedas_activas on public.baz_monedas (activa, creado desc);
+alter table public.baz_monedas enable row level security;
+revoke all on public.baz_monedas from anon, authenticated;
+
+-- Tienda: comprar monedas doradas a 20 de plata cada una (la plata se cobra primero de la del día y luego de la guardada).
+create or replace function public.tienda_dorada(p_usuario uuid, p_cantidad int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_cantidad is null or p_cantidad < 1 or p_cantidad > 100 then raise exception 'cantidad'; end if;
+  perform arte_cobrar(p_usuario, 'comun', 20 * p_cantidad);
+  perform arte_pagar(p_usuario, 'dorada', p_cantidad);
+  perform bolsa_sumar('comun', 20 * p_cantidad, 'doradas vendidas en la Tienda');
+  return jsonb_build_object('doradas', p_cantidad, 'plata', 20 * p_cantidad);
+end $$;
+
+create or replace function public.baz_monedas_publicar(p_vendedor uuid, p_moneda text, p_cantidad numeric, p_cobra text, p_precio numeric) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare nueva bigint;
+begin
+  perform arte_cobrar(p_vendedor, p_moneda, p_cantidad); -- queda apartado
+  insert into baz_monedas (vendedor, moneda, cantidad, cobra, precio) values (p_vendedor, p_moneda, p_cantidad, p_cobra, p_precio) returning id into nueva;
+  return nueva;
+end $$;
+
+create or replace function public.baz_monedas_quitar(p_id bigint, p_vendedor uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare o record;
+begin
+  select * into o from baz_monedas where id = p_id for update;
+  if o.id is null or not o.activa or o.vendedor <> p_vendedor then raise exception 'oferta'; end if;
+  update baz_monedas set activa = false, cerrado = now() where id = o.id;
+  perform arte_pagar(o.vendedor, o.moneda, o.cantidad); -- vuelve a su dueño
+end $$;
+
+create or replace function public.baz_monedas_comprar(p_id bigint, p_comprador uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare o record; comision numeric;
+begin
+  select * into o from baz_monedas where id = p_id for update;
+  if o.id is null or not o.activa then raise exception 'oferta'; end if;
+  if o.vendedor = p_comprador then raise exception 'propia'; end if;
+  if o.moneda = 'diamante' then perform 1 from creadores where usuario_id = p_comprador; if not found then raise exception 'creador'; end if; end if;
+  comision := round(o.precio * 0.02, 8);
+  perform arte_cobrar(p_comprador, o.cobra, o.precio);
+  perform arte_pagar(o.vendedor, o.cobra, o.precio - comision);
+  perform bolsa_sumar(o.cobra, comision, 'comision venta de monedas');
+  perform arte_pagar(p_comprador, o.moneda, o.cantidad);
+  update baz_monedas set activa = false, comprador = p_comprador, cerrado = now() where id = o.id;
+  return jsonb_build_object('moneda', o.moneda, 'cantidad', o.cantidad, 'cobra', o.cobra, 'precio', o.precio, 'comision', comision);
+end $$;
+
+revoke execute on function public.tienda_dorada(uuid, int), public.baz_monedas_publicar(uuid, text, numeric, text, numeric), public.baz_monedas_quitar(bigint, uuid), public.baz_monedas_comprar(bigint, uuid) from public, anon, authenticated;
+grant execute on function public.tienda_dorada(uuid, int), public.baz_monedas_publicar(uuid, text, numeric, text, numeric), public.baz_monedas_quitar(bigint, uuid), public.baz_monedas_comprar(bigint, uuid) to service_role;

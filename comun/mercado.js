@@ -8,6 +8,7 @@ import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 import { ROLES, PERSONAJES, rarezaActual } from './progreso.js';
 import { pintarTiendaPase } from './pase.js';
+import { pintarTiendaMonedas } from './tienda.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...hijos) => {
@@ -36,7 +37,7 @@ export function abrirMercado(chips, p = parte) {
   for (const [x] of PARTES) $(`m-${x}`).classList.toggle('oculto', x !== p);
   if (p === 'biblioteca') pintarBiblioteca();
   if (p === 'bazar') pintarBazar();
-  if (p === 'tienda') pintarTiendaPase();
+  if (p === 'tienda') { pintarTiendaMonedas(); pintarTiendaPase(); }
 }
 
 // ---------- Bazar ----------
@@ -117,6 +118,7 @@ export async function pintarBazar() {
   }
   if (!d.cuenta) t.append(el('a', { className: 'boton secundario', href: '#perfil', textContent: 'Entra para comprar y vender' }));
   t.append(lista, aviso); c.append(t);
+  c.append(tarjetaMonedas(d));
   // Tu bolsa de objetos: lo que tienes y lo que puedes poner a la venta.
   if (d.cuenta) {
     const tb = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'TU BOLSA DE OBJETOS' }));
@@ -143,6 +145,35 @@ export async function pintarBazar() {
   c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BOLSA DE GENESIS · SOLO FUNDADORES' }),
     el('p', { className: 'saldos-baz' }, ...Object.keys(MONEDA).flatMap((m, i) => [i ? ' · ' : '', precioDe(bi[m] || 0, m)])),
     el('p', { className: 'sub', textContent: 'Crece con el 2 % de cada venta del Bazar, la plata que se gasta en las máquinas de Genesis y la parte de Genesis en los libros. Los BQ se minan.' })));
+}
+// Monedas a la venta: diamantes y BQ a precio libre, cobrando en plata o doradas. Lo que pones a la venta queda apartado.
+function tarjetaMonedas(d) {
+  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'MONEDAS A LA VENTA' }),
+    el('p', { className: 'sub', textContent: `Diamantes${(d.venderMonedas || []).includes('bq') ? ' y BQ' : ''} a precio libre. Lo que pongas a la venta queda apartado hasta que se venda o lo quites. Genesis se queda el ${Math.round(d.comision * 100)} % del precio.` }));
+  const aviso = el('p', { className: 'sub', role: 'status' });
+  const ofertas = d.ofertas || [];
+  if (!ofertas.length) t.append(el('p', { className: 'sub', textContent: 'Aún no hay monedas a la venta.' }));
+  for (const o of ofertas) {
+    const fila = el('div', { className: 'objeto-baz' },
+      el('div', {}, el('strong', {}, precioDe(o.cantidad, o.moneda)), el('p', { className: 'sub' }, 'vende ', el('a', { href: `/jugador/?u=${o.vendedorId}`, textContent: o.vendedor }))),
+      el('div', { className: 'objeto-baz-precio' }, precioDe(o.precio, o.cobra)));
+    if (o.mia) fila.lastChild.append(botonBazar('Quitar', { accion: 'bazar-monedas-quitar', oferta: o.id }, aviso));
+    else if (d.cuenta) fila.lastChild.append(botonBazar('Comprar', { accion: 'bazar-monedas-comprar', oferta: o.id }, aviso, 'boton'));
+    t.append(fila);
+  }
+  // Vender: diamantes (si eres creador) y BQ (cuando esté abierto).
+  const puede = (d.venderMonedas || []).filter((m) => d.saldos && d.saldos[m] !== null && d.saldos[m] !== undefined);
+  if (d.cuenta && puede.length) {
+    const moneda = el('select', { 'aria-label': 'Qué vendes' }, ...puede.map((m) => el('option', { value: m, textContent: MONEDA[m][0] })));
+    const cantidad = el('input', { type: 'number', min: 0.0001, step: 'any', placeholder: 'Cantidad', 'aria-label': 'Cantidad que vendes' });
+    const cobra = el('select', { 'aria-label': 'En qué cobras' }, el('option', { value: 'comun', textContent: 'Cobrar en plata' }), el('option', { value: 'dorada', textContent: 'Cobrar en doradas' }));
+    const precio = el('input', { type: 'number', min: 0.0001, step: 'any', placeholder: 'Precio total', 'aria-label': 'Precio total' });
+    const vender = el('button', { type: 'button', className: 'boton secundario', textContent: 'Poner a la venta' });
+    vender.addEventListener('click', () => accionBazar({ accion: 'bazar-monedas-vender', moneda: moneda.value, cantidad: Number(cantidad.value), cobra: cobra.value, precio: Number(precio.value) }, aviso, vender));
+    t.append(el('p', { className: 'sub', textContent: 'Vende tus monedas (BQ desde 0.0001):' }), el('div', { className: 'acciones vender-baz vender-monedas' }, moneda, cantidad, cobra, precio, vender));
+  }
+  t.append(aviso);
+  return t;
 }
 function botonBazar(texto, cuerpo, aviso, clase = 'boton secundario') {
   const b = el('button', { type: 'button', className: clase, textContent: texto });
