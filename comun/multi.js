@@ -182,8 +182,11 @@ function armarPalanca() {
     const d = Math.hypot(dx, dy); if (d > radio) { dx = (dx / d) * radio; dy = (dy / d) * radio; }
     perilla.style.transform = `translate(${dx}px, ${dy}px)`;
     fx = dx / radio; fy = dy / radio; tope = d >= radio * 0.95;
-    if (jugando) fijar(bx + fx * ALCANCE, by + fy * ALCANCE * ratio);
+    if (jugando) { fijar(bx + fx * ALCANCE, by + fy * ALCANCE * ratio); reanclar(); }
   };
+  // En el borde la mira se detiene sin acumular: el ancla se ajusta a donde quedó la mira, así al regresar
+  // la palanca la mira se mueve de inmediato (no se queda pegada al borde).
+  const reanclar = () => { bx = ax - fx * ALCANCE; by = ay - fy * ALCANCE * ratio; };
   // Al tocar, la mira se ancla donde está; al soltar, se queda ahí.
   const soltar = () => { dedo = null; fx = 0; fy = 0; tope = false; perilla.style.transform = ''; base.classList.remove('activa'); };
   base.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (base.setPointerCapture) try { base.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } dedo = ev.pointerId; base.classList.add('activa'); desdeEstado(); bx = ax; by = ay; mover(ev); });
@@ -196,8 +199,8 @@ function armarPalanca() {
     if (jugando && dedo !== null && tope) {
       // Al tope el ancla avanza a velocidad fija en esa dirección.
       const l = Math.hypot(fx, fy) || 1;
-      bx = Math.max(-ALCANCE, Math.min(1 + ALCANCE, bx + (fx / l) * BORDE * dt)); by = Math.max(-ALCANCE, Math.min(topeY + ALCANCE, by + (fy / l) * BORDE * dt * ratio));
-      fijar(bx + fx * ALCANCE, by + fy * ALCANCE * ratio);
+      bx += (fx / l) * BORDE * dt; by += (fy / l) * BORDE * dt * ratio;
+      fijar(bx + fx * ALCANCE, by + fy * ALCANCE * ratio); reanclar();
     }
     requestAnimationFrame(cuadro);
   };
