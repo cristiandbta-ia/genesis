@@ -546,5 +546,6 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 
 /* Montos con ícono: la moneda y el número. El texto oculto lo leen los lectores de pantalla. */
 .cifra-moneda{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+.boton .cifra-moneda{margin-left:4px}
 .boton .cifra-moneda .ico-moneda{width:15px;height:15px}
 .solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
