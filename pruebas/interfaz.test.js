@@ -196,7 +196,7 @@ for (const j of JUEGOS) {
 }
 
 // Juegos en línea: practicar solo (equipo) o contra la máquina (1 vs 1) sin red.
-for (const m of MULTI) {
+for (const m of MULTI.filter((x) => !x.propia)) {
   const { w, fotos } = await probarMaquina(m, `/multi/${m.id}/`, 'multi', 'multi');
   const d = w.document;
   if (!visible(w, 'sala')) throw new Error(`${m.id}: no mostró la sala`);
@@ -284,7 +284,7 @@ for (const m of MULTI) {
   }
   d.querySelectorAll('#servicios .chip')[3].click(); await espera();
   if (d.querySelectorAll('#coleccion .insignia').length < 10 || !d.querySelector('#coleccion .insignia:not(.bloqueada)')) throw new Error('coleccionables: no se ven o no se ganó ninguno jugando');
-  if (!/de 186/.test(d.getElementById('coleccion-cuenta').textContent)) throw new Error('coleccionables: no dice cuántos hay: ' + d.getElementById('coleccion-cuenta').textContent);
+  if (!/de 187/.test(d.getElementById('coleccion-cuenta').textContent)) throw new Error('coleccionables: no dice cuántos hay: ' + d.getElementById('coleccion-cuenta').textContent);
   if (!/^Nivel \d+$/.test(d.getElementById('nivel-numero').textContent)) throw new Error('perfil sin nivel');
   if (d.querySelectorAll('#coleccion-grupo option').length !== 5 || d.querySelectorAll('#coleccion-orden option').length !== 5) throw new Error('coleccionables sin listas de grupo u orden');
   if (/Ganada el/.test(d.getElementById('coleccion').textContent) || !d.querySelector('#coleccion .insignia.alcanzada .logro') || /^✓/.test(d.querySelector('#coleccion .insignia.alcanzada .logro').textContent)) throw new Error('las insignias ganadas deben mostrar lo que piden, iluminadas');

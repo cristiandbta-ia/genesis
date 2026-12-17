@@ -60,6 +60,7 @@ Salto y Torre duran 90 s como máximo; Carrera y Meteoros siguen mientras aguant
 | Expedición | En equipo: Kai la exploradora corre por las ruinas; cada quien un movimiento (saltar, agacharse, disparar, escudo) contra el cactus, el tótem y el escarabajo | 1 a 4 |
 | Rebote | 1 vs 1: paletas, a 5 | 2 |
 | Frente a frente | 1 vs 1: naves cara a cara, a 5 | 2 |
+| Ajedrez contrarreloj | 1 vs 1: ajedrez clásico en 3D (Three.js) con todas las reglas y 30 s por jugada; si no mueves a tiempo, pierdes (tablas si el rival no tiene material para dar mate). Una moneda decide quién empieza. Página propia en `multi/ajedrez/` (no usa `comun/multi.js`): sala con código de 4 letras por Supabase Realtime (canal `genesis-ajedrez-<código>`), cada jugada viaja con su número y cada quien manda sobre su propio reloj (el del rival se espera 2.5 s más). «Probar solo» es contra la máquina (Fácil o Normal). Reglas y máquina en `multi/ajedrez/motor.js`; prueba `node pruebas/ajedrez.test.js` | 2 |
 
 Quien crea la sala es el anfitrión: corre la partida y cada 5 pasos manda los toques de todos por Supabase Realtime (canal `genesis-<juego>-<código>`). Los demás corren la misma simulación con la misma semilla. Se puede practicar sin red (solo, o contra la máquina en 1 vs 1). Los botones van en filas para que quepan en el celular, y tocar la pantalla también mueve (mitad izquierda ◀, mitad derecha ▶).
 

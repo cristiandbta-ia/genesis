@@ -144,7 +144,7 @@ for (const { j, ruta, nombre, actual } of casos) {
 
 // Juegos en línea: con la misma semilla y los mismos toques, todos los teléfonos ven lo mismo.
 const { MULTI } = await import('../multi/catalogo.js');
-for (const m of MULTI) {
+for (const m of MULTI.filter((x) => !x.propia)) {
   const sim = await import(`../multi/${m.id}/sim.js`);
   for (const n of m.tipo === 'duelo' ? [2] : [1, 2, 3, 4]) {
     for (let j = 0; j < n; j += 1) for (const c of sim.controles(j, n)) if (!sim.ACCIONES.includes(c.accion)) throw new Error(`${m.id}: control sin acción`);

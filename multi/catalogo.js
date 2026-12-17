@@ -1,4 +1,4 @@
-// Genesis · juegos en línea: 5 en equipo (cooperativos) y 2 de 1 vs 1.
+// Genesis · juegos en línea: 5 en equipo (cooperativos) y 3 de 1 vs 1.
 // Se juegan en salas: quien crea la sala es el anfitrión, comparte el código y los demás entran desde su teléfono.
 // Todos corren la misma simulación con la misma semilla; el anfitrión ordena los toques de cada jugador.
 export const MULTI = [
@@ -15,6 +15,9 @@ export const MULTI = [
     ayuda: 'Cada quien con su pantalla de Ritmo y su instrumento: koto, flauta, tambores y bajo. Notas largas, monedas y la estrella ×2. Arriba va el top con puntos y rachas; aguanta hasta el final.' },
   { id: 'expedicion', nombre: 'Expedición', tipo: 'equipo', min: 1, max: 4, genero: 'Corredor en equipo', color: '--a3',
     ayuda: 'Un explorador y cada quien con un movimiento: saltar, agacharse, disparar y escudo. Avisen a tiempo.' },
+  // Página propia en 3D (Three.js), con sus salas por código: no usa el motor de multi.js.
+  { id: 'ajedrez', nombre: 'Ajedrez contrarreloj', tipo: 'duelo', min: 2, max: 2, genero: '1 vs 1 · ajedrez 3D', color: '--a3', propia: true,
+    ayuda: 'Ajedrez clásico en 3D con 30 segundos por jugada: si no mueves a tiempo, pierdes. Una moneda decide quién empieza.' },
   { id: 'rebote', nombre: 'Rebote', tipo: 'duelo', min: 2, max: 2, genero: '1 vs 1 · pelota', color: '--a1',
     ayuda: 'Mantén presionado ◀ o ▶ para mover tu paleta. Si la mueves al pegarle, la pelota sale con efecto. Gana quien llegue a 5.' },
   { id: 'frente', nombre: 'Frente a frente', tipo: 'duelo', min: 2, max: 2, genero: '1 vs 1 · naves', color: '--a2',

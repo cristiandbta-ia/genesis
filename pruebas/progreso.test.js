@@ -9,7 +9,7 @@ ok(etapaDe(1) === 'Novato' && etapaDe(8) === 'Explorador' && etapaDe(21) === 'Co
 // Coleccionables: ids únicos, sin fechas del año, 60/30/10 aproximado.
 ok(new Set(COLECCIONABLES.map((b) => b.id)).size === COLECCIONABLES.length, 'ids repetidos');
 ok(!COLECCIONABLES.some((b) => /navidad|año nuevo|anio/i.test(`${b.id} ${b.nombre}`)), 'quedan insignias de fechas del año');
-ok(COLECCIONABLES.length === 186, `hay ${COLECCIONABLES.length} insignias`);
+ok(COLECCIONABLES.length === 187, `hay ${COLECCIONABLES.length} insignias`);
 // Una partida: moneda, primera partida, primera vez en el juego.
 const s = estadoVacio();
 let r = registrarPartida(s, { juego: 'salto', e: { puntos: 70 }, modo: 'libre', fecha: '2026-12-15', hora: 12 });
