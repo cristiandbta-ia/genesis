@@ -232,7 +232,7 @@ for (const m of MULTI) {
   if (!d.querySelector('header .marca-g') || !/^\d+$/.test(d.getElementById('hud-monedas').textContent) || !/^[01]$/.test(d.getElementById('hud-doradas').textContent) || !/^Nv \d+$/.test(d.getElementById('hud-nivel').textContent) || d.getElementById('hud-nombre').textContent !== 'Invitado') throw new Error('barra de arriba incompleta: ' + d.querySelector('header').textContent);
   if (d.querySelectorAll('#maquinas a.maquina').length !== JUEGOS.length) throw new Error('faltan máquinas en el salón');
   if (d.querySelectorAll('#reto-maquinas a[href*="modo=reto"]').length !== RANKEABLES.length) throw new Error('la moneda dorada no deja elegir máquina');
-  if (d.querySelectorAll('#equipo a.maquina').length !== 5 || d.querySelectorAll('#duelos a.maquina').length !== 2) throw new Error('faltan juegos en línea en el salón');
+  if (d.querySelectorAll('#equipo a.maquina').length !== 4 || d.querySelectorAll('#duelos a.maquina').length !== 2) throw new Error('faltan juegos en línea en el salón');
   for (const p of ['genesis', 'tabla', 'repeticiones', 'mercado', 'perfil', 'salon']) {
     w.location.hash = `#${p}`; await new Promise((r) => setTimeout(r, 5)); await espera();
     if (vis().join() !== p) throw new Error(`pestaña ${p} no se mostró sola: ${vis()}`);
@@ -274,7 +274,7 @@ for (const m of MULTI) {
     d.querySelectorAll('#tienda-monedas .tienda-producto')[2].click(); await espera();
     if (!/CÓMO FUNCIONA/.test(d.getElementById('tienda-monedas').textContent)) throw new Error('la ficha del protector no se abrió'); }
   w.location.hash = '#perfil'; await new Promise((r) => setTimeout(r, 5));
-  if (d.querySelectorAll('#numeros tr').length !== JUEGOS.length + 6) throw new Error('perfil sin números');
+  if (d.querySelectorAll('#numeros tr').length !== JUEGOS.length + 5) throw new Error('perfil sin números');
   const servicios = [...d.querySelectorAll('#servicios .chip')];
   if (servicios.map((b) => b.textContent).join() !== 'Cuenta,Libros,TV,Logros,Creadores,Apoyos,Comunidad') throw new Error('menú de servicios: ' + servicios.map((b) => b.textContent));
   for (const [k, id] of [[1, 's-libros'], [2, 's-tv'], [3, 's-coleccionables'], [4, 's-creadores'], [5, 's-apoyos'], [6, 's-comunidad'], [0, 's-cuenta']]) {
