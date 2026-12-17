@@ -4,7 +4,7 @@
 export const MULTI = [
   { id: 'galactica', nombre: 'Galactica', tipo: 'equipo', min: 1, max: 4, genero: 'Naves en equipo', color: '--a2', practicaConBanda: true,
     ayuda: 'Cada quien con su nave: dispara sola y tú te mueves y activas tu escudo. Juntos en un carril hacen un rayo doble para los meteoros grandes. Protejan a la Galactica y reparen a quien quede averiado poniéndose en su carril.' },
-  { id: 'tripulacion2', nombre: 'Tripulación 2', tipo: 'equipo', min: 1, max: 4, genero: 'Artilleros en equipo', color: '--a3', practicaConBanda: true,
+  { id: 'tripulacion2', nombre: 'Tripulación 2', tipo: 'equipo', min: 1, max: 4, genero: 'Artilleros en equipo', color: '--a3', practicaConBanda: true, prueba: true, // en pausa (16 dic): fuera del Salón hasta retomarla
     ayuda: 'Empiezan dentro de la nave: caminen entre los cuartos y mantengan USAR para operarlos. Cuando suene la alerta de meteoros, corran a la artillería y mantengan USAR para subir a los cañones. Cada quien cuida su zona: mueve tu mira con el control redondo y mantén DISPARAR. Los grises solo caen con misiles. Al terminar la oleada, vuelven a la nave.' },
   // Prueba de mecánica: no sale en el Salón, se entra desde el mapa de la G.
   { id: 'nave', nombre: 'Tripulación 2 · La nave', tipo: 'equipo', min: 1, max: 4, genero: 'Prueba de mecánica', color: '--a2', prueba: true, practicaConBanda: true,
