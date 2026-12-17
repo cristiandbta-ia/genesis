@@ -33,7 +33,13 @@ export const XP = {
   enLinea: 12,           // cada partida en línea con otras personas
   seguidas5: 15,         // 5 partidas seguidas del mismo juego
   seguidas20: 60,        // 20 partidas seguidas del mismo juego
+  tiempo: 5,             // cada 10 minutos activos en una misma partida (regla de Cristian)
+  regreso: 3,            // bono pequeño: volver hoy a un juego que jugaste ayer (monto propuesto)
 };
+// Tiempo activo: 5 XP por cada 10 minutos activos de una misma partida, hasta 3 horas al día.
+// Si jugaste ese juego ayer, sus primeros 20 minutos activos de hoy valen el doble.
+// Un tramo de más de 20 s sin tocar nada solo cuenta 20 s.
+export const TIEMPO = { bloque: 600, topeDia: 3 * 3600, doble: 1200, hueco: 20 };
 
 // Premios al cerrar la semana, por lugar en el top semanal de cada máquina arcade.
 // 11 escalones. Desde el último lugar (210 monedas, 20 XP y 1 moneda dorada) cada escalón sube poco a poco,
@@ -174,7 +180,7 @@ export function registrarVentaArte(s, tipo, fecha) {
 export const RANGOS_ROL = [[0, 'Aprendiz'], [25, 'Iniciado'], [100, 'Adepto'], [400, 'Maestro'], [1500, 'Leyenda']];
 // Misiones sugeridas: lo que suma puntos a cada rol (mismas reglas que puntosDeRoles). [texto, puntos, cuánto llevas]
 const MISIONES_ROL = {
-  jugador: (s) => [['Juega 5 partidas seguidas en la misma máquina', 5, n(s, 'seguidas5')], ['Entra días seguidos: cada día de racha cuenta', 6, n(s, 'diasRacha')], ['Alarga tu mejor racha de partidas seguidas', 3, s.mejorRachaJuego || 0]],
+  jugador: (s) => [['Juega 5 partidas seguidas del mismo juego', 5, n(s, 'seguidas5')], ['Entra días seguidos: cada día de racha cuenta', 6, n(s, 'diasRacha')], ['Alarga tu mejor racha de partidas seguidas', 3, s.mejorRachaJuego || 0]],
   competitivo: (s) => [['Usa tu moneda dorada del día en una máquina', 4, s.doradas || 0], ['Termina una semana en el top de una máquina', 15, n(s, 'premiosSemana')], ['Queda en el top de la temporada', 50, n(s, 'premiosTemporada')]],
   qa: (s) => [['Reporta un error en un juego (cuenta cuando el equipo lo confirma)', 5, n(s, 'qa')]],
   streamer: (s) => [['Transmite Genesis en vivo y avisa al equipo para tu logro de Streamer', 100, s.insignias && s.insignias['rol-streamer'] ? 1 : 0]],
@@ -503,7 +509,40 @@ function tocarDia(s, fecha, hora, juego, nuevas) {
 export const MAX_ULTIMOS = 6;
 export function anotarUltimo(s, juego) { s.ultimos = [juego, ...(Array.isArray(s.ultimos) ? s.ultimos : []).filter((x) => x !== juego)].slice(0, MAX_ULTIMOS); }
 
-export function registrarPartida(s, { juego, e, modo, fecha, hora, sinMonedas }) {
+// Segundos activos de una partida a partir de sus toques ([paso, accion]) y sus pasos totales.
+export function segundosActivos(entradas, pasos, pps = 60) {
+  const tope = TIEMPO.hueco * pps; let t = 0; let previo = 0;
+  for (const x of Array.isArray(entradas) ? entradas : []) { const p = Array.isArray(x) ? x[0] : x; if (!Number.isFinite(p) || p < previo) continue; t += Math.min(p - previo, tope); previo = p; }
+  if (Number.isFinite(pasos) && pasos > previo) t += Math.min(pasos - previo, tope);
+  return Math.floor(t / pps);
+}
+
+// Comunes a todos los juegos: partidas seguidas del mismo juego, regreso al día siguiente y tiempo activo.
+function seguidasRegresoYTiempo(s, juego, fecha, segundos, detalle) {
+  const pj = s.porJuego[juego];
+  // Partidas seguidas del mismo juego.
+  s.seguidas = s.seguidas && s.seguidas.juego === juego ? { juego, n: s.seguidas.n + 1 } : { juego, n: 1 };
+  if (s.seguidas.n % 5 === 0) s.cont.seguidas5 = (s.cont.seguidas5 || 0) + 1; // para el rol de Jugador
+  if (s.seguidas.n === 5) { s.xp += XP.seguidas5; detalle.push(['5 partidas seguidas', XP.seguidas5]); }
+  if (s.seguidas.n === 20) { s.xp += XP.seguidas20; detalle.push(['20 partidas seguidas', XP.seguidas20]); }
+  // Regreso: la primera partida de hoy en un juego que jugaste ayer.
+  if (pj.ultimoDia !== fecha) {
+    pj.regreso = pj.ultimoDia === ayer(fecha); pj.ultimoDia = fecha; pj.segHoy = 0;
+    if (pj.regreso) { s.xp += XP.regreso; detalle.push(['Volviste a este juego', XP.regreso]); }
+  }
+  // Tiempo activo de esta partida.
+  if (!s.tiempoDia || s.tiempoDia.fecha !== fecha) s.tiempoDia = { fecha, segundos: 0 };
+  const usable = Math.max(0, Math.min(Math.floor(Number(segundos) || 0), TIEMPO.topeDia - s.tiempoDia.segundos));
+  let xp = 0; let dobles = 0;
+  for (let k = 0; k < Math.floor(usable / TIEMPO.bloque); k += 1) {
+    const doble = pj.regreso && (pj.segHoy || 0) + k * TIEMPO.bloque < TIEMPO.doble;
+    xp += XP.tiempo * (doble ? 2 : 1); if (doble) dobles += 1;
+  }
+  pj.segHoy = (pj.segHoy || 0) + usable; pj.segundos = (pj.segundos || 0) + usable; s.tiempoDia.segundos += usable;
+  if (xp) { s.xp += xp; detalle.push([`${Math.floor(usable / 60)} min activos${dobles ? ' · doble por volver' : ''}`, xp]); }
+}
+
+export function registrarPartida(s, { juego, e, modo, fecha, hora, sinMonedas, entradas }) {
   anotarUltimo(s, juego);
   const xp0 = s.xp; const nuevas = []; const detalle = [];
   s.partidas += 1; const pj = s.porJuego[juego] = s.porJuego[juego] || { partidas: 0, mejor: 0 };
@@ -513,11 +552,7 @@ export function registrarPartida(s, { juego, e, modo, fecha, hora, sinMonedas })
     if (!s.doradaJuegos.includes(juego)) s.doradaJuegos.push(juego);
     s.doradaRacha = s.ultimaDorada === ayer(fecha) ? s.doradaRacha + 1 : s.ultimaDorada === fecha ? s.doradaRacha : 1; s.ultimaDorada = fecha;
   } else { s.monedas += 1; s.xp += XP.moneda; detalle.push(['Moneda', XP.moneda]); }
-  // Partidas seguidas del mismo juego.
-  s.seguidas = s.seguidas.juego === juego ? { juego, n: s.seguidas.n + 1 } : { juego, n: 1 };
-  if (s.seguidas.n % 5 === 0) s.cont.seguidas5 = (s.cont.seguidas5 || 0) + 1; // para el rol de Jugador
-  if (s.seguidas.n === 5) { s.xp += XP.seguidas5; detalle.push(['5 partidas seguidas', XP.seguidas5]); }
-  if (s.seguidas.n === 20) { s.xp += XP.seguidas20; detalle.push(['20 partidas seguidas', XP.seguidas20]); }
+  seguidasRegresoYTiempo(s, juego, fecha, segundosActivos(entradas, e.paso), detalle);
   const ids = ['primera', `jugar-${juego}`, modo === 'reto' ? 'dorada' : 'primera-moneda'];
   if (sinMonedas) ids.push('sin-monedas');
   const meta = METAS[juego];
@@ -534,10 +569,11 @@ export function registrarPartida(s, { juego, e, modo, fecha, hora, sinMonedas })
 }
 
 // Partida en línea (equipo o 1 vs 1). datos: { juego, personas, anfitrion, codigo, revancha, gane, marcador, e }.
-export function registrarEnLinea(s, { juego, personas, anfitrion, invitado, revancha, gane, perfecto, logros = [], fecha, hora }) {
+export function registrarEnLinea(s, { juego, personas, anfitrion, invitado, revancha, gane, perfecto, logros = [], segundos = 0, fecha, hora }) {
   anotarUltimo(s, juego);
   const xp0 = s.xp; const nuevas = []; const detalle = [];
   const pj = s.porJuego[juego] = s.porJuego[juego] || { partidas: 0, mejor: 0 }; pj.partidas += 1; s.partidas += 1;
+  seguidasRegresoYTiempo(s, juego, fecha, segundos, detalle);
   const ids = [`jugar-${juego}`, 'primera'];
   if (personas >= 2) {
     s.enLinea.partidas += 1; s.xp += XP.enLinea; detalle.push(['Partida en línea', XP.enLinea]);
