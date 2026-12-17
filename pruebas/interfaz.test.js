@@ -268,6 +268,7 @@ for (const m of MULTI) {
     prods[0].click(); await espera();
     const f = d.querySelector('#tienda-monedas .tienda-ficha');
     if (!f || !/QUÉ CONTIENE/.test(f.textContent) || !/Juega 3 partidas/.test(f.textContent) || !/PREMIOS/.test(f.textContent)) throw new Error('la ficha del pase no dice lo que contiene');
+    if (!f.querySelector('.tienda-comprar') || !/Comprar ahora/.test(f.querySelector('.tienda-comprar').textContent)) throw new Error('la ficha no tiene Comprar ahora');
     f.querySelector('.tienda-volver').click(); await espera();
     if (d.querySelectorAll('#tienda-monedas .tienda-producto').length !== 3) throw new Error('Atrás no volvió a la Tienda');
     d.querySelectorAll('#tienda-monedas .tienda-producto')[2].click(); await espera();
