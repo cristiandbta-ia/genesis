@@ -98,7 +98,7 @@ function ficha(id) {
       el('ul', { className: 'tienda-contiene' }, el('li', { textContent: `+${PASE_PREMIO.monedas} de plata y +${PASE_PREMIO.xp} XP por cada misión` }), el('li', { textContent: 'Logro «Pase común» al completar las 5' }), el('li', { textContent: 'Suma a tus roles de Coleccionista y Mercader' })),
       el('p', { className: 'sub', textContent: `Pases por rareza: ${RAREZAS_PASE.map(([, n], k) => (k ? n : `${n} (ya disponible)`)).join(', ')}. Los demás llegan pronto.` }));
     if (datos && datos.pase && !datos.pase.completo) { t.append(el('p', { className: 'etiqueta', textContent: 'TU PASE EN CURSO' }), tarjetaComprado(datos.pase, { enlace: false })); caja.append(t); return; }
-    botonCompra(compra, aviso, 'Comprar por 1 moneda dorada', 'Se paga con una moneda dorada guardada; si no tienes, con la de hoy.', async () => {
+    botonCompra(compra, aviso, 'Comprar ahora · 1 dorada', 'Se paga con una moneda dorada guardada; si no tienes, con la de hoy.', async () => {
       const r = await fetch('/api/progreso', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ accion: 'pase-comprar', tipo: 'comun' }) });
       const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'No se pudo comprar. Inténtalo de nuevo.');
       try { avisarProgreso(j); } catch (_) {}
@@ -112,18 +112,18 @@ function ficha(id) {
     const cuantas = el('input', { type: 'number', min: 1, max: 100, value: 1, 'aria-label': 'Cuántas monedas doradas' });
     const total = () => Math.max(1, Math.min(100, Math.round(Number(cuantas.value) || 1)));
     compra.append(el('label', { className: 'tienda-cantidad' }, 'Cuántas ', cuantas));
-    const b = botonCompra(compra, aviso, `Comprar · ${PRECIO_DORADA} de plata`, null, async () => {
+    const b = botonCompra(compra, aviso, `Comprar ahora · ${PRECIO_DORADA} de plata`, null, async () => {
       const n = total(); await pedir({ accion: 'tienda-dorada', cantidad: n }); refrescarBarra(); bolsa = await monedasDeCuenta();
       return n === 1 ? 'Listo: tienes 1 moneda dorada más.' : `Listo: tienes ${n} monedas doradas más.`;
     });
-    cuantas.addEventListener('input', () => { b.textContent = `Comprar · ${total() * PRECIO_DORADA} de plata`; });
+    cuantas.addEventListener('input', () => { b.textContent = `Comprar ahora · ${total() * PRECIO_DORADA} de plata`; });
   } else {
     const tengo = (datos && datos.protectores) || 0;
     t.append(el('p', { textContent: 'Si un día no entras a Genesis, un protector se usa solo y tu racha sigue como si hubieras venido.' }));
     for (const x of ['Cubre un día sin entrar', 'Sirve para tu racha de visitas y para la de juego', `Puedes guardar hasta ${PROTECTOR.max}`, 'Se usa solo cuando lo necesitas']) contiene.append(el('li', { textContent: x }));
     const cuenta2 = el('p', { className: 'tienda-tengo', textContent: `Tienes ${tengo} de ${PROTECTOR.max}` });
     t.append(el('p', { className: 'etiqueta', textContent: 'CÓMO FUNCIONA' }), contiene, cuenta2);
-    const b = botonCompra(compra, aviso, `Comprar · ${PROTECTOR.precio} de plata`, null, async () => {
+    const b = botonCompra(compra, aviso, `Comprar ahora · ${PROTECTOR.precio} de plata`, null, async () => {
       const r = await pedir({ accion: 'tienda-protector' }); datos = { ...(datos || {}), protectores: r.protectores }; refrescarBarra();
       cuenta2.textContent = `Tienes ${r.protectores} de ${PROTECTOR.max}`; if (r.protectores >= PROTECTOR.max) b.disabled = true;
       return 'Listo: tu racha está protegida un día más.';
@@ -137,9 +137,13 @@ function ficha(id) {
 
 // Botón de compra con confirmación.
 function botonCompra(lugar, aviso, texto, nota, comprar) {
-  if (!cuenta.actual()) { lugar.append(el('a', { className: 'boton', href: '#perfil', textContent: 'Entra a tu cuenta para comprar' })); return el('button'); }
   const b = el('button', { type: 'button', className: 'boton tienda-comprar', textContent: texto });
-  const confirmar = el('div', { className: 'acciones oculto' }, el('button', { type: 'button', className: 'boton', textContent: 'Sí, comprar' }), el('button', { type: 'button', className: 'boton secundario', textContent: 'Cancelar' }));
+  // Sin cuenta el botón está igual: al tocarlo te lleva a entrar y vuelves aquí para terminar la compra.
+  if (!cuenta.actual()) {
+    b.addEventListener('click', () => { aviso.textContent = 'Entra a tu cuenta y vuelve a la Tienda para terminar la compra.'; location.hash = '#perfil'; });
+    lugar.append(b); return b;
+  }
+  const confirmar = el('div', { className: 'acciones oculto' }, el('button', { type: 'button', className: 'boton', textContent: 'Confirmar compra' }), el('button', { type: 'button', className: 'boton secundario', textContent: 'Cancelar' }));
   b.addEventListener('click', () => { b.classList.add('oculto'); confirmar.classList.remove('oculto'); aviso.textContent = nota || ''; });
   confirmar.lastChild.addEventListener('click', () => { confirmar.classList.add('oculto'); b.classList.remove('oculto'); aviso.textContent = ''; });
   confirmar.firstChild.addEventListener('click', async () => {
