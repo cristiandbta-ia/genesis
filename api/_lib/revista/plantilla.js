@@ -7,7 +7,8 @@ const descripcionDe = (t) => textoPlano(t).slice(0, 158);
 
 function anuncio(espacio) {
   const e = ESPACIOS[espacio] || { nombre: 'Publicidad' };
-  return `<aside class="rv-anuncio" data-espacio="${esc(espacio)}" aria-label="Publicidad"><span class="rv-anuncio-etq">Publicidad</span><div class="rv-anuncio-cuerpo"><span>Espacio publicitario · ${esc(e.nombre)}</span></div></aside>`;
+  const etiqueta = /patrocinio/.test(espacio) ? 'Patrocinio' : 'Publicidad';
+  return `<aside class="rv-anuncio" data-espacio="${esc(espacio)}" aria-label="${etiqueta}"><span class="rv-anuncio-etq">${etiqueta}</span><div class="rv-anuncio-cuerpo"><span>Espacio publicitario · ${esc(e.nombre)}</span></div></aside>`;
 }
 
 function navegacion(activa) {
@@ -75,43 +76,42 @@ function arte(seccion, grande = false) {
 }
 function avisos(a) {
   const x = [];
-  if (a.muestra) x.push('Pieza de muestra');
-  if (a.casa) x.push('Habla de un juego de Genesis');
+  if (a.casa) x.push(a.seccion === 'resenas' ? 'Juego de Genesis: sin calificación' : 'De Genesis');
   if (a.patrocinado) x.push('Contenido patrocinado');
   if (a.ficha && a.ficha.promocion) x.push('Juego promocionado: la calificación es independiente');
-  if (a.conIA) x.push('Escrito con ayuda de IA');
   return x.length ? `<p class="rv-avisos">${x.map((t) => `<span>${esc(t)}</span>`).join('')}</p>` : '';
 }
 
+function imagenDe(a, clase = '') {
+  const src = String(a.imagen || '');
+  if (!/^\/comun\/img\/[a-z0-9/_-]+\.(svg|jpg|png|webp)$/i.test(src)) return arte(a.seccion, true);
+  return `<img class="rv-img ${clase}" src="${esc(src)}" alt="${esc(a.imagenAlt || '')}" loading="lazy" decoding="async">`;
+}
 export function tarjeta(a, destacada = false) {
   const s = seccionPorId(a.seccion);
   const nota = a.seccion === 'resenas' && a.ficha && a.ficha.nota != null ? `<span class="rv-mini-nota">${esc(String(a.ficha.nota))}</span>` : '';
   return `<article class="rv-tarjeta${destacada ? ' destacada' : ''}">
-<a href="${urlDe(a)}">${arte(a.seccion, destacada)}${nota}</a>
+<a href="${urlDe(a)}">${a.imagen ? imagenDe(a, 'rv-img-tarjeta') : arte(a.seccion, destacada)}${nota}</a>
 <div class="rv-tarjeta-texto">
 <p class="rv-seccion" style="color:var(${s ? s.color : '--a2'})">${esc(s ? s.nombre : a.seccion)}</p>
 <h${destacada ? 2 : 3} class="rv-titular"><a href="${urlDe(a)}">${esc(a.titulo)}</a></h${destacada ? 2 : 3}>
 ${destacada ? `<p class="rv-entrada">${esc(a.entrada)}</p>` : ''}
-<p class="rv-meta">${esc(fechaLarga(a.fecha))} · ${minutosDeLectura(a.cuerpo)} min${a.muestra ? ' · Muestra' : ''}</p>
+<p class="rv-meta">${esc(fechaLarga(a.fecha))} · ${minutosDeLectura(a.cuerpo)} min</p>
 </div>
 </article>`;
 }
 
+// Portada: 4 banners grandes con imagen y título, un patrocinio y, si hay más, una lista corta.
+function banner(a) {
+  const sec = seccionPorId(a.seccion);
+  return `<a class="rv-banner" href="${urlDe(a)}">${imagenDe(a, 'rv-img-banner')}<span class="rv-banner-texto"><span class="rv-banner-sec">${esc(sec ? sec.nombre : a.seccion)}</span><span class="rv-banner-titulo">${esc(a.titulo)}</span></span></a>`;
+}
 export function portada(articulos, origen) {
-  const [primero, ...resto] = articulos;
-  const porSeccion = SECCIONES.map((s) => {
-    const lista = articulos.filter((a) => a.seccion === s.id).slice(0, 3);
-    return `<section class="rv-bloque" aria-labelledby="b-${s.id}">
-<div class="rv-bloque-cabeza"><h2 id="b-${s.id}" style="color:var(${s.color})">${esc(s.nombre)}</h2><a href="${BASE}/${s.id}">Ver todo</a></div>
-${lista.length ? `<div class="rv-lista">${lista.map((a) => tarjeta(a)).join('')}</div>` : `<p class="sub">${esc(s.descripcion)} Primera pieza en preparación.</p>`}
-</section>`;
-  });
-  porSeccion.splice(2, 0, anuncio('portada-medio'));
-  const cuerpo = `${ctaPromo()}
-${anuncio('portada-arriba')}
-${primero ? `<section aria-label="Lo más nuevo">${tarjeta(primero, true)}</section>` : '<p class="sub">Muy pronto, las primeras piezas.</p>'}
-${resto.length ? `<section class="rv-bloque" aria-labelledby="b-ultimo"><div class="rv-bloque-cabeza"><h2 id="b-ultimo">Lo último</h2></div><div class="rv-lista">${resto.slice(0, 4).map((a) => tarjeta(a)).join('')}</div></section>` : ''}
-${porSeccion.join('\n')}`;
+  const cuatro = articulos.slice(0, 4); const resto = articulos.slice(4, 10);
+  const cuerpo = `<h1 class="oculto">${esc(NOMBRE)}</h1>
+<section class="rv-banners" aria-label="Lo más nuevo">${cuatro.map(banner).join('')}</section>
+${anuncio('portada-patrocinio')}
+${resto.length ? `<section class="rv-bloque" aria-labelledby="b-mas"><div class="rv-bloque-cabeza"><h2 id="b-mas">Más en la revista</h2></div><ul class="rv-mas">${resto.map((a) => `<li><a href="${urlDe(a)}"><span class="rv-banner-sec">${esc((seccionPorId(a.seccion) || {}).nombre || '')}</span>${esc(a.titulo)}</a></li>`).join('')}</ul></section>` : ''}`;
   return pagina({
     titulo: '', descripcion: `${NOMBRE}: noticias, reseñas, entrevistas, eventos, devlog y juegos de mesa. ${LEMA}.`, ruta: BASE, origen, cuerpo, activa: '',
     jsonld: { '@context': 'https://schema.org', '@type': 'WebSite', name: NOMBRE, url: `${origen}${BASE}`, inLanguage: 'es' },
@@ -122,8 +122,7 @@ export function paginaSeccion(sec, articulos, origen) {
   const lista = articulos.filter((a) => a.seccion === sec.id);
   const cuerpo = `<section class="rv-intro"><h1 style="color:var(${sec.color})">${esc(sec.nombre)}</h1><p>${esc(sec.descripcion)}</p></section>
 ${anuncio('seccion-patrocinio')}
-${lista.length ? `<div class="rv-lista">${lista.map((a, i) => tarjeta(a, i === 0)).join('')}</div>` : '<p class="sub">Primera pieza en preparación.</p>'}
-${formatoExplicado(sec.id)}`;
+${lista.length ? `<div class="rv-lista">${lista.map((a, i) => tarjeta(a, i === 0)).join('')}</div>` : '<p class="sub">Muy pronto.</p>'}`;
   return pagina({ titulo: sec.nombre, descripcion: sec.descripcion, ruta: `${BASE}/${sec.id}`, origen, cuerpo, activa: sec.id,
     jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${sec.nombre} · ${NOMBRE}`, url: `${origen}${BASE}/${sec.id}`, inLanguage: 'es' } });
 }
@@ -146,14 +145,15 @@ function fichaHTML(a) {
   const fila = (n, v) => (v === undefined || v === null || v === '' ? '' : `<div><dt>${esc(n)}</dt><dd>${v}</dd></div>`);
   if (a.seccion === 'resenas') {
     const nota = Number(f.nota); const sello = selloDe(nota);
-    const datos = campos.filter((c) => ['juego', 'estudio', 'pais', 'plataformas', 'lanzamiento', 'precio', 'jugado_en', 'horas', 'copia', 'edad'].includes(c.id)).map((c) => fila(c.nombre, esc(f[c.id]))).join('');
+    const datos = campos.filter((c) => ['juego', 'estudio', 'pais', 'plataformas', 'lanzamiento', 'precio', 'jugado_en', 'horas', 'copia', 'edad'].includes(c.id) && !(c.id === 'copia' && f.copia === 'Juego de la casa')).map((c) => fila(c.nombre, esc(f[c.id]))).join('');
     const criterios = CRITERIOS.filter((c) => f[`c_${c.id}`] != null).map((c) => { const v = Number(f[`c_${c.id}`]); return `<li><span>${esc(c.nombre)}</span><span class="rv-barra" role="img" aria-label="${v} de 10"><i style="width:${Math.max(0, Math.min(10, v)) * 10}%"></i></span><b>${v}</b></li>`; }).join('');
     const lista = (v) => (Array.isArray(v) ? v : String(v || '').split('\n')).filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join('');
+    const conNota = Number.isFinite(nota) && f.nota !== undefined && f.nota !== null && f.nota !== '';
     return {
       antes: `<dl class="rv-ficha">${datos}</dl>`,
-      despues: `<section class="rv-veredicto" aria-label="Veredicto">
-<div class="rv-nota${a.casa ? ' de-muestra' : ''}"><b>${Number.isFinite(nota) ? nota : '–'}</b><span>de 10</span></div>
-<div><p class="rv-sello">${esc(sello.sello)}</p><p class="rv-veredicto-frase">${esc(f.veredicto)}</p>${a.casa ? '<p class="sub">Calificación de muestra: juego de la casa.</p>' : ''}</div>
+      despues: `<section class="rv-veredicto${conNota ? '' : ' sin-nota'}" aria-label="Veredicto">
+${conNota ? `<div class="rv-nota"><b>${nota}</b><span>de 10</span></div>` : ''}
+<div><p class="rv-sello">${conNota ? esc(sello.sello) : 'Veredicto'}</p><p class="rv-veredicto-frase">${esc(f.veredicto)}</p>${conNota ? '' : '<p class="sub">Sin calificación: es un juego de Genesis.</p>'}</div>
 ${criterios ? `<ul class="rv-criterios">${criterios}</ul>` : ''}
 <div class="rv-pros"><h3>Lo mejor</h3><ul>${lista(f.lo_mejor)}</ul></div>
 <div class="rv-contras"><h3>Lo que falla</h3><ul>${lista(f.lo_que_falla)}</ul></div>
@@ -179,7 +179,8 @@ export function paginaArticulo(a, todos, origen) {
   let parrafos = 0; const cuerpo = [];
   for (const b of partes) { cuerpo.push(b.html); if (b.tipo === 'p') { parrafos += 1; if (parrafos === 3) cuerpo.push(anuncio('articulo-medio')); } }
   const ficha = fichaHTML(a);
-  const fuentes = (a.fuentes || []).map((x) => ({ nombre: x.nombre, url: enlaceSeguro(x.url) })).filter((x) => x.url);
+  const interno = (u) => (/^\/[a-z0-9#/_-]*$/i.test(String(u || '')) ? u : '');
+  const fuentes = (a.fuentes || []).map((x) => ({ nombre: x.nombre, url: enlaceSeguro(x.url) || interno(x.url), interno: Boolean(interno(x.url)) })).filter((x) => x.url);
   const relacionados = todos.filter((x) => x.slug !== a.slug).sort((x, y) => (x.seccion === a.seccion ? -1 : 0) - (y.seccion === a.seccion ? -1 : 0)).slice(0, 3);
   const ruta = urlDe(a);
   const esResena = a.seccion === 'resenas' && a.ficha;
@@ -197,7 +198,8 @@ export function paginaArticulo(a, todos, origen) {
   const kicker = kickerDe(a);
   const mes = (() => { const t = fechaLarga(a.fecha).split(' de '); return t.length === 3 ? `${t[1]} ${t[2]}` : ''; })();
   const conSticker = []; let puesto = false;
-  for (const h of cuerpo) { if (!puesto && h.startsWith('<p>')) { conSticker.push(sticker(a.seccion)); puesto = true; } conSticker.push(h); }
+  for (const h of cuerpo) { if (!puesto && !a.imagen && h.startsWith('<p>')) { conSticker.push(sticker(a.seccion)); puesto = true; } conSticker.push(h); }
+  const cta = a.enlace && /^\/[a-z0-9#/_-]*$/i.test(a.enlace.url || '') ? `<p><a class="boton" href="${esc(a.enlace.url)}">${esc(a.enlace.texto || 'Ver')}</a></p>` : '';
   const cuerpoHTML = `<article class="rv-articulo rv-impreso rv-sec-${esc(a.seccion)}">
 <p class="rv-migas"><a href="${BASE}">Revista</a> › <a href="${BASE}/${esc(a.seccion)}">${esc(s ? s.nombre : a.seccion)}</a></p>
 <header class="rv-portadilla">
@@ -210,13 +212,14 @@ ${kicker ? `<p class="rv-kicker">${esc(kicker)}</p>` : ''}
 </div>
 </header>
 <p class="rv-entrada">${esc(a.entrada)}</p>
-<p class="rv-meta"><time datetime="${esc(a.fecha)}">${esc(fechaLarga(a.fecha))}</time> · ${minutosDeLectura(a.cuerpo)} min de lectura</p>
+${a.imagen ? `<figure class="rv-portada-img">${imagenDe(a)}</figure>` : ''}
+<p class="rv-meta"><time datetime="${esc(a.fecha)}">${esc(fechaLarga(a.fecha))}</time> · ${minutosDeLectura(a.cuerpo)} min de lectura${a.conIA ? ' · Escrito con ayuda de IA' : ''}</p>
 ${avisos(a)}
 ${ficha.antes}
-<div class="rv-cuerpo rv-columnas">${conSticker.join('\n')}</div>
-${arte(a.seccion, true).replace('rv-arte ', 'rv-arte rv-panorama ')}
+<div class="rv-cuerpo rv-columnas${/^[«"“¿¡(*]/.test(String(a.cuerpo || '').trim().replace(/^\*\*/, '')) ? ' sin-capital' : ''}">${conSticker.join('\n')}</div>
+${cta}
 ${ficha.despues}
-${fuentes.length ? `<section class="rv-fuentes"><h2>Fuentes</h2><ol>${fuentes.map((x) => `<li><a href="${esc(x.url)}" rel="noopener nofollow" target="_blank">${esc(x.nombre || new URL(x.url).hostname)}</a></li>`).join('')}</ol></section>` : ''}
+${fuentes.length ? `<section class="rv-fuentes"><h2>Fuentes</h2><ol>${fuentes.map((x) => `<li><a href="${esc(x.url)}"${x.interno ? '' : ' rel="noopener nofollow" target="_blank"'}>${esc(x.nombre || (x.interno ? x.url : new URL(x.url).hostname))}</a></li>`).join('')}</ol></section>` : ''}
 ${(a.etiquetas || []).length ? `<p class="rv-etiquetas">${a.etiquetas.map((t) => `<span>${esc(t)}</span>`).join('')}</p>` : ''}
 <p class="rv-compartir"><button class="boton secundario rv-compartir-boton" type="button" data-titulo="${esc(a.titulo)}">Compartir</button></p>
 <p class="rv-folio"><span>${esc(NOMBRE)} · ${esc(s ? s.nombre : a.seccion)}</span><span>${esc(mes)}</span></p>
@@ -250,8 +253,8 @@ function sticker(seccion) {
 }
 
 export function paginaSobre(origen) {
-  const cuerpo = `<section class="rv-intro"><h1>Sobre la revista</h1><p>${esc(NOMBRE)} cuenta lo que pasa en los videojuegos con mirada latina: noticias, reseñas, entrevistas, eventos, tutoriales para crear y los juegos que nacen del tablero.</p><p class="rv-propuesta">Propuesta: el nombre, la frecuencia y estas reglas esperan la confirmación del equipo.</p></section>
-<section class="rv-bloque"><h2>Secciones y frecuencia</h2><ul class="rv-secciones">${SECCIONES.map((s) => `<li><b style="color:var(${s.color})">${esc(s.nombre)}</b> · ${esc(s.frecuencia)}<br><span class="sub">${esc(s.descripcion)}</span></li>`).join('')}</ul></section>
+  const cuerpo = `<section class="rv-intro"><h1>Sobre la revista</h1><p>${esc(NOMBRE)} cuenta lo que pasa en los videojuegos con mirada latina: noticias, reseñas, entrevistas, eventos, tutoriales para crear y los juegos que nacen del tablero.</p></section>
+<section class="rv-bloque"><h2>Secciones</h2><ul class="rv-secciones">${SECCIONES.map((s) => `<li><b>${esc(s.nombre)}</b><br><span class="sub">${esc(s.descripcion)}</span></li>`).join('')}</ul></section>
 <section class="rv-bloque"><h2>Cómo calificamos</h2><p>Del 0 al 10, de medio en medio punto, con cuatro criterios: ${CRITERIOS.map((c) => esc(c.nombre)).join(', ')}.</p><ul class="rv-secciones">${ESCALA.map((e, i) => `<li><b>${i === 0 ? '9 a 10' : i === 1 ? '7 a 8.5' : i === 2 ? '5 a 6.5' : '0 a 4.5'}</b> · ${esc(e.sello)}: ${esc(e.texto)}</li>`).join('')}</ul></section>
 <section class="rv-bloque"><h2>Nuestras reglas</h2><ul class="rv-reglas">
 <li>Las calificaciones no se venden. Ningún anunciante ve una reseña antes de publicarse.</li>
@@ -270,10 +273,10 @@ export function paginaSobre(origen) {
 }
 
 export function paginaAnunciate(origen) {
-  const cuerpo = `<section class="rv-intro"><h1>Anúnciate</h1><p>Publicidad mínima, clara y que no estorba. Llega a quienes juegan y crean juegos en Latinoamérica.</p><p class="rv-propuesta">Propuesta: aún no hay anunciantes ni tarifas. Hoy los espacios muestran anuncios de la casa.</p></section>
+  const cuerpo = `<section class="rv-intro"><h1>Anúnciate</h1><p>Publicidad mínima, clara y que no estorba. Llega a quienes juegan y crean juegos en Latinoamérica.</p></section>
 <section class="rv-bloque"><h2>Espacios</h2><ul class="rv-secciones">${Object.values(ESPACIOS).map((e) => `<li><b>${esc(e.nombre)}</b><br><span class="sub">${esc(e.medida)}</span></li>`).join('')}<li><b>Artículo patrocinado</b><br><span class="sub">Marcado como patrocinado, escrito con la redacción. Nunca una reseña.</span></li></ul></section>
 <section class="rv-bloque"><h2>Lo que no aceptamos</h2><ul class="rv-reglas"><li>Anuncios en cuentas de niño o dirigidos a niños.</li><li>Apuestas, alcohol, tabaco, préstamos y contenido para adultos.</li><li>Anuncios que tapan el contenido, suenan solos o se abren en otra ventana.</li><li>Pedir cambios en una reseña o una calificación.</li></ul></section>
-<section class="rv-bloque"><h2>Contacto</h2><p class="sub">Muy pronto, un formulario para marcas y estudios.</p></section>`;
+<section class="rv-bloque"><h2>Contacto</h2><p class="sub">Muy pronto, tarifas y un formulario para marcas y estudios.</p></section>`;
   return pagina({ titulo: 'Anúnciate', descripcion: `Espacios de publicidad en ${NOMBRE}.`, ruta: `${BASE}/anunciate`, origen, cuerpo });
 }
 
@@ -299,7 +302,7 @@ export function ctaPromo() {
 }
 const opciones = (lista) => lista.map((o) => `<option>${esc(o)}</option>`).join('');
 export function paginaPromociona(origen) {
-  const cuerpo = `<section class="rv-intro"><h1>Promociona tu juego</h1><p>Si hiciste un videojuego que vive fuera de Genesis (en Steam, itch.io, Epic, consolas o celular), postúlalo. Lo mostramos a la comunidad e invitamos a comprarlo o apoyarlo en tu tienda.</p><p class="rv-propuesta">Propuesta: estas reglas esperan la confirmación del equipo de Genesis.</p><p><a class="boton" href="#postular">Postular mi juego</a></p></section>
+  const cuerpo = `<section class="rv-intro"><h1>Promociona tu juego</h1><p>Si hiciste un videojuego que vive fuera de Genesis (en Steam, itch.io, Epic, consolas o celular), postúlalo. Lo mostramos a la comunidad e invitamos a comprarlo o apoyarlo en tu tienda.</p><p><a class="boton" href="#postular">Postular mi juego</a></p></section>
 <section class="rv-bloque"><h2>Qué recibe tu juego</h2><ol class="rv-paso">${PROMO.paquete.map(([t, d]) => `<li><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></li>`).join('')}</ol><p class="sub">Dura ${PROMO.semanas} semanas. Promocionamos hasta ${PROMO.cupos} juegos al mismo tiempo; si hay fila, te damos fecha.</p></section>
 <section class="rv-bloque"><h2>Cómo funciona</h2><ol class="rv-paso">
 <li><b>Postulas</b> con tu cuenta de Genesis y el enlace a tu tienda.</li>

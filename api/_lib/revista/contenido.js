@@ -3,13 +3,35 @@
 // conIA: escrito con ayuda de IA. Toda cifra o dato de un juego real sale de las fuentes que se citan.
 export const ARTICULOS = [
   {
+    slug: 'pixi-y-la-ficha-de-luna-a-la-venta',
+    seccion: 'noticias',
+    titulo: '«Pixi y la ficha de Luna» ya está a la venta en la Biblioteca de Genesis',
+    entrada: 'El primer cuento de la Colección Genesis se puede comprar por 2 monedas y leer en el lector del Mercado.',
+    autor: 'Redacción',
+    fecha: '2026-12-16',
+    casa: true,
+    imagen: '/comun/img/revista/luna-libro.svg', imagenAlt: 'Ilustración de un libro abierto con una ficha dorada',
+    etiquetas: ['Libros', 'Biblioteca'],
+    ficha: {
+      por_que_importa: 'Es el primer libro publicado en la Biblioteca de Genesis: se compra con las monedas que ganas jugando.',
+    },
+    enlace: { texto: 'Ir a la Biblioteca', url: '/#mercado' },
+    cuerpo: `**«Pixi y la ficha de Luna»** ya está en la Biblioteca de Genesis, dentro del Mercado. Lo firma Luna y es el primer cuento de la Colección Genesis.
+
+> Antes de las luces y las filas, el salón Genesis tuvo una sola máquina. Luna decide gastar su única ficha en ella, y descubre que lo suyo no es ganar el juego, sino hacerlo.
+
+Cuesta **2 monedas** y es para todo público. Se compra una vez, queda en tu cuenta y se lee en el lector del Mercado, que pasa las páginas como un libro.`,
+    fuentes: [{ nombre: 'Biblioteca de Genesis, en el Mercado', url: '/#mercado' }],
+  },
+  {
     slug: 'lags-awards-2026-ganadores',
     seccion: 'noticias',
     titulo: 'Tenebris Somnia y Colorbound se llevan lo más alto de los primeros LAGS Awards',
     entrada: 'Los primeros premios del Latin American Games Showcase, hechos con The Game Awards, repartieron 20 galardones entre 12 juegos independientes de la región.',
     autor: 'Redacción',
     fecha: '2026-12-16',
-    muestra: true, conIA: true,
+    conIA: true,
+    imagen: '/comun/img/revista/lags-2026.svg', imagenAlt: 'Ilustración de un trofeo dorado',
     etiquetas: ['Premios', 'Argentina', 'Chile', 'México'],
     ficha: {
       por_que_importa: 'Un jurado de fuera de la región puso la lupa en juegos latinoamericanos pequeños. La lista es un buen mapa de lo que hoy destaca: horror con arte cuidado, juegos amables y accesibles, y proyectos de una sola persona.',
@@ -28,9 +50,7 @@ export const ARTICULOS = [
 
 Según Cultura Geek, los ganadores vienen de cinco países: Argentina, Brasil, Chile, Colombia y México. KeenGamer explicó antes del evento que los elige una academia de profesionales de la industria de fuera de Latinoamérica.
 
-## Lo que sigue
-
-La lista completa de categorías está en las fuentes de abajo. En Genesis vamos a jugar varios de estos títulos para reseñarlos con nuestro formato.`,
+La lista completa de categorías está en las fuentes de abajo.`,
     fuentes: [
       { nombre: 'Cultura Geek · LAGS Awards 2026: ganadores (9 dic 2026)', url: 'https://culturageek.com.ar/lags-awards-2026-ganadores/' },
       { nombre: 'Inven Global · Tenebris Somnia Named Game of the Year (8 dic 2026)', url: 'https://invenglobal.com/articles/29734/lags-awards-tenebris-somnia-named-game-of-the-year' },
@@ -41,10 +61,11 @@ La lista completa de categorías está en las fuentes de abajo. En Genesis vamos
     slug: 'primera-maquina-arcade-con-un-prompt',
     seccion: 'devlog',
     titulo: 'Tu primera máquina arcade con un prompt en español: un juego de apilar bloques',
-    entrada: 'Un juego de un solo toque, en un solo archivo, que puedes probar en tu celular hoy. Con los prompts listos para copiar y lo que aprendimos haciendo Torre.',
+    entrada: 'Un juego de un solo toque, en un solo archivo, que puedes probar en tu celular hoy. Con los prompts listos para copiar.',
     autor: 'Redacción',
     fecha: '2026-12-16',
-    muestra: true, casa: true, conIA: true,
+    conIA: true,
+    imagen: '/comun/img/revista/devlog-apilar.svg', imagenAlt: 'Ilustración de bloques de colores apilados y un editor de código',
     etiquetas: ['Prompts', 'Arcade', 'Primeros pasos'],
     ficha: {
       herramienta: 'Cualquier asistente de IA que escriba código',
@@ -94,8 +115,6 @@ Guarda cada toque como el número de cuadro en que pasó. Agrega un botón "Ver 
 que vuelva a jugar la partida con la misma semilla y los mismos toques, sin que el jugador toque nada.
 \`\`\`
 
-Un detalle que aprendimos en Genesis: si la simulación usa seno, coseno o el tiempo real del reloj, la repetición puede salir distinta en otro teléfono. Por eso las reglas de nuestras máquinas avanzan por cuadros fijos y sin esas funciones.
-
 ## 4. Revisa el balance con esta lista
 
 - ¿Una partida dura entre 30 y 90 segundos?
@@ -109,30 +128,26 @@ Si te gustó lo que salió, súbelo como idea en la Incubadora de Genesis con **
     fuentes: [],
   },
   {
-    slug: 'ritmo-resena-de-muestra',
+    slug: 'ritmo-una-cancion-que-no-se-detiene',
     seccion: 'resenas',
     titulo: 'Ritmo: una canción que no se detiene y te pide cada vez más',
-    entrada: 'La máquina musical del salón mezcla notas que se tocan en la línea con notas que se atrapan al vuelo. Reseña de muestra para estrenar el formato.',
+    entrada: 'La máquina musical del salón mezcla notas que se tocan en la línea con notas que se atrapan al vuelo.',
     autor: 'Redacción',
     fecha: '2026-12-16',
-    muestra: true, casa: true, conIA: true,
+    casa: true, conIA: true,
+    imagen: '/comun/img/revista/ritmo.jpg', imagenAlt: 'Captura de Ritmo: una nota magenta baja hacia la línea de tres carriles',
     etiquetas: ['Ritmo', 'Arcade', 'Celular'],
     ficha: {
-      juego: 'Ritmo (versión 3)',
-      estudio: 'Equipo de Genesis',
-      pais: 'Latinoamérica',
+      juego: 'Ritmo',
+      estudio: 'Genesis',
       plataformas: 'Navegador en celular, tableta y PC',
-      lanzamiento: 'Diciembre de 2026',
-      precio: 'Monedas del salón',
+      precio: '1 moneda por partida',
       jugado_en: 'Celular',
-      horas: 'Muestra',
       copia: 'Juego de la casa',
       edad: 'Todo público',
-      nota: 8,
-      c_jugabilidad: 8.5, c_arte: 8, c_originalidad: 7.5, c_rejugable: 8.5,
       veredicto: 'Fácil de entender en diez segundos y difícil de dominar cuando la canción acelera.',
-      lo_mejor: ['Tocar en la línea o atrapar la nota al vuelo da dos formas de jugar', 'La música de koto crece con tu partida', 'La estrella ×2 cambia el ritmo de la partida en el momento justo'],
-      lo_que_falla: ['Desde la sección 16 la energía se gasta sola y puede frustrar a quien empieza', 'En pantallas chicas las notas largas se confunden con las cortas'],
+      lo_mejor: ['Tocar en la línea o atrapar la nota al vuelo da dos formas de jugar', 'La música sigue el pulso de tu partida', 'La estrella ×2 cambia el ritmo de la partida en el momento justo'],
+      lo_que_falla: ['Desde la sección 16 la energía se gasta sola y puede frustrar a quien empieza'],
       si_te_gusto: 'Prueba Banda, la versión en grupo con cuatro instrumentos.',
     },
     cuerpo: `**Ritmo** es la máquina musical del salón de Genesis. Tres carriles, notas que bajan y una línea abajo. Si tocas la nota justo en la línea ganas 3 puntos, si la tocas cerca ganas 1, y si te adelantas y la atrapas mientras baja también te llevas 1. Esa última regla es la que le da personalidad: no te castiga por ir rápido, solo te paga menos.
@@ -149,9 +164,7 @@ La música está hecha en el propio juego, con un koto y un acompañamiento que 
 
 ## Para quién es
 
-Para cualquiera que tenga dos minutos y un pulgar libre. Quien busca reto encuentra la Gran Tabla y la moneda dorada; quien solo quiere relajarse puede jugar las primeras secciones sin presión.
-
-> Ritmo es un juego de la casa. Esta reseña es una muestra del formato de la revista y su calificación también es de muestra: proponemos que los juegos hechos por Genesis no reciban calificación oficial.`,
+Para cualquiera que tenga dos minutos y un pulgar libre. Quien busca reto encuentra la Gran Tabla y la moneda dorada; quien solo quiere relajarse puede jugar las primeras secciones sin presión.`,
     fuentes: [],
   },
 ];

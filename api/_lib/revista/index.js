@@ -206,7 +206,9 @@ export function faltantes(a) {
   if (largo(a.titulo) < LIMITES.titulo[0]) f.push('Título');
   if (largo(a.entrada) < LIMITES.entrada[0]) f.push('Entrada');
   if (largo(a.cuerpo) < LIMITES.cuerpo[0]) f.push(`Texto (mínimo ${LIMITES.cuerpo[0]} letras)`);
-  for (const c of FORMATOS[a.seccion] || []) if (c.obligatorio && (a.ficha || {})[c.id] === undefined) f.push(c.nombre);
+  // Los juegos de Genesis se reseñan sin calificación: no piden nota ni horas.
+  const deLaCasa = a.seccion === 'resenas' && (a.ficha || {}).copia === 'Juego de la casa';
+  for (const c of FORMATOS[a.seccion] || []) if (c.obligatorio && (a.ficha || {})[c.id] === undefined && !(deLaCasa && ['nota', 'horas'].includes(c.id))) f.push(c.nombre);
   if ((a.seccion === 'noticias' || a.seccion === 'eventos') && !(a.fuentes || []).length) f.push('Al menos una fuente con enlace');
   if (a.seccion === 'resenas' && a.patrocinado) f.push('Las reseñas no pueden ser patrocinadas');
   return f;

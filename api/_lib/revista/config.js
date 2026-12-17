@@ -100,8 +100,7 @@ export const FORMATOS = {
 // Espacios de publicidad (PROPUESTA). Hoy solo muestran anuncios de la casa; nunca en cuentas de niño.
 // Nunca dentro de la ficha de una reseña ni entre la calificación y el veredicto.
 export const ESPACIOS = {
-  'portada-arriba': { nombre: 'Banner de portada', medida: '320 × 100 en celular, 728 × 90 en tableta' },
-  'portada-medio': { nombre: 'Entre secciones de la portada', medida: '300 × 250' },
+  'portada-patrocinio': { nombre: 'Patrocinio de portada', medida: 'Banner ancho debajo de los destacados' },
   'articulo-medio': { nombre: 'Dentro del artículo, después del tercer párrafo', medida: '300 × 250' },
   'articulo-final': { nombre: 'Al final del artículo', medida: '320 × 100' },
   'seccion-patrocinio': { nombre: 'Patrocinio de una sección', medida: 'Logo y frase arriba de la sección' },

@@ -166,3 +166,51 @@ body.rv{max-width:760px}
 .rv-impreso .rv-cuerpo li{margin-bottom:6px}
 .rv-impreso .rv-cuerpo>figure.rv-prompt{display:flex}
 .rv-columnas>aside,.rv-columnas>figure,.rv-columnas>blockquote{break-inside:avoid}
+/* Portada más calmada (17 dic): neón solo como acento fino, superficies oscuras, imágenes grandes y menos cajas.
+   Guía usada: en temas oscuros los colores saturados «vibran»; mejor 2 o 3 acentos, texto claro y superficies por niveles. */
+.rv-cabeza{padding:16px 16px 4px}
+.rv-marca{font-size:20px;letter-spacing:3px;color:var(--tinta);text-shadow:none}
+.rv-lema{color:var(--suave);font-size:11px}
+.rv-nav{border-bottom:1px solid color-mix(in srgb,var(--linea) 60%,transparent);gap:4px;padding:6px 12px 10px}
+.rv-nav a{min-height:36px;border:0;border-radius:18px;padding:0 12px;font-size:13px;color:var(--suave);background:transparent}
+.rv-nav a.activo{color:var(--tinta);background:color-mix(in srgb,var(--panel) 55%,var(--fondo));box-shadow:none;border:0}
+.rv-nav a.rv-nav-cta{border:1px solid color-mix(in srgb,var(--acento) 60%,transparent);color:var(--acento);box-shadow:none}
+.rv-nav a.rv-nav-cta.activo{background:transparent;color:var(--acento)}
+.rv-banners{display:grid;grid-template-columns:1fr;gap:12px}
+.rv-banner{position:relative;display:block;height:200px;border-radius:14px;overflow:hidden;text-decoration:none;color:var(--tinta);background:var(--pantalla)}
+.rv-banner .rv-img,.rv-banner .rv-arte{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;border-radius:0}
+.rv-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(26,15,46,0) 35%,rgba(26,15,46,.92) 100%)}
+.rv-banner-texto{position:absolute;left:14px;right:14px;bottom:12px;z-index:1;display:flex;flex-direction:column;gap:4px}
+.rv-banner-sec{font:600 11px var(--texto);letter-spacing:.12em;text-transform:uppercase;color:var(--a2)}
+.rv-banner-titulo{font:700 18px/1.25 var(--texto);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rv-banner:hover .rv-banner-titulo,.rv-banner:focus-visible .rv-banner-titulo{text-decoration:underline;text-decoration-color:var(--a1);text-underline-offset:4px}
+.rv-banner:first-child{height:240px}
+.rv-banner:first-child .rv-banner-titulo{font-size:21px}
+@media (min-width:640px){.rv-banners{grid-template-columns:1fr 1fr}.rv-banner:first-child{grid-column:1/-1;height:300px}.rv-banner:first-child .rv-banner-titulo{font-size:26px}}
+.rv-anuncio[data-espacio="portada-patrocinio"] .rv-anuncio-cuerpo{border:1px solid color-mix(in srgb,var(--linea) 70%,transparent);background:color-mix(in srgb,var(--panel) 25%,var(--fondo));min-height:84px}
+.rv-anuncio-cuerpo{border-width:1px;border-style:solid;border-color:color-mix(in srgb,var(--linea) 60%,transparent)}
+.rv-mas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.rv-mas a{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--linea) 50%,transparent);color:var(--tinta);text-decoration:none;font-weight:600}
+.rv-bloque h2{font-family:var(--texto);font-weight:700;font-size:16px;color:var(--tinta)}
+.rv-bloque-cabeza{border-bottom:1px solid color-mix(in srgb,var(--linea) 60%,transparent)}
+.rv-img-tarjeta{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px}
+.rv-portada-img{margin:0}
+.rv-portada-img .rv-img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px}
+.rv-mini-nota{box-shadow:none}
+/* Artículos: mismo lenguaje impreso, sin brillos. */
+.rv-impreso h1{text-shadow:none}
+.rv-lomo{box-shadow:none}
+.rv-marco{border-width:1px;background:color-mix(in srgb,var(--panel) 18%,var(--fondo))}
+.rv-impreso .rv-cuerpo p:first-of-type::first-letter{text-shadow:none}
+.rv-veredicto{box-shadow:none;border-width:1px;background:color-mix(in srgb,var(--panel) 22%,var(--fondo))}
+.rv-veredicto.sin-nota{grid-template-columns:1fr}
+.rv-nota{box-shadow:none;border-width:3px}
+.rv-prompt{box-shadow:none;border-width:1px}
+.rv-importa{border-width:1px;background:color-mix(in srgb,var(--panel) 22%,var(--fondo))}
+.rv-ficha{border-width:1px;background:color-mix(in srgb,var(--panel) 18%,var(--fondo))}
+.rv-avisos span{border-color:color-mix(in srgb,var(--a3) 60%,transparent)}
+.rv-cta,.rv-promo{box-shadow:none;border-width:1px}
+.rv-sticker{filter:none}
+@media (min-width:640px){.rv-banners{grid-template-columns:repeat(3,1fr)}.rv-banner{height:220px}.rv-banner:first-child{grid-column:1/-1;height:320px}}
+.rv-impreso .rv-cuerpo.sin-capital p:first-of-type::first-letter{float:none;font:inherit;color:inherit;margin:0}
+.rv-banner::after{background:linear-gradient(180deg,rgba(26,15,46,0) 25%,rgba(26,15,46,.95) 100%)}

@@ -27,14 +27,14 @@ assert.ok(b[3].html.includes('&lt;hola&gt;'));
 for (const a of ARTICULOS) {
   assert.deepEqual(faltantes(a), [], `${a.slug}: ${faltantes(a).join(', ')}`);
   assert.ok(SECCIONES.some((s) => s.id === a.seccion), a.slug);
-  for (const f of a.fuentes) assert.ok(f.url.startsWith('https://'), f.url);
+  for (const f of a.fuentes) assert.ok(f.url.startsWith('https://') || /^\/[a-z0-9#/_-]*$/i.test(f.url), f.url);
 }
 assert.equal(new Set(ARTICULOS.map((a) => a.slug)).size, ARTICULOS.length, 'slugs repetidos');
 
 const portada = await pedir('portada');
 assert.equal(portada.estado, 200); assert.ok(portada.tipo.startsWith('text/html'));
 for (const a of ARTICULOS) assert.ok(portada.cuerpo.includes(`/revista/${a.seccion}/${a.slug}`), `portada sin ${a.slug}`);
-assert.ok(portada.cuerpo.includes('rv-anuncio'), 'portada sin espacio de anuncio');
+assert.ok(portada.cuerpo.includes('rv-anuncio') && (portada.cuerpo.match(/class="rv-banner"/g) || []).length === 4, 'portada sin 4 banners o sin patrocinio');
 for (const s of SECCIONES) {
   const p = await pedir(s.id); assert.equal(p.estado, 200, s.id);
 }
@@ -43,7 +43,8 @@ for (const a of ARTICULOS) {
   assert.equal(p.estado, 200, a.slug);
   assert.ok(p.cuerpo.includes('application/ld+json') && p.cuerpo.includes('rel="canonical"'), `${a.slug} sin datos para buscadores`);
   assert.ok(!/<script>(?!.*ld\+json)/.test(p.cuerpo.replace(/<script type="application\/ld\+json">.*?<\/script>/g, '')), `${a.slug} con script suelto`);
-  if (a.seccion === 'resenas') assert.ok(p.cuerpo.includes('rv-veredicto') && p.cuerpo.includes('de 10'), 'reseña sin calificación');
+  if (a.seccion === 'resenas') assert.ok(p.cuerpo.includes('rv-veredicto') && (a.casa ? p.cuerpo.includes('Sin calificación') : p.cuerpo.includes('de 10')), 'reseña sin veredicto');
+  assert.ok(!/Pieza de muestra|Propuesta:|MUESTRA/.test(p.cuerpo), `${a.slug} muestra notas internas`);
   if (a.fuentes.length) assert.ok(p.cuerpo.includes('rv-fuentes'), `${a.slug} sin fuentes`);
 }
 const promo = await pedir('promociona');
