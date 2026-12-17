@@ -17,7 +17,7 @@ const LUGARES_REPORTE = [...JUEGOS.map((j) => j.id), ...MULTI.map((m) => m.id), 
 import { normalizar as normalizarAvatar } from '../comun/avatar.js';
 import { vitrinaDe, inventarioDe, normalizarVitrina } from '../comun/vitrina.js';
 import { normalizarRedes } from '../comun/redes.js';
-import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, INTERESES, PASES, puedeComprarPase, comprarPase, vistaPase, guiaDeRoles, PROTECTOR, comprarProtector } from '../comun/progreso.js';
+import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, JUEGOS_CON_XP_EN_LINEA, INTERESES, PASES, puedeComprarPase, comprarPase, vistaPase, guiaDeRoles, PROTECTOR, comprarProtector } from '../comun/progreso.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -110,7 +110,7 @@ export default async function handler(req, res) {
       } catch { /* sin vistas */ }
     }
     else if (b.accion === 'actividad' && ACTIVIDADES.includes(b.que)) r = registrarActividad(s, b.que, fecha);
-    else if (b.accion === 'enlinea' && b.datos && JUEGOS_EN_LINEA.includes(b.datos.juego)) {
+    else if (b.accion === 'enlinea' && b.datos && JUEGOS_CON_XP_EN_LINEA.includes(b.datos.juego)) {
       const d = b.datos;
       // Tope diario para que no se pueda inflar: hasta 40 partidas en línea con XP por día.
       s.cont.enLineaDia = s.cont.enLineaFecha === fecha ? (s.cont.enLineaDia || 0) + 1 : 1; s.cont.enLineaFecha = fecha;

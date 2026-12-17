@@ -237,6 +237,8 @@ const ARCADE = [['carrera', 'Carrera'], ['salto', 'Salto'], ['torre', 'Torre'], 
 const EN_LINEA = [['galactica', 'Galactica'], ['tripulacion2', 'Tripulación 2'], ['vitral', 'Vitral'], ['banda', 'Banda'], ['expedicion', 'Expedición'], ['rebote', 'Rebote'], ['frente', 'Frente a frente'], ['ajedrez', 'Ajedrez contrarreloj']];
 export const JUEGOS_ARCADE = ARCADE.map(([id]) => id);
 export const JUEGOS_EN_LINEA = EN_LINEA.map(([id]) => id);
+// Juegos en línea que dan XP aunque no tengan logros propios (pruebas de mecánica, como La nave).
+export const JUEGOS_CON_XP_EN_LINEA = [...JUEGOS_EN_LINEA, 'nave'];
 const PRIMERA = { carrera: 'Piloto novato', salto: 'Primer salto', torre: 'Primer bloque', meteoros: 'Primer disparo', ritmo: 'Primer compás', galactica: 'Despegue', tripulacion2: 'Primer artillero', vitral: 'Primer vidrio', banda: 'Primer ensayo', expedicion: 'Primer paso', rebote: 'Primer saque', frente: 'Primer duelo', ajedrez: 'Primer jaque' };
 // Metas de puntaje: [bronce, plata, oro] y qué se mide.
 export const METAS = {
