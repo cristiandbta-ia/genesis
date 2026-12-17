@@ -3,12 +3,12 @@
 // cielo en bandas tramadas, sol, ciudad con ventanas, zonas (torres, puerto, puente, barrio, sierra, desierto),
 // carril de pits con talleres y mecánicos, arco de meta, deportivos vistos de atrás, nitro, roces y choques con chispas, humo y HUD en cajas.
 // Todo se ubica con una sola cámara: cam = distancia del jugador − PJ; cada cosa está a (su distancia − cam) de la cámara.
-import { ANCHO, ALTO, PIT_X, NITRO_PASOS, PARADA, MENU_PASOS, CUENTA_PASOS } from './sim.js';
+import { ANCHO, ALTO, PIT_X, NITRO_PASOS, PARADA, MENU_PASOS, CUENTA_PASOS, TABLA, RIVALES as N_RIVALES, LLEGADA_PASOS } from './sim.js';
 import { MAPAS, AUTOS, curvaEn, zonaEn, rumboEn, largoMapa, barrera, formaPits, PIT_IN, PIT_ANCHO, BARRERA } from './datos.js';
 import { musica } from '../../comun/musica.js';
 
 const BW = 180, BH = 320, HOR = 150, ZK = 18000, PJ = 150; // lienzo bajo, horizonte, profundidad y distancia del jugador a la cámara
-const ZMIN = ZK / (BH - HOR), SEG = 320, ESC = 0.00088, ANCHO_AUTO = 560;
+const ZMIN = ZK / (BH - HOR), SEG = 320, ESC = 0.00088, ANCHO_AUTO = 480; // un poco más angosto que un carril (560), igual que en las reglas
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 const rgb = (a) => `rgb(${a[0] | 0},${a[1] | 0},${a[2] | 0})`;
 const mez = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
@@ -334,30 +334,30 @@ const distFila = new Float64Array(BH + 2);
 // Forma del carril de pits (0 fuera, 1 completo) en la distancia w.
 
 function escena(g, e, sinJugador = false) {
-  const M = MAPAS[e.mapa], A = AUTOS[e.auto], CI = CIELOS[M.cielo], L = largoMapa(M), [ENT, CAJA, SAL] = M.pits;
+  const M = MAPAS[e.mapa], A = AUTOS[e.auto], CI = CIELOS[M.cielo], L = largoMapa(M);
   const cam = e.dist - PJ, Zh = ZONAS[zonaEn(M, e.dist + 4000)], rumbo = rumboEn(M, e.dist) / 4000;
   const camX = e.x * (0.6 + 0.35 * suave((Math.abs(e.x) - 900) / 800)); // la cámara sigue al auto, más cuando entra a pits
 
   // cielo, sol y horizonte (se mueven con el rumbo en las curvas)
   const cielo = capaCielo(M.cielo);
   if (cielo) g.drawImage(cielo, 0, 0); else { g.fillStyle = rgb(CI.bandas[0]); g.fillRect(0, 0, BW, HOR); }
-  const sx = mod(BW / 2 - rumbo * 0.8 + BW, BW * 3) - BW;
+  const sx = mod(BW / 2 - rumbo * 1.3 + BW, BW * 3) - BW;
   sol(g, CI.sol, sx, e.paso);
   if (Zh.mar) {
     for (let y = HOR - 10; y < HOR; y += 1) { g.fillStyle = rgb(mez([40, 60, 140], [20, 28, 90], (y - HOR + 10) / 10)); g.fillRect(0, y, BW, 1); }
     g.fillStyle = '#ffbe6e'; for (let k = 0; k < 5; k += 1) { const w = 14 - k * 3 + (((e.paso >> 3) + k) % 3); g.fillRect(sx - w, HOR - 9 + k * 2, w * 2, 1); }
   }
-  if (Zh.montes) tira(g, capaMontes('montes'), rumbo * 1.2, HOR - 70);
-  if (Zh.mesas) tira(g, capaMontes('mesas'), rumbo * 1.2, HOR - 70);
-  if (Zh.lejos) tira(g, capaCiudad('ciudad', false), rumbo * 1.4, HOR - (Zh.mar ? 88 : 82));
+  if (Zh.montes) tira(g, capaMontes('montes'), rumbo * 1.8, HOR - 70);
+  if (Zh.mesas) tira(g, capaMontes('mesas'), rumbo * 1.8, HOR - 70);
+  if (Zh.lejos) tira(g, capaCiudad('ciudad', false), rumbo * 2.1, HOR - (Zh.mar ? 88 : 82));
   g.fillStyle = 'rgba(30,16,70,0.55)'; g.fillRect(0, HOR - 5, BW, 5);
-  if (Zh.cerca) tira(g, capaCiudad(Zh.cerca, true), rumbo * 2.2, HOR - 79);
+  if (Zh.cerca) tira(g, capaCiudad(Zh.cerca, true), rumbo * 3.2, HOR - 79);
 
   // ruta: cada fila es una franja a distancia z de la cámara; la curva se acumula hacia el horizonte
   let dx = 0, xw = 0, zprev = ZMIN;
   for (let y = BH; y > HOR; y -= 1) {
     const z = ZK / (y - HOR), w = cam + z, dz = z - zprev; zprev = z;
-    dx += curvaEn(M, w) * dz * 1.7e-5; xw += dx * dz; filas[y] = xw;
+    dx += curvaEn(M, w) * dz * 2.7e-5; // las curvas se doblan más que antes xw += dx * dz; filas[y] = xw;
     distFila[y] = w;
     const p = (y - HOR) * ESC, cx = BW / 2 + (xw - camX) * p, hw = 1000 * p, X = (lat) => cx + lat * p;
     const ZZ = ZONAS[zonaEn(M, w)], par = Math.floor(w / SEG) & 1, f = mod(w, L);
@@ -378,7 +378,7 @@ function escena(g, e, sinJugador = false) {
       g.fillStyle = rgb(mez(ZZ.asfalto[par], [150, 146, 184], 0.3)); g.fillRect(X(PIT_IN), y, X(fin) - X(PIT_IN), 1);
       g.fillStyle = '#fff'; g.fillRect(X(PIT_IN), y, Math.max(1, hw * 0.035), 1);
       if (pit > 0.5 && par) { g.fillStyle = '#ffd23c'; g.fillRect(X(PIT_IN + 100), y, Math.max(1, hw * 0.03), 1); }
-      const dc = Math.abs(f - CAJA);
+      const dc = Math.min(...M.pits.map((q) => Math.abs(f - q[1])));
       if (dc < 260) { g.fillStyle = '#ffd23c'; g.fillRect(X(PIT_X - 330), y, Math.max(1, hw * 0.03), 1); g.fillRect(X(PIT_X + 300), y, Math.max(1, hw * 0.03), 1); if (dc > 236) g.fillRect(X(PIT_X - 330), y, X(PIT_X + 330) - X(PIT_X - 330), 1); }
     }
   }
@@ -412,7 +412,7 @@ function escena(g, e, sinJugador = false) {
   const items = [], PASO_PROP = 900, LEJOS = 9500;
   for (let k = Math.ceil((cam + ZMIN) / PASO_PROP); k * PASO_PROP < cam + LEJOS; k += 1) {
     const d = k * PASO_PROP, ZZ = ZONAS[zonaEn(M, d)], f = mod(d, L);
-    const libreDer = f > L - 3200 || f < SAL + 900, cerca = f > L - 400 || f < 400; // orilla derecha libre en pits; nada sobre la meta
+    const libreDer = M.pits.some(([ent, , sal]) => f > ent - 3200 && f < sal + 900), cerca = f > L - 400 || f < 400; // orilla derecha libre en pits; nada sobre la meta
     if (ZZ.torreta && k % 3 === 0 && !cerca) items.push({ z: d - cam, tipo: 'torreta' });
     for (const lado of [-1, 1]) {
       if ((lado > 0 && libreDer) || cerca || !ZZ.lados.length) continue;
@@ -423,9 +423,17 @@ function escena(g, e, sinJugador = false) {
   for (const vuelta of [Math.floor(cam / L), Math.floor(cam / L) + 1]) {
     const b = vuelta * L;
     items.push({ z: b - cam, tipo: 'meta' });
-    [2600, 1800, 1000].forEach((atras, j) => { if (b + ENT - atras > 0) items.push({ z: b + ENT - atras - cam, tipo: 'letrero', lat: 1800, entrada: j === 2 }); }); // no antes de la salida
-    for (let x = ENT + 700, n = 0; x < SAL - 600; x += 650, n += 1) items.push({ z: b + x - cam, tipo: 'taller', lat: 2950, semilla: n + vuelta });
-    if (e.pit === 1 || e.pit === 2) [[-70, -400], [-70, 400], [90, -400], [90, 400]].forEach(([dz, lat], q) => items.push({ z: b + CAJA + dz - cam, tipo: 'mecanico', lat: PIT_X + lat, q })); // el equipo sale cuando llegas
+    for (const [ENT, CAJA, SAL] of M.pits) {
+      [2600, 1800, 1000].forEach((atras, j) => { if (b + ENT - atras > 0) items.push({ z: b + ENT - atras - cam, tipo: 'letrero', lat: 1800, entrada: j === 2 }); }); // no antes de la salida
+      for (let x = ENT + 700, n = 0; x < SAL - 600; x += 650, n += 1) items.push({ z: b + x - cam, tipo: 'taller', lat: 2950, semilla: n + vuelta + ENT });
+      if ((e.pit === 1 || e.pit === 2) && Math.abs(b + CAJA - e.pitCaja) < 10) [[-70, -400], [-70, 400], [90, -400], [90, 400]].forEach(([dz, lat], q) => items.push({ z: b + CAJA + dz - cam, tipo: 'mecanico', lat: PIT_X + lat, q })); // el equipo sale cuando llegas
+    }
+    // aviso de curva: tres flechas afuera de la curva antes de entrar
+    let d0 = b;
+    for (const [largo, curva] of M.tramos) {
+      if (curva) for (const [atras, n] of [[900, 0], [600, 1], [300, 2]]) items.push({ z: d0 - atras - cam, tipo: 'flecha', lat: (curva > 0 ? -1 : 1) * 1820, dir: curva > 0 ? 1 : -1, n });
+      d0 += largo;
+    }
   }
   for (const q of e.rivales) items.push({ z: q.z - cam, rival: q });
   items.push({ z: PJ - 0.5, jugador: true });
@@ -438,7 +446,7 @@ function escena(g, e, sinJugador = false) {
       const s = ANCHO_AUTO * P.p, roza = q.roce === 1 && e.roceT > 0 && Math.abs(q.z - e.dist) < 220;
       const tiembla = roza ? (rnd(e.paso * 5 + 3)() - 0.5) * 2 : 0;
       const giro = q.estado === 2 ? Math.sin(e.paso / 3) * 10 : -curvaEn(M, q.z) * 0.15 + (xCarril(q.c) - q.x) / 50;
-      auto(g, P.x + tiembla, P.y, s, q.estado === 2 ? [110, 104, 120] : RIVALES[q.k % RIVALES.length], e.paso + q.k * 13, giro, q.estado === 2 || roza, false);
+      auto(g, P.x + tiembla, P.y, s, q.estado === 2 ? [110, 104, 120] : RIVALES[q.k % RIVALES.length], e.paso + q.k * 13, giro, q.estado === 2 || roza || q.vel < q.v - 1.5, false);
       if (q.estado === 2) humo(g, P.x, P.y, s, e.paso + q.k * 9, true);
       continue;
     }
@@ -457,6 +465,7 @@ function escena(g, e, sinJugador = false) {
     else if (it.tipo === 'farol') farol(g, P.x, P.y, s * 1.05, it.lado, it.semilla % 4 ? [255, 226, 140] : [140, 230, 255]);
     else if (it.tipo === 'pino') pino(g, P.x, P.y, s);
     else if (it.tipo === 'cactus') cactus(g, P.x, P.y, s * 0.8);
+    else if (it.tipo === 'flecha') chevron(g, P.x, P.y, s * 0.8, it.dir, e.paso, it.n);
     else if (it.tipo === 'poste') poste(g, P.x, P.y, s, it.semilla % 2 ? '#ff3ccb' : '#3ce6ff');
   }
   g.fillStyle = 'rgba(10,4,22,0.25)'; g.fillRect(0, 0, BW, 6); g.fillRect(0, BH - 4, BW, 4);
@@ -473,6 +482,18 @@ function torreta(g, P, z, proy, paso) {
     for (const [sx, xx] of [[-1, xl], [1, xr]]) linea(g, xx, top + H * 0.02 + q * s * 0.02, Q.x + sx * 1000 * Q.p * 1.12, Q.y - (1 + Q.p * 26), 'rgba(255,236,200,0.85)');
   }
   if ((paso >> 5) % 2) { R(g, xl - 1, top - 3, 3, 2, '#ff4646'); R(g, xr - 1, top - 3, 3, 2, '#ff4646'); }
+}
+
+// Señal de curva: tablero amarillo con flechas hacia donde dobla la ruta.
+function chevron(g, x, y, s, dir, paso, n) {
+  if (s < 3) return;
+  const w = s * 0.9, h = s * 0.5, post = s * 0.45, top = y - post - h;
+  R(g, x - 1, y - post, Math.max(1, s * 0.05), post, '#9696b0');
+  R(g, x - w / 2, top, w, h, (paso >> 4) % 3 === n ? '#ffe23c' : '#ffc81e'); g.strokeStyle = '#1a1028'; g.lineWidth = 1; g.strokeRect(x - w / 2 + 0.5, top + 0.5, w - 1, h - 1);
+  for (let k = 0; k < 2; k += 1) {
+    const cx = x + (k - 0.5) * w * 0.36;
+    poli(g, [[cx - dir * w * 0.12, top + h * 0.15], [cx + dir * w * 0.1, top + h * 0.5], [cx - dir * w * 0.12, top + h * 0.85], [cx - dir * w * 0.02, top + h * 0.85], [cx + dir * w * 0.2, top + h * 0.5], [cx - dir * w * 0.02, top + h * 0.15]], '#1a1028');
+  }
 }
 
 // Polvo y pasto que levantan las llantas en la tierra.
@@ -533,7 +554,7 @@ function minimapa(g, M, e, x0, y0, w, h) {
   g.lineJoin = 'round';
   for (const [c, lw] of [['#6e64af', 6], ['#3ce6ff', 2]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); pts.forEach(([x, y], i) => { const [px, py] = mp([x, y]); if (i) g.lineTo(px, py); else g.moveTo(px, py); }); g.closePath(); g.stroke(); }
   const [mx, my] = mp(pts[0]); R(g, mx - 4, my - 1, 8, 3, '#fff'); // meta
-  for (const q of e.rivales) if (q.estado === 0) { const [rx, ry] = en(q.z); R(g, rx - 2, ry - 2, 4, 4, rgb(RIVALES[q.k % RIVALES.length])); }
+  for (const q of e.rivales) { const [rx, ry] = en(q.z); R(g, rx - 2, ry - 2, 4, 4, q.estado === 2 ? '#8a8496' : rgb(RIVALES[q.k % RIVALES.length])); }
   const [px, py] = en(e.dist); g.fillStyle = '#ff3c96'; g.fillRect(px - 4, py - 4, 8, 8); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(px - 4, py - 4, 8, 8);
 }
 
@@ -563,19 +584,23 @@ function hud(g, e, C, f) {
   letra(g, f, String(kmh), 344, 46, 15, e.turboT > 0 ? '#ffb43c' : (C.a2 || '#2EE6E6'), 'right');
   letra(g, f, 'KM/H', 344, 62, 9, '#c8bee6', 'right');
   // arriba al centro: estado (pits o daño), solo cuando hay algo que avisar
-  const danado = e.vidas < 3 && e.pit === 0, aPits = danado && mod(M.pits[0] - e.dist, L) < 7000;
+  const danado = e.vidas < 3 && e.pit === 0, faltaPits = Math.min(...M.pits.map((q) => mod(q[0] - e.dist, L))), aPits = danado && faltaPits < 7000;
   if (e.suelo === 2 && e.pit === 0) { caja(g, 116, 26, 132, 30, parpadeo ? '#ffb43c' : '#8c5a28'); letra(g, f, '¡FUERA!', 182, 32, 16, '#ffbe46', 'center'); }
   else if (e.pit || danado) {
     caja(g, 116, 26, 132, 30, e.pit ? (e.pit === 2 && parpadeo ? '#5aff82' : '#3ce6ff') : parpadeo ? '#ff4646' : '#8c283c');
     if (e.pit === 2) { letra(g, f, 'PITS', 126, 34, 12, '#5ae6ff'); g.fillStyle = '#3a2a5e'; g.fillRect(170, 36, 68, 10); g.fillStyle = '#5aff82'; g.fillRect(170, 36, (68 * (PARADA - e.pitT)) / PARADA, 10); }
-    else letra(g, f, e.pit ? 'PITS' : aPits && parpadeo ? 'PITS ▶' : 'DAÑO', 182, 32, 16, e.pit ? '#5ae6ff' : '#ff6464', 'center');
+    else if (e.pit) letra(g, f, 'PITS', 182, 32, 16, '#5ae6ff', 'center');
+    else if (aPits) letra(g, f, `PITS ▶ ${Math.max(10, Math.round((faltaPits * 0.03) / 10) * 10)} m`, 182, 34, 13, parpadeo ? '#ff6464' : '#ffb0b0', 'center');
+    else letra(g, f, 'DAÑO', 182, 32, 16, '#ff6464', 'center');
   }
-  // abajo a la izquierda: puntos (a un lado de la palanca)
-  const destello = e.ultimo === 'adelanto';
+  // abajo a la izquierda: posición y vuelta (a un lado de la palanca)
+  const destello = e.ultimo === 'adelanto', pos = e.posFinal || e.pos;
   caja(g, 8, 562, 116, 56, destello ? '#ffe23c' : (C.a1 || '#FF3DCB'));
-  letra(g, f, 'PUNTOS', 18, 568, 10, '#c8bee6');
-  letra(g, f, String(e.puntos), 18, 581, 26, destello ? '#ffe23c' : '#fff');
-  letra(g, f, `${e.adel} REB.`, 116, 604, 9, '#c8bee6', 'right');
+  letra(g, f, 'POS', 18, 568, 10, '#c8bee6');
+  letra(g, f, `${pos}°`, 18, 580, 28, destello ? '#ffe23c' : pos === 1 ? '#ffe23c' : '#fff');
+  letra(g, f, `/${N_RIVALES + 1}`, 18 + (pos > 9 ? 44 : 30), 592, 13, '#c8bee6');
+  letra(g, f, `VUELTA ${e.vuelta}/${M.vueltas}`, 116, 568, 9, '#c8bee6', 'right');
+  letra(g, f, `${TABLA[pos - 1]} PTS`, 116, 604, 9, '#ffe296', 'right');
   // abajo a la derecha: carga del nitro alrededor del botón
   anilloNitro(g, e, e.paso, false);
   if (e.turbo >= 100 && e.turboT === 0 && parpadeo) letra(g, f, '¡NITRO!', BOTON.x, BOTON.y - BOTON.r - 26, 12, '#ffbe46', 'center');
@@ -650,6 +675,38 @@ function cuenta(g, e, f) {
   g.globalAlpha = 1;
 }
 
+// «¡ÚLTIMA VUELTA!» y «VUELTA 2» durante los primeros metros de cada vuelta.
+function avisoVuelta(g, e, f) {
+  const M = MAPAS[e.mapa], L = largoMapa(M), dentro = e.dist - (e.vuelta - 1) * L;
+  if (e.fase !== 'carrera' || e.vuelta < 2 || dentro > 2600) return;
+  const ultima = e.vuelta === M.vueltas, k = 1 - dentro / 2600;
+  g.globalAlpha = Math.min(1, k * 2);
+  g.fillStyle = 'rgba(14,6,30,0.75)'; g.fillRect(40, 118, 280, 44);
+  letra(g, f, ultima ? '¡ÚLTIMA VUELTA!' : `VUELTA ${e.vuelta}/${M.vueltas}`, ANCHO / 2, 128, 22, ultima ? '#ff6e3c' : '#ffe23c', 'center');
+  g.globalAlpha = 1;
+}
+
+// Llegada: los autos siguen solos; aparece la posición y los puntos que vale. Bandera a cuadros y confeti en el podio.
+function llegada(g, e, f) {
+  const t = LLEGADA_PASOS - e.llegadaT, k = Math.min(1, t / 30), pos = e.posFinal, podio = pos <= 3;
+  const titulo = e.motivo === 'meta' ? '¡META!' : e.motivo === 'vidas' ? 'SIN VIDAS' : '¡TIEMPO!';
+  if (podio && e.motivo === 'meta') { // confeti
+    const r = rnd(7), cols = ['#ffe23c', '#ff3ccb', '#3ce6ff', '#5aff82', '#ff961e'];
+    for (let i = 0; i < 70; i += 1) { const x = r() * ANCHO, v = 1.5 + r() * 2.5, y = ((r() * ALTO + t * v * 2) % (ALTO + 20)) - 20; g.fillStyle = cols[i % 5]; g.fillRect(x + Math.sin(t / 9 + i) * 6, y, 4, 6); }
+  }
+  // bandera a cuadros arriba
+  for (let fila = 0; fila < 2; fila += 1) for (let c = 0; c < 18; c += 1) { g.fillStyle = (c + fila) % 2 ? '#141024' : '#ffffff'; g.fillRect(c * 20, 150 + fila * 12 - (1 - k) * 40, 20, 12); }
+  g.globalAlpha = k;
+  g.fillStyle = 'rgba(14,6,30,0.86)'; g.fillRect(30, 182, 300, 186); g.strokeStyle = podio ? '#ffe23c' : '#8c78be'; g.lineWidth = 3; g.strokeRect(31.5, 183.5, 297, 183);
+  letra(g, f, titulo, ANCHO / 2, 194, 26, e.motivo === 'meta' ? '#5aff82' : '#ff6464', 'center');
+  letra(g, f, 'TERMINASTE', ANCHO / 2, 232, 11, '#c8bee6', 'center');
+  letra(g, f, `${pos}°`, ANCHO / 2 - 10, 248, 56, podio ? '#ffe23c' : '#ffffff', 'center');
+  letra(g, f, `de ${N_RIVALES + 1}`, ANCHO / 2 + 52, 280, 14, '#c8bee6', 'left');
+  letra(g, f, `= ${TABLA[pos - 1]} PUNTOS`, ANCHO / 2, 316, 20, '#ffe296', 'center');
+  letra(g, f, `${e.adel} rebases`, ANCHO / 2, 344, 11, '#c8bee6', 'center');
+  g.globalAlpha = 1;
+}
+
 let bajo = null;
 export function dibujar(g, e, C, f) {
   if (bajo === null && typeof document !== 'undefined') bajo = lienzo(BW, BH);
@@ -667,6 +724,8 @@ export function dibujar(g, e, C, f) {
   } else escena(g, e); // fuera del navegador (probador): se dibuja directo
   hud(g, e, C, f);
   cuenta(g, e, f);
+  avisoVuelta(g, e, f);
+  if (e.fase === 'llegada') llegada(g, e, f);
 }
 
 // Sonido con el motor de Genesis (comun/musica.js).
@@ -677,12 +736,14 @@ export function sonar(e, audio) {
   else if (e.ultimo === 'elegir') M.efecto('moneda', Math.floor(e.paso / 30));
   else if (e.ultimo === 'cuenta') M.efecto('estrella', Math.floor(e.paso / 30));
   else if (e.ultimo === 'salida') M.efecto('seccion', Math.floor(e.paso / 30));
-  if (e.fase !== 'carrera') return;
+  if (e.fase !== 'carrera' && e.fase !== 'llegada') return;
   if (paso % PULSO === 0 && e.pit !== 2) M.pulso(numero, 120, Math.min(3, Math.floor(e.vel / 14)), e.turboT > 0);
   if (e.ultimo === 'adelanto') M.nota('koto', e.carril * 2, numero, 'bien', Math.max(-0.6, Math.min(0.6, e.x / 1600)));
   else if (e.ultimo === 'turbo') M.efecto('moneda', numero);
   else if (e.ultimo === 'choque' || e.ultimo === 'roce') M.efecto('fallo', numero);
   else if (e.ultimo === 'pits') M.efecto('seccion', numero);
   else if (e.ultimo === 'reparado') M.efecto('nivel', numero);
-  else if (e.ultimo === 'fin') M.efecto('fin', numero);
+  else if (e.ultimo === 'meta') M.efecto('nivel', numero);
+  else if (e.ultimo === 'ultima' || e.ultimo === 'vuelta') M.efecto('seccion', numero);
+  else if (e.ultimo === 'fin_carrera' || e.ultimo === 'fin') M.efecto('fin', numero);
 }

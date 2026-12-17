@@ -1,4 +1,5 @@
-// Ruta Neón · reglas. Menú (carrera y auto), cuenta regresiva y carrera con volante, nitro, roces, choques y pits.
+// Ruta Neón · reglas. Menú (carrera y auto), cuenta regresiva, carrera de 8 autos a 2 o 3 vueltas y llegada.
+// Volante, nitro, roces, choques, tierra, barreras y pits. Al final cuenta la posición y los puntos que vale.
 // El menú es parte de la partida: elegir y confirmar se guarda como acciones, así la repetición sale idéntica.
 // Reglas de Genesis: todo el azar sale de azar(semilla); solo sumas, restas, multiplicaciones, divisiones y Math.floor/min/max/abs;
 // una acción como máximo por paso; 0 es «no hizo nada».
@@ -7,27 +8,31 @@
 // Conducir: el volante da velocidad de lado con inercia; las curvas empujan hacia afuera. Afuera del asfalto hay bordillo
 // (frena un poco), tierra (frena mucho) y una barrera: llegar fuerte es choque, rozarla es raspón.
 import { azar } from '../motor.js';
-import { MAPAS, AUTOS, curvaEn, largoMapa, barrera, formaPits, PIT_IN } from './datos.js';
+import { MAPAS, AUTOS, curvaEn, largoMapa, barrera, formaPits, pitsEn, PIT_IN } from './datos.js';
 
 export const VOLANTE = 110, NIVELES = 8;
 export const ID = 'ruta-neon', ACCIONES = [-1, 1, 2];
 for (let k = -NIVELES; k <= NIVELES; k += 1) ACCIONES.push(VOLANTE + k);
 export const ANCHO = 360, ALTO = 640, PASOS_POR_SEGUNDO = 60, PASOS_MAX = 60 * 90; // vertical, 90 s como máximo
-// Cada pantalla del menú elige sola a los 6 s; luego 3 s de cuenta y 75 s de carrera (90 s en total como máximo).
-export const MENU_PASOS = 60 * 6, CUENTA_PASOS = 60 * 3, CARRERA_PASOS = 60 * 75;
+// Menú: cada pantalla elige sola a los 6 s. Luego 3 s de cuenta, 70 s de carrera como máximo y 5 s de llegada (90 s en total).
+export const MENU_PASOS = 60 * 6, CUENTA_PASOS = 60 * 3, CARRERA_PASOS = 60 * 70, LLEGADA_PASOS = 60 * 5;
+export const RIVALES = 7; // 8 autos en la carrera
+export const TABLA = [100, 80, 65, 50, 40, 30, 20, 10]; // puntos por posición: 1.º … 8.º
 export const xCarril = (c) => (c - 1) * 560; // carriles de los rivales; la ruta va de -1000 a 1000
 export const PIT_X = 1700; // centro del carril de pits, a la derecha de la ruta
 export const NITRO_PASOS = 150, PARADA = 120; // nitro 2.5 s; parada en pits 2 s
-export const MEDIO_AUTO = 250; // medio ancho del auto: la barrera se toca con el costado
-const INVULNERABLE = 90, TECLA = 6; // botones y teclas giran 6 de 8
+export const MEDIO_AUTO = 215; // medio ancho del auto: la barrera se toca con el costado
+const INVULNERABLE = 90, TECLA = 6, EMPUJE_CURVA = 140; // botones y teclas giran 6 de 8; la curva empuja vel × curva / 140
 const hacia = (x, meta, paso) => x + Math.max(-paso, Math.min(paso, meta - x));
 const cruzo = (antes, ahora, punto, L) => Math.floor((antes - punto) / L) < Math.floor((ahora - punto) / L);
 const esVolante = (a) => a >= VOLANTE - NIVELES && a <= VOLANTE + NIVELES;
 const signo = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
+const modL = (d, L) => ((d % L) + L) % L;
 
 export function crear(semilla) {
-  return { r: azar(semilla), paso: 0, puntos: 0, fin: false, ultimo: null, fase: 'mapa', menuT: 0, cuentaT: 0, carreraT: 0, mapa: 0, auto: 0,
-    vol: 0, lat: 0, suelo: 0, carril: 1, x: 0, vel: 0, dist: -700, vidas: 3, turbo: 0, turboT: 0, inv: 0, adel: 0, sig: 3000, rivales: [],
+  return { r: azar(semilla), paso: 0, puntos: 0, fin: false, ultimo: null, fase: 'mapa', menuT: 0, cuentaT: 0, carreraT: 0, llegadaT: 0, mapa: 0, auto: 0,
+    vol: 0, lat: 0, suelo: 0, carril: 1, x: 0, vel: 0, dist: -700, vidas: 3, turbo: 0, turboT: 0, inv: 0, adel: 0, rivales: [],
+    pos: RIVALES + 1, posFinal: 0, motivo: null, vuelta: 1,
     pit: 0, pitT: 0, pitCaja: 0, pitSal: 0, roceT: 0, roceLado: 0, choqueT: 0, choqueLado: 0 };
 }
 
@@ -38,8 +43,13 @@ function leerVolante(e, a) {
   else if (a === 1) e.vol = TECLA;
 }
 
-function nuevoRival(e, A, z, c) {
-  e.rivales.push({ z, c, x: xCarril(c), v: Math.floor(A.vmax * 0.45) + Math.floor(e.r() * 6), estado: 0, k: Math.floor(e.r() * 8), roce: 0, lado: 0 });
+// Parrilla: 7 rivales adelante en dos filas; los de adelante son más rápidos. Tú sales último, al centro.
+function parrilla(e) {
+  const A = AUTOS[e.auto], carriles = [0, 2, 1, 0, 2, 0, 2];
+  for (let i = 0; i < RIVALES; i += 1) {
+    const c = carriles[i], ritmo = 0.8 + 0.025 * i + e.r() * 0.03;
+    e.rivales.push({ z: e.dist + 380 * (i + 1), c, x: xCarril(c), vel: 0, v: A.vmax * ritmo, estado: 0, t: 0, k: i, roce: 0, lado: 0, delante: true });
+  }
 }
 
 // Menú y cuenta regresiva. Devuelve true mientras la carrera no ha empezado.
@@ -54,11 +64,7 @@ function antesDeCorrer(e, a) {
     if (a === 2 || e.menuT >= MENU_PASOS) {
       e.menuT = 0; e.ultimo = 'elegir';
       if (clave === 'mapa') e.fase = 'auto';
-      else { // a la parrilla: dos rivales adelante para la salida
-        e.fase = 'cuenta'; e.cuentaT = CUENTA_PASOS;
-        const A = AUTOS[e.auto];
-        nuevoRival(e, A, e.dist + 500, 0); nuevoRival(e, A, e.dist + 1100, 2);
-      }
+      else { e.fase = 'cuenta'; e.cuentaT = CUENTA_PASOS; parrilla(e); }
     }
     return true;
   }
@@ -79,20 +85,53 @@ function raspon(e, lado) {
   e.vel = (e.vel * 85) / 100; e.roceT = 24; e.roceLado = lado; if (e.ultimo !== 'choque') e.ultimo = 'roce';
 }
 
+// Rivales: aceleran a su ritmo; si alguien más lento les estorba en su carril, cambian a uno libre o frenan detrás.
+// El que choca se va a la orilla, echa humo un rato y vuelve a correr.
+function moverRivales(e, M) {
+  const A = AUTOS[e.auto], todos = [...e.rivales, { z: e.dist, x: e.x, vel: e.vel, jugador: true }];
+  const libre = (q, c) => !todos.some((o) => o !== q && Math.abs(o.x - xCarril(c)) < 420 && o.z - q.z > -350 && o.z - q.z < 900);
+  for (const q of e.rivales) {
+    if (q.estado === 2) {
+      q.t -= 1; q.vel = Math.max(5, q.vel - 0.4);
+      q.x = hacia(q.x, q.lado * Math.min(1300, barrera(M, q.z, q.lado) - 300), 14);
+      if (q.t <= 0) { q.estado = 0; q.c = q.lado > 0 ? 2 : 0; }
+    } else {
+      let tope = q.v;
+      const estorbo = todos.find((o) => o !== q && o.z - q.z > 0 && o.z - q.z < 900 && Math.abs(o.x - xCarril(q.c)) < 420 && o.vel < q.vel + 2);
+      if (estorbo) {
+        const opciones = q.c === 1 ? [0, 2] : [1];
+        const nuevo = opciones.find((c) => libre(q, c));
+        if (nuevo !== undefined) q.c = nuevo;
+        else tope = Math.min(tope, estorbo.vel);
+      } else if (e.r() < 0.002) { const c = q.c === 1 ? (e.r() < 0.5 ? 0 : 2) : 1; if (libre(q, c)) q.c = c; }
+      q.vel = q.vel < tope ? Math.min(tope, q.vel + A.acel * 0.8) : Math.max(tope, q.vel - 1);
+      q.x = hacia(q.x, xCarril(q.c), 16);
+    }
+    q.z += q.vel;
+  }
+}
+
+// Fin de la carrera: llegaste, te quedaste sin vidas o se acabó el tiempo. La posición queda fija y los autos siguen solos 5 s.
+function llegar(e, motivo) {
+  e.fase = 'llegada'; e.motivo = motivo; e.posFinal = e.pos; e.llegadaT = LLEGADA_PASOS; e.turboT = 0;
+  e.puntos = TABLA[e.posFinal - 1]; e.ultimo = motivo === 'meta' ? 'meta' : 'fin_carrera';
+}
+
 export function avanzar(e, a) {
   if (e.fin) return;
   e.ultimo = null;
   if (antesDeCorrer(e, a)) { e.paso += 1; if (e.paso >= PASOS_MAX) { e.fin = true; e.ultimo = 'fin'; } return; }
-  const salida = e.ultimo === 'salida';
-  const A = AUTOS[e.auto], M = MAPAS[e.mapa], L = largoMapa(M), [ENT, CAJA, SAL] = M.pits;
-  if (!salida) leerVolante(e, a);
-  if (e.pit === 0 && a === 2 && e.turbo >= 100 && e.turboT === 0) { e.turboT = NITRO_PASOS; e.turbo = 0; e.ultimo = 'turbo'; }
+  const salida = e.ultimo === 'salida', enCarrera = e.fase === 'carrera';
+  const A = AUTOS[e.auto], M = MAPAS[e.mapa], L = largoMapa(M);
+  if (enCarrera && !salida) leerVolante(e, a);
+  if (!enCarrera) e.vol = 0; // en la llegada el auto va solo
+  if (enCarrera && e.pit === 0 && a === 2 && e.turbo >= 100 && e.turboT === 0) { e.turboT = NITRO_PASOS; e.turbo = 0; e.ultimo = 'turbo'; }
 
   // Suelo bajo el auto: 0 asfalto (también el carril de pits), 1 bordillo, 2 tierra.
   const ax = Math.abs(e.x), enCarrilPits = e.x > PIT_IN && formaPits(M, e.dist) > 0.3;
   e.suelo = enCarrilPits || ax <= 1000 ? 0 : ax <= 1120 ? 1 : 2;
 
-  // Velocidad: tope del auto; más con nitro; menos con daño, en bordillo o tierra, o en pits.
+  // Velocidad: tope del auto; más con nitro; menos con daño, en bordillo o tierra, o en pits; en la llegada, a paseo.
   let tope = e.turboT > 0 ? Math.floor((A.vmax * 3) / 2) : A.vmax;
   if (e.vidas < 3) tope = Math.floor((tope * (e.vidas === 2 ? 9 : 8)) / 10);
   if (e.pit === 0 && e.suelo === 1) tope = Math.floor((tope * 85) / 100);
@@ -100,17 +139,19 @@ export function avanzar(e, a) {
   if (e.pit === 0 && enCarrilPits) tope = Math.min(tope, Math.floor((A.vmax * 45) / 100)); // limitador del carril de pits
   if (e.pit === 1) tope = Math.min(Math.floor((A.vmax * 45) / 100), Math.floor((e.pitCaja - e.dist) / 14) + 2);
   if (e.pit === 3) tope = Math.floor((A.vmax * 6) / 10);
+  if (!enCarrera) tope = e.motivo === 'vidas' ? 0 : Math.floor((A.vmax * 6) / 10);
   if (e.pit === 2) e.vel = 0;
   else if (e.vel < tope) e.vel = Math.min(tope, e.vel + (e.turboT > 0 ? A.acel * 3 : A.acel));
   else e.vel = Math.max(tope, e.vel - (e.suelo === 2 ? 1.2 : 0.8));
 
   // Lateral
-  if (e.pit === 0) {
+  if (!enCarrera && e.pit === 0) { e.lat = 0; e.x = hacia(e.x, Math.max(-560, Math.min(560, e.x)), 10); }
+  else if (e.pit === 0) {
     // el volante pide una velocidad de lado; el agarre la alcanza poco a poco (menos en tierra); la curva empuja hacia afuera
     const responde = 0.35 + (0.65 * Math.min(1, e.vel / A.vmax));
     const meta = (e.vol / NIVELES) * A.giro * responde * (e.suelo === 2 ? 0.7 : 1);
     e.lat += (meta - e.lat) * (e.suelo === 2 ? A.agarre / 2 : A.agarre);
-    const empuje = (curvaEn(M, e.dist) * e.vel) / 200, paso = e.lat - empuje;
+    const empuje = (curvaEn(M, e.dist) * e.vel) / EMPUJE_CURVA, paso = e.lat - empuje;
     e.x += paso;
     // barreras: llegar fuerte es choque; rozarla, raspón. El auto rebota hacia adentro.
     const der = barrera(M, e.dist, 1) - MEDIO_AUTO, izq = -(barrera(M, e.dist, -1) - MEDIO_AUTO);
@@ -130,47 +171,48 @@ export function avanzar(e, a) {
   const antes = e.dist;
   e.dist += e.vel;
 
-  // Pits: con el auto dañado, pegado a la derecha al pasar la entrada. Se detiene, repara un golpe y sale.
-  if (e.pit === 0 && e.vidas < 3 && e.x > 380 && cruzo(antes, e.dist, ENT, L)) {
-    e.pit = 1; e.pitCaja = e.dist + (CAJA - ENT); e.pitSal = e.dist + (SAL - ENT); e.ultimo = 'pits';
+  // Pits: con el auto dañado, al pasar la entrada por la derecha o al meterte al carril de pits. Se detiene, repara un golpe y sale.
+  const P = pitsEn(M, e.dist), f = modL(e.dist, L);
+  if (enCarrera && e.pit === 0 && e.vidas < 3 && P && ((e.x > 380 && cruzo(antes, e.dist, P[0], L)) || (f > P[0] && f < P[1] - 700 && e.x > PIT_IN - 60))) {
+    const base = e.dist - f; e.pit = 1; e.pitCaja = base + P[1]; e.pitSal = base + P[2]; e.ultimo = 'pits';
   } else if (e.pit === 1 && e.dist >= e.pitCaja - 4) { e.pit = 2; e.pitT = PARADA; e.vel = 0; }
   else if (e.pit === 2) { e.pitT -= 1; if (e.pitT <= 0) { e.pit = 3; e.vidas = Math.min(3, e.vidas + 1); e.ultimo = 'reparado'; } }
   else if (e.pit === 3 && e.dist >= e.pitSal && Math.abs(e.x - xCarril(2)) < 40) { e.pit = 0; e.vol = 0; }
 
-  // Rivales: salen adelante, más seguido con el tiempo; a veces cambian de carril; el que choca se va a la orilla.
-  if (e.dist >= e.sig) {
-    nuevoRival(e, A, e.dist + 5200, Math.floor(e.r() * 3));
-    e.sig = e.dist + 2200 - Math.min(1100, Math.floor(e.paso / 5)) + Math.floor(e.r() * 1400);
-  }
-  const quedan = [];
+  // Rivales, roces, choques y rebases
+  moverRivales(e, M);
   for (const q of e.rivales) {
-    const dz0 = q.z - e.dist;
-    if (q.estado === 2) { q.v = Math.max(6, q.v - 0.2); q.x = hacia(q.x, q.lado * Math.min(1380, barrera(M, q.z, q.lado) - 320), 14); }
-    else {
-      if (dz0 > 1500 && e.r() < 0.004) q.c = q.c === 1 ? (e.r() < 0.5 ? 0 : 2) : 1;
-      q.x = hacia(q.x, xCarril(q.c), 16);
-    }
-    q.z += q.v;
     const dz = q.z - e.dist, lat = Math.abs(e.x - q.x), lado = q.x > e.x ? 1 : -1;
-    if (e.pit === 0 && dz < 70 && dz > -70) {
-      if (q.estado === 0 && lat < 300 && e.inv === 0) { // por detrás o de frente: choque
-        q.estado = 2; q.lado = -lado; q.v = Math.floor((q.v * 6) / 10); choque(e, lado);
-      } else if (q.estado === 0 && lat < 540 && q.roce === 0) { // costado con costado: raspón y se separan
+    if (enCarrera && e.pit === 0 && dz < 60 && dz > -60) {
+      if (q.estado === 0 && lat < 250 && e.inv === 0) { // por detrás o de frente: choque de los dos
+        q.estado = 2; q.t = 150; q.lado = -lado; q.vel = Math.floor((q.vel * 6) / 10); choque(e, lado);
+      } else if (q.estado === 0 && lat < 470 && q.roce === 0) { // costado con costado: raspón y se separan
         q.roce = 1; raspon(e, lado); e.x -= lado * 40; e.lat = -lado * 6;
-      } else if (q.estado === 2 && lat < 420 && e.inv === 0) choque(e, lado); // el auto chocado también estorba
+      } else if (q.estado === 2 && lat < 360 && e.inv === 0) choque(e, lado); // el auto chocado también estorba
     }
-    if (q.estado === 0 && dz < -90) {
-      q.estado = 1; e.adel += 1; e.turbo = Math.min(100, e.turbo + 34); if (!e.ultimo) e.ultimo = 'adelanto';
-    }
-    if (dz > -1500) quedan.push(q);
+    if (dz < -200 || dz > 200) q.roce = 0; // al separarse se pueden volver a rozar
+    const delante = q.z > e.dist;
+    if (enCarrera && q.delante && !delante) { e.adel += 1; e.turbo = Math.min(100, e.turbo + 34); if (!e.ultimo) e.ultimo = 'adelanto'; }
+    q.delante = delante;
   }
-  e.rivales = quedan;
   if (e.turboT > 0) e.turboT -= 1;
   if (e.inv > 0) e.inv -= 1;
   if (e.roceT > 0) e.roceT -= 1;
   if (e.choqueT > 0) e.choqueT -= 1;
 
-  e.puntos = Math.max(0, Math.floor(e.dist / 2000)) + 3 * e.adel;
-  e.paso += 1; e.carreraT += 1;
-  if (e.vidas <= 0 || e.carreraT >= CARRERA_PASOS || e.paso >= PASOS_MAX) { e.fin = true; e.ultimo = 'fin'; }
+  e.paso += 1;
+  if (enCarrera) {
+    e.carreraT += 1;
+    e.pos = 1 + e.rivales.filter((q) => q.z > e.dist).length;
+    e.puntos = TABLA[e.pos - 1];
+    const vuelta = Math.min(M.vueltas, Math.floor(Math.max(0, e.dist) / L) + 1);
+    if (vuelta > e.vuelta) { e.vuelta = vuelta; if (!e.ultimo) e.ultimo = vuelta === M.vueltas ? 'ultima' : 'vuelta'; }
+    if (e.dist >= M.vueltas * L) llegar(e, 'meta');
+    else if (e.vidas <= 0) llegar(e, 'vidas');
+    else if (e.carreraT >= CARRERA_PASOS) llegar(e, 'tiempo');
+  } else {
+    e.llegadaT -= 1;
+    if (e.llegadaT <= 0) { e.fin = true; e.ultimo = 'fin'; }
+  }
+  if (e.paso >= PASOS_MAX) { e.fin = true; e.ultimo = 'fin'; }
 }
