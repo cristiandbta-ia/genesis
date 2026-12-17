@@ -1,4 +1,5 @@
 // Ruta Neón · reglas. Menú (carrera y auto), cuenta regresiva, carrera de 30 autos a 5 vueltas y llegada.
+// Parrilla de 15 filas de 2: salen de a dos durante la cuenta, tú al final; los rivales nunca van tres a la par.
 // Volante, nitro, roces, choques, tierra, barreras, gasolina y pits. Al final cuenta la posición y los puntos que vale.
 // Gasolina: un tanque alcanza para 3.4 vueltas (el nitro gasta más), así que nadie termina sin parar en pits; los rivales también paran.
 // El menú es parte de la partida: elegir y confirmar se guarda como acciones, así la repetición sale idéntica.
@@ -25,7 +26,10 @@ export const xCarril = (c) => (c - 1) * 560; // carriles de los rivales; la ruta
 export const PIT_X = 1700; // centro del carril de pits, a la derecha de la ruta
 export const NITRO_PASOS = 150; // nitro 2.5 s
 // Parada en pits: 0.8 s fijos, más lo que tarde en llenar el tanque y en reparar cada golpe.
-export const PARADA_BASE = 50, PARADA_GAS = 1, PARADA_GOLPE = 40, GAS_PARA_PITS = 75, GAS_BAJA = 40;
+export const PARADA_BASE = 50, PARADA_GAS = 1, PARADA_GOLPE = 40, GAS_PARA_PITS = 75, GAS_BAJA = 50; // con menos de la mitad del tanque, la próxima parada es la última segura
+export const PIT_PEGADO = 700; // para entrar a pits al pasar la entrada: ir pegado a la derecha, o en el carril derecho girando a la derecha
+// (quien solo va derecho por el carril derecho no se mete sin querer)
+export const AVISO_PITS = 7000; // a esta distancia de la entrada aparece el aviso de pits (unos 4 s)
 export const MEDIO_AUTO = 215; // medio ancho del auto: la barrera se toca con el costado
 const INVULNERABLE = 90, TECLA = 6, EMPUJE_CURVA = 140, CHOQUE_FUERTE = 11;
 // botones y teclas giran 6 de 8; la curva empuja vel × curva / 140; alcanzar a otro con 11 o más de diferencia es choque, con menos es empujón
@@ -49,17 +53,21 @@ function leerVolante(e, a) {
   else if (a === 1) e.vol = TECLA;
 }
 
-// Parrilla: 10 filas de 3. Tú sales último, al centro; los de adelante son más rápidos (los primeros, un poco más que tu auto).
-// Cada rival para en pits en la vuelta 2 o 3 para cargar gasolina.
+// Parrilla: 15 filas de 2, en escalón, detrás de la meta. Tú sales último, a la derecha de la última fila.
+// Salen de a dos: la primera fila arranca al empezar la cuenta y cada fila 0.2 s después; tú y tu vecino, con el «¡YA!».
+// Así el pelotón se estira y el carril del centro queda libre para rebasar. Cada rival para en pits en la vuelta 2 o 3.
+export const FILAS = 15, ENTRE_FILAS = 300, ESCALON = 120, SALE_CADA = 12;
+export const RITMO_ATRAS = 0.7, RITMO_ADELANTE = 0.98; // velocidad de los rivales: de la última fila a la primera
 function parrilla(e) {
-  const A = AUTOS[e.auto]; let k = 0;
-  for (let fila = 0; fila < 10; fila += 1) for (let c = 0; c < 3; c += 1) {
-    if (fila === 9 && c === 1) continue; // tu lugar
-    const ritmo = 0.74 + (0.28 * (9 - fila)) / 9 + e.r() * 0.03; // del 74 % al 105 % de tu velocidad tope
-    e.rivales.push({ z: e.dist + 300 * (9 - fila), c, x: xCarril(c), vel: 0, v: A.vmax * ritmo, estado: 0, t: 0, k, roce: 0, lado: 0, delante: fila < 9 || c !== 1,
-      plan: 2 + Math.floor(e.r() * 2), pit: 0, pitT: 0, caja: 0, sal: 0 });
+  const A = AUTOS[e.auto], ultima = FILAS - 1; let k = 0;
+  for (let fila = 0; fila < FILAS; fila += 1) for (const c of [0, 2]) {
+    if (fila === ultima && c === 2) continue; // tu lugar
+    const ritmo = RITMO_ATRAS + ((RITMO_ADELANTE - RITMO_ATRAS) * (ultima - fila)) / ultima + e.r() * 0.03;
+    e.rivales.push({ z: -300 - fila * ENTRE_FILAS - (c === 2 ? ESCALON : 0), c, x: xCarril(c), vel: 0, v: A.vmax * ritmo, estado: 0, t: 0, k, roce: 0, lado: 0, delante: true,
+      espera: fila === ultima ? CUENTA_PASOS : SALE_CADA * (fila + 1), plan: 2 + Math.floor(e.r() * 2), pit: 0, pitT: 0, caja: 0, sal: 0 });
     k += 1;
   }
+  e.dist = -300 - ultima * ENTRE_FILAS - ESCALON; e.x = xCarril(2);
 }
 
 // Menú y cuenta regresiva. Devuelve true mientras la carrera no ha empezado.
@@ -81,9 +89,10 @@ function antesDeCorrer(e, a) {
   if (e.fase === 'cuenta') {
     leerVolante(e, a);
     e.cuentaT -= 1;
-    if (e.cuentaT <= 0) { e.fase = 'carrera'; e.ultimo = 'salida'; }
-    else if (e.cuentaT % 60 === 0) e.ultimo = 'cuenta';
-    return e.fase === 'cuenta';
+    if (e.cuentaT <= 0) { e.fase = 'carrera'; e.ultimo = 'salida'; return false; }
+    if (e.cuentaT % 60 === 0) e.ultimo = 'cuenta';
+    moverRivales(e, MAPAS[e.mapa]); // las filas de adelante ya van saliendo
+    return true;
   }
   return false;
 }
@@ -96,11 +105,15 @@ function raspon(e, lado) {
 }
 
 // Rivales: aceleran a su ritmo; si alguien más lento les estorba en su carril, cambian a uno libre o frenan detrás.
+// Nunca se ponen tres a la par: no cambian a un carril si eso tapa los tres; siempre queda uno para rebasar.
 // El que choca se va a la orilla, echa humo un rato y vuelve a correr.
 function moverRivales(e, M) {
   const A = AUTOS[e.auto], L = largoMapa(M), todos = [...e.rivales.filter((q) => q.pit === 0), { z: e.dist, x: e.x, vel: e.vel, jugador: true }];
-  const libre = (q, c) => !todos.some((o) => o !== q && Math.abs(o.x - xCarril(c)) < 420 && o.z - q.z > -350 && o.z - q.z < 900);
+  const ocupa = (q, c) => todos.some((o) => o !== q && Math.abs(o.x - xCarril(c)) < 420 && Math.abs(o.z - q.z) < 700);
+  const libre = (q, c) => !todos.some((o) => o !== q && Math.abs(o.x - xCarril(c)) < 420 && o.z - q.z > -350 && o.z - q.z < 900)
+    && ![0, 1, 2].every((d) => d === c || ocupa(q, d));
   for (const q of e.rivales) {
+    if (q.espera > 0) { q.espera -= 1; continue; } // en la parrilla, esperando su turno
     // pits de los rivales: entran en su vuelta, se detienen en su caja (cada uno un poco corrido) y salen
     const P = pitsEn(M, q.z);
     if (q.pit === 0 && q.estado === 0 && P && Math.floor(Math.max(0, q.z) / L) + 1 === q.plan && cruzo(q.z - q.vel, q.z, P[0], L)) {
@@ -127,6 +140,9 @@ function moverRivales(e, M) {
         if (nuevo !== undefined) q.c = nuevo;
         else tope = Math.min(tope, estorbo.vel);
       } else if (e.r() < 0.002) { const c = q.c === 1 ? (e.r() < 0.5 ? 0 : 2) : 1; if (libre(q, c)) q.c = c; }
+      // si igual quedaron tres a la par, el de más atrás afloja y abre el hueco
+      const par = todos.filter((o) => o !== q && !o.jugador && Math.abs(o.z - q.z) < 520 && Math.abs(o.x - q.x) > 300);
+      if (par.length >= 2 && new Set(par.map((o) => Math.round(o.x / 560))).size >= 2 && par.every((o) => o.z >= q.z)) tope = Math.min(tope, Math.min(...par.map((o) => o.vel)) - 2);
       q.vel = q.vel < tope ? Math.min(tope, q.vel + A.acel * 0.8) : Math.max(tope, q.vel - 1);
       q.x = hacia(q.x, xCarril(q.c), 16);
     }
@@ -198,10 +214,11 @@ export function avanzar(e, a) {
   // gasolina: se gasta con la distancia (el nitro gasta más); el tanque lleno alcanza para TANQUE_VUELTAS vueltas
   if (enCarrera && e.pit === 0) e.gas = Math.max(0, e.gas - (e.vel * (e.turboT > 0 ? NITRO_GASTA : 1) * 100) / (TANQUE_VUELTAS * L));
 
-  // Pits: si falta gasolina o el auto está dañado, al pasar la entrada por la derecha o al meterte al carril de pits.
+  // Pits: si falta gasolina o el auto está dañado, al pasar la entrada pegado a la derecha o al meterte al carril de pits.
   // Se detiene, llena el tanque, repara los golpes y sale. Con el tanque casi lleno y sin daño, el carril de pits es solo un desvío lento.
   const P = pitsEn(M, e.dist), f = modL(e.dist, L), necesita = e.vidas < 3 || e.gas < GAS_PARA_PITS;
-  if (enCarrera && e.pit === 0 && necesita && P && ((e.x > 380 && cruzo(antes, e.dist, P[0], L)) || (f > P[0] && f < P[1] - 700 && e.x > PIT_IN - 60))) {
+  if (enCarrera && e.pit === 0 && necesita && M.pits.some((q) => cruzo(antes, e.dist, q[0] - AVISO_PITS, L)) && !e.ultimo) e.ultimo = 'aviso_pits';
+  if (enCarrera && e.pit === 0 && necesita && P && (((e.x > PIT_PEGADO || (e.x > 380 && e.vol > 0)) && cruzo(antes, e.dist, P[0], L)) || (f > P[0] && f < P[1] - 700 && e.x > PIT_IN - 60))) {
     const base = e.dist - f; e.pit = 1; e.pitCaja = base + P[1]; e.pitSal = base + P[2]; e.ultimo = 'pits';
   } else if (e.pit === 1 && e.dist >= e.pitCaja - 4) {
     e.pit = 2; e.vel = 0; e.pitTotal = PARADA_BASE + Math.ceil((100 - e.gas) * PARADA_GAS) + (3 - e.vidas) * PARADA_GOLPE; e.pitT = e.pitTotal;

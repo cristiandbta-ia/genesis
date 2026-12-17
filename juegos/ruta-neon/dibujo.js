@@ -3,7 +3,7 @@
 // cielo en bandas tramadas, sol, ciudad con ventanas, zonas (torres, puerto, puente, barrio, sierra, desierto),
 // carril de pits con talleres y mecánicos, arco de meta, deportivos vistos de atrás, nitro, roces y choques con chispas, humo y HUD en cajas.
 // Todo se ubica con una sola cámara: cam = distancia del jugador − PJ; cada cosa está a (su distancia − cam) de la cámara.
-import { ANCHO, ALTO, PIT_X, NITRO_PASOS, MENU_PASOS, CUENTA_PASOS, TABLA, RIVALES as N_RIVALES, LLEGADA_PASOS, GAS_BAJA, GAS_PARA_PITS } from './sim.js';
+import { ANCHO, ALTO, PIT_X, NITRO_PASOS, MENU_PASOS, CUENTA_PASOS, TABLA, RIVALES as N_RIVALES, LLEGADA_PASOS, GAS_BAJA, GAS_PARA_PITS, AVISO_PITS } from './sim.js';
 import { MAPAS, AUTOS, curvaEn, zonaEn, rumboEn, largoMapa, barrera, formaPits, PIT_IN, PIT_ANCHO, BARRERA, inicioCurva } from './datos.js';
 import { musica } from '../../comun/musica.js';
 import { tocar, apagar, destello, VARIANTE_DE_MAPA } from './musica.js';
@@ -573,7 +573,8 @@ function caja(g, x, y, w, h, borde) { g.fillStyle = 'rgba(14,6,30,0.72)'; g.fill
 function letra(g, f, t, x, y, tam, color, al = 'left') { g.font = `${tam}px ${f}`; g.textAlign = al; g.textBaseline = 'top'; g.fillStyle = color; g.fillText(t, x, y); g.textAlign = 'left'; }
 function llama(g, x, y) { poli(g, [[x + 6, y], [x + 12, y + 10], [x + 9, y + 22], [x + 3, y + 22], [x, y + 10]], '#ff6e1e'); R(g, x + 4, y + 12, 4, 10, '#ffe25a'); }
 
-function minimapa(g, M, e, x0, y0, w, h) {
+// Minimapa: la vuelta, la meta, los pits (tramo naranja por fuera con una «P»; parpadea cuando se acercan), los rivales y tú.
+function minimapa(g, M, e, x0, y0, w, h, f) {
   if (!cache['mapa' + M.id]) { // vuelta del mapa: se integra el rumbo y se cierra el dibujo
     const pts = [], L = largoMapa(M), n = 120, giro = (d) => (curvaEn(M, d) * (L / n)) / 1e5;
     let a = -Math.PI / 2, x = 0, y = 0, total = 0; for (let i = 0; i < n; i += 1) total += giro((i * L) / n);
@@ -589,6 +590,21 @@ function minimapa(g, M, e, x0, y0, w, h) {
   g.lineJoin = 'round';
   for (const [c, lw] of [['#6e64af', 6], ['#3ce6ff', 2]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); pts.forEach(([x, y], i) => { const [px, py] = mp([x, y]); if (i) g.lineTo(px, py); else g.moveTo(px, py); }); g.closePath(); g.stroke(); }
   const [mx, my] = mp(pts[0]); R(g, mx - 4, my - 1, 8, 3, '#fff'); // meta
+  // pits: el carril va por fuera, a la derecha del sentido de la carrera
+  const n = pts.length - 1, cerca = e.pit === 0 && e.fase === 'carrera' && M.pits.some((q) => mod(q[0] - e.dist, L) < AVISO_PITS), brilla = cerca && (e.paso >> 3) % 2 === 0;
+  const fuera = (i, k) => { const [ax, ay] = mp(pts[Math.max(0, i - 1)]), [bx, by] = mp(pts[Math.min(n, i + 1)]), [px, py] = mp(pts[i]), l = Math.hypot(bx - ax, by - ay) || 1; return [px - ((by - ay) / l) * k, py + ((bx - ax) / l) * k]; };
+  for (const [ent, caja, sal] of M.pits) {
+    const i0 = Math.floor((ent / L) * n), i1 = Math.ceil((sal / L) * n), ic = Math.round((caja / L) * n);
+    for (const [c, lw] of [['#1a1028', 6], [brilla ? '#ffe23c' : '#ff961e', 3]]) {
+      g.strokeStyle = c; g.lineWidth = lw; g.beginPath();
+      for (let i = i0; i <= i1; i += 1) { const [px, py] = fuera(i, 5); if (i === i0) g.moveTo(px, py); else g.lineTo(px, py); }
+      g.stroke();
+    }
+    const [bx, by] = fuera(ic, 14);
+    if (cerca) { g.strokeStyle = brilla ? '#ffe23c' : 'rgba(255,150,30,0.6)'; g.lineWidth = 2; g.strokeRect(bx - 8.5, by - 8.5, 17, 17); }
+    R(g, bx - 6, by - 6, 12, 12, brilla ? '#ffe23c' : '#ff961e');
+    if (f) letra(g, f, 'P', bx, by - 5, 10, '#1a1028', 'center'); else R(g, bx - 2, by - 3, 4, 6, '#1a1028');
+  }
   for (const q of e.rivales) { const [rx, ry] = en(q.z); R(g, rx - 1, ry - 1, 3, 3, q.estado === 2 ? '#8a8496' : rgb(colorRival(q.k))); }
   const [px, py] = en(e.dist); g.fillStyle = '#ff3c96'; g.fillRect(px - 4, py - 4, 8, 8); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(px - 4, py - 4, 8, 8);
 }
@@ -610,7 +626,7 @@ function hud(g, e, C, f) {
   const M = MAPAS[e.mapa], A = AUTOS[e.auto], L = largoMapa(M), parpadeo = (e.paso >> 3) % 2 === 0;
   // arriba a la izquierda: carrera y auto, y el minimapa; arriba a la derecha: vidas y marcha
   letra(g, f, `${M.nombre} · ${A.nombre}`, 10, 8, 11, C.suave || '#b9a6d9');
-  minimapa(g, M, e, 8, 26, 96, 70);
+  minimapa(g, M, e, 8, 26, 96, 70, f);
   for (let v = 0; v < 3; v += 1) { g.fillStyle = v < e.vidas ? (C.a1 || '#FF3DCB') : 'rgba(255,255,255,0.15)'; g.fillRect(ANCHO - 24 - v * 20, 8, 12, 12); }
   const kmh = Math.floor(e.vel * 6.5), marcha = kmh > 3 ? Math.min(6, 1 + Math.floor(kmh / 55)) : 0;
   caja(g, 256, 26, 96, 52, C.a2 || '#2EE6E6');
@@ -624,15 +640,29 @@ function hud(g, e, C, f) {
   caja(g, 256, 80, 96, 22, gas > GAS_BAJA ? '#6c5c9c' : colGas);
   letra(g, f, 'GAS', 264, 86, 9, '#c8bee6');
   g.fillStyle = '#2a1e48'; g.fillRect(288, 86, 56, 10); g.fillStyle = colGas; g.fillRect(288, 86, Math.round((56 * gas) / 100), 10);
-  const bajo = gas < GAS_BAJA, danado = (e.vidas < 3 || bajo) && e.pit === 0, faltaPits = Math.min(...M.pits.map((q) => mod(q[0] - e.dist, L))), aPits = danado && faltaPits < 7000;
+  // aviso de pits: aparece unos 4 s antes de la entrada. Rojo si ya toca cargar (menos de medio tanque) o reparar;
+  // naranja si se puede cargar; celeste si el tanque está casi lleno (ahí el carril de pits solo es un desvío lento).
+  const bajo = gas < GAS_BAJA, danado = e.vidas < 3 && e.pit === 0, faltaPits = Math.min(...M.pits.map((q) => mod(q[0] - e.dist, L)));
+  const cerca = e.pit === 0 && e.fase === 'carrera' && faltaPits < AVISO_PITS, urge = bajo || danado, sirve = urge || gas < GAS_PARA_PITS;
+  const metros = `${Math.max(10, Math.round((faltaPits * 0.03) / 10) * 10)} m`;
   if (gas <= 0 && e.pit === 0) { caja(g, 116, 26, 132, 30, parpadeo ? '#ff4646' : '#8c283c'); letra(g, f, 'SIN GAS', 182, 32, 16, '#ff6464', 'center'); }
   else if (e.suelo === 2 && e.pit === 0) { caja(g, 116, 26, 132, 30, parpadeo ? '#ffb43c' : '#8c5a28'); letra(g, f, '¡FUERA!', 182, 32, 16, '#ffbe46', 'center'); }
-  else if (e.pit || danado) {
-    caja(g, 116, 26, 132, 30, e.pit ? (e.pit === 2 && parpadeo ? '#5aff82' : '#3ce6ff') : parpadeo ? '#ff4646' : '#8c283c');
+  else if (e.pit) {
+    caja(g, 116, 26, 132, 30, e.pit === 2 && parpadeo ? '#5aff82' : '#3ce6ff');
     if (e.pit === 2) { letra(g, f, 'PITS', 126, 34, 12, '#5ae6ff'); g.fillStyle = '#3a2a5e'; g.fillRect(170, 36, 68, 10); g.fillStyle = '#5aff82'; g.fillRect(170, 36, (68 * (e.pitTotal - e.pitT)) / Math.max(1, e.pitTotal), 10); }
-    else if (e.pit) letra(g, f, 'PITS', 182, 32, 16, '#5ae6ff', 'center');
-    else if (aPits) letra(g, f, `PITS ▶ ${Math.max(10, Math.round((faltaPits * 0.03) / 10) * 10)} m`, 182, 34, 13, parpadeo ? '#ff6464' : '#ffb0b0', 'center');
-    else letra(g, f, bajo ? 'GAS BAJA' : 'DAÑO', 182, 32, bajo ? 14 : 16, '#ff6464', 'center');
+    else letra(g, f, 'PITS', 182, 32, 16, '#5ae6ff', 'center');
+  } else if (cerca) {
+    const borde = urge ? (parpadeo ? '#ff4646' : '#ffb43c') : sirve ? '#ff961e' : '#3c8cb4';
+    caja(g, 116, 26, 132, 30, borde);
+    R(g, 125, 33, 9, 14, sirve ? '#ff961e' : '#5ab4dc'); R(g, 127, 35, 5, 4, '#1a1028'); R(g, 134, 37, 3, 8, sirve ? '#ff961e' : '#5ab4dc'); // surtidor
+    letra(g, f, `PITS ▶ ${metros}`, 190, 34, 13, urge ? (parpadeo ? '#ffffff' : '#ffb0b0') : sirve ? '#ffd296' : '#9adcf0', 'center');
+    if (sirve) { // cómo entrar: pegado a la derecha al pasar la entrada
+      g.fillStyle = 'rgba(14,6,30,0.72)'; g.fillRect(116, 58, 132, 16);
+      letra(g, f, urge ? (bajo ? '¡CARGA! PÉGATE A LA DERECHA' : '¡REPARA! PÉGATE A LA DERECHA') : 'PARA ENTRAR, PÉGATE A LA DER.', 182, 61, 8, urge ? '#ffb0b0' : '#ffd296', 'center');
+    }
+  } else if (urge && e.fase === 'carrera') {
+    caja(g, 116, 26, 132, 30, parpadeo ? '#ff4646' : '#8c283c');
+    letra(g, f, bajo ? 'GAS BAJA' : 'DAÑO', 182, 32, bajo ? 14 : 16, '#ff6464', 'center');
   }
   // abajo a la izquierda: posición y vuelta (a un lado de la palanca)
   const destello = e.ultimo === 'adelanto', pos = e.posFinal || e.pos;
@@ -681,7 +711,7 @@ function menu(g, e, C, f) {
   if (esMapa) {
     const zonas = `${M.vueltas} VUELTAS · ${N_RIVALES + 1} AUTOS · ` + M.zonas.map(([, z]) => z.toUpperCase()).join(' · ');
     letra(g, f, zonas, ANCHO / 2, 134, 11, '#c8bee6', 'center');
-    minimapa(g, M, v, ANCHO / 2 - 60, 154, 120, 84);
+    minimapa(g, M, v, ANCHO / 2 - 60, 154, 120, 84, f);
   } else {
     letra(g, f, A.lema, ANCHO / 2, 134, 11, '#c8bee6', 'center');
     barra(g, f, 'VELOCIDAD', 30, 160, (A.vmax - 28) / 16, '#ff6e1e');
@@ -780,7 +810,7 @@ export function sonar(e, audio) {
   if (e.ultimo === 'cambio') destello(audio, variante, e.fase === 'mapa' ? e.mapa : e.auto);
   else if (e.ultimo === 'adelanto') destello(audio, variante, e.adel % 3);
   else if (e.ultimo === 'elegir' || e.ultimo === 'turbo') M.efecto('moneda', numero);
-  else if (e.ultimo === 'cuenta') M.efecto('estrella', numero);
+  else if (e.ultimo === 'cuenta' || e.ultimo === 'aviso_pits') M.efecto('estrella', numero);
   else if (e.ultimo === 'salida' || e.ultimo === 'pits' || e.ultimo === 'ultima' || e.ultimo === 'vuelta') M.efecto('seccion', numero);
   else if (e.ultimo === 'choque' || e.ultimo === 'roce') M.efecto('fallo', numero);
   else if (e.ultimo === 'reparado' || e.ultimo === 'meta') M.efecto('nivel', numero);

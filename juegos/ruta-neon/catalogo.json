@@ -5,7 +5,7 @@
   "color": "--a1",
   "version": 1,
   "rankeable": false,
-  "ayuda": "Carrera de 30 autos a 5 vueltas. Conduce con la palanca y rebasa para cargar el nitro. La gasolina no alcanza: carga en pits (aviso en la curva 3). Tu lugar da los puntos.",
+  "ayuda": "30 autos y 5 vueltas: salen de a dos y tú al final. Conduce con la palanca y rebasa para cargar el nitro. La gasolina no alcanza: cuando avise PITS, pégate a la derecha.",
   "toque": "mitades",
   "controles": [
     {
