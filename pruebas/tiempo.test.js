@@ -62,4 +62,10 @@ for (const j of [...JUEGOS_EN_LINEA, 'nave']) {
   for (let k = 0; k < 5; k += 1) { const r4 = registrarEnLinea(s4, { juego: 'ajedrez', personas: 1, segundos: 30 * 60, fecha: '2026-12-16', hora: 12 }); seg += xpDe(r4, 'seguidas'); min += xpDe(r4, 'min activos'); }
   assert.equal(seg, XP.seguidas5); assert.equal(min, 5 * 3 * XP.tiempo); }
 
+// Querencia manda tramos de 5 min: sin práctica ni seguidas por tramo; cada 2 tramos = 10 min = 5 XP.
+{ const s5 = estadoVacio(); let xpT = 0;
+  for (let k = 0; k < 12; k += 1) { const r5 = registrarEnLinea(s5, { juego: 'querencia', personas: 1, segundos: 300, fecha: '2026-12-16', hora: 12 });
+    assert.equal(xpDe(r5, 'Práctica') + xpDe(r5, 'seguidas'), 0); xpT += xpDe(r5, 'min activos'); }
+  assert.equal(xpT, 6 * XP.tiempo); assert.equal(s5.porJuego.querencia.partidas, 1); }
+
 console.log('tiempo ok · 5 XP por 10 min, tope 3 h, doble al volver, seguidas en todos los juegos');

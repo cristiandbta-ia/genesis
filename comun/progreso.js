@@ -473,7 +473,7 @@ function revisarGenerales(s, fecha, nuevas) {
   if (JUEGOS_ARCADE.every((j) => s.doradaJuegos.includes(j))) ids.push('dorada-todas');
   const jugados = Object.keys(s.porJuego).filter((j) => s.porJuego[j].partidas > 0);
   if (JUEGOS_ARCADE.every((j) => jugados.includes(j))) ids.push('arcade-todo');
-  if (JUEGOS_EN_LINEA.every((j) => s.enLinea.juegos.includes(j))) ids.push('linea-todo');
+  if (JUEGOS_EN_LINEA.filter((j) => !JUEGOS_LARGOS.includes(j)).every((j) => s.enLinea.juegos.includes(j))) ids.push('linea-todo'); // Querencia es de 1 jugador
   if ([...JUEGOS_ARCADE, ...JUEGOS_EN_LINEA].every((j) => jugados.includes(j) || s.enLinea.juegos.includes(j))) ids.push('todo-genesis');
   if (s.partidas >= 100 && s.mejorRachaJuego >= 7) ids.push('rol-jugador');
   if (JUEGOS_ARCADE.every((j) => s.insignias[`${j}-oro`])) ids.push('rol-profesional');
@@ -521,10 +521,13 @@ export function segundosActivos(entradas, pasos, pps = 60) {
 }
 
 // Comunes a todos los juegos: partidas seguidas del mismo juego, regreso al día siguiente y tiempo activo.
-function seguidasRegresoYTiempo(s, juego, fecha, segundos, detalle) {
+// Juegos largos de 1 jugador (como Querencia): mandan su tiempo por tramos de la misma partida, no por partidas.
+// Sus tramos no cuentan como partidas seguidas ni dan XP de práctica, y los minutos sobrantes pasan al tramo siguiente.
+export const JUEGOS_LARGOS = ['querencia'];
+function seguidasRegresoYTiempo(s, juego, fecha, segundos, detalle, largo = false) {
   const pj = s.porJuego[juego];
   // Partidas seguidas del mismo juego.
-  s.seguidas = s.seguidas && s.seguidas.juego === juego ? { juego, n: s.seguidas.n + 1 } : { juego, n: 1 };
+  if (!largo) s.seguidas = s.seguidas && s.seguidas.juego === juego ? { juego, n: s.seguidas.n + 1 } : { juego, n: 1 };
   if (s.seguidas.n % 5 === 0) s.cont.seguidas5 = (s.cont.seguidas5 || 0) + 1; // para el rol de Jugador
   if (s.seguidas.n === 5) { s.xp += XP.seguidas5; detalle.push(['5 partidas seguidas', XP.seguidas5]); }
   if (s.seguidas.n === 20) { s.xp += XP.seguidas20; detalle.push(['20 partidas seguidas', XP.seguidas20]); }
@@ -536,13 +539,14 @@ function seguidasRegresoYTiempo(s, juego, fecha, segundos, detalle) {
   // Tiempo activo de esta partida.
   if (!s.tiempoDia || s.tiempoDia.fecha !== fecha) s.tiempoDia = { fecha, segundos: 0 };
   const usable = Math.max(0, Math.min(Math.floor(Number(segundos) || 0), TIEMPO.topeDia - s.tiempoDia.segundos));
-  let xp = 0; let dobles = 0;
-  for (let k = 0; k < Math.floor(usable / TIEMPO.bloque); k += 1) {
-    const doble = pj.regreso && (pj.segHoy || 0) + k * TIEMPO.bloque < TIEMPO.doble;
+  let xp = 0; let dobles = 0; const resto = largo ? (pj.resto || 0) : 0;
+  for (let k = 0; k < Math.floor((resto + usable) / TIEMPO.bloque); k += 1) {
+    const doble = pj.regreso && (pj.segHoy || 0) - resto + k * TIEMPO.bloque < TIEMPO.doble;
     xp += XP.tiempo * (doble ? 2 : 1); if (doble) dobles += 1;
   }
+  if (largo) pj.resto = (resto + usable) % TIEMPO.bloque;
   pj.segHoy = (pj.segHoy || 0) + usable; pj.segundos = (pj.segundos || 0) + usable; s.tiempoDia.segundos += usable;
-  if (xp) { s.xp += xp; detalle.push([`${Math.floor(usable / 60)} min activos${dobles ? ' · doble por volver' : ''}`, xp]); }
+  if (xp) { s.xp += xp; detalle.push([`${Math.floor((largo ? resto + usable : usable) / 60)} min activos${dobles ? ' · doble por volver' : ''}`, xp]); }
 }
 
 export function registrarPartida(s, { juego, e, modo, fecha, hora, sinMonedas, entradas }) {
@@ -575,8 +579,10 @@ export function registrarPartida(s, { juego, e, modo, fecha, hora, sinMonedas, e
 export function registrarEnLinea(s, { juego, personas, anfitrion, invitado, revancha, gane, perfecto, logros = [], segundos = 0, fecha, hora }) {
   anotarUltimo(s, juego);
   const xp0 = s.xp; const nuevas = []; const detalle = [];
-  const pj = s.porJuego[juego] = s.porJuego[juego] || { partidas: 0, mejor: 0 }; pj.partidas += 1; s.partidas += 1;
-  seguidasRegresoYTiempo(s, juego, fecha, segundos, detalle);
+  const largo = JUEGOS_LARGOS.includes(juego);
+  const pj = s.porJuego[juego] = s.porJuego[juego] || { partidas: 0, mejor: 0 };
+  if (!largo || pj.ultimoDia !== fecha) { pj.partidas += 1; s.partidas += 1; } // un juego largo cuenta una partida al día
+  seguidasRegresoYTiempo(s, juego, fecha, segundos, detalle, largo);
   const ids = [`jugar-${juego}`, 'primera'];
   if (personas >= 2) {
     s.enLinea.partidas += 1; s.xp += XP.enLinea; detalle.push(['Partida en línea', XP.enLinea]);
@@ -585,7 +591,7 @@ export function registrarEnLinea(s, { juego, personas, anfitrion, invitado, reva
     if (personas >= 4) ids.push('cuarteto'); if (anfitrion) ids.push('anfitrion'); if (invitado) ids.push('invitado'); if (revancha) ids.push('revancha');
     if (gane) { s.enLinea.duelos[juego] = (s.enLinea.duelos[juego] || 0) + 1; if (s.enLinea.duelos[juego] >= 5) ids.push(`${juego}-5`); if (perfecto) ids.push('duelo-perfecto'); }
     for (const l of logros) if (['banda-primero', 'galactica-reparar', 'galactica-10', 'vitral-catedral', 'vitral-rapido', 'banda-10', 'expedicion-1000'].includes(l)) ids.push(l);
-  } else { s.xp += XP.practica; detalle.push(['Práctica contra la máquina', XP.practica]); }
+  } else if (!largo) { s.xp += XP.practica; detalle.push(['Práctica contra la máquina', XP.practica]); }
   ganar(s, ids.filter(Boolean), fecha, nuevas);
   const monedas = avanzarPase(s, { tipo: 'enlinea', juego }, fecha, nuevas, detalle);
   tocarDia(s, fecha, hora, juego, nuevas);
