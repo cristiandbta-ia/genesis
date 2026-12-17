@@ -30,7 +30,8 @@ export function apuntar(x, y) {
 }
 // Dónde sale el cañón de cada artillero (abajo, en el borde de la cabina).
 export const CANON = [[70, VISTA - 6], [290, VISTA - 6], [130, VISTA - 2], [230, VISTA - 2]];
-const TAM = { 3: { rad: 0.07, hp: 6, pts: 4, casco: 4 }, 2: { rad: 0.045, hp: 3, pts: 2, casco: 2 }, 1: { rad: 0.028, hp: 1, pts: 1, casco: 1 } };
+// 4 = gigante (sale desde el nivel 3, cada vez más seguido) y se parte en 2 grandes.
+const TAM = { 4: { rad: 0.1, hp: 12, pts: 8, casco: 7 }, 3: { rad: 0.07, hp: 6, pts: 4, casco: 4 }, 2: { rad: 0.045, hp: 3, pts: 2, casco: 2 }, 1: { rad: 0.028, hp: 1, pts: 1, casco: 1 } };
 
 export const proyectar = (m) => ({ x: CX + (m.x * F) / m.z, y: CY + (m.y * F) / m.z, rad: (m.rad * F) / m.z });
 
@@ -40,22 +41,34 @@ export function crear(semilla, n) {
   }));
   jug.forEach((p) => { p.meta = [p.mx, p.my]; });
   const casco = 30 + 5 * n;
-  return { r: azar(semilla), n, paso: 0, casco, cascoMax: casco, jug, rocas: [], rayos: [], misiles: [], chispas: [], sigue: 1, puntos: 0, nivel: 1, lluvia: 0, golpe: 0, fin: false, eventos: [], ultimo: null };
+  return { r: azar(semilla), n, zona: 0, paso: 0, casco, cascoMax: casco, jug, rocas: [], rayos: [], misiles: [], chispas: [], sigue: 1, puntos: 0, nivel: 1, lluvia: 0, golpe: 0, fin: false, eventos: [], ultimo: null };
 }
 
-function nuevaRoca(e, tam, x, y, z, dx, dy, dz) {
-  const t = TAM[tam];
-  e.rocas.push({ id: e.sigue++, tam, x, y, z, dx, dy, dz, rad: t.rad, hp: t.hp, max: t.hp, golpe: 0, forma: Math.floor(e.r() * 1000) });
+// duro: meteoro gris; el arma común no le hace nada, solo los misiles.
+function nuevaRoca(e, tam, x, y, z, dx, dy, dz, duro = false) {
+  const t = TAM[tam]; const hp = duro ? Math.ceil(t.hp / 2) : t.hp;
+  e.rocas.push({ id: e.sigue++, tam, x, y, z, dx, dy, dz, rad: t.rad, hp, max: hp, golpe: 0, duro, forma: Math.floor(e.r() * 1000) });
 }
+// Zonas: la pantalla se reparte a lo ancho, una zona por artillero (en orden de cañón: izquierda a derecha).
+export const ORDEN_ZONA = [0, 2, 3, 1];
+export function zonaDe(e, x) { const k = Math.max(0, Math.min(e.n - 1, Math.floor((x / ANCHO) * e.n))); return k; }
+export function zonaDeJugador(e, j) { const orden = ORDEN_ZONA.filter((k) => k < e.n); return Math.max(0, orden.indexOf(j)); }
 
 function lanzar(e) {
   const t = e.r();
-  const tam = e.lluvia > 0 ? (t < 0.5 ? 1 : 2) : t < 0.25 ? 3 : t < 0.65 ? 2 : 1;
-  const x = (e.r() - 0.5) * 0.5; const y = (e.r() - 0.5) * 0.36;
-  const tx = (e.r() - 0.5) * 0.28; const ty = (e.r() - 0.5) * 0.3;
-  const dz = -(0.0028 + 0.00025 * (e.nivel - 1)) * (tam === 1 ? 1.35 : tam === 3 ? 0.85 : 1) * (e.lluvia > 0 ? 1.2 : 1);
+  // Con el nivel salen más grandes: gigantes desde el nivel 3 (hasta 1 de cada 4).
+  const gigante = e.lluvia <= 0 && e.nivel >= 3 && e.r() < Math.min(0.25, (e.nivel - 2) * 0.05);
+  const tam = gigante ? 4 : e.lluvia > 0 ? (t < 0.5 ? 1 : 2) : t < 0.3 + Math.min(0.15, e.nivel * 0.02) ? 3 : t < 0.7 ? 2 : 1;
+  // Grises (duros, solo con misil): desde el nivel 2, medianos o grandes.
+  const duro = e.lluvia <= 0 && e.nivel >= 2 && (tam === 2 || tam === 3) && e.r() < Math.min(0.2, 0.08 + e.nivel * 0.02);
+  // Cada meteoro sale en la zona de un artillero, por turnos, y llega a esa misma zona.
+  const k = e.zona % e.n; e.zona += 1; const ancho = ANCHO / e.n; const cx = ancho * (k + 0.5);
+  const sx = cx + (e.r() - 0.5) * ancho * 0.6; const ax = cx + (e.r() - 0.5) * ancho * 0.6;
+  const x = (sx - CX) / F; const y = (e.r() - 0.5) * 0.36;
+  const tx = ((ax - CX) * Z_LLEGA) / F; const ty = (e.r() - 0.5) * 0.3;
+  const dz = -(0.0028 + 0.00025 * (e.nivel - 1)) * (tam === 1 ? 1.35 : tam === 4 ? 0.7 : tam === 3 ? 0.85 : 1) * (e.lluvia > 0 ? 1.2 : 1);
   const pasos = (1 - Z_LLEGA) / -dz;
-  nuevaRoca(e, tam, x, y, 1, (tx - x) / pasos, (ty - y) / pasos, dz);
+  nuevaRoca(e, tam, x, y, 1, (tx - x) / pasos, (ty - y) / pasos, dz, duro);
 }
 
 // Romper: suma puntos y, si era grande o mediano, lo parte en pedazos más chicos que se abren.
@@ -63,19 +76,20 @@ function romper(e, m, j) {
   const t = TAM[m.tam];
   e.puntos += t.pts; if (j >= 0) e.jug[j].rotas += 1;
   const p = proyectar(m);
-  e.eventos.push({ tipo: m.tam === 3 ? 'grande' : 'boom', j, x: p.x, y: p.y });
+  e.eventos.push({ tipo: m.tam >= 3 ? 'grande' : 'boom', j, x: p.x, y: p.y });
   for (let k = 0; k < 4 + m.tam * 3; k += 1) e.chispas.push({ x: p.x, y: p.y, dx: ((k * 7) % 9) - 4, dy: ((k * 5) % 9) - 4, vida: 22 });
   if (m.tam > 1) {
-    const piezas = m.tam === 3 ? 3 : 2;
+    const piezas = m.tam === 3 ? 3 : 2; // gigante → 2 grandes, grande → 3 medianos, mediano → 2 chicos
     for (let k = 0; k < piezas; k += 1) {
       const lado = (k - (piezas - 1) / 2) * 0.0012 + (e.r() - 0.5) * 0.0006;
-      nuevaRoca(e, m.tam - 1, m.x + lado * 8, m.y + (e.r() - 0.5) * 0.02, m.z, m.dx + lado, m.dy + (e.r() - 0.5) * 0.0009, m.dz * (m.tam === 3 ? 1.1 : 1.3));
+      nuevaRoca(e, m.tam - 1, m.x + lado * 8, m.y + (e.r() - 0.5) * 0.02, m.z, m.dx + lado, m.dy + (e.r() - 0.5) * 0.0009, m.dz * (m.tam >= 3 ? 1.1 : 1.3));
     }
   }
 }
 
-function danar(e, m, dano, j) {
+function danar(e, m, dano, j, misil = false) {
   if (m.hp <= 0) return;
+  if (m.duro && !misil) { m.golpe = 2; return; } // el gris solo cae con misiles
   m.hp -= dano; m.golpe = 6;
   if (m.hp <= 0) romper(e, m, j);
 }
@@ -123,7 +137,7 @@ export function avanzar(e, acciones) {
       p.arma = CADENCIA;
       const m = bajo(e, p.mx, p.my, 8);
       const [ox, oy] = CANON[j % 4];
-      e.rayos.push({ j, ox, oy, x: p.mx, y: p.my, vida: 5, pego: Boolean(m) });
+      e.rayos.push({ j, ox, oy, x: p.mx, y: p.my, vida: 5, pego: Boolean(m), rebota: Boolean(m && m.duro) });
       if (m) danar(e, m, 1, j);
     }
   });
@@ -142,9 +156,9 @@ export function avanzar(e, acciones) {
       for (const o of [...e.rocas]) {
         if (o === m || o.hp <= 0) continue;
         const p = proyectar(o); const dx = p.x - s.tx; const dy = p.y - s.ty;
-        if (dx * dx + dy * dy < 70 * 70) danar(e, o, 2, s.j);
+        if (dx * dx + dy * dy < 70 * 70) danar(e, o, 2, s.j, true);
       }
-      if (m) danar(e, m, 6, s.j);
+      if (m) danar(e, m, 6, s.j, true);
     }
   }
   // Meteoros nuevos: más seguidos con el nivel, con más artilleros y durante la lluvia.
@@ -180,18 +194,34 @@ export function resumen(e, nombres) {
   return `La nave aguantó hasta el nivel ${e.nivel} con ${e.puntos} puntos en equipo. Meteoros rotos: ${quien}.`;
 }
 
-// Bot de práctica: cada uno cuida un meteoro distinto (el que va más adelante), lo sigue con la mira,
-// dispara sin parar y guarda los misiles para los grandes que ya están cerca.
+// Bot de práctica: cuida su zona de la pantalla y deja la tuya para ti. Solo te ayuda cuando algo en tu zona
+// ya está cerca y va a pegarle a la nave. Reacciona tarde, mueve la mira con calma, falla un poco
+// y usa los misiles para los grises, los gigantes y los grandes que ya están cerca.
+const VEL_BOT = 22; // px que mueve su mira cada vez que decide (cada 6 pasos): unos 220 px por segundo
+const vaAPegar = (q) => q.x > -10 && q.x < ANCHO + 10 && q.y > -10 && q.y < VISTA + 10;
 export function bot(e, j) {
   const p = e.jug[j];
   if (!p.fuego) return FUEGO;
-  const amenazas = e.rocas.filter((m) => m.hp > 0 && m.z < 0.9).sort((a, b) => a.z - b.z || a.id - b.id);
-  if (!amenazas.length) return 0;
-  const m = amenazas[j % amenazas.length];
-  const q = proyectar(m);
-  if (m.tam === 3 && m.z < 0.5 && p.misiles > 0 && Math.abs(q.x - p.mx) < 30 && Math.abs(q.y - p.my) < 30 && e.paso % 20 === j * 5) return MISIL;
   if ((e.paso + j * 2) % 6) return 0;
-  // Un poco de error humano para que no sea perfecto.
-  const err = ((e.paso >> 3) + j * 5) % 7 - 3;
-  return apuntar((q.x + err * 3) / ANCHO, (q.y + err * 2) / ALTO);
+  const mia = zonaDeJugador(e, j);
+  const vistos = e.rocas.filter((m) => m.hp > 0 && m.z < (m.tam === 1 ? 0.5 : 0.85)).map((m) => ({ m, q: proyectar(m) }));
+  // Primero lo de su zona; si no hay, lo que ya amenaza en otra zona (cerca y de frente).
+  let lista = vistos.filter((x) => zonaDe(e, x.q.x) === mia && x.m.z < 0.8);
+  if (!lista.length) lista = vistos.filter((x) => x.m.z < 0.32 && vaAPegar(x.q));
+  if (!lista.length) { // nada que hacer: la mira descansa en el centro de su zona
+    const cx = (ANCHO / e.n) * (mia + 0.5); return paso(p, cx, VISTA * 0.45);
+  }
+  lista.sort((a, b) => a.m.z - b.m.z || a.m.id - b.m.id);
+  const { m, q } = lista[0];
+  const cerca = Math.abs(q.x - p.mx) < q.rad + 20 && Math.abs(q.y - p.my) < q.rad + 20;
+  if (p.misiles > 0 && cerca && (m.duro || m.tam === 4 || (m.tam === 3 && m.z < 0.45))) return MISIL;
+  if (m.duro && p.misiles === 0) { const cx = (ANCHO / e.n) * (mia + 0.5); return paso(p, cx, VISTA * 0.45); } // sin misiles no gasta tiempo en el gris
+  // Error humano: no apunta perfecto.
+  const err = ((e.paso >> 3) + j * 5) % 9 - 4;
+  return paso(p, q.x + err * 4, q.y + err * 3);
+}
+function paso(p, x, y) {
+  const [mx, my] = p.meta;
+  const nx = mx + Math.max(-VEL_BOT, Math.min(VEL_BOT, x - mx)); const ny = my + Math.max(-VEL_BOT, Math.min(VEL_BOT, y - my));
+  return apuntar(nx / ANCHO, ny / ALTO);
 }

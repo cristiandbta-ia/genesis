@@ -3,13 +3,15 @@ import { brillo, sinBrillo, texto } from '../../juegos/pantalla.js';
 import { musica } from '../../comun/musica.js';
 
 const COLOR = ['#FF3DCB', '#2EE6E6', '#7CFF4F', '#FF8A1F'];
-const TONO = { 3: ['#8A3A2A', '#FF5A3D'], 2: ['#6B4A3A', '#FF8A1F'], 1: ['#5A4E6A', '#C59BFF'] };
+const TONO = { 4: ['#6A1F3A', '#FF3D6E'], 3: ['#8A3A2A', '#FF5A3D'], 2: ['#6B4A3A', '#FF8A1F'], 1: ['#5A4E6A', '#C59BFF'] };
 
 // Estrellas que salen del centro: da la sensación de ir hacia adelante.
 const ESTRELLAS = Array.from({ length: 70 }, (_, k) => { const a = (k * 2.39996) % (Math.PI * 2); return { cx: Math.cos(a), cy: Math.sin(a), v: 0.6 + (k % 5) * 0.25, d0: (k * 53) % 300 }; });
 
-function roca(g, m) {
-  const p = proyectar(m); const [base, borde] = TONO[m.tam];
+// Los grises (duros) solo caen con misiles: piedra metálica con vetas claras.
+const DURO = ['#6E7280', '#D7DCE6'];
+function roca(g, m, f = 'monospace') {
+  const p = proyectar(m); const [base, borde] = m.duro ? DURO : TONO[m.tam];
   if (p.rad < 1) return;
   g.save(); g.translate(p.x, p.y);
   brillo(g, borde, Math.min(18, 4 + p.rad / 4));
@@ -25,6 +27,8 @@ function roca(g, m) {
   // Cráteres y luz desde arriba a la izquierda para que se vean de piedra.
   g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(p.rad * 0.28, p.rad * 0.22, p.rad * 0.22, 0, 7); g.arc(-p.rad * 0.3, p.rad * 0.3, p.rad * 0.13, 0, 7); g.fill();
   g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(-p.rad * 0.3, -p.rad * 0.3, p.rad * 0.3, 0, 7); g.fill();
+  if (m.duro && p.rad > 6) { g.strokeStyle = 'rgba(230,236,248,.55)'; g.lineWidth = Math.max(1, p.rad / 14); g.beginPath(); g.moveTo(-p.rad * 0.5, -p.rad * 0.1); g.lineTo(p.rad * 0.1, p.rad * 0.15); g.lineTo(p.rad * 0.45, -p.rad * 0.25); g.stroke(); }
+  if (m.duro && p.rad > 14) texto(g, null, f, 'MISIL', 0, -p.rad - 8, '#D7DCE6', 9);
   if (m.max > 1 && m.hp < m.max && p.rad > 8) { const w = Math.min(60, p.rad * 1.6); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(-w / 2, p.rad + 5, w, 4); g.fillStyle = borde; g.fillRect(-w / 2, p.rad + 5, (w * m.hp) / m.max, 4); }
   g.restore();
 }
@@ -50,12 +54,12 @@ export function dibujar(g, e, C, f, yo = 0, nombres = []) {
     g.fillStyle = d > 200 ? '#F3EAFF' : d > 100 ? '#9A86C8' : '#4A3A70'; g.fillRect(x, y, tam, tam);
   }
   // Meteoros, de los lejanos a los cercanos.
-  for (const m of [...e.rocas].sort((a, b) => b.z - a.z)) roca(g, m);
+  for (const m of [...e.rocas].sort((a, b) => b.z - a.z)) roca(g, m, f);
   // Rayos del arma común (del cañón de cada artillero a su mira).
   for (const r of e.rayos) {
     const col = COLOR[r.j % 4]; g.globalAlpha = r.vida / 5; brillo(g, col, 12); g.strokeStyle = col; g.lineWidth = r.pego ? 3 : 2;
     g.beginPath(); g.moveTo(r.ox, r.oy); g.lineTo(r.x, r.y); g.stroke(); sinBrillo(g);
-    if (r.pego) { g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(r.x, r.y, 4, 0, 7); g.fill(); }
+    if (r.pego) { g.fillStyle = r.rebota ? '#9AA0AE' : '#FFFFFF'; g.beginPath(); g.arc(r.x, r.y, r.rebota ? 3 : 4, 0, 7); g.fill(); }
   }
   g.globalAlpha = 1;
   // Misiles con su estela.
@@ -118,7 +122,7 @@ export function sonar(e, audio, yo = 0) {
     else if (ev.tipo === 'misil' && ev.j === yo) M.efecto('moneda', numero);
     else if (ev.tipo === 'lluvia') M.efecto('seccion', numero);
     else if (ev.tipo === 'nivel') M.efecto('larga', numero);
-    else if (ev.tipo === 'impacto') M.efecto(ev.tam === 3 ? 'cortada' : 'fallo', numero, pan);
+    else if (ev.tipo === 'impacto') M.efecto(ev.tam >= 3 ? 'cortada' : 'fallo', numero, pan);
   }
   if (e.fin) M.efecto('fin', numero);
 }
