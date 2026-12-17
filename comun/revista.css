@@ -223,3 +223,10 @@ body.rv{max-width:760px}
 .rv-videos h2{font-size:1rem;margin:0 0 .5rem}
 .rv-videos ul{margin:0;padding-left:1.1rem}
 .rv-videos li{margin:.3rem 0}
+/* Convocatoria abierta: Promociona tu juego, fácil de encontrar */
+.rv-convocatoria{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 16px 4px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--acento) 55%,transparent);border-radius:12px;background:color-mix(in srgb,var(--acento) 10%,transparent);color:var(--texto,#fff);text-decoration:none}
+.rv-conv-etq{display:inline-block;font:600 .72rem/1 Rubik,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--acento)}
+.rv-intro .rv-conv-etq{margin:0 0 .3rem}
+.rv-conv-texto{flex:1 1 200px;font-size:.95rem}
+.rv-conv-boton{font-weight:700;padding:6px 12px;border-radius:999px;background:var(--acento);color:var(--a1tinta,#120a1f);white-space:nowrap}
+@media (min-width:900px){.rv-convocatoria{max-width:1100px;margin:12px auto 4px}}

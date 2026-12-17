@@ -11,10 +11,17 @@ function anuncio(espacio) {
   return `<aside class="rv-anuncio" data-espacio="${esc(espacio)}" aria-label="${etiqueta}"><span class="rv-anuncio-etq">${etiqueta}</span><div class="rv-anuncio-cuerpo"><span>Espacio publicitario · ${esc(e.nombre)}</span></div></aside>`;
 }
 
+// Aviso fijo arriba de cada página: la convocatoria para dar a conocer videojuegos está abierta.
+function convocatoria() {
+  return `<a class="rv-convocatoria" href="${BASE}/promociona"><span class="rv-conv-etq">Convocatoria abierta</span><span class="rv-conv-texto">¿Hiciste un videojuego? Postúlalo y dalo a conocer en Genesis.</span><span class="rv-conv-boton">Postula tu juego</span></a>`;
+}
+
 function navegacion(activa) {
-  const enlaces = [['', 'Portada'], ...SECCIONES.map((s) => [s.id, s.corto])]
-    .map(([id, n]) => `<a href="${BASE}${id ? `/${id}` : ''}"${activa === id ? ' aria-current="page" class="activo"' : ''}>${esc(n)}</a>`).join('')
-    + `<a class="rv-nav-cta${activa === 'promociona' ? ' activo' : ''}" href="${BASE}/promociona">Promociona tu juego</a>`;
+  const enlace = ([id, n]) => `<a href="${BASE}${id ? `/${id}` : ''}"${activa === id ? ' aria-current="page" class="activo"' : ''}>${esc(n)}</a>`;
+  // «Promociona tu juego» va justo después de Portada, para que se vea sin deslizar el menú en el teléfono.
+  const enlaces = enlace(['', 'Portada'])
+    + `<a class="rv-nav-cta${activa === 'promociona' ? ' activo' : ''}" href="${BASE}/promociona">Promociona tu juego</a>`
+    + SECCIONES.map((s) => enlace([s.id, s.corto])).join('');
   return `<nav class="rv-nav" aria-label="Secciones de la revista">${enlaces}</nav>`;
 }
 
@@ -56,6 +63,7 @@ ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(
 </header>
 <div class="rv-cabeza"><a class="rv-marca" href="${BASE}">${esc(NOMBRE)}</a><span class="rv-lema">${esc(LEMA)}</span></div>
 ${navegacion(activa)}
+${activa === 'promociona' ? '' : convocatoria()}
 <main class="rv-main">
 ${cuerpo}
 </main>
@@ -318,7 +326,7 @@ export function ctaPromo() {
 }
 const opciones = (lista) => lista.map((o) => `<option>${esc(o)}</option>`).join('');
 export function paginaPromociona(origen) {
-  const cuerpo = `<section class="rv-intro"><h1>Promociona tu juego</h1><p>Si hiciste un videojuego que vive fuera de Genesis (en Steam, itch.io, Epic, consolas o celular), postúlalo. Lo mostramos a la comunidad e invitamos a ver tu video promocional y seguirte.</p><p><a class="boton" href="#postular">Postular mi juego</a></p></section>
+  const cuerpo = `<section class="rv-intro"><p class="rv-conv-etq">Convocatoria abierta</p><h1>Promociona tu juego</h1><p>Las postulaciones están abiertas para dar a conocer tu videojuego. Si hiciste un videojuego que vive fuera de Genesis (en Steam, itch.io, Epic, consolas o celular), postúlalo. Lo mostramos a la comunidad e invitamos a ver tu video promocional y seguirte.</p><p><a class="boton" href="#postular">Postular mi juego</a></p></section>
 <section class="rv-bloque"><h2>Qué recibe tu juego</h2><ol class="rv-paso">${PROMO.paquete.map(([t, d]) => `<li><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></li>`).join('')}</ol><p class="sub">Dura ${PROMO.semanas} semanas. Promocionamos hasta ${PROMO.cupos} juegos al mismo tiempo; si hay fila, te damos fecha.</p></section>
 <section class="rv-bloque"><h2>Cómo funciona</h2><ol class="rv-paso">
 <li><b>Postulas</b> con tu cuenta de Genesis, el enlace oficial de tu juego y tu video promocional en YouTube.</li>
