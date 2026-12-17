@@ -31,6 +31,7 @@ export const XP = {
   visita: 1,             // entrar el día; se multiplica por los días de racha
   rachaTope: 10,         // el multiplicador de racha llega hasta ×10
   enLinea: 12,           // cada partida en línea con otras personas
+  practica: 6,           // cada partida en línea practicando solo contra la máquina (monto propuesto)
   seguidas5: 15,         // 5 partidas seguidas del mismo juego
   seguidas20: 60,        // 20 partidas seguidas del mismo juego
   tiempo: 5,             // cada 10 minutos activos en una misma partida (regla de Cristian)
@@ -584,7 +585,7 @@ export function registrarEnLinea(s, { juego, personas, anfitrion, invitado, reva
     if (personas >= 4) ids.push('cuarteto'); if (anfitrion) ids.push('anfitrion'); if (invitado) ids.push('invitado'); if (revancha) ids.push('revancha');
     if (gane) { s.enLinea.duelos[juego] = (s.enLinea.duelos[juego] || 0) + 1; if (s.enLinea.duelos[juego] >= 5) ids.push(`${juego}-5`); if (perfecto) ids.push('duelo-perfecto'); }
     for (const l of logros) if (['banda-primero', 'galactica-reparar', 'galactica-10', 'vitral-catedral', 'vitral-rapido', 'banda-10', 'expedicion-1000'].includes(l)) ids.push(l);
-  }
+  } else { s.xp += XP.practica; detalle.push(['Práctica contra la máquina', XP.practica]); }
   ganar(s, ids.filter(Boolean), fecha, nuevas);
   const monedas = avanzarPase(s, { tipo: 'enlinea', juego }, fecha, nuevas, detalle);
   tocarDia(s, fecha, hora, juego, nuevas);

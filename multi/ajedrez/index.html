@@ -763,7 +763,7 @@ $('lInvitar').onclick = async () => {
 async function reportar(w) {
   try {
     const pc = await import('/comun/progreso-cliente.js');
-    const r = await pc.enLinea({ juego: 'ajedrez', personas: mode === 'net' ? 2 : 1, anfitrion: mode === 'net' && soyAnfitrion, invitado: mode === 'net' && !soyAnfitrion, revancha: mode === 'net' && partidasSala > 1, gane: mode === 'net' ? w === human : undefined, segundos: Math.min(1200, Math.round((performance.now() - inicioPartida) / 1000)) });
+    const r = await pc.enLinea({ juego: 'ajedrez', personas: mode === 'net' ? 2 : 1, anfitrion: mode === 'net' && soyAnfitrion, invitado: mode === 'net' && !soyAnfitrion, revancha: mode === 'net' && partidasSala > 1, gane: mode === 'net' ? w === human : undefined, segundos: Math.min(3600, Math.round((performance.now() - inicioPartida) / 1000)) });
     if (r && r.xp > 0) setTimeout(() => toast(`+${r.xp} XP`), 1400);
   } catch (_) {}
 }
