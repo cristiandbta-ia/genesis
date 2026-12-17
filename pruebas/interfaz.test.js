@@ -262,6 +262,16 @@ for (const m of MULTI) {
   if ([...d.querySelectorAll('#mercado-subs .chip')].map((b) => b.textContent).join() !== 'Biblioteca,Tienda,Bazar,Juegos') throw new Error('mercado sin sus 4 partes');
   d.querySelectorAll('#mercado-subs .chip')[1].click(); await espera();
   if (d.getElementById('m-tienda').classList.contains('oculto') || !d.getElementById('m-biblioteca').classList.contains('oculto')) throw new Error('la Tienda no se abrió sola');
+  await espera(); await espera();
+  { const prods = [...d.querySelectorAll('#tienda-monedas .tienda-producto')];
+    if (prods.map((b) => b.querySelector('.tienda-nombre').textContent).join() !== 'Pase de batalla común,Moneda dorada,Protector de racha') throw new Error('la Tienda no muestra sus 3 productos: ' + prods.length);
+    prods[0].click(); await espera();
+    const f = d.querySelector('#tienda-monedas .tienda-ficha');
+    if (!f || !/QUÉ CONTIENE/.test(f.textContent) || !/Juega 3 partidas/.test(f.textContent) || !/PREMIOS/.test(f.textContent)) throw new Error('la ficha del pase no dice lo que contiene');
+    f.querySelector('.tienda-volver').click(); await espera();
+    if (d.querySelectorAll('#tienda-monedas .tienda-producto').length !== 3) throw new Error('Atrás no volvió a la Tienda');
+    d.querySelectorAll('#tienda-monedas .tienda-producto')[2].click(); await espera();
+    if (!/CÓMO FUNCIONA/.test(d.getElementById('tienda-monedas').textContent)) throw new Error('la ficha del protector no se abrió'); }
   w.location.hash = '#perfil'; await new Promise((r) => setTimeout(r, 5));
   if (d.querySelectorAll('#numeros tr').length !== JUEGOS.length + 6) throw new Error('perfil sin números');
   const servicios = [...d.querySelectorAll('#servicios .chip')];
