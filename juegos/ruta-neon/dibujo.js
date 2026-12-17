@@ -158,11 +158,19 @@ function sol(g, S, cx, paso) {
 }
 
 // Deportivo visto de atrás (mismo diseño que el motor de video). s = ancho en píxeles; inclina = giro de la cabina.
-function auto(g, cx, by, s, cuerpo, paso, inclina, freno, placa = true) {
+// vira: de -1 a 1, cuánto apunta el auto hacia un lado; se ve el costado y la rueda del lado de afuera.
+function auto(g, cx, by, s, cuerpo, paso, inclina, freno, placa = true, vira = 0) {
   const u = s / 100, F = (x, y, w, h, c) => R(g, cx + x * u, by + y * u, w * u, h * u, c);
+  inclina += vira * 9;
   const P = (pts, c) => poli(g, pts.map(([x, y, l]) => [cx + (x + (l ? inclina : 0)) * u, by + y * u]), c);
   const osc = '#1c1230';
-  F(-56, -4, 112, 8, 'rgba(24,14,40,0.8)');
+  F(-56 - Math.abs(vira) * 14 * (vira > 0 ? 1 : 0), -4, 112 + Math.abs(vira) * 14, 8, 'rgba(24,14,40,0.8)');
+  if (Math.abs(vira) > 0.08) { // costado: del lado contrario al giro (si dobla a la derecha se ve el lado izquierdo)
+    const lado = vira > 0 ? -1 : 1, a = Math.min(1, Math.abs(vira)), x0 = lado * 50, ancho = 24 * a;
+    P([[x0, -34], [x0 + lado * ancho, -29, 1], [x0 + lado * ancho, -9], [x0, -9]], rgb(som(cuerpo, 0.62)));
+    P([[x0, -34], [x0 + lado * ancho * 0.7, -46, 1], [x0 + lado * ancho, -29, 1]], rgb(som(cuerpo, 0.5)));
+    F(x0 + lado * ancho * 0.45 - 8, -24, 16, 23, '#16161e'); F(x0 + lado * ancho * 0.45 - 4, -18, 8, 10, '#5a5a70');
+  }
   for (const sx of [-1, 1]) { F(sx * 46 - 8, -24, 16, 23, '#16161e'); F(sx * 46 - 8, -24, 2, 23, '#46465a'); }
   F(-50, -34, 100, 26, rgb(cuerpo)); F(-50, -34, 100, 3, rgb(som(cuerpo, 1.3)));
   P([[-36, -34], [-27, -58, 1], [27, -58, 1], [36, -34]], rgb(som(cuerpo, 0.85)));
@@ -329,6 +337,10 @@ function arcoMeta(g, cx, hw, y, s, paso) {
   for (let k = 0; k < 5; k += 1) R(g, xl + ((xr - xl) * (k + 0.5)) / 5 - 1, top + bh + 1, 2, 1 + s * 0.02, (paso >> 3) % 2 ? '#ffe296' : '#ffb43c');
 }
 
+// Curva «suavizada» alrededor de d: promedio un poco hacia adelante, para que la vista entre y salga de la curva sin saltos.
+const GIRO_VISTA = 0.075; // cuánto se corre el punto de fuga por punto de curva
+function giroVista(M, d) { let s = 0; for (let k = -2; k <= 8; k += 1) s += curvaEn(M, d + k * 180); return s / 11; }
+
 // ---------- escena completa en el lienzo bajo
 const filas = new Float32Array(BH + 2);
 const distFila = new Float64Array(BH + 2);
@@ -338,29 +350,34 @@ function escena(g, e, sinJugador = false) {
   const M = MAPAS[e.mapa], A = AUTOS[e.auto], CI = CIELOS[M.cielo], L = largoMapa(M);
   const cam = e.dist - PJ, Zh = ZONAS[zonaEn(M, e.dist + 4000)], rumbo = rumboEn(M, e.dist) / 4000;
   const camX = e.x * (0.6 + 0.35 * suave((Math.abs(e.x) - 900) / 800)); // la cámara sigue al auto, más cuando entra a pits
+  const desliza = giroVista(M, e.dist) * 1.6; // el fondo se desliza hacia afuera de la curva
 
   // cielo, sol y horizonte (se mueven con el rumbo en las curvas)
   const cielo = capaCielo(M.cielo);
   if (cielo) g.drawImage(cielo, 0, 0); else { g.fillStyle = rgb(CI.bandas[0]); g.fillRect(0, 0, BW, HOR); }
-  const sx = mod(BW / 2 - rumbo * 1.3 + BW, BW * 3) - BW;
+  const sx = mod(BW / 2 - rumbo * 1.3 - desliza + BW, BW * 3) - BW;
   sol(g, CI.sol, sx, e.paso);
   if (Zh.mar) {
     for (let y = HOR - 10; y < HOR; y += 1) { g.fillStyle = rgb(mez([40, 60, 140], [20, 28, 90], (y - HOR + 10) / 10)); g.fillRect(0, y, BW, 1); }
     g.fillStyle = '#ffbe6e'; for (let k = 0; k < 5; k += 1) { const w = 14 - k * 3 + (((e.paso >> 3) + k) % 3); g.fillRect(sx - w, HOR - 9 + k * 2, w * 2, 1); }
   }
-  if (Zh.montes) tira(g, capaMontes('montes'), rumbo * 1.8, HOR - 70);
-  if (Zh.mesas) tira(g, capaMontes('mesas'), rumbo * 1.8, HOR - 70);
-  if (Zh.lejos) tira(g, capaCiudad('ciudad', false), rumbo * 2.1, HOR - (Zh.mar ? 88 : 82));
+  if (Zh.montes) tira(g, capaMontes('montes'), rumbo * 1.8 + desliza, HOR - 70);
+  if (Zh.mesas) tira(g, capaMontes('mesas'), rumbo * 1.8 + desliza, HOR - 70);
+  if (Zh.lejos) tira(g, capaCiudad('ciudad', false), rumbo * 2.1 + desliza * 1.2, HOR - (Zh.mar ? 88 : 82));
   g.fillStyle = 'rgba(30,16,70,0.55)'; g.fillRect(0, HOR - 5, BW, 5);
-  if (Zh.cerca) tira(g, capaCiudad(Zh.cerca, true), rumbo * 3.2, HOR - 79);
+  if (Zh.cerca) tira(g, capaCiudad(Zh.cerca, true), rumbo * 3.2 + desliza * 1.6, HOR - 79);
 
   // ruta: cada fila es una franja a distancia z de la cámara; la curva se acumula hacia el horizonte
+  // En una curva la cámara se queda atrás del giro de la ruta: el punto de fuga se corre hacia la curva y la ruta
+  // cruza la pantalla en diagonal desde abajo (la ruta se mueve, no solo el auto). Además la curva se dobla más lejos.
+  const giro = giroVista(M, e.dist) * GIRO_VISTA;
   let dx = 0, xw = 0, zprev = ZMIN;
   for (let y = BH; y > HOR; y -= 1) {
     const z = ZK / (y - HOR), w = cam + z, dz = z - zprev; zprev = z;
-    dx += curvaEn(M, w) * dz * 2.7e-5; // las curvas se doblan más que antes xw += dx * dz; filas[y] = xw;
+    dx += curvaEn(M, w) * dz * 2.4e-5; xw += dx * dz;
+    filas[y] = xw + giro * (z - PJ);
     distFila[y] = w;
-    const p = (y - HOR) * ESC, cx = BW / 2 + (xw - camX) * p, hw = 1000 * p, X = (lat) => cx + lat * p;
+    const p = (y - HOR) * ESC, cx = BW / 2 + (filas[y] - camX) * p, hw = 1000 * p, X = (lat) => cx + lat * p;
     const ZZ = ZONAS[zonaEn(M, w)], par = Math.floor(w / SEG) & 1, f = mod(w, L);
     g.fillStyle = rgb(ZZ.suelo[par]); g.fillRect(0, y, BW, 1);
     g.fillStyle = rgb(ZZ.bordillo[par]); g.fillRect(cx - hw * 1.12, y, hw * 2.24, 1);
@@ -446,8 +463,8 @@ function escena(g, e, sinJugador = false) {
       const q = it.rival, P = proy(q.x, it.z); if (!P) continue;
       const s = ANCHO_AUTO * P.p, roza = q.roce === 1 && e.roceT > 0 && Math.abs(q.z - e.dist) < 220;
       const tiembla = roza ? (rnd(e.paso * 5 + 3)() - 0.5) * 2 : 0;
-      const giro = q.estado === 2 ? Math.sin(e.paso / 3) * 10 : -curvaEn(M, q.z) * 0.15 + (xCarril(q.c) - q.x) / 50;
-      auto(g, P.x + tiembla, P.y, s, q.estado === 2 ? [110, 104, 120] : RIVALES[q.k % RIVALES.length], e.paso + q.k * 13, giro, q.estado === 2 || roza || q.vel < q.v - 1.5, false);
+      const giro = q.estado === 2 ? Math.sin(e.paso / 3) * 10 : 0, viraQ = q.estado === 2 ? Math.sin(e.paso / 5) * 0.8 : Math.max(-1, Math.min(1, (giroVista(M, q.z) / 45) * 0.5 + (xCarril(q.c) - q.x) / 260));
+      auto(g, P.x + tiembla, P.y, s, q.estado === 2 ? [110, 104, 120] : RIVALES[q.k % RIVALES.length], e.paso + q.k * 13, giro, q.estado === 2 || roza || q.vel < q.v - 1.5, false, viraQ);
       if (q.estado === 2) humo(g, P.x, P.y, s, e.paso + q.k * 9, true);
       continue;
     }
@@ -510,7 +527,8 @@ function polvo(g, cx, by, s, paso, M, dist) {
 function jugador(g, e, A, camX) {
   const M = MAPAS[e.mapa], yj = HOR + ZK / PJ, pj = (yj - HOR) * ESC, sj = ANCHO_AUTO * pj, u = sj / 100;
   let xj = BW / 2 + (filas[Math.round(yj)] + e.x - camX) * pj, by = yj;
-  let inclina = -curvaEn(M, e.dist + 400) * 0.18 + Math.max(-8, Math.min(8, e.lat * 0.35)) + (e.pit ? 3 : 0);
+  let inclina = Math.max(-4, Math.min(4, e.lat * 0.15)) + (e.pit ? 3 : 0);
+  const vira = Math.max(-1, Math.min(1, (giroVista(M, e.dist) / 45) * 0.55 + (e.vol / 8) * 0.6 + e.lat * 0.012));
   if (e.suelo && e.pit === 0 && e.vel > 2) { const r = rnd(e.paso * 19 + 2), k = e.suelo === 2 ? 1.6 : 0.7; xj += (r() - 0.5) * k; by += (r() - 0.5) * k; } // vibración del bordillo y la tierra
   const nitro = e.turboT > 0 ? Math.min(1, e.turboT / 30, (NITRO_PASOS - e.turboT + 10) / 20) : 0;
   if (nitro > 0.05) { const r = rnd(e.paso * 3 + 1); xj += (r() - 0.5) * 2 * nitro; by += (r() - 0.5) * 2 * nitro; }
@@ -523,7 +541,7 @@ function jugador(g, e, A, camX) {
   if (nitro > 0.05) fuego(g, xj, by, sj, e.paso, nitro);
   if (e.suelo === 2 && e.pit === 0 && e.vel > 3) polvo(g, xj, by, sj, e.paso, MAPAS[e.mapa], e.dist);
   const frena = e.choqueT > 0 || e.roceT > 12 || e.pit === 1 || e.pit === 2;
-  if (e.inv === 0 || e.choqueT > 0 || (e.paso >> 2) % 2 === 0) auto(g, xj, by, sj, hex(A.color), e.paso, inclina, frena);
+  if (e.inv === 0 || e.choqueT > 0 || (e.paso >> 2) % 2 === 0) auto(g, xj, by, sj, hex(A.color), e.paso, inclina, frena, true, vira);
   if (e.choqueT > 0 || (e.vidas < 3 && e.pit === 0)) humo(g, xj, by, sj, e.paso, e.choqueT > 0);
   if (e.pit === 2 && e.pitT > 12) { const r = rnd(e.paso * 5 + 11); for (const sx of [-1, 1]) for (let k = 0; k < 3; k += 1) R(g, xj + sx * 46 * u + (r() * 10 - 5), by - r() * 22 * u, 1, 1, '#fff0a0'); } // pistolas de neumáticos
   if (e.roceT > 0) {

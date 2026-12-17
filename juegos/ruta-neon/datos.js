@@ -14,9 +14,9 @@ export const MAPAS = [
     zonas: [[0, 'torres'], [0.38, 'barrio'], [0.68, 'puente']], cielo: 'noche', vueltas: 2, pits: [[400, 2600, 4800], [9200, 10600, 11900]] },
 ];
 export const AUTOS = [
-  { id: 'ligero', nombre: 'LIGERO', vmax: 24, acel: 0.5, giro: 27, agarre: 0.2, color: '#2EE6E6', lema: 'ÁGIL Y FIRME' },
-  { id: 'neon', nombre: 'NEÓN', vmax: 27, acel: 0.38, giro: 23, agarre: 0.15, color: '#FFD23C', lema: 'EQUILIBRADO' },
-  { id: 'pesado', nombre: 'PESADO', vmax: 30, acel: 0.28, giro: 20, agarre: 0.11, color: '#FF3C96', lema: 'RÁPIDO, DIFÍCIL DE DOMAR' },
+  { id: 'ligero', nombre: 'LIGERO', vmax: 24, acel: 0.5, giro: 23, agarre: 0.17, color: '#2EE6E6', lema: 'ÁGIL Y FIRME' },
+  { id: 'neon', nombre: 'NEÓN', vmax: 27, acel: 0.38, giro: 19, agarre: 0.12, color: '#FFD23C', lema: 'EQUILIBRADO' },
+  { id: 'pesado', nombre: 'PESADO', vmax: 30, acel: 0.28, giro: 17, agarre: 0.1, color: '#FF3C96', lema: 'RÁPIDO, DIFÍCIL DE DOMAR' },
 ];
 export const largoMapa = (m) => m.tramos.reduce((s, t) => s + t[0], 0);
 // Curva del mapa en la distancia d (el mapa se repite).
