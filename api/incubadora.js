@@ -255,8 +255,8 @@ export default async function handler(req, res) {
       if (b.fechaDemo !== undefined) c.fecha_demo = fechaValida(b.fechaDemo);
       if (b.fechaLanzamiento !== undefined) c.fecha_lanzamiento = fechaValida(b.fechaLanzamiento);
       if (b.demoHasta !== undefined) c.demo_hasta = fechaValida(b.demoHasta);
-      if (b.precioDemo !== undefined) { const n = numero(b.precioDemo, 1000); if (n === null) return res.status(400).json({ error: 'El precio de la demo va de 0 a 1000 monedas.' }); c.precio_demo = n; }
-      if (b.precioJuego !== undefined) { const n = numero(b.precioJuego, 1000); if (n === null) return res.status(400).json({ error: 'El precio del juego va de 0 a 1000 monedas.' }); c.precio_juego = n; }
+      if (b.precioDemo !== undefined) { const n = numero(b.precioDemo, 1000); if (n === null) return res.status(400).json({ error: 'El precio de la demo va de 0 a 1000 de plata.' }); c.precio_demo = n; }
+      if (b.precioJuego !== undefined) { const n = numero(b.precioJuego, 1000); if (n === null) return res.status(400).json({ error: 'El precio del juego va de 0 a 1000 de plata.' }); c.precio_juego = n; }
       if (b.enlaceDemo !== undefined) { c.enlace_demo = b.enlaceDemo ? enlace(b.enlaceDemo) : null; if (b.enlaceDemo && !c.enlace_demo) return res.status(400).json({ error: 'El enlace de la demo debe empezar con https://' }); }
       if (b.enlaceJuego !== undefined) { c.enlace_juego = b.enlaceJuego ? enlace(b.enlaceJuego) : null; if (b.enlaceJuego && !c.enlace_juego) return res.status(400).json({ error: 'El enlace del juego debe empezar con https://' }); }
       if (!Object.keys(c).length) return ok();
@@ -365,7 +365,7 @@ export default async function handler(req, res) {
       if (p.plataforma === 'externo') return res.status(400).json({ error: 'Este juego se publica solo fuera de Genesis: no recibe Hype.' });
       if (enEquipo) return res.status(400).json({ error: 'El equipo no da Hype a su propio juego.' });
       const cobro = await cobrarMonedas(u, 1);
-      if (!cobro.cobrada) return res.status(409).json({ error: 'Necesitas 1 moneda.', sinMonedas: true });
+      if (!cobro.cobrada) return res.status(409).json({ error: 'Necesitas 1 de plata.', sinMonedas: true });
       try { await llamar('inc_dar_hype', { p_proyecto: id, p_usuario: u.id }); }
       catch (err) { await sumarMonedas(u, { monedas: 1 }); return res.status(400).json({ error: err.estado === 409 ? 'Ya diste Hype a este juego.' : 'No se pudo dar Hype.' }); }
       await repartir(p, 1, 'Hype');
@@ -389,7 +389,7 @@ export default async function handler(req, res) {
       let saldo = null;
       if (precio > 0) {
         const cobro = await cobrarMonedas(u, precio);
-        if (!cobro.cobrada) return res.status(409).json({ error: `Necesitas ${Math.ceil(precio)} monedas.`, sinMonedas: true });
+        if (!cobro.cobrada) return res.status(409).json({ error: `Necesitas ${Math.ceil(precio)} de plata.`, sinMonedas: true });
         saldo = cobro.saldo;
       }
       const nuevo = await sb('inc_accesos?on_conflict=proyecto,usuario_id,tipo', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id, tipo }) });
@@ -424,9 +424,9 @@ export default async function handler(req, res) {
       if (!pct || pct <= 0) return res.status(400).json({ error: `Puedes comprar hasta ${Number(o.restante)} %.` });
       const total = r4(pct * Number(o.precio));
       const cobro = await cobrarMonedas(u, total);
-      if (!cobro.cobrada) return res.status(409).json({ error: `Necesitas ${Math.ceil(total)} monedas.`, sinMonedas: true });
+      if (!cobro.cobrada) return res.status(409).json({ error: `Necesitas ${Math.ceil(total)} de plata.`, sinMonedas: true });
       try { await llamar('inc_comprar', { p_orden: o.id, p_comprador: u.id, p_pct: pct }); }
-      catch { await sumarMonedas(u, { monedas: total }); return res.status(400).json({ error: 'No se pudo comprar. Te devolvimos tus monedas.' }); }
+      catch { await sumarMonedas(u, { monedas: total }); return res.status(400).json({ error: 'No se pudo comprar. Te devolvimos tu plata.' }); }
       // Rol de Mecenas: cuenta compras y ventas (aquí y, cuando abra, en el Bazar). Inversionista: participaciones compradas.
       try { await cambiarProgresoDe(u.id, (x) => { x.cont.compras = (x.cont.compras || 0) + 1; x.cont.participaciones = (x.cont.participaciones || 0) + 1; }); await cambiarProgresoDe(o.vendedor, (x) => { x.cont.ventas = (x.cont.ventas || 0) + 1; }); } catch (_) {}
       return ok({ saldo: cobro.saldo, total });

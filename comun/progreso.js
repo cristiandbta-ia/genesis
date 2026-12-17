@@ -245,7 +245,7 @@ const c = (id, nombre, como, grupo, dificultad, extra = {}) => ({ id, nombre, co
 export const COLECCIONABLES = [
   // ---- Por jugar ----
   c('primera', 'Bienvenida', 'Juega tu primera partida.', 'jugar', 1),
-  c('primera-moneda', 'Primera ficha', 'Gasta tu primera moneda semanal.', 'jugar', 1),
+  c('primera-moneda', 'Primera ficha', 'Gasta tu primera plata.', 'jugar', 1),
   c('dorada', 'Toque dorado', 'Usa tu primera moneda dorada.', 'jugar', 1),
   c('ver-repeticion', 'Mira y aprende', 'Ve tu primera repetición.', 'jugar', 1),
   c('clip', 'Director', 'Guarda tu primer clip para reels.', 'jugar', 1),
@@ -283,11 +283,11 @@ export const COLECCIONABLES = [
   c('madrugador', 'Madrugador', 'Juega antes de las 7 de la mañana.', 'jugar', 1),
   c('buho', 'Búho', 'Juega después de las 11 de la noche.', 'jugar', 1),
   c('fin-semana', 'Fin de semana', 'Juega sábado y domingo de la misma semana.', 'jugar', 1),
-  c('lunes', 'Lunes de monedas', 'Juega un lunes, cuando llegan tus monedas.', 'jugar', 1),
+  c('lunes', 'Lunes de juego', 'Juega un lunes.', 'jugar', 1),
   c('variedad', 'Variedad', 'Juega 3 juegos distintos en un día.', 'jugar', 1),
   c('tarde', 'Tarde de arcade', 'Juega 5 partidas en un día.', 'jugar', 1),
   c('maraton', 'Maratón', 'Juega 20 partidas en un día.', 'jugar', 3),
-  c('sin-monedas', 'Sin monedas', 'Gasta todas tus monedas.', 'jugar', 2),
+  c('sin-monedas', 'Sin plata', 'Gasta toda tu plata.', 'jugar', 2),
   c('duelo', 'Primer duelo ganado', 'Gana tu primer 1 vs 1.', 'jugar', 1),
   // ---- Desempeño ----
   ...ARCADE.flatMap(([id, nombre]) => ['bronce', 'plata', 'oro'].map((m, k) => c(`${id}-${m}`, `${nombre} de ${m}`, `Llega a ${METAS[id].texto} ${METAS[id].valores[k]} en ${nombre}.`, 'desempeno', k + 2, { meta: [id, k] }))),
@@ -402,7 +402,7 @@ function avanzarPase(s, { tipo, juego, e }, fecha, nuevas, detalle) {
     pase.avance[m.id] = Math.min(m.meta, (pase.avance[m.id] || 0) + suma);
     if (pase.avance[m.id] >= m.meta) {
       pase.hechas.push(m.id); s.xp += PASE_PREMIO.xp; monedas += PASE_PREMIO.monedas;
-      detalle.push([`Misión del pase: ${m.texto}`, PASE_PREMIO.xp], [`+${PASE_PREMIO.monedas} monedas del pase`, 0]);
+      detalle.push([`Misión del pase: ${m.texto}`, PASE_PREMIO.xp], [`+${PASE_PREMIO.monedas} de plata del pase`, 0]);
     }
   }
   if (pase.hechas.length === P.misiones.length) { pase.completo = fecha; ganar(s, [P.insignia], fecha, nuevas); detalle.push([`¡Completaste el ${P.nombre}!`, 0]); }

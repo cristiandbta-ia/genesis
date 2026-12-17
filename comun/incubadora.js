@@ -19,7 +19,7 @@ async function api(cuerpo, consulta = '') {
   return j;
 }
 const n2 = (x) => Number(x || 0).toLocaleString('es-MX', { maximumFractionDigits: 2 });
-const monedas = (x) => `${Math.floor(Number(x || 0) + 1e-9).toLocaleString('es-MX')} monedas`;
+const monedas = (x) => `${Math.floor(Number(x || 0) + 1e-9).toLocaleString('es-MX')} de plata`;
 export const ETAPAS = [['idea', 'Ideas'], ['prototipo', 'Prototipo'], ['produccion', 'Producción'], ['demo', 'Demo'], ['qa', 'QA'], ['lanzamiento', 'Lanzados']];
 // Etapas con mercado de participaciones (desde aquí el reparto del equipo queda fijo).
 const CON_MERCADO = ['demo', 'qa', 'lanzamiento'];
@@ -145,7 +145,7 @@ async function pintarProyecto(id, chips) {
   if (p.yo.cuenta) acciones.append(boton(`${p.meGusta ? '♥' : '♡'} ${p.likes}`, hacer(a, { accion: 'like', id, quitar: p.meGusta }, otra)), boton(`${p.enWishlist ? '★ En tu wishlist' : '☆ Wishlist'} · ${p.wishlist}`, hacer(a, { accion: 'wishlist', id, quitar: p.enWishlist }, otra)));
   else acciones.append(el('span', { className: 'sub', textContent: `♥ ${p.likes}` }));
   if (p.etapa === 'produccion' && p.plataforma === 'externo' && !p.conHype) acciones.append(el('span', { className: 'sub', textContent: `Se publica solo fuera de Genesis: no recibe Hype${p.hypes ? ` · ⚡ ${p.hypes}` : ''}.` }));
-  else if (p.etapa === 'produccion' && p.yo.cuenta && !p.yo.equipo) acciones.append(p.conHype ? el('span', { className: 'hype-dado', textContent: `⚡ Jugador Beta · ${p.hypes}` }) : boton(`⚡ Hype (1 moneda) · ${p.hypes}`, hacer(a, { accion: 'hype', id }, otra), 'boton'));
+  else if (p.etapa === 'produccion' && p.yo.cuenta && !p.yo.equipo) acciones.append(p.conHype ? el('span', { className: 'hype-dado', textContent: `⚡ Jugador Beta · ${p.hypes}` }) : boton(`⚡ Hype (1 de plata) · ${p.hypes}`, hacer(a, { accion: 'hype', id }, otra), 'boton'));
   else if (p.hypes) acciones.append(el('span', { className: 'sub', textContent: `⚡ ${p.hypes} Hype` }));
   if (p.abierto && ['idea', 'prototipo', 'produccion'].includes(p.etapa) && p.yo.cuenta && !p.yo.equipo) {
     if (p.miPostulacion) acciones.append(el('span', { className: 'sub', textContent: p.miPostulacion === 'pendiente' ? 'Te postulaste' : p.miPostulacion === 'aceptada' ? 'Estás en el equipo' : 'Postulación no aceptada' }));
@@ -293,12 +293,12 @@ function secAvances(p, otra) {
   campo('fechaDemo', 'Fecha de la demo', el('input', { type: 'date', value: p.fechaDemo || '' }));
   campo('fechaLanzamiento', 'Fecha de lanzamiento', el('input', { type: 'date', value: p.fechaLanzamiento || '' }));
   if (['produccion', 'demo', 'qa', 'lanzamiento'].includes(p.etapa)) {
-    campo('precioDemo', 'Precio de la demo (monedas)', el('input', { type: 'number', min: 0, step: 0.0001, value: p.precioDemo }));
+    campo('precioDemo', 'Precio de la demo (plata)', el('input', { type: 'number', min: 0, step: 0.0001, value: p.precioDemo }));
     campo('enlaceDemo', 'Enlace de la demo', el('input', { type: 'url', placeholder: 'https://', value: p.enlaceDemo || '' }));
     campo('demoHasta', 'Demo disponible hasta', el('input', { type: 'date', value: p.demoHasta || '' }));
   }
   if (['qa', 'lanzamiento'].includes(p.etapa)) {
-    campo('precioJuego', 'Precio del juego (monedas)', el('input', { type: 'number', min: 0, step: 0.0001, value: p.precioJuego }));
+    campo('precioJuego', 'Precio del juego (plata)', el('input', { type: 'number', min: 0, step: 0.0001, value: p.precioJuego }));
     campo('enlaceJuego', 'Enlace del juego', el('input', { type: 'url', placeholder: 'https://', value: p.enlaceJuego || '' }));
   }
   f.append(el('button', { type: 'submit', className: 'boton secundario', textContent: 'Guardar' }), af);
@@ -436,7 +436,7 @@ async function pintarMercado(chips) {
   for (const o of ventas) {
     const cant = el('input', { type: 'number', min: 0.0001, step: 0.0001, max: o.restante, value: o.restante, 'aria-label': `Porcentaje a comprar de ${o.titulo}` });
     const ver = el('a', { href: `/#incubadora-${o.proyecto}`, textContent: o.titulo });
-    const fila = el('div', { className: 'obra mercado-fila' }, el('p', {}, el('strong', {}, ver), ` · ${NOMBRE_ETAPA[o.etapa]}`), el('p', { className: 'sub', textContent: `${n2(o.restante)} % a ${n2(o.precio)} monedas por 1 % · vende ${o.vendedor}` }));
+    const fila = el('div', { className: 'obra mercado-fila' }, el('p', {}, el('strong', {}, ver), ` · ${NOMBRE_ETAPA[o.etapa]}`), el('p', { className: 'sub', textContent: `${n2(o.restante)} % a ${n2(o.precio)} de plata por 1 % · vende ${o.vendedor}` }));
     if (o.mia) fila.append(el('div', { className: 'acciones' }, boton('Quitar venta', hacer(a, { accion: 'cancelar-orden', id: o.proyecto, orden: o.id }, otra))));
     else if (d.cuenta) fila.append(el('div', { className: 'acciones' }, cant, boton('Comprar', () => hacer(a, { accion: 'comprar', id: o.proyecto, orden: o.id, pct: Number(cant.value) }, otra)())));
     t.append(fila);

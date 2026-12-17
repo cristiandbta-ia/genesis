@@ -62,7 +62,7 @@ export default async function handler(req, res) {
       const cobro = libro.precio > 0 ? await cobrarMonedas(u, libro.precio) : { cobrada: true };
       if (!cobro.cobrada) {
         await sb(`compras_libros?usuario_id=eq.${u.id}&libro_id=eq.${id}`, { method: 'DELETE' });
-        return res.status(409).json({ error: `Necesitas ${libro.precio} monedas y tienes ${cobro.saldo}.`, sinMonedas: true });
+        return res.status(409).json({ error: `Necesitas ${libro.precio} de plata y tienes ${cobro.saldo}.`, sinMonedas: true });
       }
       // Autor: 80 % del precio en regalías, fama y un poco de XP por cada lector.
       try {
