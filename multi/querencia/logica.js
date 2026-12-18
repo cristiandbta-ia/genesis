@@ -679,6 +679,25 @@ export function enterCal(s, id) {
   if (!s.alacena.some(x => x.id === id)) return { ok: false, msg: 'Solo concursan calabazas de la alacena' };
   k.entry = k.entry === id ? null : id; return { ok: true, on: k.entry === id };
 }
+// Llevar una medalla a Genesis: la calabaza pasa al perfil como coleccionable (se puede poner en la repisa o vender en el Bazar).
+// Cuesta el oro que vale la medalla ahora. La clave la identifica para siempre: aunque la partida vuelva atrás o se copie,
+// Genesis no deja exportar dos veces la misma calabaza.
+const medalTok = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+export const medalKey = m => m.tok || `v-${m.n}-${m.id}-${m.place}-${m.h}`;
+export const exportCost = m => medalValue(m.place);
+export function canExport(s, id) {
+  const m = s.medallas.find(x => x.id === id); if (!m) return { ok: false };
+  const cost = exportCost(m); if (s.coins < cost) return { ok: false, msg: `Te faltan monedas: llevarla cuesta ${cost}` };
+  return { ok: true, m, cost };
+}
+// Ya la aceptó Genesis: sale de la bolsa, se cobra el oro y queda anotada en «En tu perfil».
+export function exportMedal(s, id, info = {}) {
+  const m = s.medallas.find(x => x.id === id); if (!m) return { ok: false };
+  const cost = info.gratis ? 0 : Math.min(s.coins, exportCost(m)); s.coins -= cost;
+  s.medallas = s.medallas.filter(x => x !== m);
+  s.exportadas = [...(s.exportadas || []), { ...m, codigo: info.codigo || null, oro: cost }].slice(-50);
+  return { ok: true, cost };
+}
 export function sellMedal(s, id) {
   const m = s.medallas.find(x => x.id === id); if (!m) return { ok: false };
   s.medallas = s.medallas.filter(x => x !== m); const coins = medalValue(m.place); s.coins += coins; s.stats.coinsEarned += coins; return { ok: true, coins };
@@ -1002,7 +1021,7 @@ function calTick(s, dt) {
       const c = s.alacena.find(x => x.id === k.entry); k.n++;
       if (c) {
         s.alacena = s.alacena.filter(x => x !== c);
-        const m = { id: s.nextId++, place: c.place, h: c.h, cls: c.cls, n: k.n };
+        const m = { id: s.nextId++, place: c.place, h: c.h, cls: c.cls, n: k.n, tok: medalTok() };
         s.medallas.push(m); addXp(s, CAL.xp); logro(s, 'concurso', 'Primer concurso de calabazas'); if (c.place <= 10) logro(s, 'top10', 'Top 10 del concurso'); if (c.place === 1) logro(s, 'campeon', 'Campeón de calabazas');
         ev(s, { type: 'cal_fin', place: c.place, h: c.h, cls: c.cls, n: k.n, value: medalValue(c.place) });
       } else ev(s, { type: 'cal_fin', none: true, n: k.n });

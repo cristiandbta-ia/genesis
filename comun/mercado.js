@@ -58,7 +58,7 @@ const precioDe = (n, m) => el('span', { className: 'precio-baz', title: `${cifra
 function datosColeccionable(x, pieza) {
   if (!x) return null;
   const caja = el('div', { className: 'coleccionable' },
-    el('span', { className: 'coleccionable-num', textContent: x.ejemplar ? `${x.ejemplar}/${x.copias}` : `de ${x.copias}` }),
+    el('span', { className: 'coleccionable-num', textContent: x.copias == null ? `nº ${x.ejemplar || '?'}${x.altura ? ` · ${x.altura} cm` : ''}` : x.ejemplar ? `${x.ejemplar}/${x.copias}` : `de ${x.copias}` }),
     el('span', { className: 'sub' }, `Coleccionable${x.codigo ? ` · ${x.codigo}` : ''} · de `, el('a', { href: `/jugador/?u=${x.autor}`, textContent: x.autorNombre })));
   const hist = el('div', { className: 'coleccionable-historial', hidden: true });
   const b = el('button', { type: 'button', className: 'boton secundario chico', textContent: 'Historial' });

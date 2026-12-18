@@ -38,13 +38,19 @@ async function nombresDe(ids) {
   return Object.fromEntries(f.map((x) => [x.id, x.nombre_visible || 'Jugador']));
 }
 // Datos de coleccionable de cada ejemplar de arte: número, total de ejemplares, código y autor.
+// Las calabazas de Querencia también: número, código y el granjero que la llevó (sin tope de copias).
 async function coleccionables(filas) {
   const objs = [...new Set(filas.map((x) => x.objeto).filter((o) => String(o).startsWith('arte-')))];
-  if (!objs.length) return () => null;
-  const obras = await sb(`arte_obras?select=id,autor,copias,tipo,objeto&objeto=in.(${objs.map(encodeURIComponent).join(',')})`);
-  const n = await nombresDe(obras.map((o) => o.autor));
+  const cals = filas.filter((x) => x && String(x.objeto).startsWith('querencia-') && x.id).map((x) => x.id);
+  if (!objs.length && !cals.length) return () => null;
+  const obras = objs.length ? await sb(`arte_obras?select=id,autor,copias,tipo,objeto&objeto=in.(${objs.map(encodeURIComponent).join(',')})`) : [];
+  const exps = cals.length ? await sb(`exportes_juego?select=inventario,usuario_id,datos&inventario=in.(${[...new Set(cals)].join(',')})`) : [];
+  const n = await nombresDe([...obras.map((o) => o.autor), ...exps.map((e) => e.usuario_id)]);
   return (x) => {
-    const o = x && obras.find((y) => y.objeto === x.objeto); if (!o) return null;
+    if (!x) return null;
+    const e = exps.find((y) => y.inventario === x.id);
+    if (e) return { tipo: 'calabaza', ejemplar: x.ejemplar || null, copias: null, codigo: x.codigo || null, autor: e.usuario_id, autorNombre: n[e.usuario_id] || 'Jugador', altura: e.datos && e.datos.altura, concurso: e.datos && e.datos.concurso };
+    const o = obras.find((y) => y.objeto === x.objeto); if (!o) return null;
     return { obra: o.id, tipo: o.tipo, ejemplar: x.ejemplar || null, copias: o.copias, codigo: x.codigo || null, autor: o.autor, autorNombre: n[o.autor] || 'Jugador' };
   };
 }
