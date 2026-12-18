@@ -318,7 +318,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .saldos-baz{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:14px}
 .rareza{display:inline-block;padding:1px 7px;border:1px solid var(--color);border-radius:999px;color:var(--color);font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;box-shadow:0 0 8px color-mix(in srgb,var(--color) 40%,transparent)}
 .lista-baz{display:flex;flex-direction:column;gap:8px}
-.objeto-baz{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:2px solid var(--linea);border-radius:10px;background:var(--panel);flex-wrap:wrap}
+.objeto-baz{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px;border:2px solid color-mix(in srgb,var(--color,var(--linea)) 55%,var(--linea));border-radius:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--color,transparent) 10%,var(--panel)),var(--panel) 60%)}
 .objeto-baz p{margin:3px 0 0}
 .objeto-baz-precio{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .vender-baz select,.vender-baz input{min-width:0;width:110px}
@@ -552,11 +552,32 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* Coleccionables con dibujo (calabazas de Querencia con su medalla) */
-.coleccionable.con-dibujo{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
-.coleccionable.con-dibujo>.coleccionable-dibujo{grid-row:span 3}
-.coleccionable-desc{margin:0;font-size:.85rem}
 .gamer-hueco.con-dibujo svg{width:100%;height:auto;max-height:40px}
 .vitrina-hueco svg,.vitrina-dibujo svg{display:block;margin:auto}
 .vitrina-dibujo{display:inline-block;vertical-align:middle}
-.coleccionable.con-dibujo>.coleccionable-historial{grid-column:1/-1}
-.coleccionable.con-dibujo>button{justify-self:start}
+
+/* Bazar: tarjeta de objeto con imagen, datos y pie con precio */
+.img-baz{width:96px;height:96px;display:grid;place-items:center;border-radius:12px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--color) 28%,#fff8ec) 0,color-mix(in srgb,var(--color) 12%,#2a1f3d) 70%);color:var(--color);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--color) 45%,transparent)}
+.img-baz svg{width:88px;height:88px;display:block}
+.info-baz{min-width:0;display:flex;flex-direction:column;gap:4px}
+.titulo-baz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.titulo-baz strong{font-size:1.05rem;line-height:1.2}
+.objeto-baz p{margin:0}
+.desc-baz{font-size:.88rem;line-height:1.35;opacity:.92}
+.coleccionable{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:2px}
+.chips-baz{display:flex;flex-wrap:wrap;gap:6px}
+.chip-baz{font-size:.78rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--linea);white-space:nowrap}
+.chip-baz.col{border-color:var(--color,var(--a1));color:var(--color,var(--a1))}
+.chip-baz.num{border-color:var(--a3);color:var(--a3)}
+.chip-baz.codigo{font-family:ui-monospace,monospace;font-weight:600;opacity:.85}
+.enlace-baz{background:none;border:0;padding:2px 0;color:var(--a2);font:inherit;font-size:.85rem;text-decoration:underline;cursor:pointer}
+.coleccionable-historial[hidden]{display:none}
+.coleccionable-historial{align-self:stretch}
+.pie-baz{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid var(--linea)}
+.pie-baz .boton{margin:0}
+.precio-grande-baz{display:flex;flex-direction:column;gap:1px}
+.precio-grande-baz .precio-baz{font-size:1.3rem}
+.estado-baz{font-size:.85rem;font-weight:700;color:var(--a3)}
+.vender-baz select,.vender-baz input{min-width:0;flex:1}
+.lista-baz{display:flex;flex-direction:column;gap:12px}
+.objeto-baz.moneda-baz{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
