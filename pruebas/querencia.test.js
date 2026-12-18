@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as L from '../multi/querencia/logica.js';
+import * as R from '../multi/querencia/ranuras.js';
 
 // Una partida nueva lleva la versión actual, y leerla de vuelta la conserva.
 const S = L.newGame(0);
@@ -39,3 +40,47 @@ assert.match(juego, /addEventListener\('visibilitychange'[^\n]*save\(\)/, 'guard
 assert.match(juego, /setInterval\(save, *\d+\)/, 'guarda cada pocos segundos');
 
 console.log('querencia: guardado y lectura de la partida OK');
+
+// ===== Mis granjas: espacios con nombre =====
+const mem = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), m }; };
+const B = 'genesis.querencia', DIA = 86400000;
+assert.equal(R.MIN_SEG, 90); assert.equal(R.MAX, 5); assert.equal(R.DIAS, 30);
+// Una partida nueva aún no tiene nombre ni tiempo jugado; las partidas viejas reciben su tiempo al leerse.
+{ const n = L.newGame(0); assert.equal(n.granja, null); assert.equal(n.jugado, 0);
+  const vieja = L.newGame(0); delete vieja.jugado; delete vieja.granja; vieja.now = 300;
+  const r = L.leerPartida(JSON.stringify({ S: vieja })); assert.equal(r.S.jugado, 300); assert.equal(r.S.granja, null); }
+// Sin nombre no ocupa espacio.
+{ const st = mem(), x = L.newGame(0); assert.equal(R.guardar(st, B, { S: x, dayT: .1, at: 1 }, 1000), false); assert.equal(R.lista(st, B, 1000).length, 0); }
+// Con nombre se guarda, se lista y se vuelve a abrir con todo su progreso.
+{ const st = mem(), x = L.newGame(0); x.coins = 4321; x.level = 7; x.jugado = 600; x.granja = { id: 'a1', nombre: 'Rancho Uno' };
+  assert.ok(R.guardar(st, B, { S: x, dayT: .5, at: 5 }, 1000));
+  const l = R.lista(st, B, 1000); assert.equal(l.length, 1); assert.equal(l[0].nombre, 'Rancho Uno'); assert.equal(l[0].nivel, 7); assert.equal(l[0].monedas, 4321);
+  const p = L.leerPartida(R.cargar(st, B, 'a1', 1000)); assert.equal(p.S.coins, 4321); assert.equal(p.S.granja.nombre, 'Rancho Uno');
+  // guardar otra vez la misma granja la actualiza, no la duplica
+  x.coins = 5000; R.guardar(st, B, { S: x, dayT: .5, at: 6 }, 2000); assert.equal(R.lista(st, B, 2000).length, 1); assert.equal(R.lista(st, B, 2000)[0].monedas, 5000);
+  // borrar
+  R.borrar(st, B, 'a1'); assert.equal(R.lista(st, B, 2000).length, 0); assert.equal(st.getItem(B + '.granja.a1'), null); }
+// Máximo 5: la sexta toma el lugar de la jugada hace más tiempo, y seQuitaria lo avisa antes.
+{ const st = mem();
+  for (let k = 1; k <= 5; k += 1) { const x = L.newGame(0); x.granja = { id: 'g' + k, nombre: 'Granja ' + k }; R.guardar(st, B, { S: x, at: k }, k * 1000); }
+  assert.equal(R.lista(st, B, 6000).length, 5); assert.equal(R.seQuitaria(st, B, 6000).nombre, 'Granja 1');
+  const x = L.newGame(0); x.granja = { id: 'g6', nombre: 'Granja 6' }; R.guardar(st, B, { S: x, at: 6 }, 6000);
+  const l = R.lista(st, B, 6000); assert.equal(l.length, 5); assert.equal(l[0].nombre, 'Granja 6'); assert.ok(!l.some(g => g.id === 'g1')); assert.equal(st.getItem(B + '.granja.g1'), null); }
+// Cada granja dura 30 días desde la última vez que se jugó; luego se borra sola.
+{ const st = mem(), x = L.newGame(0); x.granja = { id: 'v', nombre: 'Vieja' }; R.guardar(st, B, { S: x, at: 1 }, 0);
+  assert.equal(R.diasQuedan(R.lista(st, B, 0)[0], 0), 30);
+  assert.equal(R.lista(st, B, 29 * DIA).length, 1);
+  assert.deepEqual(R.limpiar(st, B, 31 * DIA), ['Vieja']); assert.equal(R.lista(st, B, 31 * DIA).length, 0); assert.equal(st.getItem(B + '.granja.v'), null);
+  assert.equal(R.cargar(st, B, 'v', 31 * DIA), null); }
+// Nombres: se limpian, se cortan a 24 letras y no se repiten.
+assert.equal(R.limpiarNombre('  Rancho   <b>Sol</b>  '), 'Rancho bSol/b');
+assert.equal(R.limpiarNombre('x'.repeat(40)).length, R.LARGO);
+{ const st = mem(), x = L.newGame(0); x.granja = { id: 'r', nombre: 'Rancho' }; R.guardar(st, B, { S: x, at: 1 }, 1000);
+  assert.equal(R.nombreLibre(st, B, 'rancho', 'otra', 1000), 'rancho 2'); assert.equal(R.nombreLibre(st, B, 'Rancho', 'r', 1000), 'Rancho'); assert.equal(R.nombreLibre(st, B, '   ', null, 1000), 'Mi granja'); }
+assert.equal(R.hace(30e3), 'hace un momento'); assert.equal(R.hace(5 * 60e3), 'hace 5 min'); assert.equal(R.hace(3 * 3600e3), 'hace 3 h'); assert.equal(R.hace(2 * DIA), 'hace 2 días');
+// El juego pide el nombre al minuto 1:30, guarda en el espacio y ofrece Mis granjas.
+assert.match(juego, /S\.jugado >= R\.MIN_SEG/, 'pide el nombre al minuto 1:30');
+assert.match(juego, /if \(S\.granja\) R\.guardar\(/, 'con nombre guarda en su espacio');
+assert.match(juego, /openSheet\('Mis granjas'/, 'menú Mis granjas');
+console.log('querencia: Mis granjas OK (5 espacios, 30 días, nombre al 1:30)');
+
