@@ -1,5 +1,6 @@
 // Prueba de mecánica: estado, vistas de cada objeto, interfaz, toque y bucle.
 import * as L from './logica.js';
+import * as R from './ranuras.js';
 import { THREE, rnd, lerp, clamp, renderer, scene, cam, view, resize, placeCam, setQuality, MAKERS, getCropGeo, makeHen, makeCow, makeFarmer, makeSheep, makeVillager, makeBarrow, beeGeo, fishGeo, makeFestival, makeCalStage, setFruits, signTex, arrow, ship, shipCargo, PIER_X, pier, setPier, rowboat, cars, truck, orderCar, truckLoad, WORLD, beam, boardMesh, foamMesh, uTime, applyDay, day, removeHalos, G } from './mundo.js';
 
 const $ = id => document.getElementById(id);
@@ -17,21 +18,25 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) repor
 
 /* ============ Partida: cargar o empezar ============ */
 let S, dayT = .12;
+// Donde se guarda: el teléfono, o la memoria si el navegador no deja (así el juego no se detiene)
+const ST = (() => { try { const k = '__q'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; } catch (e) { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
+function aplicar(d) { // pone una partida leída y adelanta lo que creció mientras no estabas (hasta 8 horas)
+  S = d.S; dayT = d.dayT; awayMsg = 0;
+  const away = Math.min(8 * 3600, Math.max(0, (Date.now() - (d.at || Date.now())) / 1000));
+  if (away > 5) { for (let k = 0; k < away; k += 1) L.tick(S, Math.min(1, away - k)); S.events = S.events.filter(e => e.type === 'nivel' || e.type === 'logro'); awayMsg = away; }
+}
 function load() {
+  R.limpiar(ST, SAVE); // granjas que pasaron 30 días sin jugarse
   let texto = null;
   if (hot?.data?.S) texto = JSON.stringify(hot.data);
-  else try { texto = localStorage.getItem(SAVE); } catch (e) { texto = null; }
+  else texto = ST.getItem(SAVE);
   const d = L.leerPartida(texto); // acepta todas las versiones guardadas (antes solo leía la 1 y la 2, y la partida actual es la 4)
-  if (!d && texto) try { if (!localStorage.getItem(SAVE + '.respaldo')) localStorage.setItem(SAVE + '.respaldo', texto); } catch (e) { } // nunca pisar una partida que no se pudo leer sin guardar copia
-  if (d) {
-    S = d.S; dayT = d.dayT;
-    const away = Math.min(8 * 3600, Math.max(0, (Date.now() - (d.at || Date.now())) / 1000));
-    if (away > 5) { for (let k = 0; k < away; k += 1) L.tick(S, Math.min(1, away - k)); S.events = S.events.filter(e => e.type === 'nivel' || e.type === 'logro'); awayMsg = away; }
-  } else S = L.newGame(0);
+  if (!d && texto && !ST.getItem(SAVE + '.respaldo')) ST.setItem(SAVE + '.respaldo', texto); // nunca pisar una partida que no se pudo leer sin guardar copia
+  if (d) aplicar(d); else S = L.newGame(0);
 }
 let awayMsg = 0;
 load();
-function save() { const d = { S, dayT, at: Date.now() }; try { localStorage.setItem(SAVE, JSON.stringify(d)); } catch (e) { } }
+function save() { const d = { S, dayT, at: Date.now() }; try { ST.setItem(SAVE, JSON.stringify(d)); } catch (e) { } if (S.granja) R.guardar(ST, SAVE, d); } // con nombre, también en su espacio de Mis granjas
 hot?.snapshot(() => ({ S, dayT, at: Date.now() }));
 setInterval(save, 4000);
 addEventListener('visibilitychange', () => { if (document.hidden) save(); });
@@ -628,14 +633,95 @@ function casaR(t) {
   return `<div class="card"><b>Tu granja</b><div class="row" style="gap:14px"><span>Cosechas: ${st.harvests}</span><span>Doradas: ${st.golden}</span><span>Pedidos: ${st.orders}</span><span>Barcos: ${st.ships}</span><span>Monedas ganadas: ${st.coinsEarned}</span><span>Encanto: ${L.charm(S)} (+${Math.round(L.charmBonus(L.charm(S)) * 100)} % en pedidos)</span></div></div>
   <div class="card"><b>Logros (${S.logros.length})</b><div class="row">${S.logros.length ? S.logros.map(k => `<span class="need ok">${logroName(k)}</span>`).join('') : '<span class="muted">Aún no tienes logros. Cosecha algo.</span>'}</div></div>
   ${EN_GENESIS ? '<div class="card"><div class="row sp"><span class="muted">Cada 5 minutos de juego suman experiencia en Genesis</span><a class="btn q" href="/#salon" style="text-decoration:none">Volver a Genesis</a></div></div>' : ''}
-  <div class="card"><div class="row sp"><span class="muted">Empezar la partida desde cero</span><button class="btn q" data-a="reinicio">${resetArm ? '¿Seguro? Toca otra vez' : 'Reiniciar partida'}</button></div></div>`;
+  <div class="card gnow">${GRANJA_IC}<div class="gtx"><b>${S.granja ? esc(S.granja.nombre) : 'Granja sin nombre'}</b><span class="muted">${S.granja ? 'Guardada en Mis granjas' : `Al minuto 1:30 te pediremos su nombre para guardarla`}</span></div><button class="btn" data-a="misGranjas">Mis granjas</button></div>
+  <div class="card"><div class="row sp"><span class="muted">${S.granja ? 'Empezar otra granja (esta sigue en Mis granjas)' : 'Empezar la partida desde cero'}</span><button class="btn q" data-a="reinicio">${resetArm ? '¿Seguro? Toca otra vez' : 'Granja nueva'}</button></div></div>`;
 }
 ACT.horizontal = () => goLandscape();
 ACT.calTabC = () => openCalabazas('alacena');
 const LOGROS = { recetario: 'Recetario de pasteles', calgigante: 'Calabaza gigante', concurso: 'Primer concurso de calabazas', top10: 'Top 10 del concurso', campeon: 'Campeón de calabazas', oro: 'Botín dorado', festival: 'Festival de pasteles', tienda: 'Primera venta en la tienda', mercado: 'Primera compra al barco', carretilla: 'Carretilla nueva', chuy: 'Llegó Chuy', pezdorado: 'Pez dorado', pescado: 'Primer pescado', lana: 'Primera lana', huevo: 'Primer huevo', leche: 'Primera leche', pedido: 'Primer pedido', pedido10: '10 pedidos', barco: 'Primer barco', deco: 'Primera decoración', r_muelle: 'Muelle reparado' };
 const logroName = k => LOGROS[k] || (k.startsWith('h_') ? 'Primera cosecha de ' + nameOf(k.slice(2)).toLowerCase() : k.startsWith('r_') ? nameOf(k.slice(2)) + ' reparado' : k.startsWith('g_') ? 'Primera vez: ' + nameOf(k.slice(2)).toLowerCase() : L.ITEMS[k] ? 'Primera cosecha de ' + lower(k) : k);
 let resetArm = false;
-ACT.reinicio = () => { if (!resetArm) { resetArm = true; setTimeout(() => resetArm = false, 4000); return; } resetArm = false; S = L.newGame(0); for (const v of [...views.values()]) destroyView(v); syncViews(); setPier(S.pier.broken); closeSheet(); seed = 'trigo'; tutI = 0; playT = 0; save(); toast('Partida nueva'); };
+ACT.reinicio = () => { if (!resetArm) { resetArm = true; setTimeout(() => resetArm = false, 4000); return; } resetArm = false; nuevaGranja(); };
+
+/* ============ Mis granjas: espacios con el nombre de cada granja ============ */
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const GRANJA_IC = '<span class="gic"><svg viewBox="0 0 48 48"><circle cx="38" cy="10" r="6" fill="#ffd23f"/><path d="M4 42 Q24 34 44 42 V46 H4Z" fill="#7fc65a"/><path d="M9 40 V22 L24 11 L39 22 V40Z" fill="#d8492f"/><path d="M6 23 L24 9 L42 23" stroke="#fff4dc" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="18" y="27" width="12" height="13" fill="#fff4dc"/><path d="M18 27 L30 40 M30 27 L18 40" stroke="#d8492f" stroke-width="2"/><rect x="21" y="18" width="6" height="5" rx="1" fill="#fff4dc"/></svg></span>';
+const SUGERIDOS = ['Rancho Girasol', 'La Querencia', 'Granja del Sol', 'El Huerto Feliz', 'Rancho Las Calabazas', 'Valle Dorado'];
+const fmtJ = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min` : `${Math.max(1, Math.floor(s / 60))} min`;
+let nombreLuego = 0, borrarArm = null, cambioArm = null;
+
+function pedirNombre(renombrar) {
+  if (!renombrar && S.granja) return;
+  const sale = renombrar ? null : R.seQuitaria(ST, SAVE), sug = SUGERIDOS.filter(n => !R.lista(ST, SAVE).some(g => g.nombre.toLowerCase() === n.toLowerCase())).slice(0, 4);
+  $('mcard').innerHTML = `<div class="gname">${GRANJA_IC}<h2>${renombrar ? 'Cambia el nombre de tu granja' : 'Ponle nombre a tu granja'}</h2>
+    <div class="muted">${renombrar ? 'Así aparece en Mis granjas.' : 'Así queda guardada en Mis granjas y puedes volver a ella cuando quieras, aunque empieces otra.'}</div>
+    <label class="gfield"><input id="gIn" maxlength="${R.LARGO}" placeholder="Mi granja" autocomplete="off" enterkeyhint="done" value="${renombrar ? esc(S.granja.nombre) : ''}"><span id="gCnt">0/${R.LARGO}</span></label>
+    <div class="gsug">${sug.map(n => `<button class="gchip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+    ${sale ? `<div class="gaviso">Ya tienes ${R.MAX} granjas guardadas. Al guardar esta se quita «${esc(sale.nombre)}», la que jugaste hace más tiempo.</div>` : ''}
+    <div class="row" style="justify-content:center;gap:10px"><button class="btn q" id="mNo">${renombrar ? 'Cancelar' : 'Ahora no'}</button><button class="btn g" id="mOk" disabled>Guardar mi granja</button></div></div>`;
+  $('modal').hidden = false; sfx('clic');
+  const inp = $('gIn'), ok = $('mOk'), cnt = $('gCnt');
+  const upd = () => { const n = R.limpiarNombre(inp.value); ok.disabled = !n; cnt.textContent = `${inp.value.length}/${R.LARGO}`; };
+  inp.oninput = upd; upd();
+  for (const b of $('mcard').querySelectorAll('.gchip')) b.onclick = () => { inp.value = b.dataset.n; upd(); sfx('clic'); };
+  inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && !ok.disabled) ok.click(); };
+  setTimeout(() => { if (!matchMedia('(pointer:coarse)').matches) inp.focus(); }, 80);
+  $('mNo').onclick = () => { sfx('clic'); $('modal').hidden = true; if (!renombrar) { nombreLuego = performance.now() + 120000; toast('Sin nombre tu granja no se guarda en Mis granjas. Te lo pediremos en 2 minutos', 4000); } };
+  ok.onclick = () => {
+    const nombre = R.nombreLibre(ST, SAVE, inp.value, S.granja?.id); if (!nombre) return;
+    S.granja = renombrar ? { ...S.granja, nombre } : { id: R.nuevoId(), nombre, creada: Date.now() };
+    $('modal').hidden = true; save(); sfx('nivel'); burst(new THREE.Vector3(view.target.x, 2, view.target.z), ['#ffd23f', '#7fc65a', '#ffffff'], 30, 1.4);
+    toast(renombrar ? `Ahora tu granja se llama «${esc(nombre)}»` : `«${esc(nombre)}» quedó guardada en Mis granjas`, 3500); renderSheet(); hud();
+  };
+}
+
+function granjasR() {
+  const ahora = Date.now(), l = R.lista(ST, SAVE, ahora), cur = S.granja?.id;
+  const falta = Math.max(0, Math.ceil(R.MIN_SEG - (S.jugado || 0)));
+  let h = `<div class="card ghead">${GRANJA_IC}<div class="gtx"><b>Tus granjas guardadas · ${l.length}/${R.MAX}</b><span class="muted">Cada granja con nombre se guarda en este teléfono ${R.DIAS} días desde la última vez que la juegas. Toca Jugar para volver a ella.</span></div></div>`;
+  if (!cur) h += `<div class="card gslot sinn"><div class="glv q"><small>Nivel</small><b>${S.level}</b></div><div class="gtx"><b>Granja sin nombre</b><span class="muted">${falta ? `Es la que juegas ahora. Al minuto 1:30 le pones nombre para guardarla (faltan ${falta} s).` : 'Es la que juegas ahora. Ponle nombre para guardarla aquí.'}</span></div><button class="btn g" data-a="gNombre" ${falta ? 'disabled' : ''}>Ponerle nombre</button></div>`;
+  for (const g of l) {
+    const es = g.id === cur, n = es ? { ...g, nivel: S.level, monedas: Math.floor(S.coins), estrellas: S.stars, jugado: Math.floor(S.jugado || 0), at: ahora } : g;
+    const dias = R.diasQuedan(n, ahora);
+    h += `<div class="card gslot${es ? ' cur' : ''}"><div class="glv"><small>Nivel</small><b>${n.nivel}</b></div>
+      <div class="gtx"><b>${esc(n.nombre)}${es ? ' <span class="gtag">Jugando</span>' : ''}</b>
+        <span class="gst"><span><i class="coin"></i>${n.monedas}</span><span><i class="star"></i>${n.estrellas}</span><span>${fmtJ(n.jugado)} jugados</span></span>
+        <span class="muted">${es ? 'Se guarda sola mientras juegas' : `Jugaste ${R.hace(ahora - g.at)} · se guarda ${dias === 1 ? '1 día' : dias + ' días'} más`}</span></div>
+      <div class="gbt">${es ? `<button class="btn q" data-a="gRenombrar">Cambiar nombre</button>` : `<button class="btn g" data-a="gJugar" data-id="${g.id}">${cambioArm === g.id ? '¿Seguro? Toca otra vez' : 'Jugar'}</button><button class="btn q gdel" data-a="gBorrar" data-id="${g.id}">${borrarArm === g.id ? '¿Borrar? Toca otra vez' : 'Borrar'}</button>`}</div></div>`;
+  }
+  if (!l.length) h += `<div class="card gvacio"><b>Aún no tienes granjas guardadas</b><span class="muted">Juega 1 minuto y medio y ponle nombre a tu granja. Desde ahí se guarda aquí.</span></div>`;
+  h += `<div class="card"><div class="row sp"><span class="muted">${cur ? 'Empezar otra granja. Esta sigue guardada aquí.' : 'Empezar otra granja desde cero.'}</span><button class="btn" data-a="gNueva">${cambioArm === 'nueva' ? '¿Seguro? Toca otra vez' : 'Granja nueva'}</button></div></div>`;
+  return h;
+}
+function openGranjas() { sfx('clic'); borrarArm = cambioArm = null; openSheet('Mis granjas', granjasR); }
+const armar = (v, set) => { set(v); setTimeout(() => { set(null); renderSheet(); }, 4000); };
+// Cambiar de granja pierde la que juegas solo si no tiene nombre y ya jugaste en ella: entonces pide confirmar
+const pierde = () => !S.granja && (S.jugado || 0) > 30;
+ACT.misGranjas = () => openGranjas();
+ACT.gNombre = () => pedirNombre();
+ACT.gRenombrar = () => pedirNombre(true);
+ACT.gBorrar = d => { if (borrarArm !== d.id) return armar(d.id, v => borrarArm = v); borrarArm = null; const g = R.lista(ST, SAVE).find(x => x.id === d.id); R.borrar(ST, SAVE, d.id); sfx('clic'); toast(`Borraste «${esc(g?.nombre || 'la granja')}»`); };
+ACT.gJugar = d => {
+  if (pierde() && cambioArm !== d.id) return armar(d.id, v => cambioArm = v); cambioArm = null;
+  const t = R.cargar(ST, SAVE, d.id), p = L.leerPartida(t); if (!p) { toast('No se pudo abrir esa granja'); sfx('error'); return; }
+  save(); cambiarA(p); toast(`De vuelta en «${esc(S.granja?.nombre || 'tu granja')}»`, 3000);
+};
+ACT.gNueva = () => { if (pierde() && cambioArm !== 'nueva') return armar('nueva', v => cambioArm = v); cambioArm = null; nuevaGranja(); };
+function rehacer() { // vuelve a dibujar el mundo con la granja nueva
+  queue.length = 0; $('modal').hidden = true;
+  for (const v of [...views.values()]) destroyView(v); syncViews(); setPier(S.pier.broken); closeSheet();
+  seed = 'trigo'; tutI = 0; playT = 0; nombreLuego = 0; applyDay(dayT); hud(); renderTray(); save();
+}
+function cambiarA(p) { aplicar(p); rehacer(); if (awayMsg > 60) toast(`Volviste después de ${fmtT(Math.round(awayMsg))}: tus cultivos siguieron creciendo`, 3500); }
+function nuevaGranja() { save(); S = L.newGame(0); dayT = .12; rehacer(); toast('Granja nueva'); }
+function inicioGranjas() { // en la pantalla de inicio: el nombre de tu granja y el botón de Mis granjas
+  const st = $('start')?.firstElementChild, n = R.lista(ST, SAVE).length; if (!st) return;
+  if (S.granja) st.querySelector('b').insertAdjacentHTML('afterend', `<em class="gcur">${esc(S.granja.nombre)} · nivel ${S.level}</em>`);
+  if (!n) return;
+  const b = document.createElement('button'); b.className = 'btn q gstart'; b.innerHTML = `${GRANJA_IC}Mis granjas · ${n}`;
+  b.onclick = ev => { ev.stopPropagation(); begin(false); openGranjas(); };
+  st.querySelector('.go').append(b);
+}
 
 // Construir
 function openConstruir() { sfx('clic'); openSheet('Construir', construirR, [['campo', 'Campo'], ['edificio', 'Edificios'], ['deco', 'Decoración'], ['mover', 'Mover']]); }
@@ -1102,12 +1188,13 @@ setPier(S.pier.broken);
 syncViews(); hud(); renderTray(); applyDay(dayT); placeCam();
 if (window.querenciaLista) window.querenciaLista(); else $('load')?.remove();
 const begin = land => {
-  $('start').remove(); audioStart(); setSound(true); started = true;
+  if (!$('start')) return; $('start').remove(); audioStart(); setSound(true); started = true;
   if (land) goLandscape();
   if (awayMsg > 60) toast(`Volviste después de ${fmtT(Math.round(awayMsg))}: tus cultivos siguieron creciendo`, 3500);
 };
 let started = false;
 $('goLand').onclick = ev => { ev.stopPropagation(); begin(true); };
+inicioGranjas();
 $('start').onclick = () => begin(false);
 const clock = new THREE.Clock();
 let t = 0, frames = 0, fpsT = 0, fpsSum = 0, fpsN = 0, autoQ = true, slow = 0;
@@ -1118,6 +1205,7 @@ function loop() {
   dayT = S.day; applyDay(dayT);
   view.az += (view.azGoal - view.az) * Math.min(1, dt * 7); view.zoom += (view.zoomGoal - view.zoom) * Math.min(1, dt * 8); placeCam();
   syncViews(); updateViews(dt, t); farmers(dt, t); people(dt, t); vehicles(dt, t); arrowAnim(t); if (started) playT += dt;
+  if (started && !document.hidden) { S.jugado = (S.jugado || 0) + dt; if (!S.granja && S.jugado >= R.MIN_SEG && $('modal').hidden && mode === 'granja' && performance.now() > nombreLuego) pedirNombre(); }
   foamMesh.material.opacity = .4 + Math.sin(t * 1.3) * .18;
   for (const b of bits) if (b.life > 0) { b.life -= dt * 1.3; b.v.y -= 9 * dt; b.m.position.addScaledVector(b.v, dt); b.m.rotation.x += dt * 6; b.m.rotation.y += dt * 4; b.m.scale.setScalar(.12 * Math.max(b.life, 0)); if (b.life <= 0) b.m.visible = false; }
   renderer.render(scene, cam);
@@ -1128,4 +1216,4 @@ function loop() {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__game = { get S() { return S; }, L, tap, entTap, plotAct, views, farmerViews, ACT, openPedidos, openConstruir, openCasa, openCalabazas, startPlace, renderBuild, fixPier, setMode: m => mode = m, get mode() { return mode; }, get ghost() { return [gi, gj, grot]; }, setGhost: (i, j) => { gi = i; gj = j; ghostUpdate(); }, cam, view, setPlayT: v => playT = v, toScreen, truck };
+window.__game = { R, ST, SAVE, pedirNombre, openGranjas, cambiarA, nuevaGranja, get S() { return S; }, L, tap, entTap, plotAct, views, farmerViews, ACT, openPedidos, openConstruir, openCasa, openCalabazas, startPlace, renderBuild, fixPier, setMode: m => mode = m, get mode() { return mode; }, get ghost() { return [gi, gj, grot]; }, setGhost: (i, j) => { gi = i; gj = j; ghostUpdate(); }, cam, view, setPlayT: v => playT = v, toScreen, truck };

@@ -329,7 +329,7 @@ function newFarmers() { return [farmer('h', -6.5, -5.5), farmer('m', -5.5, -5.5)
 
 export function newGame(now = 0) {
   const s = {
-    v: VERSION, now, coins: 50, stars: 0, xp: 0, level: 1, barnLv: 0, day: .12, night: false, up: {}, tokens: {},
+    v: VERSION, now, jugado: 0, granja: null, coins: 50, stars: 0, xp: 0, level: 1, barnLv: 0, day: .12, night: false, up: {}, tokens: {},
     shop: [], shopWait: [], shopSent: [], shopName: '', fest: { stage: 'mision', given: {}, t: 0 },
     inv: { trigo: 4 }, water: WATER_MAX, waterT: 0, ents: [], nextId: 1,
     town: [], townWait: [], townSent: [], ship: { phase: 'fuera', t: 0, order: null, first: true },
@@ -377,6 +377,8 @@ export function migrate(s) {
     s.v = 4; Object.assign(s, { cals: [], alacena: [], medallas: [], concurso: { next: Math.max(CAL.first, s.now + CAL.announce + 30), stage: 'espera', entry: null, n: 0, t: 0 } });
     syncCals(s);
   }
+  if (s.jugado == null) s.jugado = s.now || 0; // segundos jugados en esta granja (para pedir su nombre al minuto 1:30)
+  if (s.granja === undefined) s.granja = null; // { id, nombre } cuando ya tiene nombre y su espacio en Mis granjas
   // pedidos más fáciles al inicio: rehace los pedidos que aún no envías
   if (!s.tienda) { s.tienda = newTienda(); addShop(s); s.shop = []; s.shopWait = []; } // la tienda nueva: estantes en vez de pedidos
   if (!s.receta) { s.receta = { stage: 'espera', paid: false, hens: 0, eggs: 0 }; if (s.fest?.stage !== 'mision') { s.receta.stage = 'hecho'; s.flags.recetario = 1; } }

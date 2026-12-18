@@ -159,6 +159,29 @@ body.land #sheet{left:auto;top:0;bottom:0;width:min(46vw,420px);max-height:none;
 body.land #sheet.open{transform:none}
 body.land #mcard{width:min(78vw,600px);padding:14px 18px;gap:8px}body.land #mcard h2{font-size:26px}body.land .unl{grid-template-columns:repeat(4,1fr)}body.land .unl>span>.ic{width:24px;height:24px}
 @media (prefers-reduced-motion:reduce){.fl,.bub,#bar>button.pulse{animation:none}#sheet{transition:none}}
+/* Mis granjas */
+.gic{width:44px;height:44px;flex:none;display:inline-grid;place-items:center}.gic svg{width:100%;height:100%}
+.gname{display:flex;flex-direction:column;align-items:center;gap:10px}.gname .gic{width:72px;height:72px;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}.gname h2{font-size:26px!important}
+.gfield{position:relative;width:100%}.gfield input{width:100%;box-sizing:border-box;font:600 20px Fredoka,system-ui,sans-serif;color:var(--ink);text-align:center;padding:12px 52px 12px 14px;border-radius:16px;border:3px solid #e6d7bd;background:#fff;outline:none;transition:border-color .2s}
+.gfield input:focus{border-color:var(--acc)}.gfield span{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;opacity:.5}
+.gsug{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.gchip{border:0;border-radius:999px;padding:6px 12px;font:600 13px Fredoka,system-ui,sans-serif;background:#f6eedf;color:var(--ink);box-shadow:0 2px 0 #e0cfa8}.gchip:active{transform:translateY(1px)}
+.gaviso{background:#fff1e0;border-radius:12px;padding:8px 10px;font-size:13.5px;outline:2px solid #ffb37a}
+.card.ghead{flex-direction:row;align-items:center;gap:10px;background:linear-gradient(135deg,#fff,#fff4dc)}
+.card.gnow,.card.gslot{flex-direction:row;align-items:center;gap:12px}
+.gtx{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}.gtx>b{font-size:17px;overflow-wrap:anywhere}
+.glv{flex:none;width:54px;height:54px;border-radius:16px;background:var(--ok);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 0 #2c6e29;line-height:1}.glv small{font-size:10px;opacity:.85;text-transform:uppercase;letter-spacing:.04em}.glv b{font-size:22px}
+.glv.q{background:#d9d0c0;box-shadow:0 3px 0 #bdb3a2}
+.gst{display:flex;flex-wrap:wrap;gap:4px 12px;font-weight:600;font-size:14px}.gst>span{display:inline-flex;align-items:center;gap:4px}
+.gbt{display:flex;flex-direction:column;gap:6px;flex:none}.gbt .btn{min-width:108px}.gdel{font-size:13px;min-height:36px;padding:6px 12px}
+.card.gslot.cur{outline:3px solid var(--ok);background:#f3f8ee}
+.card.gslot.sinn{background:#fffaf0;outline:2px dashed #e0cfa8}
+.gtag{display:inline-block;vertical-align:2px;margin-left:6px;font-size:11px;font-weight:700;background:var(--ok);color:#fff;border-radius:999px;padding:2px 8px}
+.card.gvacio{align-items:center;text-align:center;padding:18px}
+#start .gcur{display:block;font-style:normal;font-weight:600;color:var(--ok);margin:-2px 0 4px}
+#start .gstart{display:inline-flex;align-items:center;gap:6px}#start .gstart .gic{width:24px;height:24px}
+@media (max-width:420px){.card.gslot{flex-wrap:wrap}.gbt{flex-direction:row;width:100%}.gbt .btn{flex:1}}
+body.land .gname .gic{width:52px;height:52px}body.land .gname{gap:6px}
 </style>
 </head>
 <body>
