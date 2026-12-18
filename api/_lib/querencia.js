@@ -47,7 +47,7 @@ export async function decorativosDe(uid) {
     return filas.map((x) => {
       const e = exps.find((y) => y.inventario === x.id) || {}; const d = e.datos || {};
       const lugar = Number(d.lugar) || Number(String(x.objeto).split('-').pop());
-      return { id: `inv-${x.id}`, nombre: `Calabaza ${lugar}º · ${d.altura || '?'} cm`, icono: '🎃', codigo: x.codigo,
+      return { id: `inv-${x.id}`, nombre: `Calabaza ${lugar}º · ${d.altura || '?'} cm`, icono: '', codigo: x.codigo,
         dibujo: { tipo: 'calabaza', lugar, clase: d.clase || null }, descripcion: descripcionCalabaza({ lugar, altura: d.altura, clase: d.clase, concurso: d.concurso, granjero: nom[e.usuario_id], granja: d.granja }) };
     });
   } catch (_) { return []; }

@@ -20,9 +20,12 @@ export function calabazaSVG({ lugar = 50, clase = 'mediana' } = {}, tam = 64) {
     `<ellipse cx="${cx}" cy="${cy}" rx="${r1(ancho * .52)}" ry="${r1(alto / 2 + .5)}" fill="${c2}" stroke="${borde}" stroke-width="1.2"/>` +
     `<path d="M${cx} ${r1(cy - alto / 2 + 1)} q1 -6 5 -8" stroke="#5f8a2a" stroke-width="3" fill="none" stroke-linecap="round"/>` +
     `<path d="M${cx + 2} ${r1(cy - alto / 2 - 3)} q6 -4 9 1 q-5 3 -9 -1z" fill="#7fb03a"/>` + brillo +
-    `<path d="M46 30 L50 40 L54 30" stroke="#c0392b" stroke-width="4" fill="none"/>` +
-    `<circle cx="50" cy="48" r="11" fill="${colorMedalla(l)}" stroke="#7a5a2a" stroke-width="1.6"/>` +
-    `<text x="50" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="${l >= 100 ? 8 : 10}" font-weight="800" fill="#3b2a1f">${l}º</text></svg>`;
+    // Medalla abajo a la derecha, con su listón; en tamaños chicos (repisa) crece para que el lugar se lea.
+    (tam < 56
+      ? `<path d="M44 22 L49 34 L54 22" stroke="#c0392b" stroke-width="5" fill="none"/><circle cx="48" cy="47" r="15" fill="${colorMedalla(l)}" stroke="#7a5a2a" stroke-width="2"/>` +
+        `<text x="48" y="52.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="${l >= 100 ? 11 : 15}" font-weight="900" fill="#3b2a1f">${l}º</text></svg>`
+      : `<path d="M46 30 L50 40 L54 30" stroke="#c0392b" stroke-width="4" fill="none"/><circle cx="50" cy="48" r="11" fill="${colorMedalla(l)}" stroke="#7a5a2a" stroke-width="1.6"/>` +
+        `<text x="50" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="${l >= 100 ? 8 : 10}" font-weight="800" fill="#3b2a1f">${l}º</text></svg>`);
 }
 
 // Texto de la pieza: cuánto mide, quién la cultivó y en qué lugar quedó.
