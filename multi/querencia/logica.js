@@ -329,7 +329,7 @@ function newFarmers() { return [farmer('h', -6.5, -5.5), farmer('m', -5.5, -5.5)
 
 export function newGame(now = 0) {
   const s = {
-    v: 4, now, coins: 50, stars: 0, xp: 0, level: 1, barnLv: 0, day: .12, night: false, up: {}, tokens: {},
+    v: VERSION, now, coins: 50, stars: 0, xp: 0, level: 1, barnLv: 0, day: .12, night: false, up: {}, tokens: {},
     shop: [], shopWait: [], shopSent: [], shopName: '', fest: { stage: 'mision', given: {}, t: 0 },
     inv: { trigo: 4 }, water: WATER_MAX, waterT: 0, ents: [], nextId: 1,
     town: [], townWait: [], townSent: [], ship: { phase: 'fuera', t: 0, order: null, first: true },
@@ -348,6 +348,19 @@ export function newGame(now = 0) {
   return s;
 }
 // Partidas de la versión anterior: se conservan y se les suma lo nuevo
+// Versión actual de la partida guardada. Súbela solo junto con un paso nuevo en migrate().
+export const VERSION = 4;
+
+// Lee una partida guardada (el texto de localStorage) y la lleva a la versión actual.
+// Acepta toda versión desde la 1 hasta VERSION; devuelve null si no se puede leer.
+export function leerPartida(texto) {
+  if (!texto) return null;
+  let d; try { d = JSON.parse(texto); } catch (e) { return null; }
+  const v = d && d.S && d.S.v;
+  if (!Number.isInteger(v) || v < 1 || v > VERSION) return null;
+  try { return { S: migrate(d.S), dayT: d.dayT ?? .12, at: d.at }; } catch (e) { return null; }
+}
+
 export function migrate(s) {
   if (s.v === 1) {
     s.v = 2; s.townSent = []; s.pier = { broken: true }; s.truck = { t: null }; s.farmers = newFarmers(); s.jobs = []; s.flags = {};

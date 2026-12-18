@@ -18,10 +18,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) repor
 /* ============ Partida: cargar o empezar ============ */
 let S, dayT = .12;
 function load() {
-  let d = hot?.data?.S ? hot.data : null;
-  if (!d) try { d = JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { d = null; }
-  if (d && d.S && (d.S.v === 1 || d.S.v === 2)) {
-    S = L.migrate(d.S); dayT = d.dayT ?? .12;
+  let texto = null;
+  if (hot?.data?.S) texto = JSON.stringify(hot.data);
+  else try { texto = localStorage.getItem(SAVE); } catch (e) { texto = null; }
+  const d = L.leerPartida(texto); // acepta todas las versiones guardadas (antes solo leía la 1 y la 2, y la partida actual es la 4)
+  if (!d && texto) try { if (!localStorage.getItem(SAVE + '.respaldo')) localStorage.setItem(SAVE + '.respaldo', texto); } catch (e) { } // nunca pisar una partida que no se pudo leer sin guardar copia
+  if (d) {
+    S = d.S; dayT = d.dayT;
     const away = Math.min(8 * 3600, Math.max(0, (Date.now() - (d.at || Date.now())) / 1000));
     if (away > 5) { for (let k = 0; k < away; k += 1) L.tick(S, Math.min(1, away - k)); S.events = S.events.filter(e => e.type === 'nivel' || e.type === 'logro'); awayMsg = away; }
   } else S = L.newGame(0);
@@ -32,6 +35,8 @@ function save() { const d = { S, dayT, at: Date.now() }; try { localStorage.setI
 hot?.snapshot(() => ({ S, dayT, at: Date.now() }));
 setInterval(save, 4000);
 addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+addEventListener('pagehide', () => { save(); reportarXP(); }); // salir con «Volver a Genesis», atrás del navegador o cerrar la pestaña
+addEventListener('click', e => { if (e.target.closest?.('a[href]')) save(); }, true);
 
 /* ============ Íconos ============ */
 const SVG = {
