@@ -58,14 +58,16 @@ const precioDe = (n, m) => el('span', { className: 'precio-baz', title: `${cifra
 // Coleccionable: número de ejemplar, código y autor; «Historial» muestra dueños y precios de la pieza.
 function datosColeccionable(x, pieza) {
   if (!x) return null;
-  const dibujo = x.tipo === 'calabaza' ? el('span', { className: 'coleccionable-dibujo' }) : null;
-  if (dibujo) dibujo.innerHTML = calabazaSVG({ lugar: x.lugar, clase: x.clase }, 72);
-  const caja = el('div', { className: `coleccionable${dibujo ? ' con-dibujo' : ''}` }, dibujo,
-    x.descripcion ? el('p', { className: 'coleccionable-desc', textContent: x.descripcion }) : null,
-    el('span', { className: 'coleccionable-num', textContent: x.copias == null ? `nº ${x.ejemplar || '?'}${x.altura ? ` · ${x.altura} cm` : ''}` : x.ejemplar ? `${x.ejemplar}/${x.copias}` : `de ${x.copias}` }),
-    el('span', { className: 'sub' }, `Coleccionable${x.codigo ? ` · ${x.codigo}` : ''} · de `, el('a', { href: `/jugador/?u=${x.autor}`, textContent: x.autorNombre })));
+  const chip = (t, clase = '') => el('span', { className: `chip-baz${clase}`, textContent: t });
+  const caja = el('div', { className: 'coleccionable' },
+    el('div', { className: 'chips-baz' },
+      chip('Coleccionable', ' col'),
+      chip(x.copias == null ? `Nº ${x.ejemplar || '?'}` : x.ejemplar ? `${x.ejemplar}/${x.copias}` : `de ${x.copias}`, ' num'),
+      x.altura ? chip(`${x.altura} cm`) : null,
+      x.codigo ? chip(x.codigo, ' codigo') : null),
+    el('p', { className: 'sub' }, x.tipo === 'calabaza' ? 'Cultivada por ' : 'De ', el('a', { href: `/jugador/?u=${x.autor}`, textContent: x.autorNombre })));
   const hist = el('div', { className: 'coleccionable-historial', hidden: true });
-  const b = el('button', { type: 'button', className: 'boton secundario chico', textContent: 'Historial' });
+  const b = el('button', { type: 'button', className: 'enlace-baz', textContent: 'Historial' });
   b.addEventListener('click', async () => {
     if (!hist.hidden) { hist.hidden = true; return; }
     hist.hidden = false; hist.textContent = 'Un momento…';
@@ -82,6 +84,23 @@ function datosColeccionable(x, pieza) {
   return caja;
 }
 const etiquetaRareza = (r) => { const [t, c] = RAREZA[rarezaActual(r)] || RAREZA.comun; const s = el('span', { className: 'rareza', textContent: t }); s.style.setProperty('--color', c); return s; };
+
+// Tarjeta de un objeto del Bazar: su imagen a la izquierda (la calabaza con su medalla, o el ícono de su rareza),
+// nombre, rareza y descripción a la derecha, y abajo el precio con su botón.
+const CAJA = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18 24 10l16 8v18l-16 8-16-8Z" fill="currentColor" opacity=".18"/><path d="M8 18 24 26l16-8M24 26v18M8 18 24 10l16 8v18l-16 8-16-8Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+function tarjetaObjeto({ objeto, coleccionable: col, pieza, linea }, pie) {
+  const [, color] = RAREZA[rarezaActual(objeto.rareza)] || RAREZA.comun;
+  const img = el('div', { className: 'img-baz' }); img.style.setProperty('--color', color);
+  img.innerHTML = col && col.tipo === 'calabaza' ? calabazaSVG({ lugar: col.lugar, clase: col.clase }, 96) : CAJA;
+  const desc = (col && col.descripcion) || objeto.descripcion;
+  const t = el('article', { className: 'objeto-baz' }, img,
+    el('div', { className: 'info-baz' },
+      el('div', { className: 'titulo-baz' }, el('strong', { textContent: objeto.nombre }), etiquetaRareza(objeto.rareza)),
+      linea, desc ? el('p', { className: 'desc-baz', textContent: desc }) : null, datosColeccionable(col, pieza)));
+  t.style.setProperty('--color', color);
+  if (pie) t.append(el('div', { className: 'pie-baz' }, ...pie));
+  return t;
+}
 
 export async function pintarBazar() {
   const c = $('bazar-cuerpo'); if (!c) return;
@@ -114,14 +133,10 @@ export async function pintarBazar() {
   if (!ventas.length) t.append(el('p', { className: 'sub', textContent: d.ventas.length ? 'Nada coincide con estos filtros.' : 'Aún no hay objetos a la venta.' }));
   const lista = el('div', { className: 'lista-baz' });
   for (const v of ventas) {
-    const fila = el('div', { className: 'objeto-baz' },
-      el('div', {}, el('strong', { textContent: v.objeto.nombre }), ' ', etiquetaRareza(v.objeto.rareza),
-        el('p', { className: 'sub', textContent: `${nombreJuego(v.objeto.juego)} · vende ` }, el('a', { href: `/jugador/?u=${v.vendedorId}`, textContent: v.vendedor })),
-        v.objeto.descripcion ? el('p', { className: 'sub', textContent: v.objeto.descripcion }) : null, datosColeccionable(v.coleccionable, v.pieza)),
-      el('div', { className: 'objeto-baz-precio' }, precioDe(v.precio, v.moneda)));
-    if (v.mia) fila.lastChild.append(botonBazar('Quitar', { accion: 'bazar-quitar', venta: v.id }, aviso));
-    else if (d.cuenta) fila.lastChild.append(botonBazar('Comprar', { accion: 'bazar-comprar', venta: v.id }, aviso, 'boton'));
-    lista.append(fila);
+    const boton = v.mia ? botonBazar('Quitar de la venta', { accion: 'bazar-quitar', venta: v.id }, aviso) : d.cuenta ? botonBazar('Comprar', { accion: 'bazar-comprar', venta: v.id }, aviso, 'boton') : null;
+    lista.append(tarjetaObjeto({ objeto: v.objeto, coleccionable: v.coleccionable, pieza: v.pieza,
+      linea: el('p', { className: 'sub', textContent: `${nombreJuego(v.objeto.juego)} · ${v.mia ? 'tu venta' : 'vende '}` }, v.mia ? '' : el('a', { href: `/jugador/?u=${v.vendedorId}`, textContent: v.vendedor })) },
+    [el('div', { className: 'precio-grande-baz' }, el('span', { className: 'sub', textContent: 'Precio' }), precioDe(v.precio, v.moneda)), boton]));
   }
   if (!d.cuenta) t.append(el('a', { className: 'boton secundario', href: '#perfil', textContent: 'Entra para comprar y vender' }));
   t.append(lista, aviso); c.append(t);
@@ -133,14 +148,16 @@ export async function pintarBazar() {
     if (!mios.length) tb.append(el('p', { className: 'sub', textContent: d.bolsaDeObjetos.length ? 'Nada coincide con estos filtros.' : 'Aún no tienes objetos. Se consiguen crafteando en los juegos.' }));
     const av = el('p', { className: 'sub', role: 'status' });
     for (const x of mios) {
-      const fila = el('div', { className: 'objeto-baz' }, el('div', {}, el('strong', { textContent: x.objeto.nombre }), ' ', etiquetaRareza(x.objeto.rareza), el('p', { className: 'sub', textContent: nombreJuego(x.objeto.juego) }), datosColeccionable(x.coleccionable, x.id)));
-      if (x.venta) fila.append(el('div', { className: 'objeto-baz-precio' }, el('span', { className: 'sub', textContent: 'En venta · bloqueado' }), botonBazar('Quitar', { accion: 'bazar-quitar', venta: x.venta }, av)));
+      const linea = el('p', { className: 'sub', textContent: nombreJuego(x.objeto.juego) });
+      let fila;
+      if (x.venta) fila = tarjetaObjeto({ objeto: x.objeto, coleccionable: x.coleccionable, pieza: x.id, linea }, [el('span', { className: 'estado-baz', textContent: 'En venta' }), botonBazar('Quitar de la venta', { accion: 'bazar-quitar', venta: x.venta }, av)]);
       else {
+        fila = tarjetaObjeto({ objeto: x.objeto, coleccionable: x.coleccionable, pieza: x.id, linea });
         const moneda = el('select', { 'aria-label': `Moneda para ${x.objeto.nombre}` }, ...Object.entries(MONEDA).filter(([k]) => !d.monedas || d.monedas.includes(k)).map(([k, [t2]]) => el('option', { value: k, textContent: t2 })));
         const precio = el('input', { type: 'number', min: 0.00000001, step: 'any', placeholder: 'Precio', 'aria-label': `Precio de ${x.objeto.nombre}` });
         const vender = el('button', { type: 'button', className: 'boton secundario', textContent: 'Vender' });
         vender.addEventListener('click', () => accionBazar({ accion: 'bazar-vender', objeto: x.id, moneda: moneda.value, precio: Number(precio.value) }, av, vender));
-        fila.append(el('div', { className: 'acciones vender-baz' }, moneda, precio, vender));
+        fila.append(el('div', { className: 'pie-baz vender-baz' }, moneda, precio, vender));
       }
       tb.append(fila);
     }
@@ -161,7 +178,7 @@ function tarjetaMonedas(d) {
   const ofertas = d.ofertas || [];
   if (!ofertas.length) t.append(el('p', { className: 'sub', textContent: 'Aún no hay monedas a la venta.' }));
   for (const o of ofertas) {
-    const fila = el('div', { className: 'objeto-baz' },
+    const fila = el('div', { className: 'objeto-baz moneda-baz' },
       el('div', {}, el('strong', {}, precioDe(o.cantidad, o.moneda)), el('p', { className: 'sub' }, 'vende ', el('a', { href: `/jugador/?u=${o.vendedorId}`, textContent: o.vendedor }))),
       el('div', { className: 'objeto-baz-precio' }, precioDe(o.precio, o.cobra)));
     if (o.mia) fila.lastChild.append(botonBazar('Quitar', { accion: 'bazar-monedas-quitar', oferta: o.id }, aviso));
