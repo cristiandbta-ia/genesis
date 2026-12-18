@@ -11,6 +11,7 @@ import { sumarMonedas, pagarConDorada, aLaBolsa, cobrarMonedas, leerMonedas } fr
 import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
 import { grupos } from './_lib/grupos.js';
+import { exportarCalabaza, decorativosDe, conColeccion } from './_lib/querencia.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 const LUGARES_REPORTE = [...JUEGOS.map((j) => j.id), ...MULTI.map((m) => m.id), 'salon', 'tabla', 'tv', 'mercado', 'perfil', 'otro'];
@@ -35,6 +36,8 @@ export default async function handler(req, res) {
     } catch (_) { return res.status(200).json({ activo: false, error: 'No se pudo leer el perfil.' }); }
   }
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
+  // Querencia: la calabaza de una medalla del concurso pasa a tu perfil como coleccionable.
+  if (req.method === 'POST' && req.body && req.body.accion === 'querencia-exportar') return exportarCalabaza(req, res, u);
   // Perfil público: intereses y frase, seguir, publicar y borrar. Las cuentas de niño solo eligen intereses.
   const social = ['perfil-editar', 'seguir', 'publicar', 'borrar-publicacion'];
   if (req.method === 'POST' && req.body && social.includes(req.body.accion)) {
@@ -84,7 +87,8 @@ export default async function handler(req, res) {
       const n = nivelDe(s.xp);
       // Título: el que dio el equipo. Élite: el nivel que ganó jugando (C, B, A o S).
       const permisos = await permisosDe(u);
-      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(s), inventario: inventarioDe(s), guia: guiaDeRoles(s) });
+      const sv = conColeccion(s, await decorativosDe(u.id)); // tus coleccionables también van en la repisa
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), guia: guiaDeRoles(s) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     const b = req.body || {}; const { fecha, hora } = ahoraMexico(); const xp0 = s.xp;
@@ -128,9 +132,10 @@ export default async function handler(req, res) {
       return res.status(200).json({ activo: true, ok: true, avatar: s.avatar });
     } else if (b.accion === 'vitrina') {
       // Repisa y arma del perfil: solo objetos que tienes.
-      s.vitrina = normalizarVitrina(b, s);
+      const extra = await decorativosDe(u.id);
+      s.vitrina = normalizarVitrina(b, conColeccion(s, extra));
       await guardar(u, s);
-      return res.status(200).json({ activo: true, ok: true, vitrina: vitrinaDe(s) });
+      return res.status(200).json({ activo: true, ok: true, vitrina: vitrinaDe(conColeccion(s, extra)) });
     } else if (b.accion === 'tienda-dorada' || b.accion === 'tienda-protector') {
       // Tienda: monedas doradas a 20 de plata y protectores de racha a 5 de plata. Niños no compran.
       const [yo] = await sb(`perfiles?select=tipo&id=eq.${u.id}`);
