@@ -72,7 +72,7 @@ r = await llamar('A', cal); assert.ok(r.ok && r.repetida, 'una que ya llevó sí
 
 // Repisa: las calabazas que tienes aparecen como objetos decorativos, sin guardarse en el progreso.
 const deco = await decorativosDe('A');
-assert.equal(deco.length, TOPE_DIA); assert.equal(deco[0].icono, '🎃'); assert.match(deco[0].id, /^inv-\d+$/);
+assert.equal(deco.length, TOPE_DIA); assert.equal(deco[0].icono, '', 'sin el emoji de Halloween: se dibuja la calabaza tradicional'); assert.match(deco[0].id, /^inv-\d+$/);
 const tercera = deco.find((x) => x.dibujo.lugar === 3);
 assert.deepEqual(tercera.dibujo, { tipo: 'calabaza', lugar: 3, clase: 'enorme' }, 'la repisa sabe dibujar la calabaza con su medalla');
 assert.match(tercera.descripcion, /131\.4 cm, cultivada por PLAYER2 en la granja «La bQuerencia\/b»\. 3º lugar del concurso #2/, 'dice cuánto mide y quién la cultivó');
@@ -86,7 +86,7 @@ assert.equal(vitrinaDe({ ...s, vitrina: v }).decoracion[0], null, 'si ya no es t
 // El dibujo: la medalla lleva el lugar y la calabaza crece con su clase.
 const { calabazaSVG, colorMedalla } = await import('../multi/querencia/calabaza-svg.js');
 const chica = calabazaSVG({ lugar: 95, clase: 'pequena' }), grande = calabazaSVG({ lugar: 1, clase: 'magnifica' });
-assert.match(grande, />1º<\/text>/); assert.match(chica, />95º<\/text>/); assert.match(grande, /aria-label="Calabaza magnífica, 1º lugar"/);
+assert.match(grande, />1º<\/text>/); assert.match(calabazaSVG({ lugar: 5, clase: 'gigante' }, 40), /r="15"[^>]*\/>.*>5º<\/text>/, 'en la repisa la medalla del 5º se ve grande'); assert.match(chica, />95º<\/text>/); assert.match(grande, /aria-label="Calabaza magnífica, 1º lugar"/);
 const alto = (t) => Number(/<ellipse cx="27" cy="([\d.]+)" rx="[\d.]+" ry="([\d.]+)" fill="#f[7f][a-f0-9]+"/.exec(t)[2]);
 assert.ok(alto(grande) > alto(chica) * 1.5, 'la magnífica se ve mucho más grande que la pequeña');
 assert.equal(colorMedalla(2), '#f2c14e'); assert.equal(colorMedalla(98), '#9b7fd1');
