@@ -2,6 +2,7 @@
 // Guarda en tu cuenta con { accion: 'avatar' } en /api/progreso.
 import { cuenta } from './genesis.js';
 import { PARTES, avatarSVG, normalizar, alAzar } from './avatar.js';
+import { calabazaSVG } from '../multi/querencia/calabaza-svg.js';
 
 const el = (tag, props = {}, ...hijos) => {
   const n = document.createElement(tag);
@@ -102,7 +103,8 @@ export async function abrirEditorVitrina(tipo, alGuardar = () => {}) {
     if (repisa) {
       cuerpo.append(el('div', { className: 'vitrina-huecos' }, ...deco.map((id, k) => {
         const o = porId(id);
-        const b = el('button', { type: 'button', className: `vitrina-hueco${k === lugar ? ' elegido' : ''}`, 'aria-label': o ? `Lugar ${k + 1}: ${o.nombre}` : `Lugar ${k + 1}: vacío`, textContent: o ? o.icono : '' });
+        const b = el('button', { type: 'button', className: `vitrina-hueco${k === lugar ? ' elegido' : ''}`, 'aria-label': o ? `Lugar ${k + 1}: ${o.nombre}` : `Lugar ${k + 1}: vacío`, textContent: o && !o.dibujo ? o.icono : '' });
+        if (o && o.dibujo) b.innerHTML = calabazaSVG(o.dibujo, 36);
         b.addEventListener('click', () => { lugar = k; pintar(); });
         return b;
       })));
@@ -121,7 +123,8 @@ export async function abrirEditorVitrina(tipo, alGuardar = () => {}) {
     }
     cuerpo.append(el('div', { className: 'vitrina-objetos' }, ...mios.map((o) => {
       const puesto = repisa ? deco.includes(o.id) : arma === o.id;
-      const b = el('button', { type: 'button', className: `vitrina-objeto${puesto ? ' elegido' : ''}`, textContent: `${o.icono} ${o.nombre}` });
+      const b = el('button', { type: 'button', className: `vitrina-objeto${puesto ? ' elegido' : ''}`, title: o.descripcion || o.nombre, textContent: o.dibujo ? ` ${o.nombre}` : `${o.icono} ${o.nombre}` });
+      if (o.dibujo) { const d = el('span', { className: 'vitrina-dibujo' }); d.innerHTML = calabazaSVG(o.dibujo, 28); b.prepend(d); }
       b.addEventListener('click', () => {
         if (repisa) { deco = deco.map((x) => (x === o.id ? null : x)); deco[lugar] = o.id; lugar = Math.min(5, lugar + 1); } else arma = o.id;
         guardar.disabled = false; pintar();

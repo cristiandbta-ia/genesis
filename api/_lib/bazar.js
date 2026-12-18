@@ -16,6 +16,7 @@ import { leerMonedas, visibles } from './monedas.js';
 import { cambiarProgresoDe, ahoraMexico } from './progreso.js';
 import { registrarCompraBazar } from '../../comun/progreso.js';
 import { permisosDe } from './permisos.js';
+import { descripcionCalabaza } from '../../multi/querencia/calabaza-svg.js';
 
 export const MONEDAS_BAZAR = ['comun', 'dorada', 'diamante', 'bq'];
 export const COMISION = 0.02;
@@ -49,7 +50,11 @@ async function coleccionables(filas) {
   return (x) => {
     if (!x) return null;
     const e = exps.find((y) => y.inventario === x.id);
-    if (e) return { tipo: 'calabaza', ejemplar: x.ejemplar || null, copias: null, codigo: x.codigo || null, autor: e.usuario_id, autorNombre: n[e.usuario_id] || 'Jugador', altura: e.datos && e.datos.altura, concurso: e.datos && e.datos.concurso };
+    if (e) {
+      const d = e.datos || {}; const autorNombre = n[e.usuario_id] || 'Jugador';
+      return { tipo: 'calabaza', ejemplar: x.ejemplar || null, copias: null, codigo: x.codigo || null, autor: e.usuario_id, autorNombre, altura: d.altura, concurso: d.concurso, lugar: d.lugar, clase: d.clase, granja: d.granja || null,
+        descripcion: descripcionCalabaza({ ...d, granjero: autorNombre }) };
+    }
     const o = obras.find((y) => y.objeto === x.objeto); if (!o) return null;
     return { obra: o.id, tipo: o.tipo, ejemplar: x.ejemplar || null, copias: o.copias, codigo: x.codigo || null, autor: o.autor, autorNombre: n[o.autor] || 'Jugador' };
   };
@@ -71,8 +76,11 @@ export async function bazar(req, res, u) {
       const n = await nombresDe([x.dueno, ...ops.flatMap((o) => [o.vendedor, o.comprador])]);
       const [o] = await sb(`objetos?select=id,juego,nombre,rareza&id=eq.${encodeURIComponent(x.objeto)}`);
       const col = (await coleccionables([x]))(x);
-      return res.status(200).json({ activo: true, pieza: { id: x.id, objeto: o || { id: x.objeto, nombre: x.objeto }, coleccionable: col, dueno: x.dueno, duenoNombre: n[x.dueno] || 'Jugador' },
-        historial: ops.map((p) => ({ fecha: p.creado, tipo: p.venta ? 'reventa' : 'primera', vendedor: p.vendedor, vendedorNombre: n[p.vendedor] || 'Jugador', comprador: p.comprador, compradorNombre: n[p.comprador] || 'Jugador', moneda: p.moneda, precio: Number(p.precio), regalia: Number(p.regalia || 0) })) });
+      // Calabazas de Querencia: el historial empieza cuando su granjero la llevó del juego a Genesis.
+      const [ex] = col && col.tipo === 'calabaza' ? await sb(`exportes_juego?select=usuario_id,oro_pagado,datos,creado&inventario=eq.${id}`) : [];
+      const origen = ex ? { fecha: ex.creado, tipo: 'cultivo', granjero: ex.usuario_id, granjeroNombre: col.autorNombre, oro: ex.oro_pagado, lugar: ex.datos && ex.datos.lugar, concurso: ex.datos && ex.datos.concurso, granja: ex.datos && ex.datos.granja } : null;
+      return res.status(200).json({ activo: true, pieza: { id: x.id, objeto: o || { id: x.objeto, nombre: x.objeto }, coleccionable: col, dueno: x.dueno, duenoNombre: n[x.dueno] || 'Jugador' }, origen,
+        historial: ops.map((p) => ({ fecha: p.creado, tipo: ex ? 'venta' : p.venta ? 'reventa' : 'primera', vendedor: p.vendedor, vendedorNombre: n[p.vendedor] || 'Jugador', comprador: p.comprador, compradorNombre: n[p.comprador] || 'Jugador', moneda: p.moneda, precio: Number(p.precio), regalia: Number(p.regalia || 0) })) });
     }
     const [ventas0, bolsa] = await Promise.all([
       sb('baz_ventas?select=id,inventario,vendedor,moneda,precio,creado&activa=eq.true&order=creado.desc&limit=300'),

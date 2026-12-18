@@ -3,7 +3,9 @@
 // y lo que se muestra en s.vitrina = { decoracion: [id|null ×6], arma: id|null }. Aún no hay forma de conseguir objetos.
 export const HUECOS = 6;
 const lista = (s, k) => (s && s.objetos && Array.isArray(s.objetos[k]) ? s.objetos[k] : []);
-const limpio = (o) => (o ? { id: String(o.id), nombre: String(o.nombre || '').slice(0, 40), icono: String(o.icono || '').slice(0, 8) } : null);
+// Un objeto puede traer su dibujo (por ahora, calabazas de Querencia con su medalla) y su descripción.
+const dibujoLimpio = (d) => (d && d.tipo === 'calabaza' ? { tipo: 'calabaza', lugar: Math.max(1, Math.min(100, Math.round(Number(d.lugar)) || 50)), clase: String(d.clase || '').slice(0, 12) } : undefined);
+const limpio = (o) => (o ? { id: String(o.id), nombre: String(o.nombre || '').slice(0, 40), icono: String(o.icono || '').slice(0, 8), dibujo: dibujoLimpio(o.dibujo), descripcion: o.descripcion ? String(o.descripcion).slice(0, 200) : undefined } : null);
 
 // Lo que se ve en el perfil (objetos completos, no solo ids).
 export function vitrinaDe(s) {
