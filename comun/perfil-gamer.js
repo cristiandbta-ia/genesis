@@ -6,6 +6,7 @@ import { etiquetaDe, ROLES, PERSONAJES, INTERESES, etapaDe } from './progreso.js
 import { COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { portadaJuego } from './arte.js';
 import { avatarSVG } from './avatar.js';
+import { calabazaSVG } from '../multi/querencia/calabaza-svg.js';
 import { abrirEditorAvatar, abrirEditorVitrina } from './avatar-editor.js';
 import { nombreRed } from './redes.js';
 import { JUEGOS } from '../juegos/catalogo.js';
@@ -29,7 +30,8 @@ const vitrina = (p, editable = false) => {
   const repisa = el('div', { className: 'gamer-repisa', title: 'Repisa: aquí van tus objetos decorativos' },
     ...Array.from({ length: 6 }, (_, k) => {
       const o = objetos[k];
-      return el('span', { className: `gamer-hueco${o ? ' lleno' : ''}`, title: o?.nombre || 'Lugar vacío', textContent: o?.icono || '' });
+      if (o && o.dibujo && o.dibujo.tipo === 'calabaza') { const h = el('span', { className: 'gamer-hueco lleno con-dibujo', title: o.descripcion || o.nombre }); h.innerHTML = calabazaSVG(o.dibujo, 40); return h; }
+      return el('span', { className: `gamer-hueco${o ? ' lleno' : ''}`, title: o?.descripcion || o?.nombre || 'Lugar vacío', textContent: o?.icono || '' });
     }));
   const arma = p.arma
     ? el('div', { className: 'gamer-arma lleno', title: p.arma.nombre || 'Arma' })

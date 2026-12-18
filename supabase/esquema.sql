@@ -1396,3 +1396,30 @@ end $$;
 
 revoke execute on function public.querencia_rareza(int), public.querencia_exportar(uuid, text, int, numeric, text, int, int), public.baz_comprar(bigint, uuid) from public, anon, authenticated;
 grant execute on function public.querencia_rareza(int), public.querencia_exportar(uuid, text, int, numeric, text, int, int), public.baz_comprar(bigint, uuid) to service_role;
+
+-- ===== Calabazas: la granja donde se cultivó (18 dic, migración querencia_exportar_granja) =====
+drop function if exists public.querencia_exportar(uuid, text, int, numeric, text, int, int);
+create or replace function public.querencia_exportar(p_usuario uuid, p_clave text, p_lugar int, p_altura numeric, p_clase text, p_concurso int, p_oro int, p_granja text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare ya record; obj text; n int; inv bigint; cod text;
+begin
+  if p_lugar < 1 or p_lugar > 100 then raise exception 'lugar'; end if;
+  perform pg_advisory_xact_lock(hashtext('querencia:' || p_clave));
+  select * into ya from exportes_juego where juego = 'querencia' and clave = p_clave;
+  if ya.id is not null then
+    return jsonb_build_object('repetida', true, 'mia', ya.usuario_id = p_usuario, 'inventario', ya.inventario, 'codigo', (select codigo from inventario where id = ya.inventario));
+  end if;
+  obj := 'querencia-calabaza-' || p_lugar;
+  insert into objetos (id, juego, nombre, rareza, descripcion)
+    values (obj, 'querencia', 'Calabaza del ' || p_lugar || 'º lugar', querencia_rareza(p_lugar), 'Calabaza que ganó la medalla del ' || p_lugar || 'º lugar en el concurso de Querencia.')
+    on conflict (id) do nothing;
+  perform pg_advisory_xact_lock(hashtext(obj));
+  select coalesce(max(ejemplar), 0) + 1 into n from inventario where objeto = obj;
+  cod := 'GEN-Q' || p_lugar || '-' || n;
+  insert into inventario (objeto, dueno, origen, ejemplar, codigo) values (obj, p_usuario, 'querencia', n, cod) returning id into inv;
+  insert into exportes_juego (juego, clave, usuario_id, inventario, datos, oro_pagado)
+    values ('querencia', p_clave, p_usuario, inv, jsonb_strip_nulls(jsonb_build_object('lugar', p_lugar, 'altura', p_altura, 'clase', p_clase, 'concurso', p_concurso, 'granja', left(p_granja, 24))), p_oro);
+  return jsonb_build_object('repetida', false, 'mia', true, 'inventario', inv, 'ejemplar', n, 'codigo', cod, 'objeto', obj, 'rareza', querencia_rareza(p_lugar));
+end $$;
+revoke execute on function public.querencia_exportar(uuid, text, int, numeric, text, int, int, text) from public, anon, authenticated;
+grant execute on function public.querencia_exportar(uuid, text, int, numeric, text, int, int, text) to service_role;

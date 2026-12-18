@@ -550,3 +550,13 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .boton .cifra-moneda{margin-left:4px}
 .boton .cifra-moneda .ico-moneda{width:15px;height:15px}
 .solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Coleccionables con dibujo (calabazas de Querencia con su medalla) */
+.coleccionable.con-dibujo{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+.coleccionable.con-dibujo>.coleccionable-dibujo{grid-row:span 3}
+.coleccionable-desc{margin:0;font-size:.85rem}
+.gamer-hueco.con-dibujo svg{width:100%;height:auto;max-height:40px}
+.vitrina-hueco svg,.vitrina-dibujo svg{display:block;margin:auto}
+.vitrina-dibujo{display:inline-block;vertical-align:middle}
+.coleccionable.con-dibujo>.coleccionable-historial{grid-column:1/-1}
+.coleccionable.con-dibujo>button{justify-self:start}

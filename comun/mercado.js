@@ -6,6 +6,7 @@ import { refrescarBarra } from './barra.js';
 import { abrir as abrirLibro, prepararPantalla } from './lector.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
+import { calabazaSVG } from '../multi/querencia/calabaza-svg.js';
 import { ROLES, PERSONAJES, rarezaActual } from './progreso.js';
 import { pintarTiendaMonedas } from './tienda.js';
 
@@ -57,7 +58,10 @@ const precioDe = (n, m) => el('span', { className: 'precio-baz', title: `${cifra
 // Coleccionable: número de ejemplar, código y autor; «Historial» muestra dueños y precios de la pieza.
 function datosColeccionable(x, pieza) {
   if (!x) return null;
-  const caja = el('div', { className: 'coleccionable' },
+  const dibujo = x.tipo === 'calabaza' ? el('span', { className: 'coleccionable-dibujo' }) : null;
+  if (dibujo) dibujo.innerHTML = calabazaSVG({ lugar: x.lugar, clase: x.clase }, 72);
+  const caja = el('div', { className: `coleccionable${dibujo ? ' con-dibujo' : ''}` }, dibujo,
+    x.descripcion ? el('p', { className: 'coleccionable-desc', textContent: x.descripcion }) : null,
     el('span', { className: 'coleccionable-num', textContent: x.copias == null ? `nº ${x.ejemplar || '?'}${x.altura ? ` · ${x.altura} cm` : ''}` : x.ejemplar ? `${x.ejemplar}/${x.copias}` : `de ${x.copias}` }),
     el('span', { className: 'sub' }, `Coleccionable${x.codigo ? ` · ${x.codigo}` : ''} · de `, el('a', { href: `/jugador/?u=${x.autor}`, textContent: x.autorNombre })));
   const hist = el('div', { className: 'coleccionable-historial', hidden: true });
@@ -67,8 +71,10 @@ function datosColeccionable(x, pieza) {
     hist.hidden = false; hist.textContent = 'Un momento…';
     try {
       const d = await api(`/api/biblioteca?bazar=pieza&id=${pieza}`); hist.textContent = '';
+      const fechaH = (f) => new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+      if (d.origen) hist.append(el('p', { className: 'sub' }, `${fechaH(d.origen.fecha)} · Cultivada${d.origen.granja ? ` en «${d.origen.granja}»` : ''} por `, el('a', { href: `/jugador/?u=${d.origen.granjero}`, textContent: d.origen.granjeroNombre }), `, ${d.origen.lugar}º lugar del concurso #${d.origen.concurso}, y llevada de Querencia a Genesis por ${Number(d.origen.oro || 0).toLocaleString('es-MX')} de oro`));
       if (!d.historial.length) hist.append(el('p', { className: 'sub', textContent: 'Aún no cambia de dueño.' }));
-      for (const h of d.historial) hist.append(el('p', { className: 'sub' }, `${new Date(h.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })} · ${h.tipo === 'primera' ? 'Primera venta' : 'Reventa'}: `, el('a', { href: `/jugador/?u=${h.vendedor}`, textContent: h.vendedorNombre }), ' → ', el('a', { href: `/jugador/?u=${h.comprador}`, textContent: h.compradorNombre }), ' · ', precioDe(h.precio, h.moneda), h.regalia ? ` · ${cifra(h.regalia, h.moneda)} al autor` : ''));
+      for (const h of d.historial) hist.append(el('p', { className: 'sub' }, `${new Date(h.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })} · ${h.tipo === 'primera' ? 'Primera venta' : h.tipo === 'venta' ? 'Venta' : 'Reventa'}: `, el('a', { href: `/jugador/?u=${h.vendedor}`, textContent: h.vendedorNombre }), ' → ', el('a', { href: `/jugador/?u=${h.comprador}`, textContent: h.compradorNombre }), ' · ', precioDe(h.precio, h.moneda), h.regalia ? ` · ${cifra(h.regalia, h.moneda)} al autor` : ''));
       hist.append(el('p', { className: 'sub' }, 'Hoy es de ', el('a', { href: `/jugador/?u=${d.pieza.dueno}`, textContent: d.pieza.duenoNombre }), '.'));
     } catch (err) { hist.textContent = err.message; }
   });
