@@ -2,7 +2,7 @@
 import * as L from './logica.js';
 import * as R from './ranuras.js';
 import { calabazaSVG, descripcionCalabaza } from './calabaza-svg.js';
-import { THREE, rnd, lerp, clamp, renderer, scene, cam, view, resize, placeCam, setQuality, MAKERS, getCropGeo, makeHen, makeCow, makeFarmer, makeSheep, makeVillager, makeBarrow, beeGeo, fishGeo, makeFestival, makeCalStage, setFruits, signTex, arrow, ship, shipCargo, PIER_X, pier, setPier, rowboat, cars, truck, orderCar, truckLoad, WORLD, beam, boardMesh, foamMesh, uTime, applyDay, day, removeHalos, G } from './mundo.js';
+import { THREE, rnd, lerp, clamp, renderer, scene, cam, view, resize, placeCam, setQuality, MAKERS, getCropGeo, makeHen, makeCow, makeFarmer, makeSheep, makeVillager, makeBarrow, beeGeo, fishGeo, makeFestival, makeCalStage, makePlaza, setFruits, signTex, arrow, ship, shipCargo, PIER_X, pier, setPier, rowboat, cars, truck, orderCar, truckLoad, WORLD, beam, boardMesh, foamMesh, uTime, applyDay, day, removeHalos, G } from './mundo.js';
 
 const $ = id => document.getElementById(id);
 const hot = window.claude?.hot;
@@ -23,10 +23,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) repor
 let S, dayT = .12;
 // Donde se guarda: el teléfono, o la memoria si el navegador no deja (así el juego no se detiene)
 const ST = NUBE ? NUBE.st : (() => { try { const k = '__q'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; } catch (e) { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
-function aplicar(d) { // pone una partida leída y adelanta lo que creció mientras no estabas (hasta 8 horas)
-  S = d.S; dayT = d.dayT; awayMsg = 0;
-  const away = Math.min(8 * 3600, Math.max(0, (Date.now() - (d.at || Date.now())) / 1000));
-  if (away > 5) { for (let k = 0; k < away; k += 1) L.tick(S, Math.min(1, away - k)); S.events = S.events.filter(e => e.type === 'nivel' || e.type === 'logro'); awayMsg = away; }
+function aplicar(d) { // pone una partida leída. Desde la versión 5 la granja no avanza mientras está cerrada: te espera
+  S = d.S; dayT = d.dayT; awayMsg = Math.max(0, (Date.now() - (d.at || Date.now())) / 1000);
 }
 function load() {
   if (NUBE?.invitado) try { if (R.adoptar(ST, SAVE, NUBE.invitado, L.leerPartida)) NUBE.marcarAdoptado(); } catch (e) { } // lo jugado sin cuenta en este teléfono pasa a la cuenta una vez
@@ -47,6 +45,9 @@ addEventListener('visibilitychange', () => { if (document.hidden) { save(); NUBE
 addEventListener('pagehide', () => { save(); NUBE?.empujar(true); reportarXP(); }); // salir con «Volver a Genesis», atrás del navegador o cerrar la pestaña
 addEventListener('click', e => { if (e.target.closest?.('a[href]')) save(); }, true);
 
+const doneK = d => typeof d === 'string' ? d : d.k; // una tanda lista: su producto
+const packTxt = (k, q) => L.packOf(k) > 1 && q >= L.packOf(k) ? ` (${Math.floor(q / L.packOf(k))} paq.${q % L.packOf(k) ? ` + ${q % L.packOf(k)}` : ''})` : '';
+const money = v => Number.isInteger(v) ? v : v.toFixed(2).replace(/0$/, '');
 /* ============ Íconos ============ */
 const SVG = {
   trigo: '<path d="M16 30V10" stroke="#b98a2a" stroke-width="2"/><g fill="#f2c14e"><ellipse cx="12" cy="10" rx="3" ry="5" transform="rotate(-25 12 10)"/><ellipse cx="20" cy="10" rx="3" ry="5" transform="rotate(25 20 10)"/><ellipse cx="12" cy="18" rx="3" ry="5" transform="rotate(-25 12 18)"/><ellipse cx="20" cy="18" rx="3" ry="5" transform="rotate(25 20 18)"/><ellipse cx="16" cy="5" rx="2.6" ry="4.5"/></g>',
@@ -91,6 +92,7 @@ Object.assign(SVG, {
   flan: '<path d="M8 26 L11 12 H21 L24 26Z" fill="#f2c46a"/><path d="M11 12 H21 L20 16 H12Z" fill="#a0522d"/><ellipse cx="16" cy="27" rx="11" ry="2.5" fill="#e8dcc4"/>',
   lavanda: '<g fill="#9b7fd1">' + [8, 13, 18, 23].map((x, k) => `<path d="M${x} 29 V${12 - (k % 2) * 3}" stroke="#6f9a5a" stroke-width="1.6"/><ellipse cx="${x}" cy="${9 - (k % 2) * 3}" rx="2.6" ry="5"/>`).join('') + '</g>',
   furor: '<path d="M16 3 C18 9 25 11 25 19 A9 9 0 0 1 7 19 C7 14 10 12 11 8 C13 11 13 13 15 13 C16 10 15 7 16 3Z" fill="#ff7a3d"/><path d="M16 14 C17 17 21 18 21 22 A5 5 0 0 1 11 22 C11 19 14 18 16 14Z" fill="#ffd23f"/>',
+  harina_maiz: '<path d="M7 11 Q7 6 16 6 Q25 6 25 11 L27 28 H5Z" fill="#f5d98a" stroke="#d1a94a" stroke-width="1.5"/><path d="M11 6 L16 2 L21 6" stroke="#b98a2a" stroke-width="2" fill="none"/><ellipse cx="16" cy="19" rx="3.5" ry="6" fill="#f5d547"/><path d="M14.5 15v8M17.5 15v8" stroke="#e0b52e" stroke-width="1"/>',
   tortillas: '<ellipse cx="16" cy="22" rx="13" ry="5" fill="#e8c46a"/><ellipse cx="16" cy="18" rx="13" ry="5" fill="#f0d27a"/><ellipse cx="16" cy="14" rx="13" ry="5" fill="#f6dc8e"/><circle cx="11" cy="14" r="1" fill="#c9a24a"/><circle cx="19" cy="13" r="1.2" fill="#c9a24a"/>',
   galletas: '<circle cx="12" cy="14" r="8" fill="#d99a4e"/><circle cx="21" cy="20" r="8" fill="#c98a3e"/><circle cx="10" cy="12" r="1.4" fill="#5a3b22"/><circle cx="14" cy="16" r="1.2" fill="#5a3b22"/><circle cx="20" cy="18" r="1.4" fill="#5a3b22"/><circle cx="23" cy="22" r="1.2" fill="#5a3b22"/>',
   palomitas: '<path d="M7 14 H25 L22 29 H10Z" fill="#e8384f"/><path d="M10 14 L11.5 29 M16 14 V29 M22 14 L20.5 29" stroke="#fff" stroke-width="2"/><g fill="#fff1c2"><circle cx="10" cy="12" r="3.5"/><circle cx="15" cy="9" r="4"/><circle cx="20" cy="11" r="3.5"/><circle cx="24" cy="13" r="3"/><circle cx="13" cy="13" r="3"/></g>',
@@ -342,7 +344,7 @@ function updateBubbles() {
     if (e.type === 'tienda') { const tr = S.tienda.trend; if (tr) bubble(e.id, wp(e, 3.2), `${icon('furor', 1)}<span>Furor</span>${icon(tr.k, 1)}`, 'hi', () => openTienda()); else if (!L.shopUnits(S) && Object.keys(S.inv).some(k => L.isOrg(k))) bubble(e.id, wp(e, 3.2), `<span>Poner a la venta</span>`, '', () => openTienda()); }
     if (L.MAKERS_AT[e.type] && (e.type !== 'casa' || S.level >= 7)) {
       const y = { molino: 3.4, casa: 4, granero: 4.2 }[e.type] || 3.2;
-      if (e.done.length) bubble(e.id, wp(e, y), `${icon(e.done[0], 1)}×${e.done.length}`, '', () => entTap(e));
+      if (e.done.length) bubble(e.id, wp(e, y), `${icon(doneK(e.done[0]), 1)}×${e.done.length}`, '', () => entTap(e));
       else if (e.queue.some(q => !q.wait)) bubble(e.id, wp(e, y), `<span class="ring" style="--p:${Math.round(e.queue.find(q => !q.wait).prog * 100)}"></span>`, '', () => entTap(e));
       else if (e.queue.length) bubble(e.id, wp(e, y), `${icon(e.queue[0].rec, 1)}<span>Esperando insumos</span>`, 'dim', () => entTap(e));
       else if (e.type !== 'casa' && e.type !== 'granero' && Object.entries(L.RECIPES).some(([k, r]) => r.at === e.type && r.lv <= S.level && L.cakeOk(S, k) && L.has(S, r.needs))) bubble(e.id, wp(e, y), `<span>Producir</span>`, '', () => entTap(e));
@@ -353,6 +355,7 @@ function updateBubbles() {
   const ready = S.town.filter(o => L.has(S, o.items)).length;
   if (mode === 'granja' && ready) bubble('board', new THREE.Vector3(L.BOARD.i + .5, 2.1, L.BOARD.j + .5), `<span>¡Listo!</span> ${ready}`, '', () => openPedidos('camion'));
   if (mode === 'granja' && S.fest.stage === 'mision' && S.level >= 3 && L.festSteps(S).filter(x => !x.done).length) { const c = S.ents.find(e => e.type === 'casa'); if (!showCasa()) bubble('fest', wp(c, 3.4).add(new THREE.Vector3(1.6, 0, 1.2)), `${icon('pastel', 1)}<span>Festival</span>`, 'hi', () => openPedidos('festival')); }
+  if (mode === 'granja' && S.plaza?.broken && L.plazaReady(S)) { const [x, z] = L.plazaCenter(); bubble('plaza', new THREE.Vector3(x, 1.6, z), `<span>Reparar plaza · <i class="coin"></i> ${L.PLAZA.cost}</span>`, 'hi', () => ACT.plaza()); }
   if (mode === 'granja' && S.receta?.stage === 'aqui' && seller) bubble('vend', seller.g.position.clone().add(new THREE.Vector3(0, 1.6, 0)), `${icon('pastel', 1)}<span>Vendedor</span>`, 'hi', () => openPedidos('vendedor'));
   if (mode === 'granja' && S.concurso.stage === 'abierto' && calG) bubble('calc', new THREE.Vector3(calG.userData.x, 2.4, calG.userData.z), `${icon('calabaza', 1)}<span>Cierra ${mmss(L.CAL.open - S.concurso.t)}</span>`, 'hi', () => openCalabazas(S.concurso.entry ? 'concurso' : 'alacena'));
   // 23: con el concurso anunciado o abierto, la casa dice cuál es tu siguiente paso para participar.
@@ -391,7 +394,7 @@ function fail(r) { if (r && r.msg) { toast(r.msg); sfx('error'); } }
 /* ============ Interfaz: barra de arriba ============ */
 let shownXp = -1;
 function hud() {
-  $('cn').textContent = S.coins; $('st').textContent = S.stars; $('wt').textContent = S.water; $('ch').textContent = L.charm(S);
+  pausaUI(); plazaSync(); $('cn').textContent = S.coins; $('st').textContent = S.stars; $('wt').textContent = S.water; $('ch').textContent = L.charm(S);
   $('lvn').textContent = S.level;
   const need = L.xpFor(S.level), max = S.level >= L.LEVEL_MAX;
   $('xpt').textContent = max ? 'Nivel máximo' : `${S.xp} / ${need} XP`;
@@ -518,9 +521,9 @@ function tiendaR() {
   const name = S.shopName || '', T = S.tienda, V = L.SHOPV, units = L.shopUnits(S), tr = T.trend;
   const head = `<div class="card"><b>Nombre de tu tienda</b><div class="row"><input id="shopName" maxlength="24" placeholder="Mi tienda" value="${name.replace(/"/g, '&quot;')}" style="flex:1;font:inherit;padding:10px;border-radius:12px;border:2px solid #e6d7bd;background:#fff"><button class="btn g" data-a="nombre">Guardar</button></div></div>`;
   const trend = tr ? `<div class="card furor"><div class="row sp"><span class="row">${icon('furor')}<span><b>¡Furor por ${lower(tr.k)}!</b><br><span class="muted">Se vende todo lo que pongas de ${lower(tr.k)} por ${mmss(tr.t)}.</span></span></span>${icon(tr.k)}</div></div>` : `<div class="card"><span class="row">${icon('furor')}<span class="muted">De vez en cuando un producto se pone de moda y se vende todo lo que tengas de él por 2 minutos.</span></span></div>`;
-  const shelf = Object.entries(T.stock).sort((a, b) => L.ITEMS[a[0]].price - L.ITEMS[b[0]].price).map(([k, q]) => `<div class="card"><div class="row sp"><span class="row">${icon(k)}<span><b>${nameOf(k)}</b> ×${q}${tr?.k === k ? ' <span class="need furor">Furor</span>' : ''}<br><span class="muted">Se vende a <i class="coin"></i> ${L.shopPrice(S, k)} cada uno</span></span></span><button class="btn q" data-a="tQuitar" data-k="${k}">Quitar</button></div></div>`).join('');
+  const shelf = Object.entries(T.stock).sort((a, b) => L.ITEMS[a[0]].price - L.ITEMS[b[0]].price).map(([k, q]) => `<div class="card"><div class="row sp"><span class="row">${icon(k)}<span><b>${nameOf(k)}</b> ×${q}${packTxt(k, q)}${tr?.k === k ? ' <span class="need furor">Furor</span>' : ''}<br><span class="muted">${L.packOf(k) > 1 ? `Se vende por paquete de 12 a <i class="coin"></i> ${Math.round(L.shopPrice(S, k) * 12)}` : `Se vende a <i class="coin"></i> ${L.shopPrice(S, k)} cada uno`}</span></span></span><button class="btn q" data-a="tQuitar" data-k="${k}">Quitar</button></div></div>`).join('');
   const have = Object.keys(S.inv).filter(k => L.isOrg(k) && S.inv[k] > 0).sort((a, b) => L.ITEMS[a].price - L.ITEMS[b].price);
-  const put = have.map(k => `<div class="card"><div class="row sp"><span class="row">${icon(k)}<span><b>${nameOf(k)}</b> ×${S.inv[k]}${tr?.k === k ? ' <span class="need furor">Furor</span>' : ''}<br><span class="muted">Vale ${L.ITEMS[k].price}; en la tienda, ${L.shopPrice(S, k)}</span></span></span><span class="row"><button class="btn q" data-a="tPoner" data-k="${k}" data-q="1">+1</button><button class="btn g" data-a="tPoner" data-k="${k}" data-q="99">Todo</button></span></div></div>`).join('');
+  const put = have.map(k => `<div class="card"><div class="row sp"><span class="row">${icon(k)}<span><b>${nameOf(k)}</b> ×${S.inv[k]}${packTxt(k, S.inv[k])}${tr?.k === k ? ' <span class="need furor">Furor</span>' : ''}<br><span class="muted">Vale ${money(L.ITEMS[k].price)}; en la tienda, ${money(L.shopPrice(S, k))}${L.packOf(k) > 1 ? ` (paquete de 12: ${Math.round(L.shopPrice(S, k) * 12)})` : ''}</span></span></span><span class="row"><button class="btn q" data-a="tPoner" data-k="${k}" data-q="${L.packOf(k)}">${L.packOf(k) > 1 ? '+1 paq.' : '+1'}</button><button class="btn g" data-a="tPoner" data-k="${k}" data-q="99">Todo</button></span></div></div>`).join('');
   const easy = L.shopItems(S).slice(0, 4).map(k => nameOf(k).toLowerCase()).join(', ');
   return head + trend + `<div class="card"><div class="row sp"><b>En los estantes</b><span>${units}/${V.cap}</span></div><div class="bar2"><i style="width:${Math.min(100, units / V.cap * 100)}%"></i></div><span class="muted">Cada ${V.every} s la gente compra entre ${Math.round(V.min * 100)} % y ${Math.round(V.max * 100)} % de lo que hay, y paga ${Math.round((L.SHOP_RATE - 1) * 100)} % más de lo que vale.</span></div>` + (shelf || '<div class="card muted">Tus estantes están vacíos. Pon a la venta tus productos orgánicos.</div>') +
     `<b class="unt">Poner a la venta</b>` + (put || `<div class="card muted">No tienes productos orgánicos en el granero. Los más fáciles de hacer: ${easy || 'pan y tortillas'}.</div>`);
@@ -547,7 +550,7 @@ ACT.recetaHuevos = () => { const r = L.recetaEggs(S); if (!r.ok) return fail(r);
 function festR() {
   const f = S.fest;
   if (f.stage === 'fiesta') return `<div class="card"><b>¡El festival está en marcha!</b><span class="muted">El pueblo vino a celebrar y a comprar tus pasteles. Termina en ${fmtT(Math.max(0, L.FEST.party - f.t))}.</span></div>`;
-  const steps = L.festSteps(S).map(st => `<div class="card"><div class="row sp"><span class="row">${st.give ? icon(st.give) : ''}<span>${st.done ? '✓ ' : ''}${st.txt}${st.give ? ` <span class="need ${st.done ? 'ok' : ''}">${st.have}/${st.q}</span>` : ''}</span></span>${st.give && !st.done ? `<button class="btn g" data-a="festival" data-k="${st.give}" ${(S.inv[st.give] || 0) ? '' : 'disabled'}>Enviar</button>` : ''}</div></div>`).join('');
+  const steps = L.festSteps(S).map(st => `<div class="card"><div class="row sp"><span class="row">${st.give ? icon(st.give) : ''}<span>${st.done ? '✓ ' : ''}${st.txt}${st.give ? ` <span class="need ${st.done ? 'ok' : ''}">${st.have}/${st.q}</span>` : ''}</span></span>${st.give && !st.done ? `<button class="btn g" data-a="festival" data-k="${st.give}" ${(S.inv[st.give] || 0) ? '' : 'disabled'}>Enviar</button>` : ''}${st.k === 'plaza' && !st.done ? (L.plazaReady(S) ? `<button class="btn g" data-a="plaza" ${S.coins >= L.PLAZA.cost ? '' : 'disabled'}><i class="coin"></i> ${L.PLAZA.cost}</button>` : `<span class="muted">Nivel ${L.PLAZA.lv} o minuto ${Math.round(L.PLAZA.at / 60)}</span>`) : ''}</div></div>`).join('');
   return `<div class="card"><b>Festival de pasteles del pueblo</b><span class="muted">Tu primera gran misión. Cuando todo esté listo, el pueblo decora la granja, viene a celebrar y compra tus pasteles. Premio: <i class="coin"></i> ${L.FEST.coins}, <i class="star"></i> ${L.FEST.stars} y el kiosco del festival.</span></div>` + steps;
 }
 ACT.festival = d => { const r = L.festGive(S, d.k); if (!r.ok) return fail(r); sfx('carga'); toast(`Un granjero lleva ${r.q} ${lower(d.k)} al festival`); };
@@ -571,7 +574,7 @@ function graneroR(t) {
       `<div class="card"><b>Botín dorado</b><span class="muted">Cada cosecha, huevo, leche, lana, miel o fruta tiene ${Math.round(L.lootChance(S) * 100)} % de salir dorada y valer 4 veces. Cada pez dorado suma 2 %.</span></div>`;
   }
   const n = L.invCount(S), c = L.cap(S), nx = L.BARN[S.barnLv + 1];
-  const items = Object.entries(S.inv).sort((a, b) => L.ITEMS[b[0]].price - L.ITEMS[a[0]].price).map(([k, q]) => `<div class="card"><div class="row sp"><span class="row">${icon(k)}<b>${nameOf(k)}</b> ×${q}</span><span class="row">${k === 'calabaza' ? '<button class="btn g" data-a="abrirCal">Tamaños</button>' : ''}<button class="btn q" data-a="vender" data-k="${k}" data-q="1">Vender 1 · ${L.sellPrice(k)}</button>${q > 1 ? `<button class="btn q" data-a="vender" data-k="${k}" data-q="${q}">Todo · ${L.sellPrice(k) * q}</button>` : ''}</span></div></div>`).join('');
+  const items = Object.entries(S.inv).sort((a, b) => L.ITEMS[b[0]].price - L.ITEMS[a[0]].price).map(([k, q]) => `<div class="card"><div class="row sp"><span class="row">${icon(k)}<b>${nameOf(k)}</b> ×${q}${packTxt(k, q)}</span><span class="row">${k === 'calabaza' ? '<button class="btn g" data-a="abrirCal">Tamaños</button>' : ''}${L.packOf(k) > 1 ? (q >= L.packOf(k) ? `<button class="btn q" data-a="vender" data-k="${k}" data-q="${L.packOf(k)}">Vender 12 · ${L.sellValue(k, L.packOf(k))}</button>` : '') : `<button class="btn q" data-a="vender" data-k="${k}" data-q="1">Vender 1 · ${L.sellPrice(k)}</button>`}${q > 1 ? `<button class="btn q" data-a="vender" data-k="${k}" data-q="${q}">Todo · ${L.sellValue(k, q)}</button>` : ''}</span></div></div>`).join('');
   return `<div class="card"><div class="row sp"><b>Capacidad</b><span>${n} / ${c}</span></div><div class="bar2"><i style="width:${Math.min(100, n / c * 100)}%"></i></div>${nx ? `<div class="row sp"><span class="muted">Mejorar a ${nx.cap} espacios${S.level < nx.lv ? ` (nivel ${nx.lv})` : ''}</span><button class="btn" data-a="mejorar" ${S.level >= nx.lv && S.coins >= nx.cost ? '' : 'disabled'}><i class="coin"></i> ${nx.cost}</button></div>` : '<span class="muted">Granero al máximo</span>'}</div>` + (items || '<div class="card muted">Tu granero está vacío. Cosecha para llenarlo.</div>') + `<div class="muted">Vender aquí paga el ${Math.round(L.SELL_RATE * 100)} % del valor. Los pedidos pagan más.</div>`;
 }
 ACT.vender = d => { const r = L.sell(S, d.k, +d.q); if (r.ok) { sfx('moneda'); toast(`+${r.coins} monedas`); } };
@@ -598,17 +601,24 @@ function entR(e) {
   const A = L.ANIMALS[e.type];
   if (A) {
     const hungry = e.eggs.filter(x => x === null).length, cap = L.animalCap(S, e), F = nameOf(A.food).toLowerCase(), O = nameOf(A.out).toLowerCase();
-    const bars = e.eggs.map(x => x === -1 ? `<div class="row"><span class="muted">Comida en camino</span></div>` : `<div class="bar2"><i style="width:${x === null ? 0 : Math.round(x * 100)}%"></i></div>`).join('');
-    return `<div class="card"><div class="row sp"><b>${e.hens} ${A.many}</b><span class="row">${icon(A.out, 1)} listos: ${e.ready}</span></div>${bars}<span class="muted">Cada ${A.one} come 1 ${F} y da ${O} en ${fmtT(A.time)}. Un granjero les lleva la comida desde el granero.</span><div class="row"><button class="btn g" data-a="recoger" data-id="${e.id}" ${e.ready ? '' : 'disabled'}>Recoger</button><button class="btn" data-a="alimentar" data-id="${e.id}" ${hungry && S.inv[A.food] ? '' : 'disabled'}>Llevar comida (${hungry} ${icon(A.food, 1)})</button></div></div><div class="card"><div class="row sp"><span>Comprar ${A.one} (${e.hens}/${cap})</span><button class="btn q" data-a="gallina" data-id="${e.id}" ${e.hens < cap && S.coins >= A.price ? '' : 'disabled'}><i class="coin"></i> ${A.price}</button></div></div>`;
+    const bars = `<div class="hens">${e.eggs.map(x => x === -1 ? `<span class="hen wait" title="Comida en camino">…</span>` : x === null ? `<span class="hen hungry" title="Tiene hambre">!</span>` : `<span class="hen" style="--p:${Math.round(x * 100)}"></span>`).join('')}</div>`;
+    return `<div class="card"><div class="row sp"><b>${e.hens} ${A.many}</b><span class="row">${icon(A.out, 1)} listos: ${e.ready}</span></div>${bars}<span class="muted">Cada ${A.one} come 1 ${F} y da ${O} en ${fmtT(A.time)}. Un granjero les lleva la comida desde el granero.</span><div class="row"><button class="btn g" data-a="recoger" data-id="${e.id}" ${e.ready ? '' : 'disabled'}>Recoger</button><button class="btn" data-a="alimentar" data-id="${e.id}" ${hungry && S.inv[A.food] ? '' : 'disabled'}>Llevar comida (${hungry} ${icon(A.food, 1)})</button></div></div><div class="card"><button class="btn g buyhen" data-a="gallina" data-id="${e.id}" ${e.hens < cap && S.coins >= A.price ? '' : 'disabled'}>Comprar ${A.one} · <i class="coin"></i> ${A.price}<small>${e.hens}/${cap}${cap < A.max ? ` · hasta ${A.max} desde el nivel ${A.earlyLv}` : ''}</small></button></div>`;
   }
   return makerR(e);
 }
+// Electricidad (nivel 8): molino, panadería y cocina sacan el doble por tanda; el recibo llega cada mañana del juego
+function luzR(e) {
+  const X = L.LUZ[e.type]; if (!X) return '';
+  if (S.luz?.has?.[e.type]) return `<div class="card"><div class="row sp"><b>${X.name}</b><span class="need ${S.luz.off ? '' : 'ok'}">${S.luz.off ? 'Sin luz hoy' : 'Doble producción'}</span></div><span class="muted">Recibo de luz de cada mañana: <i class="coin"></i> ${L.luzBill(S)} en total. ${S.luz.off ? 'No alcanzó el dinero esta mañana: hoy trabaja normal y mañana vuelve a cobrar.' : 'Si no te alcanza, ese día trabaja sin luz, sin deudas.'}</span></div>`;
+  return `<div class="card"><div class="row sp"><span><b>${X.name}</b><br><span class="muted">Doble producción por tanda. Recibo de luz: <i class="coin"></i> ${X.bill} cada mañana del juego.</span></span>${S.level < L.LUZ.lv ? `<span class="muted">Nivel ${L.LUZ.lv}</span>` : `<button class="btn q" data-a="luz" data-t="${e.type}" ${S.coins >= X.cost ? '' : 'disabled'}><i class="coin"></i> ${X.cost}</button>`}</div></div>`;
+}
+ACT.luz = d => { const r = L.buyLuz(S, d.t); if (!r.ok) return fail(r); sfx('logro'); toast(`${L.LUZ[d.t].name}: ahora saca el doble por tanda`, 3000); };
 function makerR(e, note) {
   let first = true;
-  const slots = [...e.queue.map(q => { let s; if (q.wait) s = 'insumos en camino'; else if (first) { first = false; s = `<span class="ring" style="--p:${Math.round(q.prog * 100)}"></span> ${fmtT((1 - q.prog) * L.RECIPES[q.rec].time)}`; } else s = 'en fila'; return `<span class="need">${icon(q.rec, 1)}${s}</span>`; }), ...e.done.map(k => `<span class="need ok">${icon(k, 1)}listo</span>`)];
+  const slots = [...e.queue.map(q => { let s; if (q.wait) s = 'insumos en camino'; else if (first) { first = false; s = `<span class="ring" style="--p:${Math.round(q.prog * 100)}"></span> ${fmtT((1 - q.prog) * L.RECIPES[q.rec].time)}`; } else s = 'en fila'; return `<span class="need">${icon(q.rec, 1)}${s}</span>`; }), ...e.done.map(d => `<span class="need ok">${icon(doneK(d), 1)}×${typeof d === 'string' ? L.batchOf(d) : d.n} listo</span>`)];
   while (slots.length < L.QUEUE_MAX) slots.push('<span class="need">vacío</span>');
-  const recs = Object.entries(L.RECIPES).filter(([, r]) => r.at === e.type).map(([k, r]) => { const lock = S.level < r.lv || !L.cakeOk(S, k); return `<div class="card"><div class="row sp"><span class="row">${icon(k)}<b>${nameOf(k)}</b><span class="muted">${fmtT(r.time)} · vale ${L.GOODS[k].price}${L.GOODS[k].org ? ' · orgánico' : ''}</span></span>${lock ? `<span class="muted">${S.level < r.lv ? `Nivel ${r.lv}` : 'Recetario'}</span>` : `<button class="btn" data-a="hacer" data-id="${e.id}" data-k="${k}" ${L.has(S, r.needs) && e.queue.length + e.done.length < L.QUEUE_MAX ? '' : 'disabled'}>Hacer</button>`}</div><div class="row">${needs(r.needs)}</div></div>`; }).join('');
-  return `<div class="card"><b>Fila</b><div class="row">${slots.join('')}</div>${e.done.length ? `<button class="btn g" data-a="recogerP" data-id="${e.id}">Recoger ${e.done.length}</button>` : ''}<span class="muted">${note || 'Al pedir algo, un granjero trae los insumos del granero; empieza cuando llegan.'}</span></div>` + recs;
+  const recs = Object.entries(L.RECIPES).filter(([, r]) => r.at === e.type).map(([k, r]) => { const lock = S.level < r.lv || !L.cakeOk(S, k); return `<div class="card"><div class="row sp"><span class="row">${icon(k)}<b>${nameOf(k)}</b><span class="muted">${fmtT(r.time)} · ${(r.n || 1) > 1 ? `salen ${(r.n || 1) * (L.electric(S, e) ? 2 : 1)} · ${money(L.GOODS[k].price)} c/u` : `${L.electric(S, e) ? 'salen 2 · ' : ''}vale ${L.GOODS[k].price}`}${L.GOODS[k].org ? ' · orgánico' : ''}</span></span>${lock ? `<span class="muted">${S.level < r.lv ? `Nivel ${r.lv}` : 'Recetario'}</span>` : `<button class="btn" data-a="hacer" data-id="${e.id}" data-k="${k}" ${L.has(S, r.needs) && e.queue.length + e.done.length < L.QUEUE_MAX ? '' : 'disabled'}>Hacer</button>`}</div><div class="row">${needs(r.needs)}</div></div>`; }).join('');
+  return `<div class="card"><b>Fila</b><div class="row">${slots.join('')}</div>${e.done.length ? `<button class="btn g" data-a="recogerP" data-id="${e.id}">Recoger ${e.done.length}</button>` : ''}<span class="muted">${note || 'Al pedir algo, un granjero trae los insumos del granero; empieza cuando llegan.'}</span></div>` + luzR(e) + recs;
 }
 ACT.reparar = d => { const e = L.ent(S, +d.id), r = L.repair(S, +d.id); if (!r.ok) return fail(r); sfx('construir'); setTimeout(() => sfx('logro'), 250); const p = wp(e, 1.5); burst(p, ['#ffc83d', '#c95a4c', '#fff4e0'], 22, 1.3); toast(`${L.TYPES[e.type].name} reparado`); };
 ACT.recoger = d => { const e = L.ent(S, +d.id), r = L.collectEggs(S, +d.id); if (!r.ok) return fail(r); goldFx(e, r); sfx('cosecha'); flyTo(wp(e, 1), 'bGra', icon(r.out, 1), Math.min(4, r.n)); floatText(wp(e, 1.4), `+${r.n} ${icon(r.out, 1)}`); };
@@ -633,7 +643,7 @@ const HOW = [
   ['manzana', 'Árboles frutales', 'El manzano, el naranjo y la vid dan fruta solos. La fruta va a mermeladas y jugos.'],
   ['mermelada_fresa', 'Tu tienda (desde el nivel 7)', 'Repárala en el nivel 7 y ponle el nombre que quieras. Pon a la venta tus productos orgánicos: la gente viene a comprarlos y paga más. De vez en cuando uno se pone de moda y se vende todo lo que tengas de él por 2 minutos. Con la tienda abierta vuelven los vecinos y los autos.'],
   ['pescado', 'Botín dorado', 'Cada cosecha y cada producto de animal o árbol tiene 2 % de salir dorado y valer 4 veces. Cada pez dorado que nace en tu estanque suma otro 2 %.'],
-  ['ancla', 'El barco también vende', 'Mientras el barco espera su pedido, te vende insumos, especias raras, adornos y mejoras como botas, abono o un tractor.'],
+  ['ancla', 'El barco también vende', 'Mientras el barco espera su pedido, te vende insumos básicos, especias raras, adornos marineros (hasta 3 de cada uno) y mejoras como botas, fertilizante o un tractor. Nunca pide lo que vende en esa visita.'],
   ['huevo', 'El recetario de pasteles', 'Al minuto 15 llega un vendedor con el recetario. Cómpralo con poco oro y véndele 4 gallinas y 8 huevos: sin recetario no se pueden hornear pasteles.'],
   ['pastel', 'Festival de pasteles', 'Tu misión de la primera hora: repara el molino, construye la panadería, decora y lleva panes y pasteles. El pueblo viene a celebrar.'],
   ['calabaza', 'Calabazas y su concurso', 'Cada calabaza sale con su altura: mientras más alta, más vale. Sola crece más y junto a otras menos; un girasol al lado la agranda y la lavanda la achica. Guarda hasta 6 en la alacena. Al minuto 75 de juego hay concurso, y luego cada 60 min: tu calabaza gana una medalla con su lugar del 1 al 100.'],
@@ -727,7 +737,7 @@ function rehacer() { // vuelve a dibujar el mundo con la granja nueva
   for (const v of [...views.values()]) destroyView(v); syncViews(); setPier(S.pier.broken); closeSheet();
   seed = 'trigo'; tutI = 0; playT = 0; nombreLuego = 0; applyDay(dayT); hud(); renderTray(); save();
 }
-function cambiarA(p) { aplicar(p); rehacer(); if (awayMsg > 60) toast(`Volviste después de ${fmtT(Math.round(awayMsg))}: tus cultivos siguieron creciendo`, 3500); }
+function cambiarA(p) { aplicar(p); rehacer(); if (awayMsg > 60) toast('Tu granja te esperó: todo sigue como lo dejaste', 3500); }
 function nuevaGranja() { save(); S = L.newGame(0); dayT = .12; rehacer(); toast('Granja nueva'); }
 function inicioGranjas() { // en la pantalla de inicio: el nombre de tu granja y el botón de Mis granjas
   const st = $('start')?.firstElementChild, n = R.lista(ST, SAVE).length; if (!st) return;
@@ -750,7 +760,7 @@ function construirR(t) {
     return `<button class="cat${err ? ' lock' : ''}" data-a="elegir" data-k="${k}"><b>${T.name}</b><small>${lock ? `Nivel ${T.lv}` : price}${T.charm ? ` · encanto +${T.charm}` : ''}</small>${k === 'parcela' ? `<small>${S.ents.filter(e => e.type === 'parcela').length}/${L.maxPlots(S.level, S)} parcelas</small>` : ''}${DESC[k] ? `<small>${DESC[k]}</small>` : ''}</button>`;
   }).join('') + `</div>`;
 }
-const DESC = { panaderia: 'Hornea pan, pasteles, pays y tartas', establo: 'Vacas que comen maíz y dan leche', queseria: 'Hace mantequilla y queso con leche', casita: 'Llega Chuy, tu tercer granjero', colmena: 'Abejas: miel y polinizan plantas cercanas', estanque: 'Peces que comen maíz; los dorados se quedan', tienda: 'Vende productos orgánicos con tu nombre', corral: 'Ovejas que comen trigo y dan lana', manzano: 'Da manzanas solo', naranjo: 'Da naranjas solo', vid: 'Da uvas sola' };
+const DESC = { deposito: 'Guarda 4 cubetas más y se rellena solo', tinaco: 'El pozo se llena al doble y cada depósito guarda 2 más', panaderia: 'Hornea pan, pasteles, pays y tartas', establo: 'Vacas que comen maíz y dan leche', queseria: 'Hace mantequilla y queso con leche', casita: 'Llega Chuy, tu tercer granjero', colmena: 'Abejas: miel y polinizan plantas cercanas', estanque: 'Peces que comen maíz; los dorados se quedan', tienda: 'Vende productos orgánicos con tu nombre', corral: 'Ovejas que comen trigo y dan lana', manzano: 'Da manzanas solo', naranjo: 'Da naranjas solo', vid: 'Da uvas sola' };
 ACT.elegir = d => { const err = L.buyCheck(S, d.k); if (err) { toast(err); sfx('error'); return; } closeSheet(); startPlace(d.k); };
 ACT.modoMover = () => { closeSheet(); mode = 'mover'; sel = null; ghostClear(); renderBuild(); toast('Toca lo que quieras mover'); };
 
@@ -776,7 +786,7 @@ function startPlace(type) {
   mode = 'colocar'; sel = null; grot = 0; ghostMake(type);
   // empieza en el lugar libre más cercano al centro de la vista
   const [w, d] = L.footprint(type, 0); let best = null, bd = 1e9;
-  for (let j = 0; j >= -13; j--) for (let i = -14; i < 14; i++) if (L.canPlace(S, type, i, j, 0)) { const dd = Math.hypot(i + w / 2 - view.target.x, j + d / 2 - view.target.z); if (dd < bd) { bd = dd; best = [i, j]; } }
+  for (let j = L.ZONA.j1; j >= L.ZONA.j0; j--) for (let i = L.ZONA.i0; i < L.ZONA.i1; i++) if (L.canPlace(S, type, i, j, 0)) { const dd = Math.hypot(i + w / 2 - view.target.x, j + d / 2 - view.target.z); if (dd < bd) { bd = dd; best = [i, j]; } }
   [gi, gj] = best || [Math.floor(view.target.x), Math.floor(view.target.z)];
   ghostUpdate(); renderBuild();
   toast('Toca el lugar donde lo quieres y luego Colocar');
@@ -858,10 +868,15 @@ function pan(dx, dy) {
   const wpp = (2 * view.half) / cam.zoom / innerHeight;
   view.target.x += (-dx * Math.cos(view.az) - dy / Math.sin(view.el) * Math.sin(view.az)) * wpp;
   view.target.z += (dx * Math.sin(view.az) - dy / Math.sin(view.el) * Math.cos(view.az)) * wpp;
-  view.target.x = clamp(view.target.x, -16, 16); view.target.z = clamp(view.target.z, -14, 14);
+  view.target.x = clamp(view.target.x, L.ZONA.i0 - 2, L.ZONA.i1 + 2); view.target.z = clamp(view.target.z, L.ZONA.j0 - 1, 14);
 }
 $('rl').onclick = () => { view.azGoal += Math.PI / 2; sfx('clic'); };
 $('rr').onclick = () => { view.azGoal -= Math.PI / 2; sfx('clic'); };
+// Pausa: se guarda con la granja; en pausa nada avanza y solo se usan los menús
+function pausaUI() { const on = !!S.pausa; $('pausa').classList.toggle('on', on); $('pausaTag').hidden = !on; $('pausa').setAttribute('aria-label', on ? 'Seguir' : 'Pausa'); $('pz1').style.display = on ? 'none' : ''; $('pz2').style.display = on ? '' : 'none'; }
+$('pausa').onclick = () => { L.setPausa(S, !S.pausa); sfx('clic'); pausaUI(); save(); toast(S.pausa ? 'En pausa: nada avanza hasta que sigas' : 'Seguimos', 2000); };
+const enPausa = () => { if (!S.pausa) return false; toast('En pausa: toca el botón de pausa para seguir'); sfx('error'); return true; };
+for (const n of ['hacer', 'recogerP', 'recoger', 'alimentar', 'recogerF', 'pescar', 'entregar', 'cargar', 'regarTodo', 'cosecharTodo']) { const f = ACT[n]; if (f) ACT[n] = d => enPausa() ? undefined : f(d); }
 $('snd').onclick = () => { if (!A.ctx) { audioStart(); setSound(true); return; } setSound(!A.on); };
 $('bPed').onclick = () => { exitBuild(); openPedidos(); };
 $('bGra').onclick = () => { exitBuild(); openGranero(); };
@@ -889,6 +904,7 @@ function tap(x, y) {
 }
 function entTap(e) {
   const v = views.get(e.id);
+  if (S.pausa && e.type !== 'parcela' && (e.done?.length || e.ready || (L.ANIMALS[e.type] && !e.broken))) { openEnt(e); return; } // en pausa solo se ven los menús
   switch (e.type) {
     case 'parcela': plotAct(e, plotKind(e)); break;
     case 'colmena': case 'manzano': case 'naranjo': case 'vid': if (e.ready) { ACT.recogerF({ id: e.id }); hud(); } else openEnt(e); break;
@@ -899,7 +915,7 @@ function entTap(e) {
     case 'molino': case 'panaderia': case 'queseria': if (!e.broken && e.done.length) { ACT.recogerP({ id: e.id }); hud(); } else openEnt(e); break;
     case 'granero': if (e.done?.length) { ACT.recogerP({ id: e.id }); hud(); } else openGranero(); break;
     case 'casa': if (e.done?.length) { ACT.recogerP({ id: e.id }); hud(); } else openCasa(); break;
-    case 'pozo': toast(`El pozo tiene ${S.water} de ${L.WATER_MAX} cubetas. Se rellena una cada ${L.WATER_REFILL} s.`); sfx('regar'); break;
+    case 'pozo': case 'deposito': case 'tinaco': toast(`Tienes ${S.water} de ${L.waterMax(S)} cubetas entre el pozo${L.nDepositos(S) ? ' y los depósitos' : ''}. Llega una cada ${Math.round(L.waterEvery(S) * 10) / 10} s${L.hasTinaco(S) ? ' con el tinaco' : ''}.`, 3200); sfx('regar'); break;
     default: if (v) v.pop = .8; sfx('toc'); toast(`${L.TYPES[e.type].name}${L.TYPES[e.type].charm ? ` · encanto +${L.TYPES[e.type].charm}` : ''}`);
   }
 }
@@ -907,10 +923,12 @@ const calSc = h => clamp(.7 + (h - 15) / 50, .7, 2.6);
 const plotKind = e => !e.crop ? 'sembrar' : e.prog >= 1 ? 'cosechar' : !e.watered ? 'regar' : 'info';
 function plotAct(e, kind, quiet) {
   const p = wp(e, .5);
+  if (kind !== 'info' && S.pausa) { if (!quiet) enPausa(); return false; }
   if (kind === 'cosechar') {
     const r = L.harvest(S, e.id); if (!r.ok) { if (!quiet) fail(r); return false; }
     const C = L.CROPS[r.crop]; burst(p, C.col, 7); sfx('cosecha');
-    flyTo(p, 'bGra', icon(r.crop, 1), 1); floatText(p, `+${r.xp} XP`, 'soft');
+    flyTo(p, 'bGra', icon(r.crop, 1), Math.min(3, r.n || 1)); floatText(p, (r.n || 1) > 1 ? `+${r.n} ${icon(r.crop, 1)}${r.xp ? ` · +${r.xp} XP` : ''}` : `+${r.xp} XP`, 'soft');
+    if (r.partial && !quiet) toast('No cupo todo en el granero: lo demás espera en la parcela');
     if (r.cal) floatText(p.clone().add(new THREE.Vector3(0, 1, 0)), `${icon('calabaza', 1)} ${r.cal.h} cm · ${clsName(r.cal.cls)}`, r.cal.place <= 10 ? 'gold' : 'soft');
     if (r.gold) { sfx('oro'); floatText(p.clone().add(new THREE.Vector3(0, .6, 0)), `¡Dorada! +${r.coins} <i class="coin"></i>`, 'gold'); flyTo(p, 'cn', '<i class="coin"></i>', 5); burst(p, '#ffd23f', 18, 1.3); }
     return true;
@@ -925,7 +943,7 @@ function plotAct(e, kind, quiet) {
     const r = L.water(S, e.id); if (!r.ok) { if (!quiet) fail(r); return false; }
     S.flags.watered = 1; sfx('regar'); burst(p, '#7fd0ff', 6, .6); if (!quiet) floatText(p, e.cal && L.calWaters(e.cal.h) > 1 ? `Regada · esta calabaza pide ${L.calWaters(e.cal.h)} riegos` : 'Regada: crece al doble', 'soft'); return true;
   }
-  if (kind === 'info' && !quiet) { sfx('toc'); views.get(e.id).cpop = .5; floatText(p, `${L.CROPS[e.crop].name}: ${fmtT((1 - e.prog) * L.cropTime(e) / 2)}`, 'soft'); }
+  if (kind === 'info' && !quiet) { sfx('toc'); views.get(e.id).cpop = .5; const tr = e.crop === 'calabaza' && L.calTrend(S, e); floatText(p, `${L.CROPS[e.crop].name}: ${fmtT((1 - e.prog) * L.cropTime(e) / 2)}${tr && tr !== 'mediana' ? ` · va para ${tr}` : ''}`, 'soft'); }
   return false;
 }
 let plantedOnce = false;
@@ -996,6 +1014,8 @@ function events() {
     if (ev.type === 'fiesta') { sfx('fiesta'); toast('¡Empieza el festival de pasteles! El pueblo viene a celebrar', 4000); startFest(); }
     if (ev.type === 'fiesta_fin') { endFest(); sfx('nivel'); toast(`Festival terminado: +${ev.coins} monedas, +${ev.stars} estrellas y el kiosco del festival en Construir`, 4500); flyTo(new THREE.Vector3(view.target.x, 1.5, view.target.z), 'cn', '<i class="coin"></i>', 8); }
     if (ev.type === 'fest_item') sfx('carga');
+    if (ev.type === 'luz_recibo') toast(`Recibo de luz: −${ev.coins} <i class="coin"></i>. Hoy tus máquinas eléctricas sacan el doble`, 3000);
+    if (ev.type === 'luz_corte') { sfx('error'); toast(`No alcanzó para el recibo de luz (${ev.coins}). Hoy tus máquinas trabajan sin luz, sin deudas`, 3500); }
     if (ev.type === 'calgrande' || ev.type === 'cal_fin') queue.push(ev);
     if (ev.type === 'venta') { const e = S.ents.find(x => x.type === 'tienda'); if (e) { const p = wp(e, 2.4); floatText(p, `${icon(ev.k, 1)}×${ev.q} +${ev.coins} <i class="coin"></i>`, ev.furor ? 'gold' : ''); sfx('moneda'); if (ev.furor) burst(p, ['#ff7a3d', '#ffd23f'], 12, 1); } }
     if (ev.type === 'furor') { sfx('logro'); toast(`<b>¡Furor por ${lower(ev.k)}!</b> Por 2 minutos se vende todo lo que pongas en tu tienda`, 5000); }
@@ -1126,7 +1146,10 @@ function showLevel(ev) {
 
 /* ============ Festival y clientes de la tienda ============ */
 let festG = null, folks = [];
-function festCenter() { const c = S.ents.find(e => e.type === 'casa'); const [x, z] = center(c); return [x + 3.5, z + 4]; }
+function festCenter() { return L.plazaCenter(); } // la plaza de eventos, fuera de tus cultivos
+let plazaG = null, plazaRota = null;
+function plazaSync() { const rota = !!S.plaza?.broken; if (plazaG && plazaRota === rota) return; if (plazaG) { scene.remove(plazaG); removeHalos(plazaG); } plazaG = makePlaza(L.PLAZA, rota); plazaRota = rota; scene.add(plazaG); }
+ACT.plaza = () => { const r = L.repairPlaza(S); if (!r.ok) return fail(r); sfx('construir'); setTimeout(() => sfx('logro'), 250); const [x, z] = L.plazaCenter(), p = new THREE.Vector3(x, 1.5, z); burst(p, ['#ffc83d', '#ff7aa8', '#7fd36b'], 26, 1.3); toast('Plaza de eventos lista: aquí serán el festival y el concurso', 3200); closeSheet?.(); };
 function startFest() {
   if (festG) return; const [cx, cz] = festCenter(); festG = makeFestival(cx, cz);
   for (let k = 0; k < 14; k++) { const g = makeVillager(k / 14 + .03); g.position.set(-WORLD + k * 1.2, 0, 1.6 + (k % 2) * .8); scene.add(g); folks.push({ g, t: rnd(6), ph: rnd(6), tx: cx + rnd(-3.5, 3.5), tz: cz + rnd(-3.5, 3.5), fest: true }); }
@@ -1222,7 +1245,7 @@ if (window.querenciaLista) window.querenciaLista(); else $('load')?.remove();
 const begin = land => {
   if (!$('start')) return; $('start').remove(); audioStart(); setSound(true); started = true;
   if (land) goLandscape();
-  if (awayMsg > 60) toast(`Volviste después de ${fmtT(Math.round(awayMsg))}: tus cultivos siguieron creciendo`, 3500);
+  if (awayMsg > 60) toast(S.pausa ? 'Tu granja te esperó. Está en pausa: toca el botón de pausa para seguir' : 'Tu granja te esperó: todo sigue como lo dejaste', 3500);
 };
 let started = false;
 $('goLand').onclick = ev => { ev.stopPropagation(); begin(true); };
@@ -1233,11 +1256,11 @@ let t = 0, frames = 0, fpsT = 0, fpsSum = 0, fpsN = 0, autoQ = true, slow = 0;
 function loop() {
   const dt = Math.min(clock.getDelta(), .05); t += dt; uTime.value = t;
   L.tick(S, dt); events();
-  if (EN_GENESIS && !document.hidden && performance.now() - ultimoToque < 60000) { actSeg += dt; if (actSeg >= 300) reportarXP(); }
+  if (EN_GENESIS && !S.pausa && !document.hidden && performance.now() - ultimoToque < 60000) { actSeg += dt; if (actSeg >= 300) reportarXP(); }
   dayT = S.day; applyDay(dayT);
   view.az += (view.azGoal - view.az) * Math.min(1, dt * 7); view.zoom += (view.zoomGoal - view.zoom) * Math.min(1, dt * 8); placeCam();
   syncViews(); updateViews(dt, t); farmers(dt, t); people(dt, t); vehicles(dt, t); arrowAnim(t); if (started) playT += dt;
-  if (started && !document.hidden) { S.jugado = (S.jugado || 0) + dt; if (!S.granja && S.jugado >= R.MIN_SEG && $('modal').hidden && mode === 'granja' && performance.now() > nombreLuego) pedirNombre(); }
+  if (started && !document.hidden && !S.pausa) { S.jugado = (S.jugado || 0) + dt; if (!S.granja && S.jugado >= R.MIN_SEG && $('modal').hidden && mode === 'granja' && performance.now() > nombreLuego) pedirNombre(); }
   foamMesh.material.opacity = .4 + Math.sin(t * 1.3) * .18;
   for (const b of bits) if (b.life > 0) { b.life -= dt * 1.3; b.v.y -= 9 * dt; b.m.position.addScaledVector(b.v, dt); b.m.rotation.x += dt * 6; b.m.rotation.y += dt * 4; b.m.scale.setScalar(.12 * Math.max(b.life, 0)); if (b.life <= 0) b.m.visible = false; }
   renderer.render(scene, cam);

@@ -21,7 +21,7 @@ function needs(s) { // productos que piden los pedidos y el barco
 }
 const seen = new Map();
 function expand(s, N) { // lo que piden también pide sus ingredientes
-  for (let pass = 0; pass < 3; pass++) for (const [k, q] of Object.entries({ ...N })) { const R = L.RECIPES[k]; if (!R) continue; const short = Math.max(0, q - (s.inv[k] || 0)); for (const [n, m] of Object.entries(R.needs)) N[n] = Math.max(N[n] || 0, short * m); }
+  for (let pass = 0; pass < 3; pass++) for (const [k, q] of Object.entries({ ...N })) { const R = L.RECIPES[k]; if (!R) continue; const short = Math.max(0, q - (s.inv[k] || 0)); for (const [n, m] of Object.entries(R.needs)) N[n] = Math.max(N[n] || 0, Math.ceil(short / (R.n || 1)) * m); }
   return N;
 }
 function step(s, prof) {
@@ -31,6 +31,8 @@ function step(s, prof) {
   for (const p of plots) if (p.crop && p.prog >= 1) { const r = L.harvest(s, p.id); if (!r.ok) break; taps++; }
   for (const e of s.ents) { if (L.ANIMALS[e.type] && !e.broken && e.ready) A(L.collectEggs(s, e.id)); if (e.done?.length) A(L.collectGoods(s, e.id)); }
   if (s.pier.broken && s.level >= 2 && s.coins >= L.PIER.cost) A(L.repairPier(s));
+  if (s.plaza?.broken && L.plazaReady(s) && s.coins >= L.PLAZA.cost + 30) A(L.repairPlaza(s));
+  for (const k of ['molino', 'panaderia', 'casa']) if (L.LUZ && !s.luz?.has?.[k] && s.level >= L.LUZ.lv && s.coins > L.LUZ[k].cost + 300) A(L.buyLuz(s, k));
   if (s.ship.phase === 'atracado') s.ship.order.rows.forEach((r, k) => A(L.loadShip(s, k)));
   for (const o of [...s.town]) A(L.deliverTown(s, o.id));
   for (const o of [...s.shop]) A(L.deliverShop(s, o.id));
@@ -42,7 +44,7 @@ function step(s, prof) {
   if (!s.up.carretilla && s.coins > L.CARRETILLA.cost + 150) A(L.buyCarretilla(s));
   if (s.ship.phase === 'atracado' && s.ship.market) for (const o of s.ship.market) { const M = L.MARKET.find(m => m.id === o.id); if (M.kind === 'up' && !o.sold && s.coins > (M.coins || 0) + 200) A(L.buyMarket(s, o.id)); }
   for (const e of s.ents) if (e.broken && s.level >= L.TYPES[e.type].lv && s.coins >= L.TYPES[e.type].repair) A(L.repair(s, e.id));
-  for (const t of ['panaderia', 'casita', 'establo', 'colmena', 'queseria', 'estanque', 'tienda', 'manzano', 'naranjo', 'corral']) if (!L.buyCheck(s, t) && s.coins >= L.TYPES[t].cost + 40) { const sp = freeSpot(s, t); if (sp) A(L.place(s, t, ...sp, 0)); }
+  for (const t of ['panaderia', 'casita', 'deposito', 'tinaco', 'establo', 'colmena', 'queseria', 'estanque', 'tienda', 'manzano', 'naranjo', 'corral']) if (!L.buyCheck(s, t) && s.coins >= L.TYPES[t].cost + 40) { const sp = freeSpot(s, t); if (sp) A(L.place(s, t, ...sp, 0)); }
   const N = expand(s, needs(s));
   while (plots.length < L.maxPlots(s.level) && s.coins >= L.plotCost(plots.length) + 25) { const sp = freeSpot(s, 'parcela'); if (!sp) break; const r = A(L.place(s, 'parcela', ...sp, 0)); if (!r.ok) break; plots.push(r.ent); }
   for (const e of s.ents) if (L.ANIMALS[e.type] && !e.broken && (s.inv[L.ANIMALS[e.type].food] || 0) > (N[L.ANIMALS[e.type].food] || 0)) A(L.feed(s, e.id));
@@ -84,7 +86,7 @@ function run(prof, seed) {
   while (t < end) {
     const playing = prof.sessions.some(([a, b]) => t >= a && t < b);
     if (playing) taps += step(s, prof);
-    const dt = playing ? prof.every : 10; L.tick(s, dt); t += dt;
+    const dt = playing ? prof.every : 10; if (playing || process.env.ADELANTO) L.tick(s, dt); t += dt; // desde la v5 la granja no avanza cerrada (ADELANTO=1 mide como antes)
     for (const e of s.events) if (e.type === 'nivel') lv[e.level] = t;
     s.events.length = 0;
     for (const e of s.ents) { if (!e.broken && (e.type === 'gallinero' || e.type === 'molino') && !mile[e.type]) mile[e.type] = t; if (['panaderia', 'establo', 'queseria'].includes(e.type) && !mile[e.type]) mile[e.type] = t; }
@@ -99,7 +101,7 @@ function run(prof, seed) {
 }
 const mm = x => x === undefined ? '—' : (x / 60).toFixed(1);
 for (const [k, prof] of Object.entries(PROFILES)) {
-  const R = Array.from({ length: 20 }, (_, i) => run(prof, 1000 + i));
+  const R = Array.from({ length: Number(process.env.N || 20) }, (_, i) => run(prof, 1000 + i));
   const avg = f => { const v = R.map(f).filter(x => x !== undefined); return v.length < R.length / 2 ? undefined : v.reduce((a, b) => a + b, 0) / v.length; };
   console.log(`\n## ${prof.name}`);
   console.log('Nivel alcanzado (min promedio): ' + [2, 3, 4, 5, 6, 7, 8, 10, 12, 15].map(l => `N${l} ${mm(avg(r => r.lv[l]))}`).join(' · '));

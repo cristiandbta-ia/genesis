@@ -127,7 +127,7 @@ export const isLand = (i, j) => land.has(key(i, j));
     if (roadTiles.has(k)) { col = (i + j) % 2 ? '#5f5b57' : '#67625d'; jit = .015; }
     else if (sandTiles.has(k)) { col = (i * 3 + j) % 3 ? '#f1dfae' : '#e9d39c'; jit = .02; }
     else if (L.isPath(i, j)) { col = Math.random() < .5 ? P.path : P.path2; jit = .02; }
-    else if (L.inZone(i, j) || (j <= 0 && i >= -14 && i < 14 && j >= -13)) col = P.grass[(i * 7 + j * 13 + 400) % 4];
+    else if (L.inBounds(i, j)) col = P.grass[(i * 7 + j * 13 + 400) % 4];
     else col = ['#7cb944', '#74b13f', '#82bd48'][(i + j * 5 + 300) % 3];
     top.quad(1, 1, i + .5, 0, j + .5, col, jit);
     if (!isLand(i + 1, j) || !isLand(i - 1, j) || !isLand(i, j + 1) || !isLand(i, j - 1)) {
@@ -179,7 +179,7 @@ export let foamMesh;
   for (const k of land) {
     const [i, j] = k.split(',').map(Number); const x = i + .5, z = j + .5;
     if (roadTiles.has(k) || sandTiles.has(k) || z < -23) continue;
-    if (!(x < -14.3 || x > 14.3 || z < -13.3)) continue;
+    if (!(x < L.ZONA.i0 - .3 || x > L.ZONA.i1 + .3 || z < L.ZONA.j0 - .3)) continue; // el bosque queda fuera de la granja
     if (Math.random() > .2) continue;
     const s = rnd(.8, 1.25), px = x + rnd(-.3, .3), pz = z + rnd(-.3, .3);
     if (Math.random() < .55) { b.cyl(.12 * s, .18 * s, .6 * s, px, .3 * s, pz, P.wood2, 6, 0, 0, 0, .03); for (let n = 0; n < 3; n++) b.add(coneG(7), M(px, (.95 + n * .62) * s, pz, 0, rnd(1), 0, (1 - n * .24) * s, s, (1 - n * .24) * s), n % 2 ? P.pine : '#358a52', .05); }
@@ -554,6 +554,29 @@ export const MAKERS = {
   ancla(g) { const b = new B(); b.box(.12, 1, .12, 0, .5, 0, '#4a5560', 0, 0, 0, .02); b.box(.6, .1, .12, 0, .85, 0, '#4a5560', 0, 0, 0, 0); b.cyl(.13, .13, .08, 0, 1.05, 0, '#4a5560', 10, Math.PI / 2, 0, 0, 0); b.box(.8, .12, .12, 0, .12, 0, '#4a5560', 0, 0, 0, 0); b.box(.12, .3, .12, -.38, .25, 0, '#4a5560', 0, 0, .4, 0).box(.12, .3, .12, .38, .25, 0, '#4a5560', 0, 0, -.4, 0); b.cyl(.45, .45, .06, 0, .03, 0, '#c9b58a', 10, 0, 0, 0, .03); g.add(b.mesh()); },
   barca(g) { const b = new B(); b.box(1.6, .35, .8, 0, .25, 0, '#e9775a', 0, 0, 0, .02); b.box(1.4, .06, .62, 0, .42, 0, P.wood, 0, 0, 0, .02); for (let k = 0; k < 10; k++) b.ball(.12, rnd(-.6, .6), .5, rnd(-.25, .25), P.flower[k % 5], 1, 0, .05); for (let k = 0; k < 6; k++) b.ball(.1, rnd(-.6, .6), .48, rnd(-.25, .25), P.leaf, 1, 0, .05); g.add(b.mesh()); },
   farolmar(g) { const b = new B(); b.box(.12, 1.3, .12, 0, .65, 0, '#2f4a6e', 0, 0, 0, 0); b.box(.36, .05, .36, 0, 1.33, 0, '#2f4a6e', 0, 0, 0, 0); b.add(coneG(6), M(0, 1.75, 0, 0, 0, 0, .25, .2, .25), '#2f4a6e', 0); b.box(.4, .3, .1, 0, .3, .08, '#c0392b', 0, 0, 0, 0); g.add(b.mesh(true, false)); const l = new THREE.Mesh(G.box, glowMat(0x8a9aaa)); l.scale.set(.26, .3, .26); l.position.y = 1.5; g.add(l); addHalo(g, 0, 1.5, 0); },
+  boya(g) { const b = new B(); b.cyl(.3, .36, .5, 0, .35, 0, '#e94b3c', 10, 0, 0, 0, .02); b.cyl(.31, .31, .12, 0, .42, 0, '#fbfbf8', 10, 0, 0, 0, 0); b.cyl(.08, .08, .4, 0, .8, 0, '#4a5560', 6, 0, 0, 0, 0); b.ball(.1, 0, 1.03, 0, '#ffd23f'); b.cyl(.42, .45, .08, 0, .04, 0, '#c9b58a', 10, 0, 0, 0, .03); g.add(b.mesh()); },
+  red(g) { const b = new B(); b.box(.08, 1.1, .08, -.38, .55, 0, P.wood2, 0, 0, 0, .02).box(.08, 1.1, .08, .38, .55, 0, P.wood2, 0, 0, 0, .02); b.box(.84, .06, .06, 0, 1.08, 0, P.wood, 0, 0, 0, 0); for (let k = 0; k < 5; k++) b.box(.72, .02, .02, 0, .35 + k * .17, 0, '#d9cfa8', 0, 0, 0, 0); for (let k = 0; k < 5; k++) b.box(.02, .7, .02, -.28 + k * .14, .7, 0, '#d9cfa8', 0, 0, 0, 0); b.ball(.07, -.2, .55, .04, '#e94b3c').ball(.07, .18, .8, .04, '#ffd23f'); g.add(b.mesh()); },
+  caracolas(g) { const b = new B(); b.cyl(.42, .45, .06, 0, .03, 0, '#e8d7a8', 10, 0, 0, 0, .04); b.ball(.16, -.15, .13, .08, '#f7c6b5', .8, 1).ball(.12, .18, .1, -.1, '#fbe3d0', .8, 1).ball(.1, .05, .09, .2, '#f2a98f', .9, 1); b.add(coneG(6), M(-.15, .3, .08, 0, 0, .3, .08, .2, .08), '#f7c6b5', 0); g.add(b.mesh()); },
+  timon(g) { const b = new B(); b.box(.1, .6, .1, 0, .3, 0, P.wood2, 0, 0, 0, .02); b.cyl(.38, .38, .06, 0, .85, 0, P.wood, 12, Math.PI / 2, 0, 0, .02); b.cyl(.26, .26, .07, 0, .85, 0, '#c9b58a', 12, Math.PI / 2, 0, 0, 0); b.cyl(.08, .08, .1, 0, .85, 0, '#8a5c30', 8, Math.PI / 2, 0, 0, 0); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28; b.box(.05, .2, .05, Math.cos(a) * .48, .85 + Math.sin(a) * .48, 0, P.wood2, 0, 0, a + 1.57, 0); } g.add(b.mesh()); },
+  bancamar(g) { const b = new B(); b.box(1.6, .08, .4, 0, .42, 0, '#2f6f9e', 0, 0, 0, .02); b.box(1.6, .3, .06, 0, .68, -.18, '#fbfbf8', 0, 0, 0, .02); b.box(1.6, .06, .07, 0, .62, -.18, '#2f6f9e', 0, 0, 0, 0); for (const x of [-.68, .68]) b.box(.1, .42, .36, x, .21, 0, P.wood2, 0, 0, 0, .02); b.cyl(.12, .12, .03, .45, .7, -.13, '#e94b3c', 10, Math.PI / 2, 0, 0, 0); g.add(b.mesh()); },
+  faro(g) { const b = new B(); b.cyl(.42, .5, .25, 0, .12, 0, P.stone, 10, 0, 0, 0, .03); for (let k = 0; k < 4; k++) b.cyl(.34 - k * .03, .37 - k * .03, .45, 0, .48 + k * .45, 0, k % 2 ? '#e94b3c' : '#fbfbf8', 10, 0, 0, 0, 0); b.cyl(.3, .3, .06, 0, 2.2, 0, '#2f4a6e', 10, 0, 0, 0, 0); b.add(coneG(8), M(0, 2.75, 0, 0, 0, 0, .3, .3, .3), '#e94b3c', 0); for (let k = 0; k < 4; k++) { const a = k / 4 * 6.28; b.box(.04, .35, .04, Math.cos(a) * .22, 2.4, Math.sin(a) * .22, '#2f4a6e', 0, 0, 0, 0); } g.add(b.mesh(true, false)); const l = new THREE.Mesh(G.box, glowMat(0xffe48a)); l.scale.set(.3, .3, .3); l.position.y = 2.42; g.add(l); addHalo(g, 0, 2.42, 0); },
+  tinaco(g) { // edificio blanco de granja: torre con tinaco, escalera y tubos
+    const b = new B(); b.box(1.9, .2, 1.9, 0, .1, 0, P.stone2, 0, 0, 0, .02);
+    for (const [x, z] of [[-.6, -.6], [.6, -.6], [-.6, .6], [.6, .6]]) b.box(.12, 1.5, .12, x, .95, z, '#d8dde2', 0, 0, 0, 0);
+    for (const y of [.6, 1.3]) { b.box(1.32, .07, .07, 0, y, -.6, '#d8dde2', 0, 0, 0, 0).box(1.32, .07, .07, 0, y, .6, '#d8dde2', 0, 0, 0, 0); }
+    b.box(1.5, .1, 1.5, 0, 1.75, 0, '#c9ced4', 0, 0, 0, 0);
+    b.cyl(.72, .72, 1.2, 0, 2.4, 0, '#fbfbf8', 14, 0, 0, 0, .01); b.cyl(.74, .74, .06, 0, 2.1, 0, '#d8dde2', 14, 0, 0, 0, 0); b.cyl(.74, .74, .06, 0, 2.7, 0, '#d8dde2', 14, 0, 0, 0, 0);
+    b.add(coneG(14), M(0, 3.15, 0, 0, 0, 0, .74, .3, .74), '#fbfbf8', 0); b.cyl(.12, .12, .1, 0, 3.3, 0, '#2e7fa8', 8, 0, 0, 0, 0);
+    for (let k = 0; k < 6; k++) b.box(.36, .04, .04, .8, .3 + k * .27, .2, '#9aa3ab', 0, 0, 0, 0); b.box(.04, 1.6, .04, .62, .9, .2, '#9aa3ab', 0, 0, 0, 0).box(.04, 1.6, .04, .98, .9, .2, '#9aa3ab', 0, 0, 0, 0);
+    b.cyl(.06, .06, 1.6, -.5, .95, .2, '#2e7fa8', 6, 0, 0, 0, 0); b.cyl(.06, .06, .9, -.95, .2, .2, '#2e7fa8', 6, 0, 0, Math.PI / 2, 0);
+    g.add(b.mesh());
+  },
+  deposito(g) { // pila de agua de granja: sencilla, sin adornos
+    const b = new B(); b.box(1.8, .5, 1.6, 0, .25, 0, P.stone, 0, 0, 0, .03); b.box(1.55, .05, 1.35, 0, .47, 0, '#3fa0c8', 0, 0, 0, 0);
+    b.box(1.8, .08, .12, 0, .52, .74, P.stone2, 0, 0, 0, .02).box(1.8, .08, .12, 0, .52, -.74, P.stone2, 0, 0, 0, .02);
+    b.box(.12, .9, .12, -.8, .7, 0, '#8a8f95', 0, 0, 0, 0); b.box(.5, .08, .08, -.6, 1.1, 0, '#8a8f95', 0, 0, 0, 0); b.box(.1, .14, .1, -.38, 1.02, 0, '#2e7fa8', 0, 0, 0, 0);
+    b.box(.35, .3, .35, .55, .65, -.45, P.wood, 0, 0, 0, .03); g.add(b.mesh());
+  },
   kiosco(g) {
     const b = new B(); b.cyl(.95, 1, .2, 0, .1, 0, P.stone, 10, 0, 0, 0, .02);
     for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28; b.box(.08, 1.3, .08, Math.cos(a) * .8, .85, Math.sin(a) * .8, P.trim, 0, 0, 0, 0); }
@@ -788,6 +811,30 @@ export function makeFestival(cx, cz) {
 }
 
 // Escenario del concurso de calabazas: podio de tres escalones, calabaza gigante y banderines
+// Plaza de eventos: piso de piedra con bancas y faroles; en ruinas, piedras rotas, hierba y escombro
+export function makePlaza(PL, broken) {
+  const g = new THREE.Group(), b = new B(), cx = (PL.i0 + PL.i1) / 2, cz = (PL.j0 + PL.j1) / 2, w = PL.i1 - PL.i0, d = PL.j1 - PL.j0;
+  for (let i = PL.i0; i < PL.i1; i++) for (let j = PL.j0; j < PL.j1; j++) {
+    if (broken && Math.random() < .35) continue;
+    const c = (i + j) % 2 ? '#d9cbb0' : '#cdbd9e';
+    b.box(.96, .06, .96, i + .5, broken ? rnd(.0, .05) : .03, j + .5, c, broken ? rnd(-.12, .12) : 0, broken ? rnd(-.05, .05) : 0, broken ? rnd(-.05, .05) : 0, .02);
+  }
+  b.box(w + .1, .1, .12, cx, .05, PL.j0, P.stone2, 0, 0, 0, .02).box(w + .1, .1, .12, cx, .05, PL.j1, P.stone2, 0, 0, 0, .02);
+  b.box(.12, .1, d, PL.i0, .05, cz, P.stone2, 0, 0, 0, .02).box(.12, .1, d, PL.i1, .05, cz, P.stone2, 0, 0, 0, .02);
+  if (broken) {
+    for (let k = 0; k < 18; k++) b.ball(rnd(.12, .3), cx + rnd(-w / 2, w / 2), .1, cz + rnd(-d / 2, d / 2), Math.random() < .5 ? '#9aa3a8' : '#b4a88e', .6, 0, .05);
+    for (let k = 0; k < 30; k++) b.box(.03, rnd(.15, .3), .03, cx + rnd(-w / 2, w / 2), .12, cz + rnd(-d / 2, d / 2), '#8fbd45', 0, rnd(-.4, .4), rnd(-.4, .4), .05);
+    b.box(.14, .5, .14, cx - w / 2 + .6, .25, cz - d / 2 + .6, P.wood2, 0, 0, .5, .03); b.box(1.2, .1, .3, cx + w / 2 - 1.2, .05, cz + d / 2 - .8, P.wood, .4, 0, 0, .03);
+    g.add(b.mesh(true, true)); return g;
+  }
+  for (const [x, z] of [[PL.i0 + .7, PL.j0 + .7], [PL.i1 - .7, PL.j0 + .7], [PL.i0 + .7, PL.j1 - .7], [PL.i1 - .7, PL.j1 - .7]]) {
+    b.box(.12, 1.5, .12, x, .75, z, '#3a3a40', 0, 0, 0, 0); b.box(.3, .06, .3, x, 1.52, z, '#3a3a40', 0, 0, 0, 0);
+    const l = new THREE.Mesh(G.box, glowMat(0xfff1c2)); l.scale.set(.2, .22, .2); l.position.set(x, 1.4, z); g.add(l); addHalo(g, x, 1.4, z, 1.8, false);
+  }
+  for (const z of [PL.j0 + .55, PL.j1 - .55]) { b.box(1.3, .08, .36, cx, .4, z, P.wood, 0, 0, 0, .02); b.box(.1, .4, .3, cx - .55, .2, z, P.wood2, 0, 0, 0, 0).box(.1, .4, .3, cx + .55, .2, z, P.wood2, 0, 0, 0, 0); }
+  for (let k = 0; k < 8; k++) b.ball(.18, PL.i0 + .45, .2, PL.j0 + 1.3 + k * .8, P.flower[k % 5], 1, 0, .05);
+  g.add(b.mesh(true, true)); return g;
+}
 export function makeCalStage(cx, cz) {
   const g = new THREE.Group(), b = new B();
   b.box(1.1, .55, 1, cx, .28, cz, P.wood, 0, 0, 0, .02); b.box(1, .35, .9, cx - 1.05, .18, cz + .05, P.wood2, 0, 0, 0, .02); b.box(1, .22, .9, cx + 1.05, .11, cz + .05, P.wood2, 0, 0, 0, .02);

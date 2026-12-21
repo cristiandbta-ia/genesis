@@ -1,28 +1,29 @@
 // Lógica de la granja: estado, economía y acciones. Sin gráficos: la usan el juego y la simulación.
 
 export const CROPS = {
-  trigo:     { name: 'Trigo',     seed: 1, time: 30,  price: 3,  xp: 1, lv: 1, col: '#f2c14e' },
+  trigo:     { name: 'Trigo',     seed: 1, time: 30,  price: 2,  n: 2, xp: 1, lv: 1, col: '#f2c14e' },
   zanahoria: { name: 'Zanahoria', seed: 2, time: 60,  price: 6,  xp: 1, lv: 1, col: '#f08a2c' },
   col:       { name: 'Col',       seed: 4, time: 120, price: 11, xp: 2, lv: 2, col: '#8fd16a' },
-  maiz:      { name: 'Maíz',      seed: 3, time: 90,  price: 8,  xp: 1, lv: 3, col: '#f5d547' },
+  maiz:      { name: 'Maíz',      seed: 3, time: 90,  price: 6,  n: 2, xp: 1, lv: 3, col: '#f5d547' },
   espinaca:  { name: 'Espinaca',  seed: 2, time: 75,  price: 7,  xp: 1, lv: 3, col: '#3f9b3a' },
-  cana:      { name: 'Caña de azúcar', seed: 1, time: 45, price: 4, xp: 1, lv: 4, col: '#9bcf5a', thirsty: true },
-  fresa:     { name: 'Fresa',     seed: 7, time: 240, price: 22, xp: 3, lv: 4, col: '#e8384f' },
+  cana:      { name: 'Caña de azúcar', seed: 1, time: 45, price: 3, n: 2, xp: 1, lv: 4, col: '#9bcf5a', thirsty: true },
+  fresa:     { name: 'Fresa',     seed: 7, time: 240, price: 11, n: 3, xp: 3, lv: 4, col: '#e8384f' },
   girasol:   { name: 'Girasol',   seed: 6, time: 180, price: 17, xp: 3, lv: 4, col: '#ffd23f', bloom: true },
   calabaza:  { name: 'Calabaza',  seed: 9, time: 300, price: 28, xp: 4, lv: 5, col: '#f28c28' },
   lavanda:   { name: 'Lavanda',   seed: 3, time: 100, price: 9,  xp: 2, lv: 5, col: '#9b7fd1', bloom: true },
   flor:      { name: 'Flores',    seed: 3, time: 100, price: 9,  xp: 2, lv: 6, col: '#ff7aa8', bloom: true },
 };
 export const GOODS = {
-  huevo:  { name: 'Huevo',          price: 9,  xp: 2,  col: '#fff4dc' },
-  harina: { name: 'Harina',         price: 14, xp: 3,  col: '#f3ead8' },
-  azucar: { name: 'Azúcar',         price: 11, xp: 2,  col: '#ffffff' },
-  pan:    { name: 'Pan',            price: 38, xp: 6,  col: '#d99a4e', org: 1 },
+  huevo:  { name: 'Huevo',          price: 9,  xp: 2,  col: '#fff4dc', pack: 12 },
+  harina: { name: 'Harina',         price: 3,  xp: .75, col: '#f3ead8' },
+  harina_maiz: { name: 'Harina de maíz', price: 5, xp: .75, col: '#f5d98a' },
+  azucar: { name: 'Azúcar',         price: 10, xp: 2,  col: '#ffffff' },
+  pan:    { name: 'Pan',            price: 4.5, xp: 1, col: '#d99a4e', org: 1, pack: 12 },
   pastel: { name: 'Pastel',         price: 58, xp: 9,  col: '#ff9fb8', org: 1 },
-  pay:    { name: 'Pay de calabaza', price: 86, xp: 12, col: '#e9873a', org: 1 },
+  pay:    { name: 'Pay de calabaza', price: 92, xp: 12, col: '#e9873a', org: 1 },
   leche:  { name: 'Leche',          price: 16, xp: 3,  col: '#ffffff' },
-  mantequilla: { name: 'Mantequilla', price: 44, xp: 6, col: '#ffe48a', org: 1 },
-  queso:  { name: 'Queso',          price: 62, xp: 9,  col: '#ffc94a', org: 1 },
+  mantequilla: { name: 'Mantequilla', price: 50, xp: 6, col: '#ffe48a', org: 1 },
+  queso:  { name: 'Queso',          price: 69, xp: 9,  col: '#ffc94a', org: 1 },
   tarta:  { name: 'Tarta de fresa', price: 118, xp: 15, col: '#ff6f8e', org: 1 },
   miel:   { name: 'Miel',           price: 20, xp: 3,  col: '#f2a71b' },
   pescado: { name: 'Pescado',       price: 34, xp: 4,  col: '#9fb6c8' },
@@ -32,49 +33,50 @@ export const GOODS = {
   uva:    { name: 'Uva',            price: 16, xp: 2,  col: '#8e44ad' },
   canela: { name: 'Canela',         price: 26, xp: 1,  col: '#a0522d', rare: 1 },
   vainilla: { name: 'Vainilla',     price: 30, xp: 1,  col: '#e8d7a8', rare: 1 },
-  tortillas: { name: 'Tortillas de maíz', price: 32, xp: 4, col: '#f0d27a', org: 1 },
-  galletas: { name: 'Galletas', price: 44, xp: 5, col: '#d99a4e', org: 1 },
-  palomitas: { name: 'Palomitas dulces', price: 36, xp: 4, col: '#fff1c2', org: 1 },
-  ensalada: { name: 'Ensalada fresca', price: 44, xp: 6, col: '#7fd36b', org: 1 },
+  tortillas: { name: 'Tortillas de maíz', price: 2.75, xp: .5, col: '#f0d27a', org: 1, pack: 12 },
+  galletas: { name: 'Galletas', price: 10, xp: 1, col: '#d99a4e', org: 1, pack: 12 },
+  palomitas: { name: 'Palomitas dulces', price: 9.5, xp: 1, col: '#fff1c2', org: 1, pack: 12 },
+  ensalada: { name: 'Ensalada fresca', price: 50, xp: 6, col: '#7fd36b', org: 1 },
   pastel_zanahoria: { name: 'Pastel de zanahoria', price: 62, xp: 8, col: '#e89a4e', org: 1 },
   pastel_maiz: { name: 'Pastel de maíz', price: 64, xp: 8, col: '#f5d547', org: 1 },
-  mermelada_manzana: { name: 'Mermelada de manzana', price: 60, xp: 7, col: '#d9473f', org: 1 },
-  mermelada_fresa: { name: 'Mermelada de fresa', price: 72, xp: 8, col: '#e8384f', org: 1 },
-  dulce_leche: { name: 'Dulce de leche', price: 52, xp: 7, col: '#b8763a', org: 1 },
-  jugo_naranja: { name: 'Jugo de naranja', price: 56, xp: 7, col: '#f5961f', org: 1 },
-  jugo_uva: { name: 'Jugo de uva', price: 64, xp: 8, col: '#8e44ad', org: 1 },
+  mermelada_manzana: { name: 'Mermelada de manzana', price: 66, xp: 7, col: '#d9473f', org: 1 },
+  mermelada_fresa: { name: 'Mermelada de fresa', price: 70, xp: 8, col: '#e8384f', org: 1 },
+  dulce_leche: { name: 'Dulce de leche', price: 56, xp: 7, col: '#b8763a', org: 1 },
+  jugo_naranja: { name: 'Jugo de naranja', price: 63, xp: 7, col: '#f5961f', org: 1 },
+  jugo_uva: { name: 'Jugo de uva', price: 72, xp: 8, col: '#8e44ad', org: 1 },
   pan_mantequilla: { name: 'Pan con mantequilla', price: 100, xp: 12, col: '#e9b45a', org: 1 },
-  flan:   { name: 'Flan de vainilla', price: 100, xp: 12, col: '#f2c46a', org: 1 },
-  pay_manzana: { name: 'Pay de manzana con canela', price: 104, xp: 13, col: '#c97a3a', org: 1 },
+  flan:   { name: 'Flan de vainilla', price: 112, xp: 12, col: '#f2c46a', org: 1 },
+  pay_manzana: { name: 'Pay de manzana con canela', price: 107, xp: 13, col: '#c97a3a', org: 1 },
 };
 export const ITEMS = { ...CROPS, ...GOODS };
 export const RECIPES = {
   azucar: { at: 'molino',    needs: { cana: 2 },                             time: 30,  lv: 4 }, // la caña se muele en el molino
-  harina: { at: 'molino',    needs: { trigo: 3 },                            time: 60,  lv: 3 },
-  tortillas: { at: 'molino', needs: { maiz: 3 },                            time: 60,  lv: 5 },
-  galletas: { at: 'panaderia', needs: { harina: 1, huevo: 1, azucar: 1 },    time: 90,  lv: 6 },
-  palomitas: { at: 'casa',    needs: { maiz: 2, azucar: 1 },                 time: 45,  lv: 7 },
-  pan:    { at: 'panaderia', needs: { harina: 2 },                           time: 90,  lv: 4 },
-  pastel: { at: 'panaderia', needs: { harina: 1, huevo: 2, azucar: 1 },                 time: 150, lv: 4 },
+  harina: { at: 'molino',    needs: { trigo: 2 },                            time: 60,  lv: 3, n: 4, xp: 3 },
+  harina_maiz: { at: 'molino', needs: { maiz: 2 },                          time: 60,  lv: 5, n: 4, xp: 3 },
+  tortillas: { at: 'molino', needs: { harina_maiz: 4 },                     time: 60,  lv: 5, n: 12, xp: 6 },
+  galletas: { at: 'panaderia', needs: { harina: 2, huevo: 2, azucar: 2 },    time: 90,  lv: 6, n: 6, xp: 6 },
+  palomitas: { at: 'casa',    needs: { maiz: 4, azucar: 2 },                 time: 45,  lv: 7, n: 6, xp: 6 },
+  pan:    { at: 'panaderia', needs: { harina: 4 },                           time: 90,  lv: 4, n: 6, xp: 6 },
+  pastel: { at: 'panaderia', needs: { harina: 2, huevo: 2, azucar: 1 },                 time: 150, lv: 4 },
   pay:    { at: 'panaderia', needs: { harina: 1, huevo: 1, calabaza: 1 },    time: 180, lv: 6 },
-  tarta:  { at: 'panaderia', needs: { harina: 1, fresa: 2, leche: 1 },       time: 240, lv: 11 },
+  tarta:  { at: 'panaderia', needs: { harina: 1, fresa: 3, leche: 1 },       time: 240, lv: 11 },
   pay_manzana: { at: 'panaderia', needs: { manzana: 2, harina: 1, azucar: 1, canela: 1 }, time: 240, lv: 14 },
   mantequilla: { at: 'queseria', needs: { leche: 2 },                        time: 120, lv: 8 },
   queso:  { at: 'queseria',  needs: { leche: 3 },                            time: 200, lv: 10 },
   ensalada: { at: 'casa', needs: { col: 1, zanahoria: 1, espinaca: 2 },      time: 60,  lv: 7 },
-  pastel_zanahoria: { at: 'casa', needs: { harina: 1, zanahoria: 2, azucar: 1, huevo: 1 }, time: 150, lv: 7 },
-  pastel_maiz: { at: 'casa', needs: { harina: 1, maiz: 2, azucar: 1, huevo: 1 }, time: 150, lv: 7 },
+  pastel_zanahoria: { at: 'casa', needs: { harina: 2, zanahoria: 2, azucar: 1, huevo: 1 }, time: 150, lv: 7 },
+  pastel_maiz: { at: 'casa', needs: { harina: 2, maiz: 3, azucar: 1, huevo: 1 }, time: 150, lv: 7 },
   mermelada_manzana: { at: 'casa', needs: { manzana: 3, azucar: 1 },         time: 120, lv: 8 },
   dulce_leche: { at: 'casa', needs: { leche: 2, azucar: 1 },                 time: 120, lv: 8 },
-  mermelada_fresa: { at: 'casa', needs: { fresa: 2, azucar: 1 },             time: 120, lv: 9 },
+  mermelada_fresa: { at: 'casa', needs: { fresa: 3, azucar: 1 },             time: 120, lv: 9 },
   jugo_naranja: { at: 'casa', needs: { naranja: 3 },                         time: 60,  lv: 9 },
-  pan_mantequilla: { at: 'casa', needs: { pan: 1, mantequilla: 1 },          time: 60,  lv: 10 },
+  pan_mantequilla: { at: 'casa', needs: { pan: 6, mantequilla: 1 },          time: 60,  lv: 10 },
   jugo_uva: { at: 'casa',     needs: { uva: 3 },                             time: 60,  lv: 11 },
   flan:   { at: 'casa',       needs: { huevo: 2, leche: 1, azucar: 1, vainilla: 1 }, time: 180, lv: 13 },
 };
 // Animales: comen un insumo y dan un producto. Usan los campos hens (cuántos) y eggs (avance de cada uno).
 export const ANIMALS = {
-  gallinero: { food: 'trigo', out: 'huevo', time: 90,  price: 40,  max: 6, early: 4, earlyLv: 5, one: 'gallina', many: 'gallinas', start: 2 },
+  gallinero: { food: 'trigo', out: 'huevo', time: 90,  price: 40,  max: 12, early: 6, earlyLv: 5, one: 'gallina', many: 'gallinas', start: 2 },
   establo:   { food: 'maiz',  out: 'leche', time: 120, price: 90,  max: 4, early: 2, earlyLv: 8, one: 'vaca',    many: 'vacas',    start: 2 },
   corral:    { food: 'trigo', out: 'lana',  time: 180, price: 110, max: 4, early: 2, earlyLv: 14, one: 'oveja', many: 'ovejas',   start: 2 },
 };
@@ -86,7 +88,7 @@ export const PRODUCERS = {
   vid:     { out: 'uva',     time: 240, n: 3, max: 6 },
 };
 export const FISH = { start: 3, min: 8, max: 20, time: 180, perFood: 3 }; // estanque: comen maíz, crían y solo se vende lo que pasa del mínimo
-export const EGG_TIME = 90, HEN_PRICE = 40, HEN_MAX = 6, QUEUE_MAX = 3;
+export const EGG_TIME = 90, HEN_PRICE = 40, HEN_MAX = 12, QUEUE_MAX = 3;
 export const BARN = [{ cap: 50 }, { cap: 100, cost: 80, lv: 2 }, { cap: 200, cost: 260, lv: 5 }, { cap: 300, cost: 700, lv: 12 }, { cap: 400, cost: 1200, lv: 15 }];
 export const MAKERS_AT = { molino: 1, panaderia: 1, queseria: 1, casa: 1, granero: 1 };
 const ANIMALS_OUT = new Set(['huevo', 'leche', 'lana', 'miel', 'manzana', 'naranja', 'uva', 'pescado']);
@@ -105,6 +107,8 @@ export const TYPES = {
   panaderia: { name: 'Panadería',   w: 3, d: 3, cost: 250, lv: 4, cat: 'edificio', unique: true },
   casita:    { name: 'Casa del granjero', w: 2, d: 2, cost: 350, lv: 4, cat: 'edificio', unique: true, charm: 2 },
   establo:   { name: 'Establo',     w: 5, d: 3, cost: 400, lv: 5, cat: 'edificio', unique: true },
+  deposito:  { name: 'Depósito de agua', w: 2, d: 2, cost: 150, lv: 4, cat: 'edificio', max: 2, grow: 1.2 },
+  tinaco:    { name: 'Tinaco', w: 2, d: 2, cost: 400, lv: 6, cat: 'edificio', unique: true },
   colmena:   { name: 'Colmena',     w: 2, d: 2, cost: 250, lv: 6, cat: 'edificio', max: 3, grow: 1.4 },
   queseria:  { name: 'Quesería',    w: 3, d: 3, cost: 550, lv: 8, cat: 'edificio', unique: true },
   estanque:  { name: 'Estanque de peces', w: 4, d: 3, cost: 450, lv: 9, cat: 'edificio', unique: true, charm: 3 },
@@ -127,6 +131,12 @@ export const TYPES = {
   barca:     { name: 'Barca de flores', w: 2, d: 1, charm: 7, cat: 'deco', token: true },
   farolmar:  { name: 'Farol marinero', w: 1, d: 1, charm: 4, cat: 'deco', token: true },
   kiosco:    { name: 'Kiosco del festival', w: 2, d: 2, charm: 12, cat: 'deco', token: true },
+  boya:      { name: 'Boya', w: 1, d: 1, charm: 3, cat: 'deco', token: true },
+  red:       { name: 'Red de pesca', w: 1, d: 1, charm: 4, cat: 'deco', token: true },
+  caracolas: { name: 'Caracolas', w: 1, d: 1, charm: 3, cat: 'deco', token: true },
+  timon:     { name: 'Timón', w: 1, d: 1, charm: 5, cat: 'deco', token: true },
+  bancamar:  { name: 'Banca marinera', w: 2, d: 1, charm: 4, cat: 'deco', token: true },
+  faro:      { name: 'Faro pequeño', w: 1, d: 1, charm: 9, cat: 'deco', token: true },
 };
 export const LEVEL_MAX = 1e6; // sin tope
 const XP15 = Math.round(50 * Math.pow(15, 1.9));
@@ -136,7 +146,7 @@ export const UNLOCKS = {
   2: ['col', 'gallinero', 'espantapajaros', 'barco', 'granero2'],
   3: ['maiz', 'espinaca', 'molino', 'fuente'],
   4: ['cana', 'azucar', 'girasol', 'fresa', 'panaderia', 'pastel', 'casita', 'carretilla'],
-  5: ['calabaza', 'lavanda', 'concurso', 'tortillas', 'establo', 'estatua', 'granero3'],
+  5: ['calabaza', 'lavanda', 'concurso', 'harina_maiz', 'tortillas', 'establo', 'estatua', 'granero3'],
   6: ['flor', 'pay', 'colmena', 'galletas'],
   7: ['tienda', 'palomitas', 'cocina', 'ensalada', 'pastel_zanahoria', 'pastel_maiz', 'manzano'],
   8: ['queseria', 'mantequilla', 'mermelada_manzana', 'dulce_leche'],
@@ -162,20 +172,28 @@ export const CARRETILLA = { cost: 200, lv: 4 };
 export const DAY_LEN = 480, NIGHT = [.66, .94], CLEAN_TIME = 8;
 // Lo que vende el barco mientras espera su pedido (solo se compra con el barco atracado)
 export const MARKET = [
-  { id: 'trigo10', name: '10 trigo', kind: 'item', k: 'trigo', q: 10, coins: 8, lv: 2 },
-  { id: 'maiz8', name: '8 maíz', kind: 'item', k: 'maiz', q: 8, coins: 18, lv: 3 },
-  { id: 'azucar5', name: '5 azúcar', kind: 'item', k: 'azucar', q: 5, coins: 40, lv: 4 },
-  { id: 'harina4', name: '4 harina', kind: 'item', k: 'harina', q: 4, coins: 42, lv: 4 },
-  { id: 'huevo6', name: '6 huevos', kind: 'item', k: 'huevo', q: 6, coins: 40, lv: 5 },
+  { id: 'trigo10', name: '10 trigo', kind: 'item', k: 'trigo', q: 10, coins: 6, lv: 2, basic: 1 },
+  { id: 'maiz8', name: '8 maíz', kind: 'item', k: 'maiz', q: 8, coins: 14, lv: 3, basic: 1 },
+  { id: 'cana10', name: '10 caña de azúcar', kind: 'item', k: 'cana', q: 10, coins: 10, lv: 4, basic: 1 },
+  { id: 'azucar5', name: '5 azúcar', kind: 'item', k: 'azucar', q: 5, coins: 36, lv: 4, basic: 1 },
+  { id: 'harina4', name: '8 harina', kind: 'item', k: 'harina', q: 8, coins: 18, lv: 4, basic: 1 },
+  { id: 'harinamaiz8', name: '8 harina de maíz', kind: 'item', k: 'harina_maiz', q: 8, coins: 28, lv: 5, basic: 1 },
+  { id: 'huevo6', name: '12 huevos', kind: 'item', k: 'huevo', q: 12, coins: 80, lv: 5 },
   { id: 'leche4', name: '4 leche', kind: 'item', k: 'leche', q: 4, coins: 48, lv: 6 },
   { id: 'canela', name: '2 canela (especia rara)', kind: 'item', k: 'canela', q: 2, coins: 60, lv: 12 },
   { id: 'vainilla', name: '2 vainilla (especia rara)', kind: 'item', k: 'vainilla', q: 2, coins: 70, lv: 11 },
   { id: 'ancla', name: 'Ancla antigua', kind: 'deco', k: 'ancla', coins: 70, lv: 2, desc: 'Adorno marinero, encanto +5' },
   { id: 'farolmar', name: 'Farol marinero', kind: 'deco', k: 'farolmar', coins: 55, lv: 3, desc: 'Adorno, encanto +4' },
   { id: 'barca', name: 'Barca de flores', kind: 'deco', k: 'barca', coins: 110, lv: 5, desc: 'Adorno, encanto +7' },
+  { id: 'boya', name: 'Boya', kind: 'deco', k: 'boya', coins: 40, lv: 2, desc: 'Adorno marinero, encanto +3' },
+  { id: 'red', name: 'Red de pesca', kind: 'deco', k: 'red', coins: 50, lv: 3, desc: 'Adorno marinero, encanto +4' },
+  { id: 'caracolas', name: 'Caracolas', kind: 'deco', k: 'caracolas', coins: 35, lv: 3, desc: 'Adorno, encanto +3' },
+  { id: 'timon', name: 'Timón', kind: 'deco', k: 'timon', coins: 65, lv: 4, desc: 'Adorno marinero, encanto +5' },
+  { id: 'bancamar', name: 'Banca marinera', kind: 'deco', k: 'bancamar', coins: 60, lv: 4, desc: 'Adorno, encanto +4' },
+  { id: 'faro', name: 'Faro pequeño', kind: 'deco', k: 'faro', coins: 140, lv: 6, desc: 'Adorno, encanto +9' },
   { id: 'regadera', name: 'Regadera grande', kind: 'up', k: 'regadera', coins: 120, lv: 3, desc: 'El pozo guarda 4 cubetas más' },
   { id: 'botas', name: 'Botas cómodas', kind: 'up', k: 'botas', coins: 150, lv: 4, desc: 'Los granjeros caminan 10 % más rápido' },
-  { id: 'abono', name: 'Abono', kind: 'up', k: 'abono', coins: 260, lv: 6, desc: 'Los cultivos crecen 10 % más rápido' },
+  { id: 'abono', name: 'Fertilizante', kind: 'up', k: 'abono', coins: 260, lv: 6, desc: 'Los cultivos crecen 20 % más rápido' },
   { id: 'tractor', name: 'Tractor', kind: 'up', k: 'tractor', coins: 420, lv: 8, desc: 'Puedes tener 6 parcelas más' },
   { id: 'selectas', name: 'Semillas selectas', kind: 'up', k: 'selectas', stars: 3, lv: 10, desc: 'Botín dorado +1 %' },
 ];
@@ -187,25 +205,26 @@ export const MARKET_NAMES = Object.fromEntries(MARKET.map(m => [m.k, m.name]));
 export const SHOPV = { cap: 24, kinds: 6, every: 40, min: .15, max: .30, trendLen: 120, trendFirst: 60, trendGap: [240, 360] };
 export const shopOpen = s => s.ents.some(e => e.type === 'tienda' && !e.broken);
 const SHOP_SPOTS = [[7, -4], [8, -6], [7, -8], [4, -4], [-1, -4], [9, -9], [-5, -11], [-12, -12]];
-export const shopUnits = s => Object.values(s.tienda?.stock || {}).reduce((a, b) => a + b, 0);
+export const shopUnits = s => Object.entries(s.tienda?.stock || {}).reduce((a, [k, q]) => a + slotsOf(k, q), 0); // lugares ocupados del estante (un paquete = un lugar)
+const shopRoom = (s, k) => { const pk = packOf(k), q = s.tienda.stock[k] || 0; return Math.max(0, (SHOPV.cap - shopUnits(s)) * pk + (q % pk ? pk - q % pk : 0)); };
 export function shopItems(s) { // productos orgánicos que ya puedes hacer, del más barato al más caro
   return Object.entries(RECIPES).filter(([k, r]) => isOrg(k) && r.lv <= s.level && cakeOk(s, k) && !Object.keys(r.needs).some(n => GOODS[n]?.rare)).map(([k]) => k).sort((a, b) => ITEMS[a].price - ITEMS[b].price);
 }
 export function shopPut(s, k, q) {
   const T = s.tienda; if (!shopOpen(s) || !isOrg(k)) return { ok: false };
   if (!T.stock[k] && Object.keys(T.stock).length >= SHOPV.kinds) return { ok: false, msg: `La tienda exhibe hasta ${SHOPV.kinds} productos distintos` };
-  q = Math.min(q, s.inv[k] || 0, SHOPV.cap - shopUnits(s)); if (q <= 0) return { ok: false, msg: shopUnits(s) >= SHOPV.cap ? 'Los estantes están llenos' : 'No tienes de ese producto' };
+  q = Math.min(q, s.inv[k] || 0, shopRoom(s, k)); if (q <= 0) return { ok: false, msg: shopUnits(s) >= SHOPV.cap ? 'Los estantes están llenos' : 'No tienes de ese producto' };
   take(s, { [k]: q }); T.stock[k] = (T.stock[k] || 0) + q; return { ok: true, q };
 }
 export function shopTake(s, k) {
-  const T = s.tienda, q = Math.min(T.stock[k] || 0, cap(s) - invCount(s)); if (q <= 0) return { ok: false, msg: 'El granero está lleno' };
+  const T = s.tienda, q = Math.min(T.stock[k] || 0, roomFor(s, k)); if (q <= 0) return { ok: false, msg: 'El granero está lleno' };
   give(s, k, q); T.stock[k] -= q; if (!T.stock[k]) delete T.stock[k]; return { ok: true, q };
 }
-export const shopPrice = (s, k) => Math.round(ITEMS[k].price * SHOP_RATE * (1 + charmBonus(charm(s))));
+export const shopPrice = (s, k) => Math.round(ITEMS[k].price * SHOP_RATE * (1 + charmBonus(charm(s))) * 100) / 100;
 function shopSell(s, k, q, furor) {
   const T = s.tienda; q = Math.min(q, T.stock[k] || 0); if (q <= 0) return;
   T.stock[k] -= q; if (!T.stock[k]) delete T.stock[k];
-  const coins = shopPrice(s, k) * q; s.coins += coins; s.stats.coinsEarned += coins; T.sold += q; addXp(s, Math.max(1, Math.round(ITEMS[k].xp * q / 2)));
+  const coins = Math.round(shopPrice(s, k) * q); s.coins += coins; s.stats.coinsEarned += coins; T.sold += q; addXp(s, Math.max(1, Math.round(ITEMS[k].xp * q / 2)));
   logro(s, 'tienda', 'Primera venta en la tienda'); ev(s, { type: 'venta', k, q, coins, furor: !!furor });
 }
 function shopTick(s, dt) {
@@ -222,7 +241,8 @@ function shopTick(s, dt) {
   if (T.next <= 0) {
     T.next += SHOPV.every; const n = shopUnits(s);
     if (n) { let sell = Math.max(1, Math.round(n * (SHOPV.min + rng() * (SHOPV.max - SHOPV.min)))); const got = {};
-      while (sell-- > 0) { const ks = Object.keys(T.stock).filter(k => T.stock[k] - (got[k] || 0) > 0); if (!ks.length) break; let r = rng() * ks.reduce((a, k) => a + T.stock[k] - (got[k] || 0), 0), i = 0; while (i < ks.length - 1 && r > T.stock[ks[i]] - (got[ks[i]] || 0)) { r -= T.stock[ks[i]] - (got[ks[i]] || 0); i++; } got[ks[i]] = (got[ks[i]] || 0) + 1; }
+      const left = k => slotsOf(k, T.stock[k] - (got[k] || 0)); // se vende de lugar en lugar: un paquete completo o una pieza
+      while (sell-- > 0) { const ks = Object.keys(T.stock).filter(k => left(k) > 0); if (!ks.length) break; let r = rng() * ks.reduce((a, k) => a + left(k), 0), i = 0; while (i < ks.length - 1 && r > left(ks[i])) { r -= left(ks[i]); i++; } const k = ks[i], rest = T.stock[k] - (got[k] || 0); got[k] = (got[k] || 0) + (rest % packOf(k) || Math.min(packOf(k), rest)); }
       for (const [k, q] of Object.entries(got)) shopSell(s, k, q, false); }
   }
 }
@@ -298,7 +318,7 @@ function recetaCheck(s) {
   return { ok: true, done: r.stage === 'hecho' };
 }
 
-export const FEST = { need: { pan: 4, pastel: 2 }, decos: 3, party: 100, coins: 400, stars: 5 };
+export const FEST = { need: { pan: 12, pastel: 2 }, decos: 3, party: 100, coins: 400, stars: 5 };
 
 // Zona de construcción y caminos (en casillas)
 export const PATHS = [[-6, -6, -6, 0], [3, -6, 3, 0], [-8, -4, -7, -4]];
@@ -309,7 +329,15 @@ const pathSet = new Set();
 for (const [i0, j0, i1, j1] of PATHS) for (let i = Math.min(i0, i1); i <= Math.max(i0, i1); i++) for (let j = Math.min(j0, j1); j <= Math.max(j0, j1); j++) pathSet.add(i + ',' + j);
 export const isPath = (i, j) => pathSet.has(i + ',' + j);
 const blocked = new Set([...LAMPS.map(([x, z]) => Math.floor(x) + ',' + Math.floor(z)), BOARD.i + ',' + BOARD.j]);
-export const inZone = (i, j) => i >= -14 && i < 14 && j >= -13 && j <= 0 && !pathSet.has(i + ',' + j) && !blocked.has(i + ',' + j);
+// Un solo límite para toda la granja (antes 28 × 14 repetido en varios lugares). La parte nueva rodea la vieja, así que ninguna granja pierde nada.
+export const ZONA = { i0: -22, i1: 20, j0: -19, j1: 0 }; // i de i0 a i1 - 1, j de j0 a j1
+export const ZONA_VIEJA = { i0: -14, i1: 14, j0: -13, j1: 0 };
+// Plaza de eventos: fuera de lo que ya podías construir; ahí se hacen el festival y el concurso
+export const PLAZA = { i0: -22, i1: -14, j0: -10, j1: -2, cost: 120, lv: 5, at: 2100 }; // casillas i0..i1-1, j0..j1-1; se repara en el nivel 5 o al minuto 35
+export const inPlaza = (i, j) => i >= PLAZA.i0 && i < PLAZA.i1 && j >= PLAZA.j0 && j < PLAZA.j1;
+export const plazaCenter = () => [(PLAZA.i0 + PLAZA.i1) / 2, (PLAZA.j0 + PLAZA.j1) / 2];
+export const inBounds = (i, j) => i >= ZONA.i0 && i < ZONA.i1 && j >= ZONA.j0 && j <= ZONA.j1;
+export const inZone = (i, j) => inBounds(i, j) && !inPlaza(i, j) && !pathSet.has(i + ',' + j) && !blocked.has(i + ',' + j);
 
 /* ---------- Estado inicial ---------- */
 let rng = Math.random;
@@ -337,20 +365,21 @@ export function newGame(now = 0) {
     pier: { broken: true }, truck: { t: null }, farmers: newFarmers(), jobs: [], flags: { easy1: 1, easy2: 1, easy3: 1 },
     logros: [], stats: { harvests: 0, golden: 0, orders: 0, ships: 0, coinsEarned: 0 }, events: [],
     receta: { stage: 'espera', paid: false, hens: 0, eggs: 0 }, cals: [], alacena: [], medallas: [], concurso: { next: CAL.first, stage: 'espera', entry: null, n: 0, t: 0 },
+    plaza: { broken: true }, luz: { has: {}, off: false, dia: 0 }, pausa: false,
   };
   const add = (type, i, j, extra = {}) => s.ents.push({ id: s.nextId++, type, i, j, rot: 0, ...extra });
   add('casa', -8, -9, { queue: [], done: [] }); add('pozo', -3, -7); add('granero', 2, -11, { queue: [], done: [] }); add('silo', 5, -10); add('heno', 0, -7); add('cajas', 6, -6);
   add('molino', -11, -6, { broken: true, queue: [], done: [] });
   add('gallinero', -11, -3, { broken: true, hens: 2, eggs: [null, null], ready: 0 });
   for (let i = -4; i <= -2; i++) for (let j = -3; j <= -2; j++) add('parcela', i, j, { crop: j === -3 ? 'trigo' : null, prog: j === -3 ? 1 : 0, watered: false });
-  [[-13, -11, 'arbol'], [12, -2, 'arbol'], [-13, -2, 'arbol'], [12, -12, 'arbol'], [-13, -7, 'arbol'], [-4, -12, 'pino'], [-2, -12, 'pino'], [0, -11, 'pino'], [12, -8, 'pino'], [13, -5, 'pino'], [9, -12, 'arbol']].forEach(([i, j, t]) => add(t, i, j));
+  [[-13, -11, 'arbol'], [12, -12, 'arbol'], [-4, -12, 'pino'], [13, -5, 'pino']].forEach(([i, j, t]) => add(t, i, j)); // menos árboles: la granja empieza con espacio
   addShop(s); s.tienda = newTienda();
   fillTown(s);
   return s;
 }
 // Partidas de la versión anterior: se conservan y se les suma lo nuevo
 // Versión actual de la partida guardada. Súbela solo junto con un paso nuevo en migrate().
-export const VERSION = 4;
+export const VERSION = 5;
 
 // Lee una partida guardada (el texto de localStorage) y la lleva a la versión actual.
 // Acepta toda versión desde la 1 hasta VERSION; devuelve null si no se puede leer.
@@ -378,6 +407,9 @@ export function migrate(s) {
     s.v = 4; Object.assign(s, { cals: [], alacena: [], medallas: [], concurso: { next: Math.max(CAL.first, s.now + CAL.announce + 30), stage: 'espera', entry: null, n: 0, t: 0 } });
     syncCals(s);
   }
+  if (s.v === 4) { // v5: plaza de eventos, electricidad y pausa. Solo agrega cosas; nada de lo guardado cambia de forma
+    s.v = 5; s.plaza = { broken: !(s.fest?.stage === 'hecho' || s.concurso?.n > 0) }; s.luz = { has: {}, off: false, dia: 0 }; s.pausa = false;
+  }
   if (s.jugado == null) s.jugado = s.now || 0; // segundos jugados en esta granja (para pedir su nombre al minuto 1:30)
   if (s.granja === undefined) s.granja = null; // { id, nombre } cuando ya tiene nombre y su espacio en Mis granjas
   // pedidos más fáciles al inicio: rehace los pedidos que aún no envías
@@ -399,9 +431,18 @@ export function migrate(s) {
 /* ---------- Utilidades ---------- */
 export const ent = (s, id) => s.ents.find(e => e.id === id);
 export const footprint = (type, rot) => { const T = TYPES[type]; return rot % 2 ? [T.d, T.w] : [T.w, T.d]; };
-export const sellPrice = k => Math.max(1, Math.floor(ITEMS[k].price * SELL_RATE));
-export const invCount = s => Object.values(s.inv).reduce((a, b) => a + b, 0);
+export const sellValue = (k, q = 1) => Math.max(1, Math.floor(ITEMS[k].price * SELL_RATE * q + 1e-9));
+export const sellPrice = k => sellValue(k, 1);
+// Paquetes: huevo, pan, tortillas, palomitas y galletas se guardan de 12 en 12; cada paquete ocupa un lugar
+export const packOf = k => ITEMS[k]?.pack || 1;
+export const slotsOf = (k, q) => Math.ceil((q || 0) / packOf(k));
+export const invCount = s => Object.entries(s.inv).reduce((a, [k, q]) => a + slotsOf(k, q), 0);
 export const cap = s => BARN[s.barnLv].cap;
+// cuántas unidades de k caben todavía: lugares libres y lo que falta para llenar el último paquete
+export const roomFor = (s, k) => { const pk = packOf(k), q = s.inv[k] || 0; return Math.max(0, (cap(s) - invCount(s)) * pk + (q % pk ? pk - q % pk : 0)); };
+export const yieldOf = k => CROPS[k]?.n || 1;
+export const batchOf = k => RECIPES[k]?.n || 1;
+export const readyMax = e => Math.max(12, (e.hens || 0) * 2);
 export const has = (s, needs) => Object.entries(needs).every(([k, q]) => (s.inv[k] || 0) >= q);
 export const unlocked = (s, key) => { for (let l = 2; l <= s.level; l++) if (UNLOCKS[l]?.includes(key)) return true; return !Object.values(UNLOCKS).flat().includes(key); };
 export function charm(s) { return s.ents.reduce((a, e) => a + (TYPES[e.type].charm || 0) * (e.broken ? 0 : 1), 0); }
@@ -410,7 +451,13 @@ const give = (s, k, q = 1) => { s.inv[k] = (s.inv[k] || 0) + q; };
 const ev = (s, e) => s.events.push(e);
 function logro(s, key, name) { if (s.logros.includes(key)) return; s.logros.push(key); ev(s, { type: 'logro', name }); }
 export const animalCap = (s, e) => { const A = ANIMALS[e.type]; return s.level < A.earlyLv ? A.early : A.max; };
-export const waterMax = s => WATER_MAX + (s.up?.regadera ? 4 : 0);
+// Agua: el pozo guarda 8 (12 con regadera grande); cada depósito sencillo guarda 4 más y se rellena solo.
+// Con tinaco, el pozo se rellena al doble de ritmo y cada uno (pozo y depósitos) guarda 2 cubetas más.
+export const DEPOSITO = { water: 4 }, TINACO = { extra: 2, speed: 2 };
+export const hasTinaco = s => s.ents.some(e => e.type === 'tinaco');
+export const nDepositos = s => s.ents.filter(e => e.type === 'deposito').length;
+export const waterMax = s => { const t = hasTinaco(s) ? TINACO.extra : 0; return WATER_MAX + (s.up?.regadera ? 4 : 0) + t + nDepositos(s) * (DEPOSITO.water + t); };
+export const waterEvery = s => WATER_REFILL / ((hasTinaco(s) ? TINACO.speed : 1) * (1 + nDepositos(s) * .5)); // segundos por cubeta
 export const goldFish = s => s.ents.reduce((a, e) => a + (e.type === 'estanque' ? e.gold || 0 : 0), 0);
 export const lootChance = s => GOLD_CHANCE + .02 * goldFish(s) + (s.up?.selectas ? .01 : 0);
 export const walkSpeed = s => WALK * (1 + Math.min(.3, Math.floor(charm(s) / 10) * .02)) * (s.up?.botas ? 1.1 : 1);
@@ -463,9 +510,10 @@ const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function walkable(i, j, occ) {
   const k = i + ',' + j;
   if (PIER_T.has(k)) return true;
-  if (i < -14 || i > 13) return false;
+  if (i < ZONA.i0 || i >= ZONA.i1) return false;
   if (j === 1 || j === 2) return true;
-  if (j < -13 || j > 0 || blocked.has(k)) return false;
+  if (j < ZONA.j0 || j > ZONA.j1 || blocked.has(k)) return false;
+  if (inPlaza(i, j)) return true;
   return !occ || !occ.has(k);
 }
 function adjOf(e) {
@@ -479,7 +527,8 @@ function adjOf(e) {
 }
 function goalOf(s, where) {
   if (where === 'pier') return (i, j) => i === PIER_END[0] && j === PIER_END[1];
-  if (where === 'tienda' || where === 'fest') { const t = s.ents.find(x => x.type === (where === 'tienda' ? 'tienda' : 'casa')); if (t) { const set = adjOf(t); return (i, j) => set.has(i + ',' + j); } }
+  if (where === 'fest') { const [cx, cz] = plazaCenter(); return (i, j) => Math.abs(i + .5 - cx) <= 1.5 && Math.abs(j + .5 - cz) <= 1.5; } // al centro de la plaza
+  if (where === 'tienda') { const t = s.ents.find(x => x.type === 'tienda'); if (t) { const set = adjOf(t); return (i, j) => set.has(i + ',' + j); } }
   if (where === 'board') { const set = new Set([(BOARD.i - 1) + ',' + BOARD.j, (BOARD.i + 1) + ',' + BOARD.j]); return (i, j) => set.has(i + ',' + j); }
   const e = where === 'barn' ? s.ents.find(x => x.type === 'granero') : where === 'home' ? s.ents.find(x => x.type === 'casa') : where === 'casita' ? s.ents.find(x => x.type === 'casita') : ent(s, where);
   if (!e) return () => true;
@@ -635,24 +684,33 @@ export function plant(s, id, crop) {
   if (!e || e.crop) return { ok: false };
   if (s.level < C.lv) return { ok: false, msg: `${C.name} se desbloquea en el nivel ${C.lv}` };
   if (s.coins < C.seed) return { ok: false, msg: 'Te faltan monedas para la semilla' };
-  s.coins -= C.seed; e.crop = crop; e.prog = 0; e.watered = false; e.wUntil = null; e.cal = crop === 'calabaza' ? newCal(s, calMod(s, e)) : null; return { ok: true };
+  s.coins -= C.seed; e.crop = crop; e.prog = 0; e.watered = false; e.wUntil = null; e.cal = crop === 'calabaza' ? newCal(s, calMod(s, e)) : null; if (e.cal) Object.assign(e.cal, calProject(s, e)); return { ok: true };
 }
 export function water(s, id) {
   const e = ent(s, id); if (!e || !e.crop || e.prog >= 1 || e.watered) return { ok: false }; if (s.water < 1) return { ok: false, msg: 'El pozo se está llenando' };
   s.water--; e.watered = true; e.wUntil = e.cal ? Math.min(1, e.prog + 1 / calWaters(e.cal.h)) : null; return { ok: true };
 }
-// Vecinos de una parcela al sembrar la calabaza: sola crece más, junto a otras menos; el girasol la agranda y la lavanda la achica
+// Vecinos de una calabaza en sus 4 lados (sin diagonales). Mientras crece, cada girasol o lavanda madura suma influencia por el
+// tiempo que pasa junto a ella: el girasol la agranda, la lavanda la achica y cada calabaza vecina la achica. Sola, crece más.
+// Con abejas cerca de la flor, esa flor cuenta doble. Al sembrar solo se guarda su suerte; el tamaño queda fijo al madurar.
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export function calNeighbors(s, e) {
-  const n = { cal: 0, sol: 0, lav: 0 };
-  for (const o of s.ents) if (o !== e && o.type === 'parcela' && o.crop && Math.abs(o.i - e.i) <= 1 && Math.abs(o.j - e.j) <= 1) { if (o.crop === 'calabaza') n.cal++; if (o.crop === 'girasol') n.sol++; if (o.crop === 'lavanda') n.lav++; }
+  const n = { cal: 0, sol: 0, lav: 0 }, at = new Map(); for (const o of s.ents) if (o.type === 'parcela' && o.crop) at.set(o.i + ',' + o.j, o);
+  for (const [di, dj] of SIDES) { const o = at.get((e.i + di) + ',' + (e.j + dj)); if (!o) continue;
+    if (o.crop === 'calabaza') n.cal++;
+    else if ((o.crop === 'girasol' || o.crop === 'lavanda') && o.prog >= 1) n[o.crop === 'girasol' ? 'sol' : 'lav'] += nearBees(s, o) ? 2 : 1; }
   return n;
 }
-export function calMod(s, e) { const n = calNeighbors(s, e); return (n.cal ? -1 : 1) + (n.sol ? 1 : 0) - (n.lav ? 1 : 0); }
-function newCal(s, m = 0) {
-  let u = rng(); if (m > 0) for (let k = 0; k < m; k++) u = Math.max(u, rng()); if (m < 0) for (let k = 0; k < -m; k++) u = Math.min(u, rng());
-  const q = Math.max(1e-12, 1 - u), h = calHeight(q), place = calPlace(q);
-  return { id: s.nextId++, q, h, m, place, cls: calClass(place).k };
+export const calMod = (s, e) => { const n = calNeighbors(s, e); return (n.cal ? -n.cal : 1) + n.sol - n.lav; };
+function calFrom(u, m) { // u: suerte base (0 a 1); m > 0 la empuja hacia arriba, m < 0 hacia abajo (como tomar la mejor o la peor de 1 + |m| tiradas)
+  const v = m >= 0 ? Math.pow(u, 1 / (1 + m)) : 1 - Math.pow(1 - u, 1 / (1 - m));
+  const q = Math.max(1e-12, 1 - v), h = calHeight(q), place = calPlace(q);
+  return { q, h, m, place, cls: calClass(place).k };
 }
+function newCal(s, m = 0) { const u = rng(); return { id: s.nextId++, u, I: 0, ...calFrom(u, m) }; }
+// Hacia dónde va la calabaza que crece, si sus vecinos siguen igual
+export function calProject(s, e) { const c = e.cal; if (!c || c.u == null) return c; const m = c.done ? c.m : (c.I || 0) + calMod(s, e) * (1 - Math.min(1, e.prog)); return { ...c, ...calFrom(c.u, m) }; }
+export const calTrend = (s, e) => { const p = calProject(s, e); return !p ? null : p.place <= 35 ? 'grande' : p.place >= 76 ? 'chica' : 'mediana'; };
 // las calabazas del granero son una lista; si el granero gasta calabazas se van primero las más chicas
 export function syncCals(s) {
   const n = s.inv.calabaza || 0;
@@ -666,7 +724,7 @@ export function storeCal(s, id) {
 }
 export function unstoreCal(s, id) {
   const c = s.alacena.find(x => x.id === id); if (!c) return { ok: false };
-  if (invCount(s) >= cap(s)) return { ok: false, msg: 'El granero está lleno' };
+  if (roomFor(s, 'calabaza') < 1) return { ok: false, msg: 'El granero está lleno' };
   if (s.concurso.entry === id) s.concurso.entry = null;
   s.alacena = s.alacena.filter(x => x !== c); give(s, 'calabaza'); s.cals.push(c); return { ok: true };
 }
@@ -705,26 +763,32 @@ export function sellMedal(s, id) {
   const m = s.medallas.find(x => x.id === id); if (!m) return { ok: false };
   s.medallas = s.medallas.filter(x => x !== m); const coins = medalValue(m.place); s.coins += coins; s.stats.coinsEarned += coins; return { ok: true, coins };
 }
-// crece más rápido: abono, abejas cerca (polinizan girasoles, flores y frutales)
+// crece más rápido: fertilizante, abejas cerca (polinizan girasoles, flores y frutales)
 export function nearBees(s, e) { return s.ents.some(b => b.type === 'colmena' && Math.abs(b.i + 1 - (e.i + .5)) <= 4.5 && Math.abs(b.j + 1 - (e.j + .5)) <= 4.5); }
 export const bloomsNear = (s, b) => s.ents.filter(e => Math.abs(b.i + 1 - (e.i + .5)) <= 4.5 && Math.abs(b.j + 1 - (e.j + .5)) <= 4.5 && ((e.type === 'parcela' && CROPS[e.crop]?.bloom) || PRODUCERS[e.type] && e.type !== 'colmena')).length;
 function growRate(s, e) {
   const C = CROPS[e.crop]; if (C.thirsty && !e.watered) return 0; // la caña solo crece si la riegas
-  return (e.watered ? 2 : 1) * (s.up?.abono ? 1.1 : 1) * (C.bloom && nearBees(s, e) ? 1.25 : 1);
+  return (e.watered ? 2 : 1) * (s.up?.abono ? 1.2 : 1) * (C.bloom && nearBees(s, e) ? 1.25 : 1);
 }
 export function harvest(s, id) {
   const e = ent(s, id); if (!e || !e.crop || e.prog < 1) return { ok: false };
-  if (invCount(s) >= cap(s)) return { ok: false, msg: 'El granero está lleno: vende o mejóralo' };
-  const C = CROPS[e.crop], crop = e.crop, gold = rng() < lootChance(s);
+  const C = CROPS[e.crop], crop = e.crop, want = e.left || yieldOf(crop), got = Math.min(want, roomFor(s, crop));
+  if (!got) return { ok: false, msg: 'El granero está lleno: vende o mejóralo' };
+  if (e.left) { // ya se cosechó una parte: se recoge lo que faltaba, sin XP ni botín de nuevo
+    give(s, crop, got); e.left = want - got; if (e.left) return { ok: true, crop, n: got, partial: true, gold: false, coins: 0, stars: 0, xp: 0 };
+    e.crop = null; e.prog = 0; e.watered = false; e.wUntil = null; e.cal = null; e.left = 0; return { ok: true, crop, n: got, gold: false, coins: 0, stars: 0, xp: 0 };
+  }
+  const gold = rng() < lootChance(s);
   let cal = null;
   if (crop === 'calabaza') { syncCals(s); cal = e.cal || newCal(s, 0); }
-  give(s, crop); s.stats.harvests++; addXp(s, C.xp);
+  give(s, crop, got); s.stats.harvests++; addXp(s, C.xp);
   if (cal) { s.cals.push(cal); if (cal.place <= 10) { ev(s, { type: 'calgrande', cls: cal.cls, h: cal.h, id: cal.id }); logro(s, 'calgigante', 'Calabaza gigante'); } }
   let coins = 0, stars = 0;
   if (gold) { coins = C.price * 4; s.coins += coins; s.stats.golden++; logro(s, 'oro', 'Cosecha dorada'); }
   logro(s, 'h_' + crop, 'Primera cosecha de ' + C.name.toLowerCase());
-  e.crop = null; e.prog = 0; e.watered = false; e.wUntil = null; e.cal = null;
-  return { ok: true, crop, gold, coins, stars, xp: C.xp, cal };
+  if (got < want) { e.left = want - got; return { ok: true, crop, n: got, partial: true, gold, coins, stars, xp: C.xp, cal }; } // no cupo todo: lo demás espera en la parcela
+  e.crop = null; e.prog = 0; e.watered = false; e.wUntil = null; e.cal = null; e.left = 0;
+  return { ok: true, crop, n: got, gold, coins, stars, xp: C.xp, cal };
 }
 export function repair(s, id) {
   const e = ent(s, id), T = TYPES[e.type]; if (!e.broken) return { ok: false };
@@ -741,6 +805,36 @@ export function repairPier(s) {
   s.ship.phase = 'fuera'; s.ship.t = SHIP.away - SHIP.first; s.ship.order = null;
   return { ok: true };
 }
+// Plaza de eventos: empieza en ruinas y se repara en el nivel 5 o al minuto 35 de juego, lo que pase primero
+export const plazaReady = s => s.level >= PLAZA.lv || s.now >= PLAZA.at;
+export function repairPlaza(s) {
+  if (!s.plaza?.broken) return { ok: false };
+  if (!plazaReady(s)) return { ok: false, msg: `La plaza se repara en el nivel ${PLAZA.lv} o al minuto ${Math.round(PLAZA.at / 60)} de juego` };
+  if (s.coins < PLAZA.cost) return { ok: false, msg: 'Te faltan monedas' };
+  s.coins -= PLAZA.cost; s.plaza.broken = false; addXp(s, 10); logro(s, 'r_plaza', 'Plaza de eventos reparada'); return { ok: true };
+}
+// Electricidad (nivel 8): cada máquina eléctrica saca el doble por tanda. Cada mañana del juego llega el recibo de luz;
+// si no alcanza el dinero, ese día las máquinas trabajan sin luz (sin deudas). Con la granja cerrada o en pausa no corre el día, así que no se cobra.
+export const LUZ = { lv: 8,
+  molino: { cost: 500, bill: 20, name: 'Motor eléctrico del molino' },
+  panaderia: { cost: 700, bill: 30, name: 'Horno eléctrico de la panadería' },
+  casa: { cost: 600, bill: 25, name: 'Horno eléctrico de la cocina' } };
+export const luzBill = s => Object.keys(s.luz?.has || {}).reduce((a, k) => a + (LUZ[k]?.bill || 0), 0);
+export const electric = (s, e) => !!(s.luz?.has?.[e.type] && !s.luz.off);
+export function buyLuz(s, type) {
+  const X = LUZ[type]; if (!X) return { ok: false }; s.luz ||= { has: {}, off: false, dia: 0 };
+  if (s.luz.has[type]) return { ok: false, msg: 'Ya es eléctrico' };
+  if (s.level < LUZ.lv) return { ok: false, msg: `La electricidad llega en el nivel ${LUZ.lv}` };
+  if (s.coins < X.cost) return { ok: false, msg: 'Te faltan monedas' };
+  s.coins -= X.cost; s.luz.has[type] = 1; s.luz.off = false; addXp(s, 10); logro(s, 'luz', 'Primera máquina eléctrica'); return { ok: true };
+}
+function luzMorning(s) {
+  const bill = luzBill(s); if (!bill) return;
+  if (s.coins >= bill) { s.coins -= bill; s.luz.off = false; ev(s, { type: 'luz_recibo', coins: bill }); }
+  else { s.luz.off = true; ev(s, { type: 'luz_corte', coins: bill }); }
+}
+// Pausa: nada avanza (cultivos, animales, barco, camión, concurso, día y noche). Solo se usan menús.
+export function setPausa(s, on) { s.pausa = !!on; return { ok: true, on: s.pausa }; }
 export const shipIn = s => s.ship.phase === 'fuera' ? SHIP.away - s.ship.t : s.ship.phase === 'llegando' ? SHIP.arrive - s.ship.t : 0;
 export function buyHen(s, id) {
   const e = ent(s, id), A = ANIMALS[e.type]; if (e.broken || e.hens >= A.max) return { ok: false, msg: `Ya no caben más ${A.many}` };
@@ -758,7 +852,7 @@ export function feed(s, id) {
 }
 export function collectEggs(s, id) {
   const e = ent(s, id); if (!e.ready) return { ok: false };
-  const out = ANIMALS[e.type].out, room = cap(s) - invCount(s); const n = Math.min(e.ready, room);
+  const out = ANIMALS[e.type].out, room = roomFor(s, out); const n = Math.min(e.ready, room);
   if (!n) return { ok: false, msg: 'El granero está lleno' };
   e.ready -= n; give(s, out, n); addXp(s, GOODS[out].xp * n); logro(s, out, { huevo: 'Primer huevo', leche: 'Primera leche', lana: 'Primera lana' }[out] || 'Primer ' + out);
   const gold = loot(s, out, n);
@@ -767,7 +861,7 @@ export function collectEggs(s, id) {
 // Árboles y colmenas
 export function collectProd(s, id) {
   const e = ent(s, id), P = PRODUCERS[e?.type]; if (!P || !e.ready) return { ok: false };
-  const n = Math.min(e.ready, cap(s) - invCount(s)); if (!n) return { ok: false, msg: 'El granero está lleno' };
+  const n = Math.min(e.ready, roomFor(s, P.out)); if (!n) return { ok: false, msg: 'El granero está lleno' };
   e.ready -= n; give(s, P.out, n); addXp(s, GOODS[P.out].xp * n); logro(s, P.out, 'Primera cosecha de ' + GOODS[P.out].name.toLowerCase());
   const gold = loot(s, P.out, n);
   return { ok: true, n, out: P.out, gold, coins: gold * ITEMS[P.out].price * 4 };
@@ -780,7 +874,7 @@ export function feedFish(s, id) {
 }
 export function collectFish(s, id) {
   const e = ent(s, id), extra = e.fish - FISH.min; if (extra <= 0) return { ok: false, msg: `Se venden desde ${FISH.min + 1} peces` };
-  const n = Math.min(extra, cap(s) - invCount(s)); if (!n) return { ok: false, msg: 'El granero está lleno' };
+  const n = Math.min(extra, roomFor(s, 'pescado')); if (!n) return { ok: false, msg: 'El granero está lleno' };
   e.fish -= n; give(s, 'pescado', n); addXp(s, GOODS.pescado.xp * n); logro(s, 'pescado', 'Primer pescado');
   return { ok: true, n, out: 'pescado' };
 }
@@ -799,12 +893,15 @@ export function queueRecipe(s, id, rec) {
 export function collectGoods(s, id) {
   const e = ent(s, id); if (!e.done.length) return { ok: false };
   const out = [];
-  while (e.done.length && invCount(s) < cap(s)) { const k = e.done.shift(); give(s, k); addXp(s, GOODS[k].xp); logro(s, 'g_' + k, 'Primera vez: ' + GOODS[k].name.toLowerCase()); out.push(k); }
+  while (e.done.length) { // cada tanda sale completa (6 panes, 12 tortillas…); la XP es por tanda
+    const d = e.done[0], k = typeof d === 'string' ? d : d.k, n = typeof d === 'string' ? batchOf(k) : d.n; if (roomFor(s, k) < n) break;
+    e.done.shift(); give(s, k, n); addXp(s, RECIPES[k]?.xp ?? GOODS[k].xp * n); logro(s, 'g_' + k, 'Primera vez: ' + GOODS[k].name.toLowerCase()); out.push(k);
+  }
   return out.length ? { ok: true, out } : { ok: false, msg: 'El granero está lleno' };
 }
 export function sell(s, k, q = 1) {
   if ((s.inv[k] || 0) < q) return { ok: false };
-  take(s, { [k]: q }); const c = Math.max(1, Math.floor(ITEMS[k].price * SELL_RATE)) * q; s.coins += c; s.stats.coinsEarned += c; return { ok: true, coins: c };
+  take(s, { [k]: q }); const c = sellValue(k, q); s.coins += c; s.stats.coinsEarned += c; return { ok: true, coins: c };
 }
 export function upgradeBarn(s) {
   const nx = BARN[s.barnLv + 1]; if (!nx) return { ok: false, msg: 'Ya está al máximo' };
@@ -819,12 +916,17 @@ export function buyCarretilla(s) {
   if (s.coins < CARRETILLA.cost) return { ok: false, msg: 'Te faltan monedas' };
   s.coins -= CARRETILLA.cost; s.up.carretilla = 1; logro(s, 'carretilla', 'Carretilla nueva'); return { ok: true };
 }
-// Mercado del barco
+// Mercado del barco: trae siempre 2 insumos básicos (si ya hay), una mejora y lo demás al azar.
+// Los adornos del barco tienen tope de 3 por tipo, contando los colocados y los guardados.
+export const DECO_MAX = 3;
+export const decoCount = (s, k) => s.ents.filter(e => e.type === k).length + (s.tokens?.[k] || 0);
 function newMarket(s) {
-  const pool = MARKET.filter(m => m.lv <= s.level && !(m.kind === 'up' && s.up[m.k]));
-  const pickN = [], ups = pool.filter(m => m.kind === 'up'), rest = pool.filter(m => m.kind !== 'up');
+  const pool = MARKET.filter(m => m.lv <= s.level && !(m.kind === 'up' && s.up[m.k]) && !(m.kind === 'deco' && decoCount(s, m.k) >= DECO_MAX));
+  const pickN = [], ups = pool.filter(m => m.kind === 'up'), basics = pool.filter(m => m.basic), rest = pool.filter(m => m.kind !== 'up' && !m.basic);
+  while (pickN.length < Math.min(2, basics.length)) { const m = pick(basics); if (!pickN.includes(m)) pickN.push(m); }
   if (ups.length) pickN.push(pick(ups));
-  while (pickN.length < Math.min(4, pool.length)) { const m = pick(rest.length ? rest : pool); if (!pickN.includes(m)) pickN.push(m); if (pickN.length >= pool.length) break; }
+  const want = Math.min(5, pool.length);
+  for (let g = 0; pickN.length < want && g < 200; g++) { const m = pick(rest.length ? rest : pool); if (!pickN.includes(m)) pickN.push(m); }
   return pickN.map(m => ({ id: m.id, sold: false }));
 }
 export function buyMarket(s, id) {
@@ -832,7 +934,8 @@ export function buyMarket(s, id) {
   const o = sh.market?.find(x => x.id === id), M = MARKET.find(m => m.id === id); if (!o || o.sold) return { ok: false };
   if (s.coins < (M.coins || 0)) return { ok: false, msg: 'Te faltan monedas' };
   if (s.stars < (M.stars || 0)) return { ok: false, msg: 'Te faltan estrellas' };
-  if (M.kind === 'item' && invCount(s) + M.q > cap(s)) return { ok: false, msg: 'No cabe en el granero' };
+  if (M.kind === 'item' && roomFor(s, M.k) < M.q) return { ok: false, msg: 'No cabe en el granero' };
+  if (M.kind === 'deco' && decoCount(s, M.k) >= DECO_MAX) return { ok: false, msg: `Ya tienes ${DECO_MAX}` };
   s.coins -= M.coins || 0; s.stars -= M.stars || 0; o.sold = true;
   if (M.kind === 'item') give(s, M.k, M.q);
   if (M.kind === 'deco') s.tokens[M.k] = (s.tokens[M.k] || 0) + 1;
@@ -843,6 +946,7 @@ export function buyMarket(s, id) {
 // Festival de pasteles
 export function festGive(s, k) {
   if (s.fest.stage !== 'mision') return { ok: false };
+  if (s.plaza?.broken) return { ok: false, msg: 'Primero repara la plaza de eventos' };
   const need = (FEST.need[k] || 0) - (s.fest.given[k] || 0) - s.jobs.filter(j => j.kind === 'fest').reduce((a, j) => a + (j.items[k] || 0), 0);
   if (need <= 0) return { ok: false, msg: 'Ya va completo' };
   const q = Math.min(need, s.inv[k] || 0); if (!q) return { ok: false, msg: 'Te faltan productos' };
@@ -852,6 +956,7 @@ export const festSteps = s => [
   { k: 'recetario', txt: 'Consigue el recetario de pasteles', done: !!s.flags.recetario },
   { k: 'molino', txt: 'Repara el molino', done: s.ents.some(e => e.type === 'molino' && !e.broken) },
   { k: 'panaderia', txt: 'Construye la panadería', done: s.ents.some(e => e.type === 'panaderia') },
+  { k: 'plaza', txt: 'Repara la plaza de eventos', done: !s.plaza?.broken },
   { k: 'decos', txt: `Pon ${FEST.decos} decoraciones`, done: s.ents.filter(e => TYPES[e.type].cat === 'deco').length >= FEST.decos },
   ...Object.entries(FEST.need).map(([k, q]) => ({ k, txt: `Lleva ${q} ${ITEMS[k].name.toLowerCase()}${q > 1 ? (k === 'pan' ? 'es' : 'es') : ''} al festival`, done: (s.fest.given[k] || 0) >= q, give: k, have: s.fest.given[k] || 0, q })),
 ];
@@ -869,12 +974,18 @@ function available(s) {
 function shopPool(s) {
   return Object.entries(RECIPES).filter(([k, r]) => isOrg(k) && cakeOk(s, k) && !(CAL_LATE.has(k) && s.level < 7) && r.lv <= s.level && (r.at !== 'queseria' || s.ents.some(e => e.type === 'queseria')) && (!r.needs.leche || s.ents.some(e => e.type === 'establo')) && !Object.keys(r.needs).some(n => GOODS[n]?.rare) && !Object.keys(r.needs).some(n => ['manzana', 'naranja', 'uva'].includes(n) && !s.ents.some(e => PRODUCERS[e.type]?.out === n))).map(([k]) => k);
 }
+// Lo empacado se pide por media docena o docena (las tortillas, por paquete de 12 o dos)
+const packQ = (k, q) => !ITEMS[k]?.pack ? q : k === 'tortillas' ? (q >= 3 ? 24 : 12) : k === 'huevo' ? (q >= 3 ? 12 : 6) : (q >= 2 ? 12 : 6);
+// XP de un pedido: los huevos van por docena, así que cuentan como antes (un pedido de 12 da lo que daban 4)
+const orderXp = items => Object.entries(items).reduce((a, [k, q]) => a + ITEMS[k].xp * (k === 'huevo' ? q / 3 : q), 0);
+const packAll = items => { for (const k of Object.keys(items)) items[k] = packQ(k, items[k]); return items; };
 function makeShopOrder(s) {
   const pool = shopPool(s); if (!pool.length) return null;
   const kinds = 1 + (rng() < .45 && pool.length > 1 ? 1 : 0), items = {}, ch = [];
   while (ch.length < kinds) { const k = pick(pool); if (!ch.includes(k)) ch.push(k); }
   for (const k of ch) items[k] = 1 + Math.floor(rng() * 2);
-  const value = Object.entries(items).reduce((a, [k, q]) => a + ITEMS[k].price * q, 0), xp = Object.entries(items).reduce((a, [k, q]) => a + ITEMS[k].xp * q, 0);
+  packAll(items);
+  const value = Object.entries(items).reduce((a, [k, q]) => a + ITEMS[k].price * q, 0), xp = orderXp(items);
   return { id: s.nextId++, items, value, xp: Math.round(xp * 1.6), stars: rng() < .15 ? 1 : 0, who: pick(['Doña Rosa', 'Don Pepe', 'Mari', 'Toño', 'La maestra Ana', 'Don Lalo', 'Sofi', 'El cartero Memo']) };
 }
 function fillShop(s) { if (s.tienda) return; if (!s.ents.some(e => e.type === 'tienda')) return; while (s.shop.length + s.shopWait.length + s.shopSent.length < 3) { const o = makeShopOrder(s); if (!o) break; s.shop.push(o); } }
@@ -896,8 +1007,9 @@ function makeOrder(s, big) {
     for (const k of chosen) items[k] = 1; const T = 6 + Math.floor(rng() * 3), w = chosen.map(k => k === 'calabaza' ? 0 : 1 / ITEMS[k].price), W = w.reduce((a, b) => a + b, 0) || 1;
     for (let n = chosen.length; n < T; n++) { let r = rng() * W, i = 0; while (i < w.length - 1 && r > w[i]) { r -= w[i]; i++; } items[chosen[i]]++; }
   }
+  packAll(items);
   const value = Object.entries(items).reduce((a, [k, q]) => a + ITEMS[k].price * q, 0);
-  const xp = Object.entries(items).reduce((a, [k, q]) => a + ITEMS[k].xp * q, 0);
+  const xp = orderXp(items);
   return { items, value, xp: Math.round(xp * (big ? 2 : 1.5)), stars: big ? 2 + (rng() < .4 ? 1 : 0) : (rng() < .12 ? 1 : 0) };
 }
 export const orderCoins = (s, o, mult) => Math.round(o.value * mult * (1 + charmBonus(charm(s))));
@@ -919,10 +1031,15 @@ function makeVecino(s, veh = 'carretilla') {
   let pool = car ? available(s).filter(k => !CAL_LATE.has(k)) : Object.keys(CROPS).filter(k => CROPS[k].lv <= s.level && !CAL_LATE.has(k) && !CROPS[k].bloom);
   if (!car && s.ents.some(e => e.type === 'gallinero' && !e.broken)) pool.push('huevo');
   if (!pool.length) pool = ['trigo'];
+  // las tortillas son las favoritas de los vecinos: las piden más que cualquier otra cosa, sin estar de moda
+  const tort = s.level >= RECIPES.tortillas.lv && s.ents.some(e => e.type === 'molino' && !e.broken);
+  if (tort && !pool.includes('tortillas')) pool.push('tortillas');
   const kinds = Math.min(pool.length, car ? 1 + (rng() < .5 ? 1 : 0) : s.level >= 2 && rng() < .3 ? 2 : 1), items = {}, chosen = [];
-  while (chosen.length < kinds) { const k = pick(pool); if (!chosen.includes(k)) chosen.push(k); }
+  if (tort && rng() < .45) chosen.push('tortillas');
+  for (let g = 0; chosen.length < kinds && g < 100; g++) { const k = pick(pool); if (!chosen.includes(k)) chosen.push(k); }
   for (const k of chosen) { const p = ITEMS[k].price; items[k] = car ? (p <= 8 ? 3 + Math.floor(rng() * 3) : p <= 22 ? 2 + Math.floor(rng() * 2) : 1 + Math.floor(rng() * 2)) : (p <= 8 ? 2 + Math.floor(rng() * 2) : 1 + Math.floor(rng() * 2)); }
-  const value = Object.entries(items).reduce((a, [k, q]) => a + ITEMS[k].price * q, 0), xp = Object.entries(items).reduce((a, [k, q]) => a + ITEMS[k].xp * q, 0);
+  packAll(items);
+  const value = Object.entries(items).reduce((a, [k, q]) => a + ITEMS[k].price * q, 0), xp = orderXp(items);
   return { items, value, xp: Math.round(xp * 1.5) + 1, stars: car && rng() < .08 ? 1 : 0, vecino: pick(NEIGHBORS), veh };
 }
 // Nivel 1: solo carretillas. Nivel 2: carretillas y autos. Nivel 3: también camiones. Nivel 4: solo camiones hasta que abras la tienda; con tienda vuelven todos
@@ -936,21 +1053,24 @@ export function vehicleFor(s) {
 export const vehOf = o => o.veh || (o.vecino ? 'carretilla' : 'camion');
 const townOrder = s => { const v = vehicleFor(s); return v === 'camion' ? { ...makeOrder(s, false), veh: 'camion' } : makeVecino(s, v); };
 // Barco: el primero solo pide trigo y zanahorias; después 2 cosas fáciles y, ya con experiencia, a veces 3
-function makeShipOrder(s, n) {
-  if (n <= 1) return { items: { trigo: 6, zanahoria: 4 }, value: 6 * 3 + 4 * 6, xp: 20, stars: 1 };
-  const all = available(s).filter(k => !(CAL_LATE.has(k) && s.level < 7));
+function makeShipOrder(s, n, sells = new Set()) {
+  if (n <= 1) return { items: { trigo: 6, zanahoria: 4 }, value: 6 * ITEMS.trigo.price + 4 * ITEMS.zanahoria.price, xp: 20, stars: 1 };
+  let all = available(s).filter(k => !(CAL_LATE.has(k) && s.level < 7) && !sells.has(k)); // no pide lo que vende en esta visita
+  if (!all.length) all = available(s).filter(k => !CAL_LATE.has(k));
   const simple = all.filter(k => CROPS[k] || ANIMALS_OUT.has(k));
   const pool = n <= 4 || rng() < .5 ? simple : all;
   const kinds = Math.min(pool.length, n <= 4 ? 2 : 2 + (rng() < .35 ? 1 : 0)), items = {}, chosen = [];
   while (chosen.length < kinds) { const k = pick(pool); if (!chosen.includes(k)) chosen.push(k); }
   const grow = Math.min(1.5, 1 + Math.max(0, s.level - 5) * .08);
   for (const k of chosen) { const p = ITEMS[k].price; const [a, b] = p <= 8 ? [4, 6] : p <= 22 ? [2, 4] : [1, 2]; items[k] = Math.max(1, Math.round((a + Math.floor(rng() * (b - a + 1))) * grow)); }
-  const value = Object.entries(items).reduce((a, [k, q]) => a + ITEMS[k].price * q, 0), xp = Object.entries(items).reduce((a, [k, q]) => a + ITEMS[k].xp * q, 0);
+  packAll(items);
+  const value = Object.entries(items).reduce((a, [k, q]) => a + ITEMS[k].price * q, 0), xp = orderXp(items);
   return { items, value, xp: Math.round(xp * 2), stars: n <= 3 ? 1 : 2 + (rng() < .3 ? 1 : 0) };
 }
 function newShipOrder(s) {
   const sh = s.ship; sh.n = (sh.n ?? s.stats.ships) + 1; sh.dock = sh.n <= 1 ? SHIP.firstDock : SHIP.docked;
-  const o = makeShipOrder(s, sh.n); sh.market = sh.n <= 1 ? [] : newMarket(s); s.ship.order = { rows: Object.entries(o.items).map(([k, q]) => ({ k, q, loaded: false, sent: false })), value: o.value, xp: o.xp, stars: o.stars }; }
+  sh.market = sh.n <= 1 ? [] : newMarket(s); // primero lo que vende, para no pedir eso mismo
+  const o = makeShipOrder(s, sh.n, new Set(sh.market.map(o => MARKET.find(m => m.id === o.id)).filter(m => m.kind === 'item').map(m => m.k))); s.ship.order = { rows: Object.entries(o.items).map(([k, q]) => ({ k, q, loaded: false, sent: false })), value: o.value, xp: o.xp, stars: o.stars }; }
 export function loadShip(s, idx) {
   const sh = s.ship; if (sh.phase !== 'atracado') return { ok: false };
   const r = sh.order.rows[idx]; if (!r || r.loaded || r.sent) return { ok: false };
@@ -962,16 +1082,24 @@ export function loadShip(s, idx) {
 
 /* ---------- Tiempo ---------- */
 export function tick(s, dt) {
+  if (s.pausa) return;
   s.now += dt;
   const WM = waterMax(s);
-  if (s.water < WM) { s.waterT += dt; while (s.waterT >= WATER_REFILL && s.water < WM) { s.waterT -= WATER_REFILL; s.water++; } } else s.waterT = 0;
+  const WE = waterEvery(s); if (s.water < WM) { s.waterT += dt; while (s.waterT >= WE && s.water < WM) { s.waterT -= WE; s.water++; } } else s.waterT = 0;
   // día y noche: de noche los granjeros limpian los criaderos
-  s.day = ((s.day ?? .12) + dt / DAY_LEN) % 1;
+  const d0 = s.day ?? .12; s.day = (d0 + dt / DAY_LEN) % 1;
+  if (s.day < d0 && s.luz) { s.luz.dia = (s.luz.dia || 0) + 1; luzMorning(s); } // amaneció: recibo de luz
   const night = s.day >= NIGHT[0] && s.day < NIGHT[1];
   if (night && !s.night) for (const e of s.ents) if (CLEANS[e.type] && !e.broken && !s.jobs.some(j => j.kind === 'clean' && j.ref === e.id)) addJob(s, 'clean', {}, e.id, e.id);
   s.night = night;
   for (const e of s.ents) {
-    if (e.type === 'parcela' && e.crop && e.prog < 1) { e.prog = Math.min(1, e.prog + dt * growRate(s, e) / cropTime(e)); if (e.watered && e.wUntil != null && e.prog >= e.wUntil && e.prog < 1) { e.watered = false; e.wUntil = null; } }
+    if (e.type === 'parcela' && e.crop && e.prog < 1) {
+      const p0 = e.prog; e.prog = Math.min(1, e.prog + dt * growRate(s, e) / cropTime(e));
+      if (e.cal && e.cal.u != null && !e.cal.done) { // influencia de los vecinos durante lo que creció en este rato
+        e.cal.I = (e.cal.I || 0) + calMod(s, e) * (e.prog - p0); e.cal.t = (e.cal.t || 0) + dt;
+        if (e.cal.t >= 2 || e.prog >= 1) { e.cal.t = 0; Object.assign(e.cal, calProject(s, e)); } // la altura proyectada mueve su tiempo y sus riegos
+        if (e.prog >= 1) { Object.assign(e.cal, calFrom(e.cal.u, e.cal.I)); e.cal.done = 1; } // al madurar se fija el tamaño
+      } if (e.watered && e.wUntil != null && e.prog >= e.wUntil && e.prog < 1) { e.watered = false; e.wUntil = null; } }
     if (PRODUCERS[e.type] && e.ready < PRODUCERS[e.type].max) {
       const P = PRODUCERS[e.type], k = e.type === 'colmena' ? (bloomsNear(s, e) >= 3 ? 1.5 : 1) : (nearBees(s, e) ? 1.25 : 1);
       e.prog += dt * k / P.time; while (e.prog >= 1) { e.prog -= 1; e.ready = Math.min(P.max, e.ready + P.n); }
@@ -980,13 +1108,13 @@ export function tick(s, dt) {
       e.prog += dt / FISH.time;
       if (e.prog >= 1) { e.prog = null; const born = Math.min(FISH.max - e.fish, Math.max(1, Math.floor(e.fish / 4))); let g = 0; for (let k = 0; k < born; k++) if (rng() < lootChance(s)) g++; e.fish += born - g; e.gold = (e.gold || 0) + g; if (born) ev(s, { type: 'peces', at: e.id, born, gold: g }); if (g) logro(s, 'pezdorado', 'Pez dorado'); }
     }
-    if (ANIMALS[e.type] && !e.broken) { const T = ANIMALS[e.type].time; for (let k = 0; k < e.eggs.length; k++) if (e.eggs[k] !== null && e.eggs[k] >= 0) { e.eggs[k] += dt / T; if (e.eggs[k] >= 1) { e.eggs[k] = null; e.ready = Math.min(e.ready + 1, 12); } } }
+    if (ANIMALS[e.type] && !e.broken) { const T = ANIMALS[e.type].time; for (let k = 0; k < e.eggs.length; k++) if (e.eggs[k] !== null && e.eggs[k] >= 0) { e.eggs[k] += dt / T; if (e.eggs[k] >= 1) { e.eggs[k] = null; e.ready = Math.min(e.ready + 1, readyMax(e)); } } }
     if (MAKERS_AT[e.type] && !e.broken) {
       let left = dt;
       while (left > 0) {
         const q = e.queue.find(x => !x.wait); if (!q) break;
         const T = RECIPES[q.rec].time, need = (1 - q.prog) * T;
-        if (left >= need) { left -= need; e.queue.splice(e.queue.indexOf(q), 1); e.done.push(q.rec); } else { q.prog += left / T; left = 0; }
+        if (left >= need) { left -= need; e.queue.splice(e.queue.indexOf(q), 1); e.done.push(electric(s, e) ? { k: q.rec, n: batchOf(q.rec) * 2, luz: 1 } : q.rec); } else { q.prog += left / T; left = 0; }
       }
     }
   }
