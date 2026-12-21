@@ -8,7 +8,9 @@ const $ = id => document.getElementById(id);
 const hot = window.claude?.hot;
 // En Genesis el juego se llama Querencia, guarda aparte y da experiencia por el tiempo que juegas
 const EN_GENESIS = location.pathname.startsWith('/multi/querencia');
-const SAVE = EN_GENESIS ? 'genesis.querencia' : 'granjaA_mecanica_v2'; // partida nueva desde la v3.1 (la anterior sigue guardada en granjaA_mecanica_v1)
+// Con cuenta de Genesis, la granja y Mis granjas se guardan en la cuenta (iguales en cualquier dispositivo); sin cuenta, en el teléfono.
+const NUBE = EN_GENESIS ? await import('/comun/nube.js').then(n => n.abrirNube('querencia', 'genesis.querencia', { textoConflicto: 'Tu granja se guardó después desde otro dispositivo. Para no perder nada, carga la más reciente.' })).catch(() => null) : null;
+const SAVE = NUBE ? NUBE.base : EN_GENESIS ? 'genesis.querencia' : 'granjaA_mecanica_v2'; // partida nueva desde la v3.1 (la anterior sigue guardada en granjaA_mecanica_v1)
 let actSeg = 0, ultimoToque = -1e9;
 addEventListener('pointerdown', () => { ultimoToque = performance.now(); }, true);
 async function reportarXP() { // cada 5 min de juego activo (tocaste en el último minuto) se suma a tu experiencia de Genesis
@@ -20,13 +22,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) repor
 /* ============ Partida: cargar o empezar ============ */
 let S, dayT = .12;
 // Donde se guarda: el teléfono, o la memoria si el navegador no deja (así el juego no se detiene)
-const ST = (() => { try { const k = '__q'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; } catch (e) { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
+const ST = NUBE ? NUBE.st : (() => { try { const k = '__q'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; } catch (e) { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
 function aplicar(d) { // pone una partida leída y adelanta lo que creció mientras no estabas (hasta 8 horas)
   S = d.S; dayT = d.dayT; awayMsg = 0;
   const away = Math.min(8 * 3600, Math.max(0, (Date.now() - (d.at || Date.now())) / 1000));
   if (away > 5) { for (let k = 0; k < away; k += 1) L.tick(S, Math.min(1, away - k)); S.events = S.events.filter(e => e.type === 'nivel' || e.type === 'logro'); awayMsg = away; }
 }
 function load() {
+  if (NUBE?.invitado) try { if (R.adoptar(ST, SAVE, NUBE.invitado, L.leerPartida)) NUBE.marcarAdoptado(); } catch (e) { } // lo jugado sin cuenta en este teléfono pasa a la cuenta una vez
   R.limpiar(ST, SAVE); // granjas que pasaron 30 días sin jugarse
   let texto = null;
   if (hot?.data?.S) texto = JSON.stringify(hot.data);
@@ -40,8 +43,8 @@ load();
 function save() { const d = { S, dayT, at: Date.now() }; try { ST.setItem(SAVE, JSON.stringify(d)); } catch (e) { } if (S.granja) R.guardar(ST, SAVE, d); } // con nombre, también en su espacio de Mis granjas
 hot?.snapshot(() => ({ S, dayT, at: Date.now() }));
 setInterval(save, 4000);
-addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-addEventListener('pagehide', () => { save(); reportarXP(); }); // salir con «Volver a Genesis», atrás del navegador o cerrar la pestaña
+addEventListener('visibilitychange', () => { if (document.hidden) { save(); NUBE?.empujar(true); } });
+addEventListener('pagehide', () => { save(); NUBE?.empujar(true); reportarXP(); }); // salir con «Volver a Genesis», atrás del navegador o cerrar la pestaña
 addEventListener('click', e => { if (e.target.closest?.('a[href]')) save(); }, true);
 
 /* ============ Íconos ============ */
@@ -690,7 +693,7 @@ function pedirNombre(renombrar) {
 function granjasR() {
   const ahora = Date.now(), l = R.lista(ST, SAVE, ahora), cur = S.granja?.id;
   const falta = Math.max(0, Math.ceil(R.MIN_SEG - (S.jugado || 0)));
-  let h = `<div class="card ghead">${GRANJA_IC}<div class="gtx"><b>Tus granjas guardadas · ${l.length}/${R.MAX}</b><span class="muted">Cada granja con nombre se guarda en este teléfono ${R.DIAS} días desde la última vez que la juegas. Toca Jugar para volver a ella.</span></div></div>`;
+  let h = `<div class="card ghead">${GRANJA_IC}<div class="gtx"><b>Tus granjas guardadas · ${l.length}/${R.MAX}</b><span class="muted">Cada granja con nombre se guarda ${NUBE?.conCuenta ? 'en tu cuenta' : 'en este teléfono'} ${R.DIAS} días desde la última vez que la juegas. Toca Jugar para volver a ella.</span></div></div>`;
   if (!cur) h += `<div class="card gslot sinn"><div class="glv q"><small>Nivel</small><b>${S.level}</b></div><div class="gtx"><b>Granja sin nombre</b><span class="muted">${falta ? `Es la que juegas ahora. Al minuto 1:30 le pones nombre para guardarla (faltan ${falta} s).` : 'Es la que juegas ahora. Ponle nombre para guardarla aquí.'}</span></div><button class="btn g" data-a="gNombre" ${falta ? 'disabled' : ''}>Ponerle nombre</button></div>`;
   for (const g of l) {
     const es = g.id === cur, n = es ? { ...g, nivel: S.level, monedas: Math.floor(S.coins), estrellas: S.stars, jugado: Math.floor(S.jugado || 0), at: ahora } : g;

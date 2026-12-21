@@ -1423,3 +1423,17 @@ begin
 end $$;
 revoke execute on function public.querencia_exportar(uuid, text, int, numeric, text, int, int, text) from public, anon, authenticated;
 grant execute on function public.querencia_exportar(uuid, text, int, numeric, text, int, int, text) to service_role;
+
+-- Guardados por cuenta (21 dic 2026): granjas de Querencia, Mis granjas, repeticiones y ajustes.
+-- Solo el servidor la lee y escribe (sin políticas públicas); cada pedido toca solo la cuenta con sesión.
+create table if not exists public.guardados (
+  usuario_id uuid not null references public.perfiles(id) on delete cascade,
+  juego text not null check (juego ~ '^[a-z0-9-]{1,30}$'),
+  ranura text not null check (ranura ~ '^[A-Za-z0-9._-]{1,80}$'),
+  datos text not null check (octet_length(datos) <= 262144),
+  version integer not null default 1 check (version > 0),
+  actualizado timestamptz not null default now(),
+  primary key (usuario_id, juego, ranura)
+);
+alter table public.guardados enable row level security;
+revoke all on public.guardados from anon, authenticated;

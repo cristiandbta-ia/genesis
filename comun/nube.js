@@ -1,0 +1,255 @@
+// Genesis · guardados por cuenta («la nube»). Con cuenta, lo que el juego guarda en el teléfono también se guarda
+// en la cuenta, y al abrir el juego en otro dispositivo se carga lo último. El teléfono queda como copia por si no hay señal.
+// Sin cuenta, todo sigue solo en el teléfono, como antes.
+//
+// Cada guardado es una «ranura» con su número de versión. Al escribir se manda la versión conocida: si otro dispositivo
+// guardó después, el servidor no pisa lo más nuevo y aquí se pausa el guardado hasta cargar la versión más reciente.
+import { cuenta } from './genesis.js';
+
+const CADA_MS = 15000;      // sube los cambios cada 15 s como mucho
+const ESPERA_MS = 4000;     // al abrir, espera a la cuenta hasta 4 s; si no responde, sigue con la copia del teléfono
+const KEEPALIVE_MAX = 60000; // al salir, el navegador solo deja mandar ~64 KB
+
+// Almacén del teléfono que no truena si el navegador no lo deja usar.
+const memoria = new Map();
+export const telefono = (() => {
+  try { const k = '__nube'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; }
+  catch (_) { return { getItem: (k) => (memoria.has(k) ? memoria.get(k) : null), setItem: (k, v) => memoria.set(k, String(v)), removeItem: (k) => memoria.delete(k), key: (i) => [...memoria.keys()][i] ?? null, get length() { return memoria.size; } }; }
+})();
+const leerJSON = (k, d) => { try { const v = telefono.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
+const escribirJSON = (k, v) => { try { telefono.setItem(k, JSON.stringify(v)); } catch (_) {} };
+
+// Huella corta de un texto (para saber si cambió desde la última vez que se subió).
+export function huella(t) {
+  if (t == null) return '';
+  let h = 2166136261; for (let i = 0; i < t.length; i += 1) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return `${t.length}:${(h >>> 0).toString(36)}`;
+}
+
+const uidDe = (s) => (s && s.perfil && s.perfil.id) || null;
+
+async function pedir(cuerpo, { cab, keepalive = false, ms = 0 } = {}) {
+  const ctl = ms && typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const t = ctl ? setTimeout(() => ctl.abort(), ms) : null;
+  try {
+    const r = await fetch('/api/progreso', { method: 'POST', headers: cab, body: JSON.stringify(cuerpo), keepalive, signal: ctl ? ctl.signal : undefined });
+    const j = await r.json().catch(() => ({}));
+    return { estado: r.status, ...j };
+  } finally { if (t) clearTimeout(t); }
+}
+
+// Motor común: mapa clave del teléfono ↔ ranura de la cuenta, versiones conocidas y cambios por subir.
+function motor({ juego, uid, claveMeta, ranuraDe, claveDe }) {
+  const meta = leerJSON(claveMeta, {}); // { [ranura]: { v, h } }
+  const guardarMeta = () => escribirJSON(claveMeta, meta);
+  const sucias = new Set();
+  let cab = null, timer = null, pausada = false, alConflicto = null, subiendo = null;
+
+  async function cabeceras() { try { cab = await cuenta.cabeceras(); } catch (_) {} return cab; }
+  const programar = () => { if (!timer && !pausada) timer = setTimeout(() => { timer = null; empujar(); }, CADA_MS); };
+  function marcar(clave) { const r = ranuraDe(clave); if (r) { sucias.add(r); programar(); } }
+
+  // Pone en el teléfono lo que dice la cuenta (filas = [{ ranura, datos, version }]).
+  function aplicarServidor(filas, { forzar = false } = {}) {
+    const vistas = new Set();
+    let cambio = false;
+    for (const f of filas) {
+      const k = claveDe(f.ranura); if (!k) continue; vistas.add(f.ranura);
+      const m = meta[f.ranura] || { v: 0, h: '' };
+      const local = telefono.getItem(k); const hl = huella(local); const hs = huella(f.datos);
+      if (hl === hs) { meta[f.ranura] = { v: f.version, h: hs }; sucias.delete(f.ranura); continue; }
+      const cambioLocal = local != null && hl !== m.h;
+      if (!forzar && f.version === m.v && cambioLocal) { sucias.add(f.ranura); continue; } // lo nuevo es lo del teléfono
+      if (local != null && cambioLocal) { try { telefono.setItem(`${k}.anterior`, local); } catch (_) {} } // copia de lo que se reemplaza
+      try { telefono.setItem(k, f.datos); } catch (_) {}
+      meta[f.ranura] = { v: f.version, h: hs }; sucias.delete(f.ranura); cambio = true;
+    }
+    // Lo que el teléfono tenía de la cuenta y ya no está en la cuenta: se borró en otro dispositivo.
+    for (const r of Object.keys(meta)) {
+      if (vistas.has(r)) continue;
+      const k = claveDe(r); const local = k ? telefono.getItem(k) : null;
+      if (local != null && huella(local) !== meta[r].h && !forzar) { meta[r] = { v: 0, h: '' }; sucias.add(r); continue; } // cambió aquí: se vuelve a subir
+      if (k && local != null) { try { telefono.removeItem(k); } catch (_) {} cambio = true; }
+      delete meta[r]; sucias.delete(r);
+    }
+    guardarMeta();
+    return cambio;
+  }
+
+  async function leer(ms = ESPERA_MS) {
+    if (!(await cabeceras()) || !cab.Authorization) return null;
+    const r = await pedir({ accion: 'nube-leer', juego }, { cab, ms });
+    return r && r.activo && Array.isArray(r.filas) ? r.filas : null;
+  }
+
+  async function subirUna(ranura, urgente) {
+    const k = claveDe(ranura); const m = meta[ranura] || { v: 0, h: '' };
+    const val = k ? telefono.getItem(k) : null;
+    if (val == null) {
+      if (!m.v) { delete meta[ranura]; return 'ok'; }
+      const r = await pedir({ accion: 'nube-borrar', juego, ranura, base: m.v }, { cab, keepalive: urgente });
+      if (r.estado === 409) return 'conflicto';
+      if (r.ok) { delete meta[ranura]; return 'ok'; }
+      return 'error';
+    }
+    const h = huella(val); if (h === m.h && m.v) return 'ok';
+    const cuerpo = { accion: 'nube-escribir', juego, ranura, datos: val, base: m.v || 0 };
+    const r = await pedir(cuerpo, { cab, keepalive: urgente && val.length < KEEPALIVE_MAX });
+    if (r.estado === 409) return 'conflicto';
+    if (r.version) { meta[ranura] = { v: r.version, h }; return 'ok'; }
+    return 'error';
+  }
+
+  async function empujarYa(urgente) {
+    if (pausada || !sucias.size) return;
+    if (!urgente || !cab) await cabeceras();
+    if (!cab || !cab.Authorization) return;
+    if (urgente) { // al salir: todo a la vez, sin esperar (el navegador puede cerrar la página en cualquier momento)
+      for (const r of [...sucias]) subirUna(r, true).then((res) => { if (res === 'ok') { sucias.delete(r); guardarMeta(); } }).catch(() => {});
+      return;
+    }
+    for (const r of [...sucias]) {
+      sucias.delete(r);
+      let res = 'error'; try { res = await subirUna(r, urgente); } catch (_) {}
+      if (res === 'error') sucias.add(r);
+      if (res === 'conflicto') { pausada = true; sucias.add(r); guardarMeta(); if (alConflicto) alConflicto(); return; }
+    }
+    guardarMeta();
+    if (sucias.size) programar();
+  }
+  // Sube lo que cambió. urgente = al salir de la página (no espera respuestas).
+  function empujar(urgente = false) {
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (urgente) { empujarYa(true); return Promise.resolve(); }
+    subiendo = (subiendo || Promise.resolve()).then(() => empujarYa(false)).catch(() => {});
+    return subiendo;
+  }
+  // Tras un conflicto: trae lo más reciente de la cuenta y lo deja en el teléfono.
+  async function recargar() {
+    const filas = await leer(10000); if (!filas) return false;
+    sucias.clear(); aplicarServidor(filas, { forzar: true }); pausada = false; return true;
+  }
+  return {
+    meta, sucias, marcar, aplicarServidor, leer, empujar, recargar,
+    get pausada() { return pausada; },
+    set alConflicto(fn) { alConflicto = fn; },
+  };
+}
+
+// Aviso de que otro dispositivo guardó después: no se sigue guardando aquí hasta cargar lo más reciente.
+function avisoConflicto(texto, alCargar) {
+  if (typeof document === 'undefined' || document.getElementById('nube-conflicto')) return;
+  const fondo = document.createElement('div');
+  fondo.id = 'nube-conflicto'; fondo.setAttribute('role', 'alertdialog');
+  fondo.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(10,8,20,.78);padding:24px;font-family:system-ui,sans-serif';
+  const caja = document.createElement('div');
+  caja.style.cssText = 'max-width:340px;background:#1c1830;color:#fff;border-radius:16px;padding:20px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.5)';
+  const p = document.createElement('p'); p.textContent = texto; p.style.cssText = 'margin:0 0 16px;line-height:1.4';
+  const b = document.createElement('button'); b.textContent = 'Cargar la más reciente'; b.type = 'button';
+  b.style.cssText = 'border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:16px;background:#ffd84a;color:#1c1830;cursor:pointer';
+  b.addEventListener('click', async () => { b.disabled = true; b.textContent = 'Cargando…'; const ok = await alCargar(); if (!ok) { b.disabled = false; b.textContent = 'Sin conexión, intenta de nuevo'; } });
+  caja.append(p, b); fondo.append(caja); document.body.append(fondo);
+}
+
+// ---------- Para un juego (Querencia): todo lo que guarda bajo una clave base ----------
+// Devuelve { base, st, conCuenta, invitado, marcarAdoptado(), empujar(urgente) }.
+// Con cuenta, la base es propia de la cuenta (dos cuentas en el mismo teléfono no se mezclan).
+// invitado = lo que este teléfono jugó sin cuenta y aún no pasó a ninguna cuenta: { actual, granjas: [texto] }.
+export async function abrirNube(juego, baseInvitado, { soloTelefono = ['respaldo', 'anterior'], textoConflicto } = {}) {
+  const sinNube = { base: baseInvitado, st: telefono, conCuenta: false, invitado: null, marcarAdoptado() {}, empujar() { return Promise.resolve(); } };
+  const s = cuenta.actual(); const uid = uidDe(s);
+  if (!uid) return sinNube;
+  const base = `${baseInvitado}.u.${uid}`;
+  const ranuraDe = (k) => {
+    if (k === base) return 'actual';
+    if (!k.startsWith(`${base}.`)) return null;
+    const r = k.slice(base.length + 1);
+    if (soloTelefono.some((x) => r === x || r.endsWith(`.${x}`))) return null;
+    return /^[A-Za-z0-9._-]{1,80}$/.test(r) ? r : null;
+  };
+  const claveDe = (r) => (r === 'actual' ? base : `${base}.${r}`);
+  const m = motor({ juego, uid, claveMeta: `genesis.nube.${uid}.${juego}`, ranuraDe, claveDe });
+
+  // Lo que dice la cuenta manda; lo que cambió aquí sin subirse, se sube.
+  let filas = null; try { filas = await m.leer(); } catch (_) {}
+  if (filas) m.aplicarServidor(filas);
+  // Lo de la cuenta que existe en el teléfono pero nunca se subió (por ejemplo, sin señal al guardar).
+  for (let i = 0; i < telefono.length; i += 1) { const k = telefono.key(i); const r = k && ranuraDe(k); if (r && !(m.meta[r] && m.meta[r].h === huella(telefono.getItem(k)))) m.sucias.add(r); }
+  if (m.sucias.size) m.empujar();
+
+  const st = {
+    getItem: (k) => telefono.getItem(k),
+    setItem(k, v) { telefono.setItem(k, v); m.marcar(k); },
+    removeItem(k) { telefono.removeItem(k); m.marcar(k); },
+  };
+  // Lo jugado sin cuenta en este teléfono pasa a una cuenta una sola vez.
+  const claveAdoptada = `${baseInvitado}.adoptada`;
+  let invitado = null;
+  if (!telefono.getItem(claveAdoptada)) {
+    const actual = telefono.getItem(baseInvitado);
+    const granjas = (leerJSON(`${baseInvitado}.granjas`, []) || []).map((g) => g && g.id && telefono.getItem(`${baseInvitado}.granja.${g.id}`)).filter(Boolean);
+    if (actual || granjas.length) invitado = { actual, granjas };
+  }
+  m.alConflicto = () => avisoConflicto(textoConflicto || 'Esta partida se guardó después desde otro dispositivo. Para no perder nada, carga la versión más reciente.', async () => {
+    const ok = await m.recargar(); if (ok) location.reload(); return ok;
+  });
+  return {
+    base, st, conCuenta: true, invitado, enLinea: Boolean(filas),
+    marcarAdoptado() { try { telefono.setItem(claveAdoptada, uid); } catch (_) {} invitado = null; },
+    empujar: (urgente) => m.empujar(urgente),
+    get pausada() { return m.pausada; },
+  };
+}
+
+// ---------- Para el salón: claves sueltas del teléfono (repeticiones, nombre, ajustes) ----------
+// mezclar[clave](local, servidor) → texto: para juntar en vez de reemplazar (por ejemplo, las repeticiones).
+export async function sincronizarClaves(claves, { mezclar = {}, juego = 'genesis' } = {}) {
+  const s = cuenta.actual(); const uid = uidDe(s);
+  if (!uid) return { cambio: false };
+  const ranuraDe = (k) => (claves.includes(k) ? k : null);
+  const claveDe = (r) => (claves.includes(r) ? r : null);
+  const claveDueno = `genesis.nube.${juego}.dueno`;
+  const dueno = telefono.getItem(claveDueno);
+  const m = motor({ juego, uid, claveMeta: `genesis.nube.${uid}.${juego}`, ranuraDe, claveDe });
+  let filas = null; try { filas = await m.leer(); } catch (_) {}
+  if (!filas) return { cambio: false, sinConexion: true };
+  let cambio = false;
+  if (dueno && dueno !== uid) {
+    // Este teléfono tenía lo de otra cuenta: se queda con lo de esta cuenta y no sube lo ajeno.
+    for (const k of claves) { const f = filas.find((x) => x.ranura === k); const antes = telefono.getItem(k); if (f) telefono.setItem(k, f.datos); else telefono.removeItem(k); if (antes !== telefono.getItem(k)) cambio = true; }
+    for (const k of claves) { const f = filas.find((x) => x.ranura === k); if (f) m.meta[k] = { v: f.version, h: huella(f.datos) }; else delete m.meta[k]; }
+  } else {
+    // Juntar lo que se pueda juntar antes de decidir quién gana.
+    for (const f of filas) {
+      const k = f.ranura; const local = telefono.getItem(k);
+      if (mezclar[k] && local != null && huella(local) !== huella(f.datos)) {
+        let junto = null; try { junto = mezclar[k](local, f.datos); } catch (_) {}
+        if (junto != null) { telefono.setItem(k, junto); m.meta[k] = { v: f.version, h: huella(f.datos) }; cambio = true; }
+      }
+    }
+    if (m.aplicarServidor(filas)) cambio = true;
+    for (const k of claves) { const v = telefono.getItem(k); if (v != null && !(m.meta[k] && m.meta[k].h === huella(v))) m.sucias.add(k); }
+  }
+  try { telefono.setItem(claveDueno, uid); } catch (_) {}
+  await m.empujar();
+  // Al salir de la página, lo que haya cambiado mientras tanto también sube.
+  if (typeof addEventListener === 'function' && !sincronizarClaves.escuchando) {
+    sincronizarClaves.escuchando = true;
+    addEventListener('pagehide', () => { for (const k of claves) { const v = telefono.getItem(k); if (v != null && !(m.meta[k] && m.meta[k].h === huella(v))) m.sucias.add(k); } m.empujar(true); });
+  }
+  return { cambio };
+}
+
+// Lo que el salón y los juegos guardan suelto en el teléfono y debe seguir a la cuenta.
+export const CLAVES_CUENTA = ['genesis.repes', 'genesis.repes.ninos', 'genesis.nombre', 'genesis.lectura', 'genesis.bq.nivel', 'genesis-rol-meta', 'genesis-nave-tutorial'];
+export const sincronizarCuenta = () => sincronizarClaves(CLAVES_CUENTA, { mezclar: { 'genesis.repes': mezclarRepeticiones, 'genesis.repes.ninos': mezclarRepeticiones } }).catch(() => ({ cambio: false }));
+
+// Las repeticiones de dos dispositivos se juntan: sin repetir, las más recientes primero, hasta 10.
+export function mezclarRepeticiones(local, servidor, max = 10) {
+  const a = JSON.parse(local || '[]'), b = JSON.parse(servidor || '[]');
+  const firma = (r) => JSON.stringify([r.j, r.s, r.puntos, r.fecha, r.pasos]);
+  const vistas = new Set(); const todas = [];
+  for (const r of [...a, ...b]) { if (!r || vistas.has(firma(r))) continue; vistas.add(firma(r)); todas.push(r); }
+  todas.sort((x, y) => String(y.fecha || '').localeCompare(String(x.fecha || '')));
+  return JSON.stringify(todas.slice(0, max));
+}

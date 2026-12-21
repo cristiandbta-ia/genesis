@@ -12,6 +12,7 @@ import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
 import { grupos } from './_lib/grupos.js';
 import { exportarCalabaza, decorativosDe, conColeccion } from './_lib/querencia.js';
+import { nube } from './_lib/nube.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 const LUGARES_REPORTE = [...JUEGOS.map((j) => j.id), ...MULTI.map((m) => m.id), 'salon', 'tabla', 'tv', 'mercado', 'perfil', 'otro'];
@@ -38,6 +39,8 @@ export default async function handler(req, res) {
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
   // Querencia: la calabaza de una medalla del concurso pasa a tu perfil como coleccionable.
   if (req.method === 'POST' && req.body && req.body.accion === 'querencia-exportar') return exportarCalabaza(req, res, u);
+  // Guardados por cuenta (granjas, repeticiones y ajustes): iguales en cualquier dispositivo.
+  if (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('nube-')) return nube(req, res, u);
   // Perfil público: intereses y frase, seguir, publicar y borrar. Las cuentas de niño solo eligen intereses.
   const social = ['perfil-editar', 'seguir', 'publicar', 'borrar-publicacion'];
   if (req.method === 'POST' && req.body && social.includes(req.body.accion)) {

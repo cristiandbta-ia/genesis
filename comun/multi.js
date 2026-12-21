@@ -73,6 +73,7 @@ async function abrirCanal(cod) {
 }
 
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
+import('./nube.js').then((n) => n.sincronizarCuenta()).catch(() => {}); // repeticiones, nombre y ajustes siguen a la cuenta
 async function crearSala() {
   partidasSala = 0;
   $('crear').disabled = true; aviso('Abriendo la sala…');
