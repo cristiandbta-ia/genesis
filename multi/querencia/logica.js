@@ -302,7 +302,8 @@ export const FEST = { need: { pan: 4, pastel: 2 }, decos: 3, party: 100, coins: 
 
 // Zona de construcción y caminos (en casillas)
 export const PATHS = [[-6, -6, -6, 0], [3, -6, 3, 0], [-8, -4, -7, -4]];
-export const LAMPS = [[-12, .62], [-7.2, .62], [-1, .62], [4.6, .62], [10.5, .62]];
+// Faroles del camino: van del otro lado de la carretera, en la banqueta, para no estorbar la primera fila de la granja.
+export const LAMPS = [[-12, 3.35], [-7.2, 3.35], [-1, 3.35], [4.6, 3.35], [10.5, 3.35]];
 export const BOARD = { i: -5, j: 0 };
 const pathSet = new Set();
 for (const [i0, j0, i1, j1] of PATHS) for (let i = Math.min(i0, i1); i <= Math.max(i0, i1); i++) for (let j = Math.min(j0, j1); j <= Math.max(j0, j1); j++) pathSet.add(i + ',' + j);
