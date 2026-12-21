@@ -5,17 +5,17 @@
 // con que se jugaron (juegos/<id>/v1/). rankeable: entra a la Gran Tabla y admite la moneda dorada.
 export const JUEGOS = [
   {
-    id: 'carrera', nombre: 'Carrera', genero: 'Carreras', color: '--a1', version: 2, rankeable: true, sinLimite: true,
-    ayuda: 'Cambia de carril: atrapa fichas (+1) y esquiva obstáculos. Poderes: escudo, imán y ×2. Cada 20 s sube el nivel y llega algo nuevo. Tres choques y se acaba.',
+    id: 'carrera', nombre: 'Carrera', genero: 'Carreras', color: '--a1', version: 3, rankeable: true, sinLimite: true,
+    ayuda: 'Cambia de carril: atrapa fichas (+1) y esquiva obstáculos. Poderes: escudo (se acumulan hasta 3), imán y ×2. Cada 20 s sube el nivel y llega algo nuevo. Tres choques y se acaba.',
     toque: 'mitades', controles: [{ etiqueta: '◀', accion: -1, aria: 'Mover a la izquierda' }, { etiqueta: '▶', accion: 1, aria: 'Mover a la derecha' }],
   },
   {
-    id: 'salto', nombre: 'Salto', genero: 'Corredor', color: '--a2', version: 1, rankeable: true,
-    ayuda: 'Toca para saltar; en el aire, toca otra vez para el doble salto. +1 por obstáculo, +3 por moneda. Un golpe y se acaba.',
+    id: 'salto', nombre: 'Salto', genero: 'Corredor', color: '--a2', version: 2, rankeable: true,
+    ayuda: 'Toca para saltar; en el aire, toca otra vez para el doble salto. Las filas de monedas te muestran el salto: toca en la moneda con aro. +1 por obstáculo y por moneda. Los escudos (hasta 3) te salvan de un golpe cada uno.',
     toque: 'uno', controles: [{ etiqueta: 'SALTAR', accion: 1, aria: 'Saltar' }],
   },
   {
-    id: 'torre', nombre: 'Torre', genero: 'Apilar', color: '--acento', version: 1, rankeable: true,
+    id: 'torre', nombre: 'Torre', genero: 'Apilar', color: '--acento', version: 2, rankeable: true,
     ayuda: 'Toca para soltar el bloque. Lo que sobra se cae. +1 por piso, +3 si cae exacto; tres exactos seguidos lo ensanchan.',
     toque: 'uno', controles: [{ etiqueta: 'SOLTAR', accion: 1, aria: 'Soltar el bloque' }],
   },
@@ -25,8 +25,8 @@ export const JUEGOS = [
     toque: 'mitades', controles: [{ etiqueta: '◀', accion: -1, aria: 'Mover a la izquierda' }, { etiqueta: 'BOMBA', accion: 2, aria: 'Usar bomba' }, { etiqueta: '▶', accion: 1, aria: 'Mover a la derecha' }],
   },
   {
-    id: 'ritmo', nombre: 'Ritmo', genero: 'Ritmo', color: '--a1', version: 3, rankeable: true, sinLimite: true,
-    ayuda: 'Toca las notas en la línea (exacto +3, bien +1) o directo mientras bajan (+1). Las largas: tócalas en la línea y mantén presionado. Monedas +5 y la estrella da ×2 por 10 s. La canción sigue y se acelera; si se te escapan notas baja tu energía.',
+    id: 'ritmo', nombre: 'Ritmo', genero: 'Ritmo', color: '--a1', version: 4, rankeable: true, sinLimite: true,
+    ayuda: 'Toca las notas en la línea (exacto +3, bien +1) o directo mientras bajan (+1). Las largas: tócalas donde las veas y mantén presionado. Monedas +5, la estrella da ×2 por 10 s y la racha da bono a las 25, 50 y 100 seguidas. La canción sigue y se acelera; si se te escapan notas baja tu energía.',
     toque: 'tablero', controles: [{ etiqueta: 'I', accion: 43, soltar: 49, aria: 'Carril izquierdo' }, { etiqueta: 'C', accion: 44, soltar: 50, aria: 'Carril del centro' }, { etiqueta: 'D', accion: 45, soltar: 51, aria: 'Carril derecho' }],
   },
 ];

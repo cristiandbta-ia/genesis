@@ -11,8 +11,17 @@ export function dibujar(g, e, C, f) {
   g.fillStyle = C.carrilB; g.fillRect(0, SUELO, ANCHO, ALTO - SUELO);
   brillo(g, C.a2, 12); g.fillStyle = C.a2; g.fillRect(0, SUELO, ANCHO, 3); sinBrillo(g);
   g.fillStyle = C.linea; const raya = e.dist % 40; for (let x = -raya; x < ANCHO; x += 40) g.fillRect(x, SUELO + 24, 20, 3);
-  for (const m of e.monedas) { brillo(g, C.acento); g.fillStyle = C.acento; g.beginPath(); g.arc(m.x, m.y, 9, 0, 7); g.fill(); g.fillStyle = C.fondo; g.fillRect(m.x - 2, m.y - 5, 4, 10); sinBrillo(g); }
+  for (const m of e.monedas) {
+    if (m.escudo) { // escudo para recoger
+      brillo(g, C.a2, 14); g.strokeStyle = C.a2; g.lineWidth = 3; g.beginPath(); g.arc(m.x, m.y, 13, 0, 7); g.stroke(); g.fillStyle = C.a2;
+      g.fillRect(m.x - 6, m.y - 7, 12, 8); g.beginPath(); g.moveTo(m.x - 6, m.y + 1); g.lineTo(m.x, m.y + 7); g.lineTo(m.x + 6, m.y + 1); g.fill(); sinBrillo(g); continue;
+    }
+    const r = m.valor === 1 ? 6 : 9; // las monedas guía son más chicas
+    if (m.guia === 'salta' || m.guia === 'doble') { g.strokeStyle = C.tinta; g.lineWidth = 2; g.beginPath(); g.arc(m.x, m.y, r + 5, 0, 7); g.stroke(); } // aquí se toca
+    brillo(g, C.acento); g.fillStyle = C.acento; g.beginPath(); g.arc(m.x, m.y, r, 0, 7); g.fill(); g.fillStyle = C.fondo; g.fillRect(m.x - 1.5, m.y - r + 3, 3, 2 * r - 6); sinBrillo(g);
+  }
   for (const o of e.obs) {
+    if (o.roto) continue; // lo rompió un escudo
     const y = SUELO - o.alto - o.h;
     const color = o.tipo === 'ave' || o.tipo === 'bloque' ? C.a3 : C.a1;
     brillo(g, color); g.fillStyle = color; g.fillRect(o.x, y, o.w, o.h);
@@ -23,6 +32,8 @@ export function dibujar(g, e, C, f) {
   }
   // Corredor
   const y = e.y - JH; const golpe = e.ultimo === 'golpe';
+  // Un anillo por escudo guardado; parpadea mientras es intocable tras un golpe.
+  if (e.escudos && !(e.intocable && e.paso % 8 < 4)) { brillo(g, C.a2, 12); g.strokeStyle = C.a2; g.lineWidth = 2; for (let k = 0; k < e.escudos; k += 1) { g.beginPath(); g.arc(JX + JW / 2, y + JH / 2, 28 + k * 6, 0, 7); g.stroke(); } sinBrillo(g); }
   brillo(g, C.a2, 14);
   g.fillStyle = golpe ? C.tinta : C.a2; g.fillRect(JX, y + 8, JW, JH - 14);
   g.fillStyle = C.tinta; g.fillRect(JX + 6, y, JW - 10, 12);
@@ -47,6 +58,8 @@ export function sonar(e, audio) {
     case 'doble': M.nota('koto', 3, st.pulso, 'exacto', 0.2); break;
     case 'moneda': M.efecto('moneda', st.pulso, 0.1); break;
     case 'golpe': M.nota('taiko', 0, st.pulso, 'exacto', 0); break;
+    case 'escudo': M.efecto('estrella', st.pulso, 0.1); break;
+    case 'salvado': M.nota('taiko', 1, st.pulso, 'bien', 0); M.efecto('cortada', st.pulso); break;
     default:
   }
   if (e.fin) M.efecto('fin', st.pulso);
