@@ -327,6 +327,8 @@ function updateBubbles() {
       else if (e.eggs.some(x => x === null)) bubble(e.id, wp(e, y), `${icon(A.food, 1)}<span>Comida</span>`, (S.inv[A.food] || 0) ? '' : 'dim', () => entTap(e));
       else if (e.eggs.some(x => x === -1)) bubble(e.id, wp(e, y), `${icon(A.food, 1)}<span>En camino</span>`, 'dim', () => entTap(e));
     }
+    // La caña no crece sin agua: una gota chica encima avisa; tocarla la riega.
+    if (e.type === 'parcela' && e.crop && L.CROPS[e.crop].thirsty && !e.watered && e.prog < 1) bubble(e.id, wp(e, 1.1), GOTA, 'gota', () => plotAct(e, 'regar'));
     if (L.PRODUCERS[e.type] && e.ready) bubble(e.id, wp(e, e.type === 'colmena' ? 1.4 : 2.3), `${icon(L.PRODUCERS[e.type].out, 1)}×${e.ready}`, '', () => entTap(e));
     if (e.type === 'estanque') {
       if (e.fish > L.FISH.min) bubble(e.id, wp(e, 1), `${icon('pescado', 1)}×${e.fish - L.FISH.min}`, '', () => entTap(e));
@@ -349,10 +351,13 @@ function updateBubbles() {
   if (mode === 'granja' && ready) bubble('board', new THREE.Vector3(L.BOARD.i + .5, 2.1, L.BOARD.j + .5), `<span>¡Listo!</span> ${ready}`, '', () => openPedidos('camion'));
   if (mode === 'granja' && S.fest.stage === 'mision' && S.level >= 3 && L.festSteps(S).filter(x => !x.done).length) { const c = S.ents.find(e => e.type === 'casa'); if (!showCasa()) bubble('fest', wp(c, 3.4).add(new THREE.Vector3(1.6, 0, 1.2)), `${icon('pastel', 1)}<span>Festival</span>`, 'hi', () => openPedidos('festival')); }
   if (mode === 'granja' && S.receta?.stage === 'aqui' && seller) bubble('vend', seller.g.position.clone().add(new THREE.Vector3(0, 1.6, 0)), `${icon('pastel', 1)}<span>Vendedor</span>`, 'hi', () => openPedidos('vendedor'));
-  if (mode === 'granja' && S.concurso.stage === 'abierto' && calG) bubble('calc', new THREE.Vector3(calG.userData.x, 2.4, calG.userData.z), `${icon('calabaza', 1)}<span>Concurso</span>`, 'hi', () => openCalabazas(S.concurso.entry ? 'concurso' : 'alacena'));
+  if (mode === 'granja' && S.concurso.stage === 'abierto' && calG) bubble('calc', new THREE.Vector3(calG.userData.x, 2.4, calG.userData.z), `${icon('calabaza', 1)}<span>Cierra ${mmss(L.CAL.open - S.concurso.t)}</span>`, 'hi', () => openCalabazas(S.concurso.entry ? 'concurso' : 'alacena'));
+  // 23: con el concurso anunciado o abierto, la casa dice cuál es tu siguiente paso para participar.
+  if (mode === 'granja' && S.concurso.stage !== 'espera' && !S.concurso.entry && !showCasa()) { const c = S.ents.find(e => e.type === 'casa'), paso = pasoConcurso(); if (paso) bubble('calpaso', wp(c, 3.4).add(new THREE.Vector3(-1.6, 0, 1.2)), `${icon('calabaza', 1)}<span>${paso.corto}</span>`, 'hi', () => openCalabazas(paso.tab)); }
   if (mode === 'granja' && showCasa()) { const c = S.ents.find(e => e.type === 'casa'); bubble('casa', wp(c, 3.6), `${BOOK}<span>Instrucciones</span>`, 'hi', () => openCasa('como')); }
   for (const [k, b] of bubs) if (!b._seen) { b.remove(); bubs.delete(k); }
 }
+const GOTA = '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 3c-3 4.5-6 8-6 11a6 6 0 0 0 12 0c0-3-3-6.5-6-11z" fill="#3fa7e8" stroke="#1d6fa3" stroke-width="1.6"/></svg>';
 const BOOK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#3b2a1f" stroke-width="2" stroke-linejoin="round"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/></svg>';
 let playT = 0;
 const showCasa = () => !S.flags.casa && playT > 25;
@@ -395,22 +400,28 @@ function hud() {
   $('semIc').innerHTML = `<svg viewBox="0 0 32 32">${SVG[seed]}</svg>`;
   needHud(); shipHud();
 }
-// Insumos que piden los pedidos (arriba a la izquierda)
+// Insumos que piden los pedidos (arriba a la izquierda), en dos columnas
+const ORDEN_ITEMS = Object.keys(L.ITEMS);
+let avisoCierre = -1;
 function needHud() {
   const want = {};
   for (const o of S.town) for (const [k, q] of Object.entries(o.items)) want[k] = Math.max(want[k] || 0, q);
   if (S.fest.stage === 'mision' && S.level >= 3) for (const [k, q] of Object.entries(L.FEST.need)) if ((S.fest.given[k] || 0) < q) want[k] = Math.max(want[k] || 0, q - (S.fest.given[k] || 0));
   if (S.ship.order && (S.ship.phase === 'atracado' || S.ship.phase === 'llegando')) for (const r of S.ship.order.rows) if (!r.loaded && !r.sent) want[r.k] = Math.max(want[r.k] || 0, r.q);
-  const ks = Object.keys(want).sort((a, b) => L.ITEMS[a].price - L.ITEMS[b].price);
-  const owned = Object.keys(S.inv).filter(k => S.inv[k] > 0 && !want[k]).sort((a, b) => L.ITEMS[a].price - L.ITEMS[b].price);
-  ks.push(...owned.slice(0, Math.max(0, 10 - ks.length))); // lo que ya tienes se queda a la vista
+  // Orden fijo del catálogo (cultivos, luego insumos y productos), para que cada ícono quede siempre en su lugar.
+  const orden = k => ORDEN_ITEMS.indexOf(k);
+  const owned = Object.keys(S.inv).filter(k => S.inv[k] > 0 && !want[k]).sort((a, b) => L.ITEMS[b].price - L.ITEMS[a].price);
+  const ks = [...Object.keys(want), ...owned.slice(0, Math.max(0, 12 - Object.keys(want).length))].sort((a, b) => orden(a) - orden(b)); // lo que ya tienes se queda a la vista
   const html = `<div class="nd cap" title="Granero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 10l9-6 9 6v10H3z"/><path d="M9 20v-6h6v6"/></svg><b>${L.invCount(S)}/${L.cap(S)}</b></div>` +
     ks.map(k => { const h = S.inv[k] || 0; return `<div class="nd${want[k] && h >= want[k] ? ' ok' : ''}">${icon(k, 1)}<b>${h}</b></div>`; }).join('') +
     (S.tienda?.trend ? `<div class="nd fest tnd">${icon('furor', 1)}${icon(S.tienda.trend.k, 1)}<b>${mmss(S.tienda.trend.t)}</b></div>` : '') +
     (S.receta?.stage === 'aqui' ? `<div class="nd fest rec">${icon('pastel', 1)}<b>Recetario ${[S.receta.paid, S.receta.hens >= L.RECETA.hens, S.receta.eggs >= L.RECETA.eggs].filter(Boolean).length}/3</b></div>` : '') +
-    (S.concurso.stage === 'anunciado' ? `<div class="nd fest cal">${icon('calabaza', 1)}<b>Concurso ${mmss(S.concurso.next - S.now)}</b></div>` : S.concurso.stage === 'abierto' ? `<div class="nd fest cal ok">${icon('calabaza', 1)}<b>¡Concurso!</b></div>` : '') +
+    (S.concurso.stage === 'anunciado' ? `<div class="nd fest cal">${icon('calabaza', 1)}<b>Concurso ${mmss(S.concurso.next - S.now)}</b></div>` : S.concurso.stage === 'abierto' ? `<div class="nd fest cal ok">${icon('calabaza', 1)}<b>Concurso · cierra ${mmss(L.CAL.open - S.concurso.t)}</b></div>` : '') +
     (S.fest.stage === 'mision' && S.level >= 3 ? `<div class="nd fest">${icon('pastel', 1)}<b>Festival ${L.festSteps(S).filter(x => x.done).length}/${L.festSteps(S).length}</b></div>` : S.fest.stage === 'fiesta' ? `<div class="nd fest ok">${icon('pastel', 1)}<b>¡Festival!</b></div>` : '');
   if ($('need')._h !== html) { $('need').innerHTML = html; $('need')._h = html; }
+  // Aviso 2 minutos antes de que cierre el concurso si no inscribiste ninguna calabaza.
+  const K = S.concurso;
+  if (K.stage === 'abierto' && !K.entry && L.CAL.open - K.t <= 120 && avisoCierre !== K.n) { avisoCierre = K.n; sfx('logro'); toast(S.alacena.length ? '<b>El concurso cierra en 2 min</b> · inscribe tu calabaza en Calabazas › Alacena' : '<b>El concurso cierra en 2 min</b> · guarda una calabaza en la alacena e inscríbela', 5000); }
 }
 // Reloj del barco (arriba a la derecha)
 function shipHud() {
@@ -1015,6 +1026,18 @@ let calSort = 'mayor';
 const clsName = k => L.CAL_CLASSES.find(c => c.k === k)?.name || k;
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function openCalabazas(first) { exitBuild(); L.syncCals(S); sfx('clic'); openSheet('Calabazas', calR, [['granero', 'Granero'], ['alacena', 'Alacena'], ['concurso', 'Concurso'], ['bolsa', 'Bolsa'], ['tabla', 'Tamaños']], first); }
+// Pasos para participar en el concurso de calabazas, en orden. tab: la pestaña de Calabazas donde se hace.
+function pasosConcurso() {
+  const K = S.concurso, inscrita = !!K.entry;
+  return [
+    { texto: 'Siembra y cosecha una calabaza', corto: 'Cosecha una calabaza', hecho: S.cals.length > 0 || S.alacena.length > 0 || inscrita, tab: null },
+    { texto: 'Guárdala en la alacena (Calabazas › Granero › A la alacena)', corto: 'Guarda tu calabaza', hecho: S.alacena.length > 0 || inscrita, tab: 'granero' },
+    { texto: 'Espera el anuncio: el concurso se anuncia 10 min antes de abrir', corto: 'Espera el anuncio', hecho: K.stage !== 'espera', tab: 'concurso' },
+    { texto: `Inscríbela en la alacena antes de que cierre (queda abierto ${Math.round(L.CAL.open / 60)} min)`, corto: 'Inscribe tu calabaza', hecho: inscrita, tab: 'alacena' },
+    { texto: 'Espera los resultados: la medalla llega a tu bolsa', corto: 'Espera los resultados', hecho: false, tab: 'concurso' },
+  ];
+}
+const pasoConcurso = () => pasosConcurso().find(x => !x.hecho && x.tab && x.tab !== 'concurso') || null;
 function calR(t) {
   const K = S.concurso;
   const head = c => `<span class="row">${icon('calabaza')}<span><b>${c.h} cm</b> · ${clsName(c.cls)}<br><span class="muted">Vale <i class="coin"></i> ${L.calValue(c.h)}</span></span></span>`;
@@ -1032,9 +1055,11 @@ function calR(t) {
   }
   if (t === 'concurso') {
     const left = K.next - S.now;
+    const pasos = pasosConcurso(), sig = pasos.find(x => !x.hecho);
+    const lista = S.level >= L.CAL.lv ? `<div class="card"><b>Cómo participar</b>${pasos.map((x, i) => `<span class="row"><span class="need${x.hecho ? ' ok' : ''}">${x.hecho ? '✓' : i + 1}</span><span class="${x.hecho ? 'muted' : ''}">${x.texto}</span></span>`).join('')}${sig && sig.tab && sig.tab !== 'concurso' ? `<button class="btn g" data-a="calTab" data-t="${sig.tab}">Siguiente paso: ${sig.corto}</button>` : ''}</div>` : '';
     const st = S.level < L.CAL.lv ? `Se abre cuando llegues al nivel ${L.CAL.lv} y puedas sembrar calabazas.` : K.stage === 'abierto' ? `¡En marcha! Los jueces dan resultados en ${mmss(L.CAL.open - K.t)}.` : K.stage === 'anunciado' ? `Empieza en ${mmss(left)}. Inscribe tu mejor calabaza desde la alacena.` : `El próximo concurso se anuncia en ${mmss(left - L.CAL.announce)} y empieza 10 min después.`;
     const e = S.alacena.find(x => x.id === K.entry);
-    return `<div class="card"><b>Concurso de calabazas${K.n ? ` #${K.n + 1}` : ''}</b><span class="muted">${st}</span>${e ? `<div class="row sp">${head(e)}<span class="need ok">Inscrita</span></div>` : K.stage !== 'espera' ? `<button class="btn g" data-a="calTab" data-t="alacena">Elegir en la alacena</button>` : ''}</div>` +
+    return lista + `<div class="card"><b>Concurso de calabazas${K.n ? ` #${K.n + 1}` : ''}</b><span class="muted">${st}</span>${e ? `<div class="row sp">${head(e)}<span class="need ok">Inscrita</span></div>` : K.stage !== 'espera' ? `<button class="btn g" data-a="calTab" data-t="alacena">Elegir en la alacena</button>` : ''}</div>` +
       `<div class="card"><b>Cómo se gana</b><span class="muted">Compiten 100 calabazas del pueblo. Tu lugar depende de la altura: mientras más alta, mejor lugar. El primer lugar es casi imposible (1 entre 10 millones). Las que concursan reciben una medalla con su lugar, que va a tu bolsa y puedes vender.</span></div>` +
       `<div class="card"><b>Primer concurso al minuto 75 de juego</b><span class="muted">Se anuncia al minuto 65 y se repite cada 60 min. Llevas ${mmss(S.now)} de juego.</span></div>`;
   }
