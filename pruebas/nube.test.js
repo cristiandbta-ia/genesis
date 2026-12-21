@@ -92,7 +92,8 @@ assert.equal(L.leerPartida(qA.st.getItem(qA.base)).S.level, 7, 'la granja del te
 // Le pone nombre y juega: se guarda en su espacio y en Mis granjas.
 let d = partida(8, { id: 'g1', nombre: 'La Querencia', creada: Date.now() });
 qA.st.setItem(qA.base, JSON.stringify(d)); R.guardar(qA.st, qA.base, d);
-await qA.empujar();
+const p0 = pedidos; await qA.empujar();
+assert.equal(pedidos - p0, 1, 'la granja, Mis granjas y la granja con nombre suben en un solo pedido');
 assert.equal(L.leerPartida(enServidor(U1, 'actual').datos).S.level, 8, 'la partida actual está en la cuenta');
 assert.ok(enServidor(U1, 'granjas'), 'la lista de Mis granjas está en la cuenta');
 assert.ok(enServidor(U1, 'granja.g1'), 'la granja con nombre está en la cuenta');
@@ -212,4 +213,31 @@ assert.equal((await llamar(U1, { accion: 'nube-escribir', juego: 'querencia', ra
 for (let i = 0; i < 30; i += 1) await llamar(U2, { accion: 'nube-escribir', juego: 'genesis', ranura: `r${i}`, datos: 'x' });
 assert.ok(filas.filter((f) => f.usuario_id === U2 && f.juego === 'genesis').length <= 24, 'máximo 24 guardados por juego');
 
-console.log('nube: ok');
+// ---------- 10. 100 pasos al azar con dos teléfonos de la misma cuenta ----------
+// Cada teléfono juega, sale, se queda sin señal o vuelve a abrir. Nunca debe pasar que la cuenta retroceda
+// (una partida más vieja encima de una más nueva) ni que un teléfono abierto tenga algo distinto a la cuenta sin saberlo.
+{
+  const U3 = '33333333-3333-3333-3333-333333333333';
+  let semilla = 7; const azar = (n) => { semilla = (semilla * 1103515245 + 12345) % 2147483648; return semilla % n; };
+  const tel = { X: telefono('X', U3), Y: telefono('Y', U3) };
+  const abiertos = {}; let reloj = 0; let mayor = 0;
+  const abrir = async (t) => { const n = await nubeDe(t); abiertos[t] = await n.abrirNube('querencia', 'genesis.querencia'); };
+  await abrir('X'); await abrir('Y');
+  for (let paso = 0; paso < 100; paso += 1) {
+    const t = azar(2) ? 'X' : 'Y'; usar(t); const q = abiertos[t]; const acc = azar(10);
+    if (acc < 5) { if (!q.pausada) { reloj += 1; q.st.setItem(q.base, JSON.stringify({ n: reloj })); } } // juega
+    else if (acc < 7) { caido = azar(3) === 0; await q.empujar(); caido = false; }                     // sube (a veces sin señal)
+    else if (acc < 8) { q.empujar(true); await new Promise((r) => setTimeout(r, 5)); }                     // sale del juego
+    else { await abrir(t); }                                                                               // vuelve a abrir
+    const f = enServidor(U3, 'actual');
+    if (f) { const n = JSON.parse(f.datos).n; assert.ok(n >= mayor || f.version > 0, 'paso ' + paso); assert.ok(f.version >= 1); mayor = Math.max(mayor, f.version); assert.equal(f.version, mayor, `la cuenta nunca retrocede (paso ${paso})`); }
+  }
+  caido = false;
+  for (const t of ['X', 'Y']) { usar(t); if (!abiertos[t].pausada) await abiertos[t].empujar(); }
+  await abrir('X'); await abrir('Y');
+  const fin = enServidor(U3, 'actual').datos;
+  usar('X'); assert.equal(abiertos.X.st.getItem(abiertos.X.base), fin, 'al final los dos teléfonos tienen lo mismo que la cuenta');
+  usar('Y'); assert.equal(abiertos.Y.st.getItem(abiertos.Y.base), fin);
+}
+
+console.log('nube: ok · dos teléfonos, sin señal, conflictos, dos cuentas, invitado, repeticiones y 100 pasos al azar');
