@@ -316,6 +316,19 @@ function logrosDe(e) {
   if (id === 'expedicion' && e.metros >= 1000) l.push('expedicion-1000');
   return l;
 }
+// 1 vs 1: al terminar, un letrero grande sobre la pantalla del juego dice si ganaste, con el marcador y un sonido.
+function letreroDuelo(cual, titulo, marcador) {
+  const color = { gane: C.acento, perdi: C.a3, empate: C.tinta }[cual];
+  g.save(); g.fillStyle = 'rgba(26,15,46,.82)'; g.fillRect(0, 230, 360, 180);
+  g.shadowColor = color; g.shadowBlur = 18; g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `40px ${fuente}`; g.fillText(titulo, 180, 300); g.shadowBlur = 0;
+  g.fillStyle = C.tinta; g.font = `22px ${fuente}`; g.fillText(marcador, 180, 355); g.restore();
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    import('./musica.js').then(({ musica }) => { const M = musica(audio); if (M) M.efecto(cual === 'gane' ? 'nivel' : 'fin', 0); }).catch(() => {});
+  } catch (_) { /* sin sonido */ }
+}
 function terminar(e) {
   jugando = false; enJuego = false; $('mandos').classList.add('oculto');
   const humanos = jugadores.filter((p) => !p.bot).length;
@@ -324,11 +337,14 @@ function terminar(e) {
     const gane = e.ganador === yo;
     titulo = e.ganador < 0 ? 'EMPATE' : gane ? '¡GANASTE!' : 'PERDISTE';
     texto = `${e.marcador[yo]} a ${e.marcador[1 - yo]} contra ${jugadores[1 - yo].nombre}.`;
+    letreroDuelo(e.ganador < 0 ? 'empate' : gane ? 'gane' : 'perdi', titulo, `${e.marcador[yo]} a ${e.marcador[1 - yo]}`);
   } else {
     titulo = 'FIN DE LA PARTIDA'; texto = sim.resumen ? sim.resumen(e, jugadores.map((p) => p.nombre), yo) : e.resultado || `${e.puntos} puntos en equipo.`;
     estadisticas.sumar(id, e.puntos);
   }
   $('final-titulo').textContent = titulo; $('final-texto').textContent = texto;
+  $('final-titulo').classList.toggle('resultado', duelo);
+  $('final-titulo').dataset.resultado = duelo ? (e.ganador < 0 ? 'empate' : e.ganador === yo ? 'gane' : 'perdi') : '';
   const viejo = $('final').querySelector('.premios'); if (viejo) viejo.remove();
   // Experiencia e insignias de la partida en línea (solo cuenta como en línea si jugaron otras personas).
   partidasSala += 1;

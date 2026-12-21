@@ -1,3 +1,4 @@
+import { musica } from '../../comun/musica.js';
 import { ANCHO, ALTO, SUELO, JX, JW, JH } from './sim.js';
 import { fondo, brillo, sinBrillo, puntos, cuadros } from '../pantalla.js';
 
@@ -30,4 +31,23 @@ export function dibujar(g, e, C, f) {
   g.fillStyle = C.a1; g.fillRect(JX + 3 + piernas * 4, e.y - 6, 7, 6); g.fillRect(JX + JW - 10 - piernas * 4, e.y - 6, 7, 6);
   sinBrillo(g);
   puntos(g, C, f, e.puntos); cuadros(g, C.a2, Math.max(0, e.vidas));
+}
+
+// Música con el motor de Genesis: el acompañamiento acelera con la carrera y cada salto suena afinado con el acorde.
+const estados = new WeakMap();
+export function sonar(e, audio) {
+  const M = musica(audio); if (!M || e.paso <= 0) return;
+  const paso = e.paso - 1; // sonar se llama después de avanzar
+  let st = estados.get(e); if (!st) { st = { pulso: 0, siguiente: 0 }; estados.set(e, st); }
+  const tramo = Math.floor(paso / 1200); // cada 20 s sube la intensidad
+  const largo = Math.max(16, 24 - tramo * 2);
+  if (paso >= st.siguiente) { M.pulso(st.pulso, 3600 / largo, Math.min(3, tramo), false); st.pulso += 1; st.siguiente = paso + largo; }
+  switch (e.ultimo) {
+    case 'salto': M.nota('koto', 1, st.pulso, 'bien', -0.2); break;
+    case 'doble': M.nota('koto', 3, st.pulso, 'exacto', 0.2); break;
+    case 'moneda': M.efecto('moneda', st.pulso, 0.1); break;
+    case 'golpe': M.nota('taiko', 0, st.pulso, 'exacto', 0); break;
+    default:
+  }
+  if (e.fin) M.efecto('fin', st.pulso);
 }
