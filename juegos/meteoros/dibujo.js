@@ -1,4 +1,5 @@
 import { ANCHO, ALTO, CARRILES, NAVE_Y, PISO_Y, xCarril, MAX_BOMBAS, TRIPLE_PASOS, NOVEDAD, OLEADA, CALMA } from './sim.js';
+import { musica } from '../../comun/musica.js';
 import { fondo, brillo, sinBrillo, puntos, cuadros, texto } from '../pantalla.js';
 const AVISO = { bomba: '¡BOMBA!', triple: 'TRIPLE DISPARO', reparar: 'ESCUDO REPARADO' };
 
@@ -10,6 +11,21 @@ function bono(g, C, b) {
   else if (b.tipo === 'reparar') { g.fillRect(x - 3, y - 9, 6, 18); g.fillRect(x - 9, y - 3, 18, 6); }
   else { g.beginPath(); g.arc(x, y + 2, 7, 0, 7); g.fill(); g.fillRect(x - 1, y - 10, 3, 6); }
   sinBrillo(g);
+}
+
+// Meteoro redondo con borde irregular, cráteres y un punto por golpe que le queda. Su forma sale del carril y el tamaño
+// (no del azar), así que se ve igual en la partida y en la repetición. Gira despacio mientras cae.
+const BULTOS = [1, 0.93, 0.98, 0.91, 1, 0.95, 0.9, 0.97, 1, 0.92, 0.96, 0.9, 0.99, 0.94];
+function roca(g, C, r, x, t, color) {
+  const giro = r.y / 90 + r.c, n = BULTOS.length;
+  const borde = (rad) => { g.beginPath(); for (let k = 0; k < n; k += 1) { const a = giro + (k / n) * Math.PI * 2; const b = rad * BULTOS[(k + r.c * 3 + r.max) % n]; const px = x + Math.cos(a) * b, py = r.y + Math.sin(a) * b; if (k) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); };
+  brillo(g, color, 10); g.fillStyle = r.golpe > 0 ? C.tinta : color; borde(t + 2); g.fill(); sinBrillo(g);
+  g.fillStyle = C.fondo; borde(t - 3); g.fill();
+  // Cráteres: dos o tres huecos con borde del color de la roca.
+  g.strokeStyle = color; g.lineWidth = 1.5;
+  for (let k = 0; k < Math.min(3, r.max); k += 1) { const a = giro * 0.7 + 0.9 + k * 2.1, d = t * 0.58; g.beginPath(); g.arc(x + Math.cos(a) * d, r.y + Math.sin(a) * d, Math.max(1.8, t * 0.14), 0, Math.PI * 2); g.stroke(); }
+  g.fillStyle = color; for (let k = 0; k < r.hp; k += 1) { g.beginPath(); g.arc(x - (r.hp - 1) * 4 + k * 8, r.y, 3.2, 0, Math.PI * 2); g.fill(); }
+  if (r.parte) { g.strokeStyle = C.tinta; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 2, r.y - t + 3); g.lineTo(x + 3, r.y - 2); g.lineTo(x - 1, r.y + 3); g.lineTo(x + 2, r.y + t - 3); g.stroke(); }
 }
 
 export function dibujar(g, e, C, f) {
@@ -24,10 +40,7 @@ export function dibujar(g, e, C, f) {
     const x = xCarril(r.c); const t = r.cometa ? 9 : 10 + r.max * 5;
     const color = r.cometa ? C.a2 : r.zig ? C.a1 : C.a3;
     if (r.cometa) { g.fillStyle = 'rgba(46,230,230,.35)'; g.fillRect(x - 4, r.y - 46, 8, 36); }
-    brillo(g, color, 10); g.fillStyle = r.golpe > 0 ? C.tinta : color; g.fillRect(x - t, r.y - t, t * 2, t * 2);
-    g.fillStyle = C.fondo; g.fillRect(x - t + 5, r.y - t + 5, t * 2 - 10, t * 2 - 10);
-    g.fillStyle = color; for (let k = 0; k < r.hp; k += 1) g.fillRect(x - 3 - (r.hp - 1) * 4 + k * 8, r.y - 3, 6, 6);
-    if (r.parte) { g.fillStyle = C.tinta; g.fillRect(x - 1, r.y - t, 2, t * 2); }
+    roca(g, C, r, x, t, color);
     sinBrillo(g);
   }
   brillo(g, C.acento, 8); g.fillStyle = C.acento; for (const b of e.balas) g.fillRect(xCarril(b.c) - 2, b.y - 8, 4, 14); sinBrillo(g);
@@ -60,9 +73,23 @@ export function dibujar(g, e, C, f) {
   else if (AVISO[e.aviso] && hace < 60) texto(g, C, f, AVISO[e.aviso], ANCHO / 2, NAVE_Y - 90, C.a2, 15);
 }
 
+// Sonido con el motor de música de Genesis: acompañamiento que se acelera en la lluvia y efectos afinados con el acorde.
+const estados = new WeakMap();
 export function sonar(e, audio) {
-  if (!audio || !e.ultimo) return;
-  const tono = (hz, dur, vol) => { const o = audio.createOscillator(); const v = audio.createGain(); o.frequency.value = hz; v.gain.setValueAtTime(vol, audio.currentTime); v.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur); o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + dur); };
-  const t = { boom: [220, 0.08, 0.06], bomba: [70, 0.6, 0.35], choque: [110, 0.25, 0.25], piso: [90, 0.25, 0.2] }[e.ultimo] || [700, 0.15, 0.12];
-  tono(...t);
+  const M = musica(audio); if (!M || e.paso <= 0) return;
+  const paso = e.paso - 1; // sonar se llama después de avanzar
+  let st = estados.get(e); if (!st) { st = { pulso: 0, siguiente: 0, aviso: -1 }; estados.set(e, st); }
+  const lluvia = paso % OLEADA >= CALMA, nivel = Math.min(3, (lluvia ? 2 : 0) + (e.oleada >= 3 ? 1 : 0));
+  const largo = lluvia ? 15 : 24; // pasos por tiempo: 240 bpm en la lluvia, 150 en la calma
+  if (paso >= st.siguiente) { M.pulso(st.pulso, 3600 / largo, nivel, e.triple > 0); st.pulso += 1; st.siguiente = paso + largo; }
+  if (e.avisoPaso === paso && e.avisoPaso !== st.aviso) { st.aviso = paso; if (e.aviso === 'oleada' && paso > 0) M.efecto('nivel', st.pulso); else if (e.aviso === 'lluvia') M.efecto('seccion', st.pulso); }
+  const pan = (e.carril - (CARRILES - 1) / 2) * 0.25;
+  switch (e.ultimo) {
+    case 'boom': M.nota('taiko', 2, st.pulso, 'exacto', pan); M.nota('koto', 3, st.pulso, 'bien', pan); break;
+    case 'bomba': if (e.flash === 23) { M.nota('taiko', 0, st.pulso, 'exacto', 0); M.efecto('fin', st.pulso); } else M.efecto('moneda', st.pulso, pan); break; // usar la bomba o recogerla
+    case 'choque': case 'piso': M.nota('taiko', 0, st.pulso, 'bien', pan); M.efecto('cortada', st.pulso, pan); break;
+    case 'triple': case 'reparar': M.efecto('estrella', st.pulso, pan); break;
+    default:
+  }
+  if (e.fin) M.efecto('fin', st.pulso);
 }
