@@ -6,7 +6,7 @@
 // guardó después, el servidor no pisa lo más nuevo y aquí se pausa el guardado hasta cargar la versión más reciente.
 import { cuenta } from './genesis.js';
 
-const CADA_MS = 15000;      // sube los cambios cada 15 s como mucho
+const CADA_MS = 20000;      // sube los cambios cada 20 s como mucho, todos en un solo pedido
 const ESPERA_MS = 4000;     // al abrir, espera a la cuenta hasta 4 s; si no responde, sigue con la copia del teléfono
 const KEEPALIVE_MAX = 60000; // al salir, el navegador solo deja mandar ~64 KB
 
@@ -82,39 +82,61 @@ function motor({ juego, uid, claveMeta, ranuraDe, claveDe }) {
     return r && r.activo && Array.isArray(r.filas) ? r.filas : null;
   }
 
-  async function subirUna(ranura, urgente) {
-    const k = claveDe(ranura); const m = meta[ranura] || { v: 0, h: '' };
-    const val = k ? telefono.getItem(k) : null;
-    if (val == null) {
-      if (!m.v) { delete meta[ranura]; return 'ok'; }
-      const r = await pedir({ accion: 'nube-borrar', juego, ranura, base: m.v }, { cab, keepalive: urgente });
-      if (r.estado === 409) return 'conflicto';
-      if (r.ok) { delete meta[ranura]; return 'ok'; }
-      return 'error';
+  // Los cambios pendientes, listos para mandar (h = huella de lo que se manda; datos null = borrar).
+  function pendientes() {
+    const cambios = [];
+    for (const r of [...sucias]) {
+      const k = claveDe(r); const m = meta[r] || { v: 0, h: '' }; const val = k ? telefono.getItem(k) : null;
+      if (val == null) { if (!m.v) { delete meta[r]; sucias.delete(r); continue; } cambios.push({ ranura: r, datos: null, base: m.v, h: '' }); continue; }
+      const h = huella(val); if (h === m.h && m.v) { sucias.delete(r); continue; }
+      cambios.push({ ranura: r, datos: val, base: m.v || 0, h });
     }
-    const h = huella(val); if (h === m.h && m.v) return 'ok';
-    const cuerpo = { accion: 'nube-escribir', juego, ranura, datos: val, base: m.v || 0 };
-    const r = await pedir(cuerpo, { cab, keepalive: urgente && val.length < KEEPALIVE_MAX });
-    if (r.estado === 409) return 'conflicto';
-    if (r.version) { meta[ranura] = { v: r.version, h }; return 'ok'; }
-    return 'error';
+    return cambios;
   }
+  // En tandas de 12; al salir, sin pasar de ~60 KB por pedido (lo que deja el navegador).
+  function tandasDe(cambios, urgente) {
+    const tandas = []; let t = [], tam = 0;
+    for (const c of cambios) {
+      const n = (c.datos || '').length + 120;
+      if (t.length && (t.length >= 12 || (urgente && tam + n > KEEPALIVE_MAX))) { tandas.push(t); t = []; tam = 0; }
+      t.push(c); tam += n;
+    }
+    if (t.length) tandas.push(t);
+    return tandas;
+  }
+  // Anota lo que la cuenta ya tiene. Devuelve true si hubo conflicto (otro dispositivo guardó después).
+  function anotar(tanda, r) {
+    let choque = false;
+    for (const x of (r && r.resultados) || []) {
+      const c = tanda.find((y) => y.ranura === x.ranura); if (!c) continue;
+      if (x.conflicto) { choque = true; continue; }
+      const k = claveDe(x.ranura); const igual = huella(k ? telefono.getItem(k) : null) === c.h; // ¿no cambió mientras se mandaba?
+      if (x.version) { meta[x.ranura] = { v: x.version, h: c.h }; if (igual) sucias.delete(x.ranura); }
+      else if (x.ok) { delete meta[x.ranura]; if (igual) sucias.delete(x.ranura); }
+    }
+    guardarMeta();
+    return choque;
+  }
+  const mandar = (tanda, urgente) => {
+    const cuerpo = { accion: 'nube-varias', juego, cambios: tanda.map(({ ranura, datos, base }) => ({ ranura, datos, base })) };
+    return pedir(cuerpo, { cab, keepalive: urgente && JSON.stringify(cuerpo).length < KEEPALIVE_MAX });
+  };
+  function enConflicto() { pausada = true; guardarMeta(); if (alConflicto) alConflicto(); }
 
   async function empujarYa(urgente) {
     if (pausada || !sucias.size) return;
     if (!urgente || !cab) await cabeceras();
     if (!cab || !cab.Authorization) return;
+    const tandas = tandasDe(pendientes(), urgente);
     if (urgente) { // al salir: todo a la vez, sin esperar (el navegador puede cerrar la página en cualquier momento)
-      for (const r of [...sucias]) subirUna(r, true).then((res) => { if (res === 'ok') { sucias.delete(r); guardarMeta(); } }).catch(() => {});
+      for (const t of tandas) mandar(t, true).then((r) => { if (anotar(t, r)) enConflicto(); }).catch(() => {});
       return;
     }
-    for (const r of [...sucias]) {
-      sucias.delete(r);
-      let res = 'error'; try { res = await subirUna(r, urgente); } catch (_) {}
-      if (res === 'error') sucias.add(r);
-      if (res === 'conflicto') { pausada = true; sucias.add(r); guardarMeta(); if (alConflicto) alConflicto(); return; }
+    for (const t of tandas) {
+      let r = null; try { r = await mandar(t, false); } catch (_) {}
+      if (!r || !r.activo) break; // sin señal o sin servidor: se intenta después
+      if (anotar(t, r)) { enConflicto(); return; }
     }
-    guardarMeta();
     if (sucias.size) programar();
   }
   // Sube lo que cambió. urgente = al salir de la página (no espera respuestas).

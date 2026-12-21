@@ -5,6 +5,7 @@
 //   POST { accion: 'nube-leer', juego }                              → { filas: [{ ranura, datos, version, actualizado }] }
 //   POST { accion: 'nube-escribir', juego, ranura, datos, base }     → { version } · 409 { conflicto, version }
 //   POST { accion: 'nube-borrar', juego, ranura, base }              → { ok } · 409 { conflicto, version }
+//   POST { accion: 'nube-varias', juego, cambios: [{ ranura, datos | null, base }] } → { resultados } (un pedido para todo)
 import { sb } from './supabase.js';
 
 export const JUEGOS_NUBE = ['querencia', 'genesis'];
@@ -18,6 +19,40 @@ async function versionActual(u, juego, ranura) {
   return f ? f.version : 0;
 }
 
+// Una escritura o un borrado: { estado, version } · { estado: 409, conflicto, version } · { estado: 4xx, error }.
+async function escribir(u, juego, ranura, datos, base) {
+  if (!RANURA.test(ranura)) return { estado: 400, error: 'Guardado desconocido.' };
+  if (typeof datos !== 'string') return { estado: 400, error: 'Faltan los datos.' };
+  if (Buffer.byteLength(datos, 'utf8') > MAX_BYTES) return { estado: 413, error: 'La partida es demasiado grande para guardarla.' };
+  const ahora = new Date().toISOString();
+  let fila;
+  if (base > 0) {
+    // Solo cambia si nadie guardó después (la versión sigue siendo la que conoce el teléfono).
+    [fila] = await sb(`guardados?${filtro(u, juego, ranura)}&version=eq.${base}&select=version`, {
+      method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ datos, version: base + 1, actualizado: ahora }),
+    });
+  } else {
+    const hay = await sb(`guardados?select=ranura&${filtro(u, juego)}&limit=${MAX_RANURAS}`);
+    if (hay.length >= MAX_RANURAS) return { estado: 400, error: 'Tienes demasiados guardados en este juego.' };
+    [fila] = await sb('guardados?on_conflict=usuario_id,juego,ranura&select=version', {
+      method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
+      body: JSON.stringify({ usuario_id: u.id, juego, ranura, datos, version: 1, actualizado: ahora }),
+    });
+  }
+  if (fila) return { estado: 200, version: fila.version };
+  return { estado: 409, conflicto: true, version: await versionActual(u, juego, ranura) };
+}
+async function borrar(u, juego, ranura, base) {
+  if (!RANURA.test(ranura)) return { estado: 400, error: 'Guardado desconocido.' };
+  const borradas = await sb(`guardados?${filtro(u, juego, ranura)}${base > 0 ? `&version=eq.${base}` : ''}&select=ranura`, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+  if (borradas.length || base === 0) return { estado: 200, ok: true };
+  const v = await versionActual(u, juego, ranura);
+  if (!v) return { estado: 200, ok: true }; // ya no estaba
+  return { estado: 409, conflicto: true, version: v };
+}
+const baseDe = (x) => Math.max(0, Math.floor(Number(x) || 0));
+const enviar = (res, { estado, ...r }) => res.status(estado).json({ activo: true, ...r });
+
 export async function nube(req, res, u) {
   const b = req.body || {};
   const juego = String(b.juego || '');
@@ -27,36 +62,18 @@ export async function nube(req, res, u) {
       const filas = await sb(`guardados?select=ranura,datos,version,actualizado&${filtro(u, juego)}&order=ranura.asc`);
       return res.status(200).json({ activo: true, filas });
     }
-    const ranura = String(b.ranura || '');
-    if (!RANURA.test(ranura)) return res.status(400).json({ error: 'Guardado desconocido.' });
-    const base = Math.max(0, Math.floor(Number(b.base) || 0));
-    if (b.accion === 'nube-escribir') {
-      if (typeof b.datos !== 'string') return res.status(400).json({ error: 'Faltan los datos.' });
-      if (Buffer.byteLength(b.datos, 'utf8') > MAX_BYTES) return res.status(413).json({ error: 'La partida es demasiado grande para guardarla.' });
-      const ahora = new Date().toISOString();
-      let fila;
-      if (base > 0) {
-        // Solo cambia si nadie guardó después (la versión sigue siendo la que conoce el teléfono).
-        [fila] = await sb(`guardados?${filtro(u, juego, ranura)}&version=eq.${base}&select=version`, {
-          method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ datos: b.datos, version: base + 1, actualizado: ahora }),
-        });
-      } else {
-        const hay = await sb(`guardados?select=ranura&${filtro(u, juego)}&limit=${MAX_RANURAS}`);
-        if (hay.length >= MAX_RANURAS) return res.status(400).json({ error: 'Tienes demasiados guardados en este juego.' });
-        [fila] = await sb('guardados?on_conflict=usuario_id,juego,ranura&select=version', {
-          method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
-          body: JSON.stringify({ usuario_id: u.id, juego, ranura, datos: b.datos, version: 1, actualizado: ahora }),
-        });
+    if (b.accion === 'nube-escribir') return enviar(res, await escribir(u, juego, String(b.ranura || ''), b.datos, baseDe(b.base)));
+    if (b.accion === 'nube-borrar') return enviar(res, await borrar(u, juego, String(b.ranura || ''), baseDe(b.base)));
+    // Varios cambios en un solo pedido (datos null = borrar): { resultados: [{ ranura, version | ok | conflicto | error }] }.
+    if (b.accion === 'nube-varias') {
+      const cambios = Array.isArray(b.cambios) ? b.cambios.slice(0, 12) : [];
+      const resultados = [];
+      for (const c of cambios) {
+        const ranura = String((c && c.ranura) || '');
+        const r = c && c.datos === null ? await borrar(u, juego, ranura, baseDe(c.base)) : await escribir(u, juego, ranura, c && c.datos, baseDe(c && c.base));
+        const { estado, ...resto } = r; resultados.push({ ranura, ...resto });
       }
-      if (fila) return res.status(200).json({ activo: true, version: fila.version });
-      return res.status(409).json({ activo: true, conflicto: true, version: await versionActual(u, juego, ranura) });
-    }
-    if (b.accion === 'nube-borrar') {
-      const borradas = await sb(`guardados?${filtro(u, juego, ranura)}${base > 0 ? `&version=eq.${base}` : ''}&select=ranura`, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
-      if (borradas.length || base === 0) return res.status(200).json({ activo: true, ok: true });
-      const v = await versionActual(u, juego, ranura);
-      if (!v) return res.status(200).json({ activo: true, ok: true }); // ya no estaba
-      return res.status(409).json({ activo: true, conflicto: true, version: v });
+      return res.status(200).json({ activo: true, resultados });
     }
     return res.status(400).json({ error: 'Acción desconocida.' });
   } catch (e) {
