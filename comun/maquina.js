@@ -47,9 +47,10 @@ let cola = []; let jugando = false;
 function accion(a) { if (jugando && a && cola.length < 4) cola.push(a); }
 for (const c of info.controles) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'boton secundario'; b.textContent = c.etiqueta; b.setAttribute('aria-label', c.aria);
-  b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); accion(c.accion); });
-  // Botones que se mantienen presionados (notas largas de Ritmo): al soltar avisan al juego.
-  if (c.soltar) for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => accion(c.soltar));
+  b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (c.soltar) try { b.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } accion(c.accion); });
+  // Botones que se mantienen presionados (notas largas de Ritmo): al soltar avisan al juego. El dedo puede moverse un poco
+  // fuera del botón sin cortar la nota (el botón captura el dedo hasta que lo levantas).
+  if (c.soltar) for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => accion(c.soltar));
   $('mandos').appendChild(b);
 }
 // Toque en la pantalla del juego. 'tablero' (Ritmo): carril y franja de 40 px donde tocaste.

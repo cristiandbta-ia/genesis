@@ -45,7 +45,8 @@ export function dibujar(g, e, C, f) {
 
   // El auto del jugador.
   const px = xCarril(e.carril), py = LINEA_Y;
-  if (e.escudo) { brillo(g, C.a2, 16); g.strokeStyle = C.a2; g.lineWidth = 3; g.beginPath(); g.arc(px, py, 32, 0, 7); g.stroke(); sinBrillo(g); }
+  // Un anillo por escudo guardado (hasta 3).
+  if (e.escudo) { brillo(g, C.a2, 16); g.strokeStyle = C.a2; g.lineWidth = 3; for (let k = 0; k < e.escudo; k += 1) { g.beginPath(); g.arc(px, py, 32 + k * 7, 0, 7); g.stroke(); } sinBrillo(g); }
   brillo(g, C.a1, 12);
   g.fillStyle = e.ultimo === 'choque' ? C.tinta : e.aceite > 0 ? C.a3 : C.a2; g.fillRect(px - 22, py - 12, 44, 22);
   g.fillStyle = C.a1; g.fillRect(px - 18, py - 20, 36, 8);
@@ -62,7 +63,7 @@ export function dibujar(g, e, C, f) {
     g.fillStyle = color; g.fillRect(14, fila + 16, Math.floor(90 * e[k] / total), 4);
     texto(g, C, f, etiqueta, 14, fila, color, 12, 'left'); fila += 26;
   }
-  if (e.escudo) texto(g, C, f, 'ESCUDO', 14, fila, C.a2, 12, 'left');
+  if (e.escudo) texto(g, C, f, e.escudo > 1 ? `ESCUDO ×${e.escudo}` : 'ESCUDO', 14, fila, C.a2, 12, 'left');
 
   const hace = e.paso - e.avisoPaso;
   if (e.aviso === 'nivel' && hace < 120) {

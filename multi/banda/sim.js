@@ -44,9 +44,17 @@ function componer(e) {
   for (const p of e.jug) {
     if (p.fuera) continue;
     const ocupado = [0, 0, 0, 0];
-    const carril = (t) => { const libres = [0, 1, 2, 3].filter((c) => ocupado[c] <= t); return libres.length ? libres[Math.floor(r() * libres.length)] : -1; };
-    const estrella = Math.floor(r() * TIEMPOS);
     const nuevas = [];
+    // Como en Ritmo: nunca más de dos dedos a la vez, y con una larga sostenida solo una nota más.
+    const cabe = (t, c) => {
+      const todas = p.notas.concat(nuevas);
+      if (todas.some((n) => n.tipo === 'larga' && n.c === c && n.p <= t && n.p + n.dur + 15 > t)) return false;
+      const sost = todas.filter((n) => n.tipo === 'larga' && n.c !== c && n.p <= t - 4 && n.p + n.dur + 15 > t);
+      const juntas = todas.filter((n) => n.tipo !== 'moneda' && n.c !== c && Math.abs(n.p - t) < 4);
+      return new Set([c, ...sost.map((n) => n.c), ...juntas.map((n) => n.c)]).size <= 2 && !(sost.length && juntas.length);
+    };
+    const carril = (t) => { const libres = [0, 1, 2, 3].filter((c) => ocupado[c] <= t && cabe(t, c)); return libres.length ? libres[Math.floor(r() * libres.length)] : -1; };
+    const estrella = Math.floor(r() * TIEMPOS);
     for (let b = 0; b < TIEMPOS; b += 1) {
       const t = inicio + b * pulso;
       if (b === estrella) { const c = carril(t); if (c >= 0) { nuevas.push({ p: t, c, j: 0, tipo: 'estrella' }); ocupado[c] = t + 1; } continue; }
@@ -86,7 +94,7 @@ const avisar = (p, que, c, y) => { p.ultimo = que; p.avisoC = c; p.avisoY = Math
 function acertar(e, p, n, d) {
   const m = multiplicador(p.combo);
   if (n.tipo === 'larga') {
-    if (d <= EXACTO) sumar(e, p, 3 * m); else sumar(e, p, m);
+    if (d <= EXACTO) sumar(e, p, 3 * m); else sumar(e, p, m); // también tomada en el tablero
     n.j = 5; p.sosten[n.c] = n; avisar(p, 'mantener', n.c, LINEA_Y);
   } else {
     if (d <= EXACTO) { n.j = 1; sumar(e, p, 3 * m); avisar(p, 'exacto', n.c, yNota(n, e.paso)); }
@@ -109,7 +117,6 @@ function tocar(e, p, a) {
     if (n.j !== 0 || n.c !== c) continue;
     const enLinea = Math.abs(n.p - e.paso) <= VENTANA && Math.abs(yToque - LINEA_Y) <= RADIO;
     const d = Math.abs(y - yToque);
-    if (n.tipo === 'larga' && !enLinea) continue;
     if (!enLinea && d > RADIO) continue;
     const puntaje = n.tipo === 'moneda' ? d : enLinea ? Math.abs(n.p - e.paso) : 100 + d;
     if (!mejor || puntaje < dMejor) { mejor = n; dMejor = puntaje; }
@@ -123,7 +130,7 @@ function terminarLarga(e, p, n) { n.j = 6; p.largas += 1; sumar(e, p, 3 * multip
 function largar(e, p, c) {
   const n = p.sosten[c]; if (!n) return;
   p.sosten[c] = null;
-  if (e.paso >= n.p + n.dur - 8) { terminarLarga(e, p, n); return; }
+  if (e.paso >= n.p + n.dur - 15) { terminarLarga(e, p, n); return; }
   n.j = 7; p.combo = 0; p.energia -= 5; avisar(p, 'cortada', c, LINEA_Y);
 }
 
