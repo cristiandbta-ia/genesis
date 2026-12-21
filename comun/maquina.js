@@ -348,6 +348,7 @@ $('compartir').addEventListener('click', async () => {
 // Quien ve una repetición: un número al azar guardado en este teléfono (para contar una vista por persona).
 function visitante() { let v = guardado.leer('genesis.visitante', ''); if (!v) { v = `v${Math.floor(Math.random() * 1e12).toString(36)}`; guardado.escribir('genesis.visitante', v); } return v; }
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
+import('./nube.js').then((n) => n.sincronizarCuenta()).catch(() => {}); // repeticiones, nombre y ajustes siguen a la cuenta
 pantalla.dibujar(g, sim.crear(1), C, fuente);
 $('mandos').classList.add('oculto');
 export const listo = modo === 'reto' ? partidaReto() : modo === 'ver' ? verGuardada() : partidaLibre();

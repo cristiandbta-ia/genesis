@@ -11,6 +11,7 @@ import { pintarGuiaRoles } from './roles-guia.js';
 import { banner } from './anuncios.js';
 import { abrirIncubadora, pintarApoyos, irAProyecto } from './incubadora.js';
 import { avisarProgreso } from './avisos.js';
+import { sincronizarCuenta } from './nube.js';
 import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, PERSONAJES, etiquetaDe } from './progreso.js';
 import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
@@ -394,13 +395,16 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
   $(id).addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const boton = ev.target.querySelector('button[type=submit]'); boton.disabled = true; $('perfil-aviso').textContent = 'Un momento…';
-    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); unirAlEntrar().catch(() => {}).finally(() => { pintarNumeros(); pintarSalon(); refrescarBarra(); actualizarEquipo(); }); }
+    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); seguirCuenta(); unirAlEntrar().catch(() => {}).finally(() => { pintarNumeros(); pintarSalon(); refrescarBarra(); actualizarEquipo(); }); }
     catch (err) { $('perfil-aviso').textContent = err.message; }
     finally { boton.disabled = false; }
   });
 }
 
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
+// Repeticiones, nombre y ajustes siguen a la cuenta (iguales en cualquier dispositivo).
+const seguirCuenta = () => sincronizarCuenta().then((r) => { if (r.cambio && location.hash === '#repeticiones') pintarRepeticiones(); });
+seguirCuenta();
 prepararLector(() => { if (servicio === 'libros') pintarMisLibros(); });
 prepararCanje();
 actualizarEquipo();

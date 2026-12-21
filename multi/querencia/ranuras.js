@@ -67,6 +67,23 @@ export function cargar(st, base, id, ahora = Date.now()) {
   return leer(st, claveGranja(base, id));
 }
 
+// Lo que este teléfono jugó sin cuenta (inv = { actual, granjas: [texto] }) pasa a la cuenta (base) una sola vez:
+// si la cuenta no tiene granja, es su granja; si ya tiene, entra a Mis granjas sin quitar ninguna.
+// Devuelve true si todo entró (si no hubo lugar, lo que faltó se queda en el teléfono para jugar sin cuenta).
+export function adoptar(st, base, inv, leerPartida, ahora = Date.now()) {
+  let todo = true;
+  const dentro = id => lista(st, base, ahora).some(g => g.id === id);
+  const meter = d => { if (seQuitaria(st, base, ahora)) { todo = false; return; } guardar(st, base, d, ahora); };
+  for (const t of inv?.granjas || []) { const d = leerPartida(t); if (d?.S?.granja?.id && !dentro(d.S.granja.id)) meter(d); }
+  const d = inv?.actual && leerPartida(inv.actual);
+  if (d) {
+    if (!leer(st, base)) escribir(st, base, inv.actual);
+    else if (!d.S.granja) { d.S.granja = { id: nuevoId(), nombre: nombreLibre(st, base, 'Granja de este teléfono', null, ahora), creada: ahora }; meter(d); }
+    else if (!dentro(d.S.granja.id)) meter(d);
+  }
+  return todo;
+}
+
 export function borrar(st, base, id) {
   let l; try { l = JSON.parse(leer(st, claveIndice(base)) || '[]'); } catch (e) { l = []; }
   quitar(st, claveGranja(base, id));
