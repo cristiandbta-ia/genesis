@@ -111,7 +111,7 @@ export async function premiosDeSemana(u, s, fecha) {
   else if (enTopSemanal) await subirElite(u.id, 'C');
   if (monedas || doradas) {
     try { await sumarMonedas(u, { monedas, doradas }); } catch { /* las monedas no se pudieron sumar */ }
-    if (monedas) r.detalle.push([`+${monedas} monedas de premio`, 0]);
+    if (monedas) r.detalle.push([`+${monedas} de plata de premio`, 0]);
     if (doradas) r.detalle.push([`+${doradas} moneda dorada extra`, 0]);
   }
   return r;

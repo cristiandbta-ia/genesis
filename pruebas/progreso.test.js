@@ -9,7 +9,7 @@ ok(etapaDe(1) === 'Novato' && etapaDe(8) === 'Explorador' && etapaDe(21) === 'Co
 // Coleccionables: ids únicos, sin fechas del año, 60/30/10 aproximado.
 ok(new Set(COLECCIONABLES.map((b) => b.id)).size === COLECCIONABLES.length, 'ids repetidos');
 ok(!COLECCIONABLES.some((b) => /navidad|año nuevo|anio/i.test(`${b.id} ${b.nombre}`)), 'quedan insignias de fechas del año');
-ok(COLECCIONABLES.length === 186, `hay ${COLECCIONABLES.length} insignias`);
+ok(COLECCIONABLES.length === 188, `hay ${COLECCIONABLES.length} insignias`);
 // Una partida: moneda, primera partida, primera vez en el juego.
 const s = estadoVacio();
 let r = registrarPartida(s, { juego: 'salto', e: { puntos: 70 }, modo: 'libre', fecha: '2026-12-15', hora: 12 });
@@ -28,8 +28,9 @@ ok(r.detalle.some(([t]) => /5 partidas seguidas/.test(t)), 'sin bono de 5 seguid
 ok(registrarVisita(s, '2026-12-15').xp === 1 && registrarVisita(s, '2026-12-15').xp === 0 && registrarVisita(s, '2026-12-16').xp === 2, 'visita y racha');
 for (let d = 17; d <= 30; d += 1) registrarVisita(s, `2026-12-${d}`);
 ok(registrarVisita(s, '2026-12-31').xp === XP.rachaTope, 'la racha de visitas no tiene tope');
-// En línea: bono solo con 2 o más personas.
-ok(registrarEnLinea(estadoVacio(), { juego: 'banda', personas: 1, fecha: '2026-12-15', hora: 12 }).detalle.length === 0, 'en línea solo dio bono');
+// En línea: el bono de partida en línea solo con 2 o más personas; solo contra la máquina da el de práctica.
+{ const d = registrarEnLinea(estadoVacio(), { juego: 'banda', personas: 1, fecha: '2026-12-15', hora: 12 }).detalle;
+  ok(!d.some(([t]) => /Partida en línea/.test(t)) && d.some(([t, x]) => /Práctica/.test(t) && x === XP.practica), 'en línea solo dio bono o no dio práctica'); }
 r = registrarEnLinea(s, { juego: 'banda', personas: 4, anfitrion: true, logros: ['banda-primero', 'inventada'], fecha: '2026-12-15', hora: 12 });
 ok(r.detalle.some(([, x]) => x === XP.enLinea) && r.insignias.some((b) => b.id === 'cuarteto') && r.insignias.some((b) => b.id === 'banda-primero'), 'partida en línea de 4');
 // Actividad y unir: unir solo pasa insignias fáciles de jugar.
@@ -123,6 +124,10 @@ for (let l = 2; l <= 30; l += 1) { const a = premioDeLugar(l - 1); const b = pre
     ok(r2.coleccionista - r0.coleccionista === 15 && r2.mecenas - r0.mecenas === 16, 'un pase raro suma además su rareza (10) a los dos roles');
   }
   ok(['poco-comun', 'rara', 'epica', 'legendaria', 'mitica', 'magnifica'].every((x) => porId[`pase-${x}`] && porId[`pase-${x}`].pronto), 'insignias de pase por rareza');
+  { const s = estadoVacio(); registrarVisita(s, '2026-12-10'); registrarVisita(s, '2026-12-11'); s.protectores = 2; registrarVisita(s, '2026-12-14');
+    ok(s.rachaVisita === 3 && s.protectores === 0, `2 protectores cubren 2 días sin entrar: racha ${s.rachaVisita}, quedan ${s.protectores}`);
+    const v = estadoVacio(); registrarVisita(v, '2026-12-10'); v.protectores = 1; registrarVisita(v, '2026-12-13');
+    ok(v.rachaVisita === 1 && v.protectores === 1, 'con 1 protector y 2 días sin entrar la racha se corta y el protector se guarda'); }
   { const s = estadoVacio(); s.insignias = {}; const r = registrarCompraBazar(s, 'mitica', '2026-12-16');
     ok(r.insignias.some((b) => b.id === 'obj-mitica') && s.insignias['obj-mitica'] && !s.insignias['obj-mitica-5'], 'un objeto mítico no dio su logro');
     for (let i = 0; i < 4; i += 1) registrarCompraBazar(s, 'mitica', '2026-12-16');

@@ -12,11 +12,17 @@ import { catalogo } from './_lib/catalogo.js';
 import { bitquest } from './_lib/bitquest.js';
 import { registrarLibro, LIBROS } from '../comun/progreso.js';
 import { permisosDe } from './_lib/permisos.js';
+import { revista, esDeRevista } from './_lib/revista/index.js';
 
 const esEquipo = async (u) => (await permisosDe(u)).admin;
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  // La revista también vive aquí: sus páginas (GET ?revista=…) no necesitan cuenta ni base de datos.
+  if (esDeRevista(req)) {
+    try { return await revista(req, res, req.method === 'GET' && req.query.revista !== '_redaccion' ? null : await usuarioDe(req)); }
+    catch { return res.status(502).json({ error: 'La revista no respondió. Intenta otra vez.' }); }
+  }
   if (!hayBaseDeDatos()) return res.status(200).json({ activo: false, libros: [] });
   const u = await usuarioDe(req);
   try {
@@ -56,7 +62,7 @@ export default async function handler(req, res) {
       const cobro = libro.precio > 0 ? await cobrarMonedas(u, libro.precio) : { cobrada: true };
       if (!cobro.cobrada) {
         await sb(`compras_libros?usuario_id=eq.${u.id}&libro_id=eq.${id}`, { method: 'DELETE' });
-        return res.status(409).json({ error: `Necesitas ${libro.precio} monedas y tienes ${cobro.saldo}.`, sinMonedas: true });
+        return res.status(409).json({ error: `Necesitas ${libro.precio} de plata y tienes ${cobro.saldo}.`, sinMonedas: true });
       }
       // Autor: 80 % del precio en regalías, fama y un poco de XP por cada lector.
       try {

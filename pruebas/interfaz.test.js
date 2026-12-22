@@ -196,7 +196,7 @@ for (const j of JUEGOS) {
 }
 
 // Juegos en línea: practicar solo (equipo) o contra la máquina (1 vs 1) sin red.
-for (const m of MULTI) {
+for (const m of MULTI.filter((x) => !x.propia)) {
   const { w, fotos } = await probarMaquina(m, `/multi/${m.id}/`, 'multi', 'multi');
   const d = w.document;
   if (!visible(w, 'sala')) throw new Error(`${m.id}: no mostró la sala`);
@@ -232,7 +232,8 @@ for (const m of MULTI) {
   if (!d.querySelector('header .marca-g') || !/^\d+$/.test(d.getElementById('hud-monedas').textContent) || !/^[01]$/.test(d.getElementById('hud-doradas').textContent) || !/^Nv \d+$/.test(d.getElementById('hud-nivel').textContent) || d.getElementById('hud-nombre').textContent !== 'Invitado') throw new Error('barra de arriba incompleta: ' + d.querySelector('header').textContent);
   if (d.querySelectorAll('#maquinas a.maquina').length !== JUEGOS.length) throw new Error('faltan máquinas en el salón');
   if (d.querySelectorAll('#reto-maquinas a[href*="modo=reto"]').length !== RANKEABLES.length) throw new Error('la moneda dorada no deja elegir máquina');
-  if (d.querySelectorAll('#equipo a.maquina').length !== 5 || d.querySelectorAll('#duelos a.maquina').length !== 2) throw new Error('faltan juegos en línea en el salón');
+  const enSalon = (tipo) => MULTI.filter((x) => x.tipo === tipo && !x.prueba).length; // los juegos en pausa o de prueba no salen
+  if (d.querySelectorAll('#equipo a.maquina').length !== enSalon('equipo') || d.querySelectorAll('#duelos a.maquina').length !== enSalon('duelo')) throw new Error('faltan juegos en línea en el salón');
   for (const p of ['genesis', 'tabla', 'repeticiones', 'mercado', 'perfil', 'salon']) {
     w.location.hash = `#${p}`; await new Promise((r) => setTimeout(r, 5)); await espera();
     if (vis().join() !== p) throw new Error(`pestaña ${p} no se mostró sola: ${vis()}`);
@@ -262,8 +263,19 @@ for (const m of MULTI) {
   if ([...d.querySelectorAll('#mercado-subs .chip')].map((b) => b.textContent).join() !== 'Biblioteca,Tienda,Bazar,Juegos') throw new Error('mercado sin sus 4 partes');
   d.querySelectorAll('#mercado-subs .chip')[1].click(); await espera();
   if (d.getElementById('m-tienda').classList.contains('oculto') || !d.getElementById('m-biblioteca').classList.contains('oculto')) throw new Error('la Tienda no se abrió sola');
+  await espera(); await espera();
+  { const prods = [...d.querySelectorAll('#tienda-monedas .tienda-producto')];
+    if (prods.map((b) => b.querySelector('.tienda-nombre').textContent).join() !== 'Pase de batalla común,Moneda dorada,Protector de racha') throw new Error('la Tienda no muestra sus 3 productos: ' + prods.length);
+    prods[0].click(); await espera();
+    const f = d.querySelector('#tienda-monedas .tienda-ficha');
+    if (!f || !/QUÉ CONTIENE/.test(f.textContent) || !/Juega 3 partidas/.test(f.textContent) || !/PREMIOS/.test(f.textContent)) throw new Error('la ficha del pase no dice lo que contiene');
+    if (!f.querySelector('.tienda-comprar') || !/Comprar ahora/.test(f.querySelector('.tienda-comprar').textContent)) throw new Error('la ficha no tiene Comprar ahora');
+    f.querySelector('.tienda-volver').click(); await espera();
+    if (d.querySelectorAll('#tienda-monedas .tienda-producto').length !== 3) throw new Error('Atrás no volvió a la Tienda');
+    d.querySelectorAll('#tienda-monedas .tienda-producto')[2].click(); await espera();
+    if (!/CÓMO FUNCIONA/.test(d.getElementById('tienda-monedas').textContent)) throw new Error('la ficha del protector no se abrió'); }
   w.location.hash = '#perfil'; await new Promise((r) => setTimeout(r, 5));
-  if (d.querySelectorAll('#numeros tr').length !== JUEGOS.length + 6) throw new Error('perfil sin números');
+  if (d.querySelectorAll('#numeros tr').length !== JUEGOS.length + 5) throw new Error('perfil sin números');
   const servicios = [...d.querySelectorAll('#servicios .chip')];
   if (servicios.map((b) => b.textContent).join() !== 'Cuenta,Libros,TV,Logros,Creadores,Apoyos,Comunidad') throw new Error('menú de servicios: ' + servicios.map((b) => b.textContent));
   for (const [k, id] of [[1, 's-libros'], [2, 's-tv'], [3, 's-coleccionables'], [4, 's-creadores'], [5, 's-apoyos'], [6, 's-comunidad'], [0, 's-cuenta']]) {
@@ -273,7 +285,7 @@ for (const m of MULTI) {
   }
   d.querySelectorAll('#servicios .chip')[3].click(); await espera();
   if (d.querySelectorAll('#coleccion .insignia').length < 10 || !d.querySelector('#coleccion .insignia:not(.bloqueada)')) throw new Error('coleccionables: no se ven o no se ganó ninguno jugando');
-  if (!/de 186/.test(d.getElementById('coleccion-cuenta').textContent)) throw new Error('coleccionables: no dice cuántos hay: ' + d.getElementById('coleccion-cuenta').textContent);
+  if (!/de 188/.test(d.getElementById('coleccion-cuenta').textContent)) throw new Error('coleccionables: no dice cuántos hay: ' + d.getElementById('coleccion-cuenta').textContent);
   if (!/^Nivel \d+$/.test(d.getElementById('nivel-numero').textContent)) throw new Error('perfil sin nivel');
   if (d.querySelectorAll('#coleccion-grupo option').length !== 5 || d.querySelectorAll('#coleccion-orden option').length !== 5) throw new Error('coleccionables sin listas de grupo u orden');
   if (/Ganada el/.test(d.getElementById('coleccion').textContent) || !d.querySelector('#coleccion .insignia.alcanzada .logro') || /^✓/.test(d.querySelector('#coleccion .insignia.alcanzada .logro').textContent)) throw new Error('las insignias ganadas deben mostrar lo que piden, iluminadas');

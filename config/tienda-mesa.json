@@ -1,0 +1,9 @@
+{
+  "activa": false,
+  "modelo": "por-decidir",
+  "moneda": "MXN",
+  "nota": "Estructura de la tienda de juegos de mesa. Sin productos ni cobros hasta que Cristian decida proveedor, pagos y envíos.",
+  "categorias": ["Familiares", "Cooperativos", "Estrategia", "Fiesta", "Para dos", "Hechos en Latinoamérica"],
+  "campos_producto": ["id", "nombre", "editorial", "pais", "categoria", "jugadores", "edad", "minutos", "precio", "foto", "descripcion", "inspiro", "existencias", "enlace"],
+  "productos": []
+}

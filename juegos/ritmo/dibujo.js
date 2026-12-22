@@ -58,6 +58,14 @@ export function dibujar(g, e, C, f) {
   if (e.paso >= INICIO) texto(g, C, f, `SECCIÓN ${e.seccion + 1}`, ANCHO / 2, 16, C.suave, 13);
   if (e.doble > 0) { g.fillStyle = '#FFD84A'; g.fillRect(ANCHO - 94, 46, Math.round(80 * e.doble / DOBLE_PASOS), 6); }
   if (e.combo >= 5) texto(g, C, f, `${e.combo} seguidas`, ANCHO / 2, 100, C.suave, 14);
+  // Racha: aviso grande al subir el multiplicador y al ganar el bono de 25, 50 o 100 seguidas.
+  if (e.racha && e.paso - e.racha.paso < 70) {
+    const r = e.racha, t = e.paso - r.paso, color = r.bono ? '#FFD84A' : C.acento;
+    g.globalAlpha = Math.min(1, (70 - t) / 20);
+    texto(g, C, f, r.bono ? `¡${r.n} SEGUIDAS!` : `RACHA ×${r.x}`, ANCHO / 2, 150 - Math.floor(t / 4), color, 26);
+    if (r.bono) texto(g, C, f, `+${r.bono}`, ANCHO / 2, 186 - Math.floor(t / 4), color, 18);
+    g.globalAlpha = 1;
+  }
   const hace = e.paso - e.avisoPaso;
   if (e.aviso === 'seccion' && hace < 90) texto(g, C, f, `SECCIÓN ${e.seccion + 1} · MÁS RÁPIDO`, ANCHO / 2, 250, C.acento, 18);
   else {
@@ -71,7 +79,7 @@ export function dibujar(g, e, C, f) {
   if (e.paso < INICIO) {
     texto(g, C, f, String(Math.ceil((INICIO - e.paso) / 50)), ANCHO / 2, 200, C.a1, 40);
     texto(g, C, f, 'Toca las notas en la línea o directo', ANCHO / 2, 270, C.tinta, 13);
-    texto(g, C, f, 'Notas largas: toca y mantén presionado', ANCHO / 2, 292, C.tinta, 13);
+    texto(g, C, f, 'Notas largas: tócalas donde las veas y mantén', ANCHO / 2, 292, C.tinta, 13);
     texto(g, C, f, 'Monedas +5 · Estrella = ×2 por 10 s', ANCHO / 2, 314, '#FFD84A', 13);
     texto(g, C, f, 'Si se te escapan, baja tu energía', ANCHO / 2, 336, C.suave, 13);
   }
@@ -99,5 +107,6 @@ export function sonar(e, audio) {
     case 'fallo': M.efecto('fallo', numero, pan); break;
     default:
   }
+  if (e.racha && e.racha.paso === paso) M.efecto(e.racha.bono ? 'estrella' : 'seccion', numero);
   if (e.fin) { for (let k = 0; k < CARRILES; k += 1) M.cortar(k); M.efecto('fin', numero); }
 }

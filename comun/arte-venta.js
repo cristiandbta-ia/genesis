@@ -14,8 +14,12 @@ async function api(ruta, cuerpo) {
   if (!r.ok || j.error) throw new Error(j.error || 'No se pudo. Inténtalo de nuevo.');
   return j;
 }
-const MONEDAS = [['comun', 'Monedas comunes'], ['dorada', 'Monedas doradas'], ['diamante', 'Diamantes'], ['bq', 'BitQuest (BQ)']];
-const nombreMoneda = (m) => ({ comun: 'monedas', dorada: 'doradas', diamante: 'diamantes', bq: 'BQ' }[m] || m);
+const MONEDAS = [['comun', 'Plata'], ['dorada', 'Monedas doradas'], ['diamante', 'Diamantes'], ['bq', 'BitQuest (BQ)']];
+const nombreMoneda = (m) => ({ comun: 'de plata', dorada: 'doradas', diamante: 'diamantes', bq: 'BQ' }[m] || m);
+// Plata y dorada se ven como ícono y número; diamantes y BQ siguen con su nombre.
+const precioVisible = (n, m) => (m === 'comun' || m === 'dorada'
+  ? el('span', { className: 'cifra-moneda' }, el('span', { className: m === 'dorada' ? 'ico-moneda dorada-mini' : 'ico-moneda', 'aria-hidden': 'true' }), el('b', { textContent: String(n) }), el('span', { className: 'solo-lector', textContent: ` ${nombreMoneda(m)}` }))
+  : `${n} ${nombreMoneda(m)}`);
 const duracion = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '');
 const ESTADO = { revision: 'En revisión del equipo', aprobada: 'A la venta', rechazada: 'Rechazada', retirada: 'Retirada' };
 
@@ -110,7 +114,7 @@ export async function pintarArteBazar(idCaja = 'arte-bazar') {
   const lista = el('div', { className: 'arte-lista' });
   for (const o of d.obras) {
     const quedan = o.copias - o.vendidas;
-    const comprar = el('button', { type: 'button', className: 'boton chico', textContent: quedan > 0 ? `Comprar · ${o.precio} ${nombreMoneda(o.moneda)}` : 'Agotada', disabled: quedan <= 0 || !cuenta.actual() });
+    const comprar = el('button', { type: 'button', className: 'boton chico', disabled: quedan <= 0 || !cuenta.actual() }, ...(quedan > 0 ? ['Comprar · ', precioVisible(o.precio, o.moneda)] : ['Agotada']));
     comprar.addEventListener('click', async () => {
       if (!confirm(`¿Comprar el ejemplar ${o.siguiente}/${o.copias} de «${o.nombre}» por ${o.precio} ${nombreMoneda(o.moneda)}?`)) return;
       comprar.disabled = true; av.textContent = 'Comprando…';

@@ -144,7 +144,7 @@ for (const { j, ruta, nombre, actual } of casos) {
 
 // Juegos en línea: con la misma semilla y los mismos toques, todos los teléfonos ven lo mismo.
 const { MULTI } = await import('../multi/catalogo.js');
-for (const m of MULTI) {
+for (const m of MULTI.filter((x) => !x.propia)) {
   const sim = await import(`../multi/${m.id}/sim.js`);
   for (const n of m.tipo === 'duelo' ? [2] : [1, 2, 3, 4]) {
     for (let j = 0; j < n; j += 1) for (const c of sim.controles(j, n)) if (!sim.ACCIONES.includes(c.accion)) throw new Error(`${m.id}: control sin acción`);
@@ -220,4 +220,50 @@ for (const m of MULTI) {
   const b = sim.crear(33, 4); while (!b.fin && b.paso < 6000) sim.avanzar(b, [0, 1, 2, 3].map((j) => sim.bot(b, j)));
   if (b.seccion < 3 || Math.max(...b.jug.map((x) => x.mejorCombo)) < 10) throw new Error('banda: los bots no avanzaron');
   console.log(`banda: pantalla propia de 4 carriles, top ordenado, energía por jugador; bots en sección ${b.seccion + 1}`);
+}
+
+// Reglas nuevas del 21 dic (tanda 3).
+{
+  // Torre v2: tocar cuando el bloque se ve alineado siempre queda exacto.
+  const sim = await import('../juegos/torre/sim.js');
+  let toques = 0, exactos = 0;
+  for (let s = 1; s <= 10; s += 1) {
+    const e = sim.crear(s * 104729);
+    while (!e.fin && e.pisos.length <= 50) {
+      const top = e.pisos[e.pisos.length - 1];
+      if (Math.abs(e.mov.x - top.x) <= e.vel / 2) { sim.avanzar(e, 1); toques += 1; if (e.ultimo === 'exacto') exactos += 1; } else sim.avanzar(e, 0);
+    }
+  }
+  if (toques < 100 || exactos !== toques) throw new Error(`torre: ${exactos} de ${toques} toques alineados quedaron exactos`);
+  // Carrera v3: los escudos se acumulan hasta 3 y cada choque gasta uno.
+  const car = await import('../juegos/carrera/sim.js');
+  const c = car.crear(3); c.nivel = 2; c.paso = car.NIVEL_PASOS;
+  for (let k = 0; k < 4; k += 1) { c.objs = [{ c: c.carril, y: car.LINEA_Y, tipo: 'escudo' }]; car.avanzar(c, 0); }
+  if (c.escudo !== car.MAX_ESCUDOS) throw new Error(`carrera: los escudos no se acumularon (${c.escudo})`);
+  c.objs = [{ c: c.carril, y: car.LINEA_Y, tipo: 'cono' }]; car.avanzar(c, 0);
+  if (c.escudo !== 2 || c.vidas !== 3) throw new Error('carrera: el choque no gastó un escudo');
+  // Salto v2: un escudo salva de un golpe; las filas guía marcan dónde saltar.
+  const sal = await import('../juegos/salto/sim.js');
+  const g = sal.crear(11); g.escudos = 1; g.obs = [{ tipo: 'caja', w: 26, h: 34, alto: 0, x: sal.JX, pasado: false }];
+  sal.avanzar(g, 0);
+  if (g.fin || g.escudos !== 0 || g.ultimo !== 'salvado') throw new Error('salto: el escudo no salvó del golpe');
+  let guias = 0; const h = sal.crear(21); while (!h.fin && h.paso < 600) { sal.avanzar(h, 0); guias = Math.max(guias, h.monedas.filter((m) => m.guia === 'salta').length); }
+  if (!guias) throw new Error('salto: no aparecieron monedas guía');
+  // Ritmo v4: nunca tres dedos; la larga se toma tocándola arriba o con el dedo ya puesto; bono de racha.
+  const rit = await import('../juegos/ritmo/sim.js');
+  const { notasDe, revisar } = await import('../herramientas/revisar-ritmo.mjs');
+  for (let s = 1; s <= 20; s += 1) { const r = revisar(notasDe(s * 7919, 12)); if (r.tresDedos || r.dosConLarga) throw new Error(`ritmo: la canción ${s} pide más de dos dedos`); }
+  const e = rit.crear(5); let n = null;
+  while (!n) { e.energia = 100; rit.avanzar(e, 0); n = e.notas.find((x) => x.tipo === 'larga' && x.j === 0 && rit.yNota(x, e.paso) > 150 && rit.yNota(x, e.paso) < 300); }
+  rit.avanzar(e, rit.accion(n.c + 1, Math.floor(rit.yNota(n, e.paso) / rit.FRANJA)));
+  if (e.sosten[n.c] !== n) throw new Error('ritmo: tocar la larga arriba no la tomó');
+  const f = rit.crear(9); let m = null;
+  while (!m) { f.energia = 100; rit.avanzar(f, 0); m = f.notas.find((x) => x.tipo === 'larga' && x.j === 0 && x.p - f.paso > 20 && x.p - f.paso < 40); }
+  rit.avanzar(f, rit.accion(m.c + 1, 0)); // dedo puesto arriba del carril, antes de que llegue
+  while (f.paso <= m.p) { f.energia = 100; rit.avanzar(f, 0); }
+  if (f.sosten[m.c] !== m) throw new Error('ritmo: con el dedo ya puesto, la larga no contó');
+  const z = rit.crear(2); z.combo = 24; const antes = z.puntos; const nota = { p: z.paso, c: 0, j: 0, tipo: 'nota' }; z.notas.unshift(nota);
+  rit.avanzar(z, rit.accion(1, rit.FRANJA_LINEA));
+  if (z.combo !== 25 || z.puntos - antes < 25 || !z.racha || z.racha.n !== 25) throw new Error('ritmo: no dio el bono de 25 seguidas');
+  console.log('tanda 3: torre corta donde lo ves, escudos acumulables en carrera y salto, guía de saltos, ritmo con dos dedos, largas fáciles y bono de racha');
 }

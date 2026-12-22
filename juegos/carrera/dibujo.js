@@ -1,17 +1,22 @@
 import { ANCHO, ALTO, CARRILES, LINEA_Y, PODER_PASOS, NOVEDAD } from './sim.js';
 import { fondo, brillo, sinBrillo, puntos, cuadros, texto } from '../pantalla.js';
 const anchoC = ANCHO / CARRILES;
+const DORADO = '#FFD84A';
 const xCarril = (c) => anchoC * (c + 0.5);
 const NOMBRE = { escudo: 'ESCUDO', iman: 'IMÁN', doble: 'PUNTOS ×2', vida: '+1 VIDA', aceite: '¡ACEITE! CONTROLES AL REVÉS', salvado: 'EL ESCUDO TE SALVÓ', choque: '¡CHOQUE!' };
 
 function poder(g, C, tipo, x, y) {
-  const color = { escudo: C.a2, iman: C.a1, doble: C.acento, vida: C.a3 }[tipo];
+  // La vida va en verde lima (como la reparación de Meteoros) para no confundirse con los obstáculos naranjas;
+  // el ×2 va en dorado, como en Ritmo.
+  const color = { escudo: C.a2, iman: C.a1, doble: DORADO, vida: C.acento }[tipo];
   brillo(g, color, 14); g.strokeStyle = color; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 15, 0, 7); g.stroke();
   g.fillStyle = color;
   if (tipo === 'escudo') { g.fillRect(x - 7, y - 8, 14, 10); g.beginPath(); g.moveTo(x - 7, y + 2); g.lineTo(x, y + 9); g.lineTo(x + 7, y + 2); g.fill(); }
   else if (tipo === 'iman') { g.fillRect(x - 8, y - 8, 4, 14); g.fillRect(x + 4, y - 8, 4, 14); g.fillRect(x - 8, y + 4, 16, 4); }
   else if (tipo === 'doble') { g.font = '13px Rubik, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('×2', x, y + 1); g.textAlign = 'left'; }
-  else { g.fillRect(x - 3, y - 9, 6, 18); g.fillRect(x - 9, y - 3, 18, 6); }
+  else { // corazón
+    g.beginPath(); g.moveTo(x, y + 9); g.lineTo(x - 9, y); g.arc(x - 4.5, y - 3, 5, Math.PI * 0.8, Math.PI * 1.95); g.arc(x + 4.5, y - 3, 5, Math.PI * 1.05, Math.PI * 0.2); g.closePath(); g.fill();
+  }
   sinBrillo(g);
 }
 
@@ -40,7 +45,8 @@ export function dibujar(g, e, C, f) {
 
   // El auto del jugador.
   const px = xCarril(e.carril), py = LINEA_Y;
-  if (e.escudo) { brillo(g, C.a2, 16); g.strokeStyle = C.a2; g.lineWidth = 3; g.beginPath(); g.arc(px, py, 32, 0, 7); g.stroke(); sinBrillo(g); }
+  // Un anillo por escudo guardado (hasta 3).
+  if (e.escudo) { brillo(g, C.a2, 16); g.strokeStyle = C.a2; g.lineWidth = 3; for (let k = 0; k < e.escudo; k += 1) { g.beginPath(); g.arc(px, py, 32 + k * 7, 0, 7); g.stroke(); } sinBrillo(g); }
   brillo(g, C.a1, 12);
   g.fillStyle = e.ultimo === 'choque' ? C.tinta : e.aceite > 0 ? C.a3 : C.a2; g.fillRect(px - 22, py - 12, 44, 22);
   g.fillStyle = C.a1; g.fillRect(px - 18, py - 20, 36, 8);
@@ -51,13 +57,13 @@ export function dibujar(g, e, C, f) {
   puntos(g, C, f, e.puntos); cuadros(g, C.a2, e.vidas);
   texto(g, C, f, `NIVEL ${e.nivel}`, ANCHO / 2, 16, C.a2, 16);
   let fila = 44;
-  for (const [k, color, etiqueta] of [['doble', C.acento, '×2'], ['iman', C.a1, 'IMÁN'], ['aceite', C.a3, 'AL REVÉS']]) {
+  for (const [k, color, etiqueta] of [['doble', DORADO, '×2'], ['iman', C.a1, 'IMÁN'], ['aceite', C.a3, 'AL REVÉS']]) {
     if (e[k] <= 0) continue;
     const total = k === 'aceite' ? 120 : PODER_PASOS;
     g.fillStyle = color; g.fillRect(14, fila + 16, Math.floor(90 * e[k] / total), 4);
     texto(g, C, f, etiqueta, 14, fila, color, 12, 'left'); fila += 26;
   }
-  if (e.escudo) texto(g, C, f, 'ESCUDO', 14, fila, C.a2, 12, 'left');
+  if (e.escudo) texto(g, C, f, e.escudo > 1 ? `ESCUDO ×${e.escudo}` : 'ESCUDO', 14, fila, C.a2, 12, 'left');
 
   const hace = e.paso - e.avisoPaso;
   if (e.aviso === 'nivel' && hace < 120) {

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Juegos de mesa · Genesis</title>
+<meta name="description" content="Tienda de juegos de mesa de Genesis: del tablero a la pantalla.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/comun/estilo.css">
+<link rel="stylesheet" href="/comun/revista.css">
+<link rel="stylesheet" href="/comun/mesa.css">
+</head>
+<body class="rv">
+<header class="barra">
+<a class="marca-g" href="/#genesis" aria-label="Genesis: ver todo lo que hay">G</a>
+<div class="hud">
+<span class="hud-item" title="Tu plata (50 más cada día que entras)"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">50</b><span class="oculto"> de plata</span></span>
+<span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
+<span class="hud-nivel" id="hud-nivel">Nv 1</span>
+<a class="hud-nombre" id="hud-nombre" href="/#perfil" aria-label="Tu perfil">Invitado</a>
+</div>
+</header>
+<main class="rv-main">
+<section class="rv-intro">
+<h1>Juegos de mesa</h1>
+<p>Juegos de mesa de verdad, para la mesa de tu casa. Cada uno con su lado digital: lo que inspiró en los videojuegos y en Genesis.</p>
+<p class="rv-propuesta">Muy pronto: los primeros juegos.</p>
+</section>
+<form class="formulario mesa-filtros oculto" id="mesa-filtros" aria-label="Filtros">
+<label>Categoría<select name="categoria" id="mesa-categoria"><option value="">Todas</option></select></label>
+<label>Jugadores<select name="jugadores"><option value="">Cualquiera</option><option value="1">Solo</option><option value="2">2</option><option value="4">3 a 4</option><option value="5">5 o más</option></select></label>
+<label>Orden<select name="orden"><option value="nuevos">Más nuevos</option><option value="precio">Precio</option><option value="nombre">Nombre</option></select></label>
+</form>
+<section id="mesa-productos" class="mesa-grid" aria-live="polite"><p class="sub">Cargando…</p></section>
+<p><a href="/revista/mesa">Lee «De la mesa a la pantalla» en la revista</a></p>
+</main>
+<script type="module" src="/comun/mesa.js"></script>
+<script type="module" src="/comun/barra.js"></script>
+</body>
+</html>

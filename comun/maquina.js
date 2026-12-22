@@ -32,6 +32,7 @@ const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n
 const C = { fondo: css('--pantalla'), carrilA: css('--carril-a'), carrilB: css('--carril-b'), linea: css('--linea'), a1: css('--a1'), a2: css('--a2'), a3: css('--a3'), acento: css('--acento'), tinta: css('--tinta'), suave: css('--suave') };
 const fuente = css('--pixel') || 'monospace';
 const lienzo = $('lienzo'); const g = lienzo.getContext('2d');
+if (lienzo.width !== 360) g.scale(lienzo.width / 360, lienzo.height / 640); // lienzo más nítido (opcional, en el index.html del juego): se dibuja igual en 360×640
 const ninos = esNinos(); const salon = ninos ? '/ninos/' : '/';
 const params = new URLSearchParams(location.search);
 const modo = params.get('modo') || 'libre';
@@ -44,12 +45,17 @@ lienzo.setAttribute('aria-label', `Juego ${info.nombre}. ${info.ayuda}`);
 
 // ---------- Controles ----------
 let cola = []; let jugando = false;
+// Menús que se tocan (opcional): si dibujo.js exporta zonas(e) y devuelve una lista de { x, y, w, h, accion }, el juego está en un menú:
+// tocar una zona manda su acción y la palanca se esconde. Mientras se juega devuelve null y los toques van como siempre.
+let enCurso = null;
+const menuAbierto = () => (jugando && enCurso && pantalla.zonas && pantalla.zonas(enCurso)) || null;
 function accion(a) { if (jugando && a && cola.length < 4) cola.push(a); }
 for (const c of info.controles) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'boton secundario'; b.textContent = c.etiqueta; b.setAttribute('aria-label', c.aria);
-  b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); accion(c.accion); });
-  // Botones que se mantienen presionados (notas largas de Ritmo): al soltar avisan al juego.
-  if (c.soltar) for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => accion(c.soltar));
+  b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (c.soltar) try { b.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } accion(c.accion); });
+  // Botones que se mantienen presionados (notas largas de Ritmo): al soltar avisan al juego. El dedo puede moverse un poco
+  // fuera del botón sin cortar la nota (el botón captura el dedo hasta que lo levantas).
+  if (c.soltar) for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => accion(c.soltar));
   $('mandos').appendChild(b);
 }
 // Toque en la pantalla del juego. 'tablero' (Ritmo): carril y franja de 40 px donde tocaste.
@@ -60,8 +66,10 @@ function toque(x, y) {
 }
 const sostenidos = new Map();
 lienzo.addEventListener('pointerdown', (ev) => {
-  const r = lienzo.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width;
-  const a = toque(x, (ev.clientY - r.top) / r.height); accion(a);
+  const r = lienzo.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width; const y = (ev.clientY - r.top) / r.height;
+  const zonas = menuAbierto();
+  if (zonas) { const z = zonas.find((k) => x * 360 >= k.x && x * 360 < k.x + k.w && y * 640 >= k.y && y * 640 < k.y + k.h); if (z) accion(z.accion); return; }
+  const a = toque(x, y); accion(a);
   const carril = Math.min(2, Math.max(0, Math.floor(x * 3)));
   if (info.toque === 'tablero' && info.controles[carril]?.soltar) sostenidos.set(ev.pointerId, info.controles[carril].soltar);
   // En mitades, si el control de ese lado se mantiene (lleva «soltar»), al levantar el dedo también se avisa.
@@ -74,7 +82,12 @@ const TECLAS = {
   uno: { ' ': 1, ArrowUp: 1, Enter: 1, w: 1 },
   tablero: Object.fromEntries(info.controles.flatMap((c, k) => [[['ArrowLeft', 'ArrowDown', 'ArrowRight'][k], c.accion], [['a', 's', 'd'][k], c.accion], [['j', 'k', 'l'][k], c.accion]])),
 };
-document.addEventListener('keydown', (ev) => { const a = TECLAS[info.toque][ev.key]; if (a !== undefined && jugando) { ev.preventDefault(); if (!ev.repeat) accion(a); } });
+const TECLAS_MENU = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Enter: 2, ' ': 2 };
+document.addEventListener('keydown', (ev) => {
+  const zonas = menuAbierto();
+  const a = zonas ? zonas.find((z) => z.tecla === ev.key)?.accion ?? TECLAS_MENU[ev.key] : TECLAS[info.toque][ev.key];
+  if (a !== undefined && jugando) { ev.preventDefault(); if (!ev.repeat) accion(a); }
+});
 document.addEventListener('keyup', (ev) => { const a = TECLAS[info.toque][ev.key]; const c = info.controles.find((x) => x.accion === a); if (c?.soltar && jugando) accion(c.soltar); });
 
 // ---------- Palanca sobre la pantalla (opcional: «palanca» en el catálogo) ----------
@@ -120,6 +133,7 @@ function armarPalanca() {
     else if (lado && Math.abs(f) < 0.25) quieto(); // de vuelta al centro: se puede empujar otra vez
   };
   const soltar = () => { dedo = null; perilla.style.transform = ''; base.classList.remove('activa'); quieto(); if (N && nivel) { nivel = 0; volante(CENTRO); } };
+  capa.reiniciar = () => { if (dedo !== null || nivel) soltar(); }; // al abrir un menú, la palanca queda al centro
   base.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (base.setPointerCapture) try { base.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } dedo = ev.pointerId; base.classList.add('activa'); mover(ev); });
   base.addEventListener('pointermove', (ev) => { if (ev.pointerId === dedo) { ev.preventDefault(); mover(ev); } });
   for (const t of ['pointerup', 'pointercancel']) base.addEventListener(t, (ev) => { if (ev.pointerId === dedo) soltar(); });
@@ -141,7 +155,13 @@ function animar(cuadro) {
     requestAnimationFrame(paso);
   });
 }
-function reloj() { let previo = null, acumulado = 0; const dt = 1000 / PPS; return (ahora) => { if (previo === null) previo = ahora; acumulado += Math.min(250, ahora - previo); previo = ahora; let n = 0; while (acumulado >= dt) { acumulado -= dt; n += 1; } return n; }; }
+// Cuántos pasos tocan en este cuadro. resto(): fracción (0 a 1) del paso que sigue; el dibujo la usa para mover todo parejo a 60, 90 o 120 Hz.
+function reloj() {
+  let previo = null, acumulado = 0; const dt = 1000 / PPS;
+  const pasos = (ahora) => { if (previo === null) previo = ahora; acumulado += Math.min(250, ahora - previo); previo = ahora; let n = 0; while (acumulado >= dt) { acumulado -= dt; n += 1; } return n; };
+  pasos.resto = () => acumulado / dt;
+  return pasos;
+}
 
 function rotulo(t) {
   g.fillStyle = 'rgba(0,0,0,.8)'; g.fillRect(0, 44, 360, 44);
@@ -155,8 +175,8 @@ function marcaDeAgua() {
 
 // ---------- Jugar ----------
 function jugar(semilla) {
-  const e = sim.crear(semilla); const entradas = []; cola = []; jugando = true;
-  const pasos = reloj();
+  const e = sim.crear(semilla); const entradas = []; cola = []; jugando = true; enCurso = e;
+  const pasos = reloj(); let enMenu = false;
   $('mandos').classList.remove('oculto'); if (palanca) palanca.classList.remove('oculto');
   return animar((ahora) => {
     for (let n = pasos(ahora); n > 0 && !e.fin; n -= 1) {
@@ -165,9 +185,10 @@ function jugar(semilla) {
       sim.avanzar(e, a); sonar(e);
       if (espia) espia('juego', e);
     }
-    pantalla.dibujar(g, e, C, fuente);
+    if (palanca && Boolean(menuAbierto()) !== enMenu) { enMenu = !enMenu; if (enMenu) palanca.reiniciar(); palanca.classList.toggle('oculto', enMenu); }
+    pantalla.dibujar(g, e, C, fuente, e.fin ? 0 : pasos.resto());
     return !e.fin;
-  }).then(() => { jugando = false; $('mandos').classList.add('oculto'); if (palanca) palanca.classList.add('oculto'); return { e, entradas }; });
+  }).then(() => { jugando = false; enCurso = null; $('mandos').classList.add('oculto'); if (palanca) palanca.classList.add('oculto'); return { e, entradas }; });
 }
 
 // ---------- Repetición (vertical, con marca de agua) ----------
@@ -189,7 +210,7 @@ function reproducir(semilla, entradas, { soloFinal = false, alEmpezar = null } =
       sim.avanzar(e, a); sonar(e);
       if (espia) espia('repeticion', e);
     }
-    pantalla.dibujar(g, e, C, fuente); rotulo(titulo); marcaDeAgua();
+    pantalla.dibujar(g, e, C, fuente, e.fin ? 0 : pasos.resto()); rotulo(titulo); marcaDeAgua();
     if (e.fin) cierre += 1 + n;
     return cierre < 36;
   }).then((completa) => { $('ver').disabled = false; $('grabar').disabled = false; return { completa, e }; });
@@ -230,9 +251,12 @@ async function grabarClip(r) {
 // ---------- Pantallas ----------
 function esperarToque(titulo, texto, boton, conDorada = false, doradaLibre = dorada.disponible()) {
   return new Promise((listo) => {
-    $('inicio-titulo').textContent = titulo; $('inicio-texto').textContent = texto; $('empezar').textContent = boton;
+    $('inicio-titulo').textContent = titulo; $('inicio-texto').textContent = texto;
+    if (Array.isArray(boton)) conPrecio($('empezar'), ...boton); else $('empezar').textContent = boton;
     $('inicio').classList.remove('oculto'); $('final').classList.add('oculto'); $('clip').classList.add('oculto');
     $('empezar').onclick = () => { $('inicio').classList.add('oculto'); encenderSonido(); listo(); };
+    // Portada animada (opcional): el juego la dibuja detrás del botón hasta que empieza la partida.
+    if (pantalla.portada) { $('inicio').classList.add('con-portada'); animar((ahora) => { pantalla.portada(g, C, fuente, ahora); return true; }).catch(() => {}); }
     // La moneda dorada se puede usar en cualquier máquina rankeable.
     let b = $('usar-dorada');
     if (conDorada && info.rankeable && !ninos && doradaLibre) {
@@ -269,12 +293,22 @@ function guardarPartida(semilla, entradas, e, reto) {
 }
 // Texto del final: cómo terminó la partida.
 function resumen(e) {
+  if (pantalla.resumen) return `${pantalla.resumen(e)} · `;
   if (id === 'carrera') return `${e.meta ? '¡Llegaste a la meta final! ' : ''}Nivel ${e.nivel} · ${e.fichas} fichas · `;
   if (id === 'meteoros') return `Oleada ${e.oleada} · `;
   if (id === 'ritmo') return `${e.seccion !== undefined && e.energia !== undefined ? `Sección ${e.seccion + 1} · ` : ''}Mejor racha ${e.mejorCombo} · `;
   return '';
 }
-const saldo = (n = bolsa().saldo) => { $('modo').textContent = `${n} monedas`; actualizarBarra({ monedas: n }); };
+// Un botón con precio: el texto, el ícono de la plata y el número (sin la palabra «de plata»).
+function conPrecio(nodo, texto, n = 1) {
+  nodo.textContent = `${texto} · `;
+  const c = document.createElement('span'); c.className = 'cifra-moneda';
+  const i = document.createElement('span'); i.className = 'ico-moneda'; i.setAttribute('aria-hidden', 'true');
+  const b = document.createElement('b'); b.textContent = String(n);
+  const l = document.createElement('span'); l.className = 'solo-lector'; l.textContent = ' de plata';
+  c.append(i, b, l); nodo.append(c);
+}
+const saldo = (n = bolsa().saldo) => { $('modo').textContent = `${n} de plata`; actualizarBarra({ monedas: n }); };
 
 // ---------- Servidor: semilla firmada y Gran Tabla ----------
 async function pedirPartida(m) {
@@ -293,13 +327,13 @@ const prepararSiguiente = () => { proxima = pedirPartida('libre').catch(() => se
 // ---------- Flujos ----------
 async function partidaLibre() {
   await usar(VERSION);
-  const SIN = ['SIN MONEDAS', 'Se acabaron tus monedas. Mañana, al entrar, recibes 50 más.'];
+  const SIN = ['SIN PLATA', 'Se acabó tu plata. Mañana, al entrar, recibes 50 más.'];
   // Con cuenta, las monedas viven en la cuenta: se cobran en el servidor al empezar (sin pedir la partida antes).
   const srv = await monedasDeCuenta();
   saldo(srv ? srv.saldo : bolsa().saldo);
   if ((srv ? srv.saldo : bolsa().saldo) < 1) { mostrarFinal(...SIN, false); return; }
   if (!srv && !proxima) prepararSiguiente();
-  await esperarToque(info.nombre.toUpperCase(), info.ayuda, 'Jugar · 1 moneda', true, srv ? srv.dorada : undefined);
+  await esperarToque(info.nombre.toUpperCase(), info.ayuda, ['Jugar', 1], true, srv ? srv.dorada : undefined);
   let p; let quedan;
   if (srv) {
     try { p = await pedirPartida('libre'); } catch (err) { if (err.sinMonedas) { saldo(0); mostrarFinal(...SIN, false); return; } p = null; }
@@ -322,7 +356,7 @@ async function partidaLibre() {
       premios(v.progreso);
     }).catch(() => {});
   } else {
-    premios(partidaLocal(id, e, 'libre', sinMonedas));
+    premios(partidaLocal(id, e, 'libre', sinMonedas, entradas));
     if (!cuenta.actual()) $('aviso').textContent = 'Crea tu cuenta en Perfil para que tus marcas entren a la Gran Tabla.';
   }
   const k = visita.sumar();
@@ -349,7 +383,7 @@ async function partidaReto() {
     const v = await enviarPartida(reto.token, entradas, e.puntos);
     const extra = v.guardado ? `Quedó en la Gran Tabla de hoy de ${info.nombre}.` : ({ invitado: 'Crea tu cuenta en Perfil para entrar a la Gran Tabla.', ya_jugaste: 'Tu cuenta ya usó su moneda dorada de hoy.', sin_base: 'La Gran Tabla aún no está encendida.' }[v.aviso] || 'No se pudo guardar en la Gran Tabla.');
     mostrarFinal(v.valido ? 'RETO VALIDADO' : 'RETO NO VALIDADO', v.valido ? `El servidor repitió tu partida y confirmó ${v.puntos} puntos. ${extra}` : (v.motivo || 'No se pudo validar.'), false);
-    if (v.progreso) premios(v.progreso); else if (v.valido && v.aviso === 'invitado') premios(partidaLocal(id, e, 'reto', false));
+    if (v.progreso) premios(v.progreso); else if (v.valido && v.aviso === 'invitado') premios(partidaLocal(id, e, 'reto', false, entradas));
   } catch (_) { mostrarFinal('SIN CONEXIÓN', `Hiciste ${e.puntos} puntos, pero no se pudo validar.`, false); }
   $('aviso').textContent = '';
 }
@@ -365,7 +399,7 @@ async function verGuardada() {
       if (x.semilla) { r = { s: x.semilla, e: x.entradas, p: x.puntos, v: x.version || 1 }; quien = x.nombre_visible || ''; }
     } catch (_) {}
   }
-  if (!r) { mostrarFinal('REPETICIÓN', 'No encontré esta partida.', true); $('otra').textContent = 'Jugar · 1 moneda'; return; }
+  if (!r) { mostrarFinal('REPETICIÓN', 'No encontré esta partida.', true); conPrecio($('otra'), 'Jugar'); return; }
   await usar(r.v);
   const puntos = r.p != null ? r.p : simular(sim, r.s, r.e).puntos;
   ultima = { s: r.s, e: r.e, puntos, v: r.v || 1 };
@@ -374,7 +408,7 @@ async function verGuardada() {
   if (de && num) fetch('/api/vista', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ de, id: Number(num), visitante: visitante() }) }).catch(() => {});
   await verRepeticion(ultima);
   mostrarFinal('REPETICIÓN', `${quien ? `${quien} hizo` : 'Esta partida hizo'} ${puntos} puntos. ¿La superas?`, true);
-  $('otra').textContent = 'Jugar · 1 moneda';
+  conPrecio($('otra'), 'Jugar');
 }
 
 $('otra').addEventListener('click', () => { $('final').classList.add('oculto'); partidaLibre(); });
@@ -391,6 +425,7 @@ $('compartir').addEventListener('click', async () => {
 // Quien ve una repetición: un número al azar guardado en este teléfono (para contar una vista por persona).
 function visitante() { let v = guardado.leer('genesis.visitante', ''); if (!v) { v = `v${Math.floor(Math.random() * 1e12).toString(36)}`; guardado.escribir('genesis.visitante', v); } return v; }
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
+import('./nube.js').then((n) => n.sincronizarCuenta()).catch(() => {}); // repeticiones, nombre y ajustes siguen a la cuenta
 pantalla.dibujar(g, sim.crear(1), C, fuente);
 $('mandos').classList.add('oculto');
 export const listo = modo === 'reto' ? partidaReto() : modo === 'ver' ? verGuardada() : partidaLibre();

@@ -1240,3 +1240,200 @@ alter table public.objetos drop constraint if exists objetos_rareza_check;
 update public.objetos set rareza = 'epica' where rareza = 'especial';
 update public.objetos set rareza = 'legendaria' where rareza = 'unica';
 alter table public.objetos add constraint objetos_rareza_check check (rareza in ('comun','poco-comun','rara','epica','legendaria','mitica','magnifica','especial','unica'));
+
+-- ===== Tienda de doradas y venta de monedas (16 dic, migración tienda_doradas_y_venta_de_monedas) =====
+-- Tipo de cambio y venta de monedas en el Bazar (16 dic, reglas de Cristian):
+--  · La Tienda vende monedas doradas a 20 de plata (la moneda común) cada una.
+--  · Diamantes y BQ se venden en el Bazar a precio libre (en comunes o doradas). BQ en unidades desde 0.0001.
+--    Lo que pones a la venta queda apartado hasta que se vende o lo quitas. Genesis se queda el 2 % del precio.
+create table if not exists public.baz_monedas (
+  id bigint generated always as identity primary key,
+  vendedor uuid not null references public.perfiles(id) on delete cascade,
+  moneda text not null check (moneda in ('diamante','bq')),
+  cantidad numeric(20,8) not null check (cantidad > 0),
+  cobra text not null check (cobra in ('comun','dorada')),
+  precio numeric(20,8) not null check (precio > 0),
+  activa boolean not null default true,
+  comprador uuid references public.perfiles(id) on delete set null,
+  creado timestamptz not null default now(),
+  cerrado timestamptz
+);
+create index if not exists baz_monedas_activas on public.baz_monedas (activa, creado desc);
+alter table public.baz_monedas enable row level security;
+revoke all on public.baz_monedas from anon, authenticated;
+
+-- Tienda: comprar monedas doradas a 20 de plata cada una (la plata se cobra primero de la del día y luego de la guardada).
+create or replace function public.tienda_dorada(p_usuario uuid, p_cantidad int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_cantidad is null or p_cantidad < 1 or p_cantidad > 100 then raise exception 'cantidad'; end if;
+  perform arte_cobrar(p_usuario, 'comun', 20 * p_cantidad);
+  perform arte_pagar(p_usuario, 'dorada', p_cantidad);
+  perform bolsa_sumar('comun', 20 * p_cantidad, 'doradas vendidas en la Tienda');
+  return jsonb_build_object('doradas', p_cantidad, 'plata', 20 * p_cantidad);
+end $$;
+
+create or replace function public.baz_monedas_publicar(p_vendedor uuid, p_moneda text, p_cantidad numeric, p_cobra text, p_precio numeric) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare nueva bigint;
+begin
+  perform arte_cobrar(p_vendedor, p_moneda, p_cantidad); -- queda apartado
+  insert into baz_monedas (vendedor, moneda, cantidad, cobra, precio) values (p_vendedor, p_moneda, p_cantidad, p_cobra, p_precio) returning id into nueva;
+  return nueva;
+end $$;
+
+create or replace function public.baz_monedas_quitar(p_id bigint, p_vendedor uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare o record;
+begin
+  select * into o from baz_monedas where id = p_id for update;
+  if o.id is null or not o.activa or o.vendedor <> p_vendedor then raise exception 'oferta'; end if;
+  update baz_monedas set activa = false, cerrado = now() where id = o.id;
+  perform arte_pagar(o.vendedor, o.moneda, o.cantidad); -- vuelve a su dueño
+end $$;
+
+create or replace function public.baz_monedas_comprar(p_id bigint, p_comprador uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare o record; comision numeric;
+begin
+  select * into o from baz_monedas where id = p_id for update;
+  if o.id is null or not o.activa then raise exception 'oferta'; end if;
+  if o.vendedor = p_comprador then raise exception 'propia'; end if;
+  if o.moneda = 'diamante' then perform 1 from creadores where usuario_id = p_comprador; if not found then raise exception 'creador'; end if; end if;
+  comision := round(o.precio * 0.02, 8);
+  perform arte_cobrar(p_comprador, o.cobra, o.precio);
+  perform arte_pagar(o.vendedor, o.cobra, o.precio - comision);
+  perform bolsa_sumar(o.cobra, comision, 'comision venta de monedas');
+  perform arte_pagar(p_comprador, o.moneda, o.cantidad);
+  update baz_monedas set activa = false, comprador = p_comprador, cerrado = now() where id = o.id;
+  return jsonb_build_object('moneda', o.moneda, 'cantidad', o.cantidad, 'cobra', o.cobra, 'precio', o.precio, 'comision', comision);
+end $$;
+
+revoke execute on function public.tienda_dorada(uuid, int), public.baz_monedas_publicar(uuid, text, numeric, text, numeric), public.baz_monedas_quitar(bigint, uuid), public.baz_monedas_comprar(bigint, uuid) from public, anon, authenticated;
+grant execute on function public.tienda_dorada(uuid, int), public.baz_monedas_publicar(uuid, text, numeric, text, numeric), public.baz_monedas_quitar(bigint, uuid), public.baz_monedas_comprar(bigint, uuid) to service_role;
+
+-- ===== Calabazas de Querencia como coleccionables (18 dic, migración querencia_calabazas_coleccionables) =====
+-- La calabaza de una medalla del concurso pasa al perfil: el jugador paga en Querencia el oro que vale la medalla.
+-- Cada exportación queda anotada con una clave única por calabaza: la misma no entra dos veces (ni en otra cuenta).
+create table if not exists public.exportes_juego (
+  id bigint generated always as identity primary key,
+  juego text not null,
+  clave text not null check (char_length(clave) between 4 and 80),
+  usuario_id uuid not null references public.perfiles(id) on delete cascade,
+  inventario bigint references public.inventario(id) on delete set null,
+  datos jsonb not null default '{}',
+  oro_pagado int not null default 0,
+  creado timestamptz default now(),
+  unique (juego, clave)
+);
+create index if not exists exportes_juego_usuario on public.exportes_juego (usuario_id, creado);
+create index if not exists exportes_juego_inventario on public.exportes_juego (inventario);
+alter table public.exportes_juego enable row level security;
+
+-- Rareza por lugar: igual de raro arriba que abajo (1º y 100º magníficas, 2º y 99º míticas…).
+create or replace function public.querencia_rareza(p_lugar int) returns text language sql immutable as $$
+  select case
+    when least(p_lugar, 101 - p_lugar) = 1 then 'magnifica'
+    when least(p_lugar, 101 - p_lugar) = 2 then 'mitica'
+    when least(p_lugar, 101 - p_lugar) = 3 then 'legendaria'
+    when least(p_lugar, 101 - p_lugar) <= 5 then 'epica'
+    when least(p_lugar, 101 - p_lugar) <= 10 then 'rara'
+    when least(p_lugar, 101 - p_lugar) <= 20 then 'poco-comun'
+    else 'comun' end $$;
+
+-- Crea la pieza: objeto «querencia-calabaza-<lugar>», ejemplar numerado y código GEN-Q<lugar>-<n>.
+create or replace function public.querencia_exportar(p_usuario uuid, p_clave text, p_lugar int, p_altura numeric, p_clase text, p_concurso int, p_oro int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare ya record; obj text; n int; inv bigint; cod text;
+begin
+  if p_lugar < 1 or p_lugar > 100 then raise exception 'lugar'; end if;
+  perform pg_advisory_xact_lock(hashtext('querencia:' || p_clave));
+  select * into ya from exportes_juego where juego = 'querencia' and clave = p_clave;
+  if ya.id is not null then
+    return jsonb_build_object('repetida', true, 'mia', ya.usuario_id = p_usuario, 'inventario', ya.inventario, 'codigo', (select codigo from inventario where id = ya.inventario));
+  end if;
+  obj := 'querencia-calabaza-' || p_lugar;
+  insert into objetos (id, juego, nombre, rareza, descripcion)
+    values (obj, 'querencia', 'Calabaza del ' || p_lugar || 'º lugar', querencia_rareza(p_lugar), 'Calabaza que ganó la medalla del ' || p_lugar || 'º lugar en el concurso de Querencia.')
+    on conflict (id) do nothing;
+  perform pg_advisory_xact_lock(hashtext(obj));
+  select coalesce(max(ejemplar), 0) + 1 into n from inventario where objeto = obj;
+  cod := 'GEN-Q' || p_lugar || '-' || n;
+  insert into inventario (objeto, dueno, origen, ejemplar, codigo) values (obj, p_usuario, 'querencia', n, cod) returning id into inv;
+  insert into exportes_juego (juego, clave, usuario_id, inventario, datos, oro_pagado)
+    values ('querencia', p_clave, p_usuario, inv, jsonb_build_object('lugar', p_lugar, 'altura', p_altura, 'clase', p_clase, 'concurso', p_concurso), p_oro);
+  return jsonb_build_object('repetida', false, 'mia', true, 'inventario', inv, 'ejemplar', n, 'codigo', cod, 'objeto', obj, 'rareza', querencia_rareza(p_lugar));
+end $$;
+
+-- Reventa en el Bazar: el 5 % va al autor de la obra o, si es una calabaza de Querencia, al granjero que la llevó.
+create or replace function public.baz_comprar(p_venta bigint, p_comprador uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v record; inv record; precio numeric; comision numeric; regalia numeric := 0; neto numeric; autor uuid;
+begin
+  select * into v from baz_ventas where id = p_venta for update;
+  if v.id is null or not v.activa then raise exception 'venta'; end if;
+  if v.vendedor = p_comprador then raise exception 'propia'; end if;
+  select * into inv from inventario where id = v.inventario for update;
+  if inv.id is null or inv.dueno <> v.vendedor then raise exception 'objeto'; end if;
+  precio := v.precio; comision := round(precio * 0.02, 8);
+  select a.autor into autor from arte_obras a where a.objeto = inv.objeto;
+  if autor is null then select e.usuario_id into autor from exportes_juego e where e.inventario = inv.id; end if;
+  if autor is not null and autor <> v.vendedor then regalia := round(precio * 0.05, 8); end if;
+  neto := precio - comision - regalia;
+  perform arte_cobrar(p_comprador, v.moneda, precio);
+  if v.moneda = 'diamante' then
+    perform 1 from creadores where usuario_id = v.vendedor for update;
+    if not found then raise exception 'vendedor'; end if;
+  end if;
+  perform arte_pagar(v.vendedor, v.moneda, neto);
+  if regalia > 0 then perform arte_pagar(autor, v.moneda, regalia); end if;
+  perform bolsa_sumar(v.moneda, comision, 'comision bazar');
+  update inventario set dueno = p_comprador where id = inv.id;
+  update baz_ventas set activa = false where id = v.id;
+  insert into baz_operaciones (venta, objeto, vendedor, comprador, moneda, precio, comision, regalia, inventario) values (v.id, inv.objeto, v.vendedor, p_comprador, v.moneda, precio, comision, regalia, inv.id);
+  return jsonb_build_object('precio', precio, 'comision', comision, 'regalia', regalia, 'moneda', v.moneda, 'objeto', inv.objeto, 'codigo', inv.codigo);
+end $$;
+
+revoke execute on function public.querencia_rareza(int), public.querencia_exportar(uuid, text, int, numeric, text, int, int), public.baz_comprar(bigint, uuid) from public, anon, authenticated;
+grant execute on function public.querencia_rareza(int), public.querencia_exportar(uuid, text, int, numeric, text, int, int), public.baz_comprar(bigint, uuid) to service_role;
+
+-- ===== Calabazas: la granja donde se cultivó (18 dic, migración querencia_exportar_granja) =====
+drop function if exists public.querencia_exportar(uuid, text, int, numeric, text, int, int);
+create or replace function public.querencia_exportar(p_usuario uuid, p_clave text, p_lugar int, p_altura numeric, p_clase text, p_concurso int, p_oro int, p_granja text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare ya record; obj text; n int; inv bigint; cod text;
+begin
+  if p_lugar < 1 or p_lugar > 100 then raise exception 'lugar'; end if;
+  perform pg_advisory_xact_lock(hashtext('querencia:' || p_clave));
+  select * into ya from exportes_juego where juego = 'querencia' and clave = p_clave;
+  if ya.id is not null then
+    return jsonb_build_object('repetida', true, 'mia', ya.usuario_id = p_usuario, 'inventario', ya.inventario, 'codigo', (select codigo from inventario where id = ya.inventario));
+  end if;
+  obj := 'querencia-calabaza-' || p_lugar;
+  insert into objetos (id, juego, nombre, rareza, descripcion)
+    values (obj, 'querencia', 'Calabaza del ' || p_lugar || 'º lugar', querencia_rareza(p_lugar), 'Calabaza que ganó la medalla del ' || p_lugar || 'º lugar en el concurso de Querencia.')
+    on conflict (id) do nothing;
+  perform pg_advisory_xact_lock(hashtext(obj));
+  select coalesce(max(ejemplar), 0) + 1 into n from inventario where objeto = obj;
+  cod := 'GEN-Q' || p_lugar || '-' || n;
+  insert into inventario (objeto, dueno, origen, ejemplar, codigo) values (obj, p_usuario, 'querencia', n, cod) returning id into inv;
+  insert into exportes_juego (juego, clave, usuario_id, inventario, datos, oro_pagado)
+    values ('querencia', p_clave, p_usuario, inv, jsonb_strip_nulls(jsonb_build_object('lugar', p_lugar, 'altura', p_altura, 'clase', p_clase, 'concurso', p_concurso, 'granja', left(p_granja, 24))), p_oro);
+  return jsonb_build_object('repetida', false, 'mia', true, 'inventario', inv, 'ejemplar', n, 'codigo', cod, 'objeto', obj, 'rareza', querencia_rareza(p_lugar));
+end $$;
+revoke execute on function public.querencia_exportar(uuid, text, int, numeric, text, int, int, text) from public, anon, authenticated;
+grant execute on function public.querencia_exportar(uuid, text, int, numeric, text, int, int, text) to service_role;
+
+-- Guardados por cuenta (21 dic 2026): granjas de Querencia, Mis granjas, repeticiones y ajustes.
+-- Solo el servidor la lee y escribe (sin políticas públicas); cada pedido toca solo la cuenta con sesión.
+create table if not exists public.guardados (
+  usuario_id uuid not null references public.perfiles(id) on delete cascade,
+  juego text not null check (juego ~ '^[a-z0-9-]{1,30}$'),
+  ranura text not null check (ranura ~ '^[A-Za-z0-9._-]{1,80}$'),
+  datos text not null check (octet_length(datos) <= 262144),
+  version integer not null default 1 check (version > 0),
+  actualizado timestamptz not null default now(),
+  primary key (usuario_id, juego, ranura)
+);
+alter table public.guardados enable row level security;
+revoke all on public.guardados from anon, authenticated;

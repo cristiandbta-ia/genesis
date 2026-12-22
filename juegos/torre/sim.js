@@ -1,6 +1,7 @@
 // Torre · apilar. Toca para soltar el bloque que se mueve; lo que sobra se cae.
 import { azar } from '../motor.js';
-export const ID = 'torre', ACCIONES = [1];
+// Versión 2: el toque se revisa antes de mover el bloque, así se corta justo donde lo ves (la v1 lo cortaba un paso después).
+export const ID = 'torre', VERSION = 2, ACCIONES = [1];
 export const ANCHO = 360, ALTO = 640, PASOS_POR_SEGUNDO = 60, PASOS_MAX = 60 * 90;
 export const BASE_W = 200, ALTO_PISO = 26, EXACTO = 4;
 
@@ -22,10 +23,6 @@ export function avanzar(e, a) {
   if (e.fin) return;
   e.ultimo = null;
   const m = e.mov;
-  m.x += e.vel * m.dir;
-  if (m.x <= 0) { m.x = 0; m.dir = 1; }
-  if (m.x >= ANCHO - m.w) { m.x = ANCHO - m.w; m.dir = -1; }
-
   if (a === 1) {
     const top = e.pisos[e.pisos.length - 1];
     const izq = Math.max(m.x, top.x), der = Math.min(m.x + m.w, top.x + top.w);
@@ -44,6 +41,10 @@ export function avanzar(e, a) {
       e.pisos.push({ x: izq, w: sobra });
       siguiente(e);
     }
+  } else {
+    m.x += e.vel * m.dir;
+    if (m.x <= 0) { m.x = 0; m.dir = 1; }
+    if (m.x >= ANCHO - m.w) { m.x = ANCHO - m.w; m.dir = -1; }
   }
   e.paso += 1;
   if (e.paso >= PASOS_MAX) e.fin = true;

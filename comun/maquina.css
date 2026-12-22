@@ -45,3 +45,8 @@ body[data-tipo="multi"] .pantalla{height:min(54vh,640px)}
 .sobre-pantalla .palanca-botones{position:absolute;left:76.1%;top:87.2%;width:20%;pointer-events:auto}
 .sobre-pantalla .palanca-boton.principal{width:100%;background:rgba(255,138,31,.16);border-color:rgba(255,255,255,.35);opacity:.7;font:12px var(--pixel)}
 #final-texto{white-space:pre-line}
+/* 1 vs 1: el resultado se lee de un vistazo */
+#final-titulo.resultado{font-size:30px;letter-spacing:2px}
+#final-titulo[data-resultado="gane"]{color:var(--acento);text-shadow:0 0 12px var(--acento)}
+#final-titulo[data-resultado="perdi"]{color:var(--a3);text-shadow:0 0 12px var(--a3)}
+#final-titulo[data-resultado="empate"]{color:var(--tinta)}

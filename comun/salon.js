@@ -11,6 +11,7 @@ import { pintarGuiaRoles } from './roles-guia.js';
 import { banner } from './anuncios.js';
 import { abrirIncubadora, pintarApoyos, irAProyecto } from './incubadora.js';
 import { avisarProgreso } from './avisos.js';
+import { sincronizarCuenta } from './nube.js';
 import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, PERSONAJES, etiquetaDe } from './progreso.js';
 import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
@@ -40,8 +41,9 @@ window.addEventListener('hashchange', mostrar);
 // ---------- Salón ----------
 function maquina(j, enLinea = false) {
   const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/juegos/${j.id}/` });
-  a.innerHTML = `<svg width="64" height="88" viewBox="0 0 64 88" aria-hidden="true"><rect x="6" y="0" width="52" height="88" rx="4" fill="var(${j.color})"/><rect x="10" y="4" width="44" height="12" fill="var(--pantalla)"/><rect x="12" y="20" width="40" height="36" fill="var(--pantalla)"/>${ARTE[j.id] || ''}<circle cx="22" cy="66" r="4" fill="var(--tinta)"/><circle cx="40" cy="66" r="3" fill="var(--pantalla)"/><circle cx="48" cy="66" r="3" fill="var(--pantalla)"/></svg>`;
-  a.append(el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'genero', textContent: j.genero }), enLinea ? el('span', { className: 'costo', textContent: j.tipo === 'duelo' ? '2 jugadores' : `1 a ${j.max} jugadores` }) : precio(j.costo || 1));
+  if (j.miniatura) a.append(el('img', { className: 'miniatura', src: j.miniatura, alt: '', width: 88, height: 88, loading: 'lazy', decoding: 'async' }));
+  else a.innerHTML = `<svg width="64" height="88" viewBox="0 0 64 88" aria-hidden="true"><rect x="6" y="0" width="52" height="88" rx="4" fill="var(${j.color})"/><rect x="10" y="4" width="44" height="12" fill="var(--pantalla)"/><rect x="12" y="20" width="40" height="36" fill="var(--pantalla)"/>${ARTE[j.id] || ''}<circle cx="22" cy="66" r="4" fill="var(--tinta)"/><circle cx="40" cy="66" r="3" fill="var(--pantalla)"/><circle cx="48" cy="66" r="3" fill="var(--pantalla)"/></svg>`;
+  a.append(el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'genero', textContent: j.genero }), enLinea ? el('span', { className: 'costo', textContent: j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores` }) : precio(j.costo || 1));
   return a;
 }
 // Costo de una máquina: la moneda plateada y cuántas cuesta.
@@ -62,8 +64,8 @@ async function pintarSalon() {
   }
   const m = $('maquinas'); m.textContent = '';
   for (const j of JUEGOS) m.append(maquina(j));
-  $('equipo').textContent = ''; $('duelos').textContent = '';
-  for (const j of MULTI.filter((x) => !x.prueba)) $(j.tipo === 'duelo' ? 'duelos' : 'equipo').append(maquina(j, true));
+  $('equipo').textContent = ''; $('duelos').textContent = ''; if ($('propios')) $('propios').textContent = '';
+  for (const j of MULTI.filter((x) => !x.prueba)) { const caja = $(j.tipo === 'duelo' ? 'duelos' : j.tipo === 'solo' ? 'propios' : 'equipo'); if (caja) caja.append(maquina(j, true)); }
   pintarUltimos();
   pintarPaseComprado('salon-pase');
 }
@@ -122,7 +124,7 @@ function avatar(nombre, juego) {
 function premioTexto(p) {
   if (!p) return '';
   const n = (x) => x.toLocaleString('es-MX');
-  return [p.monedas && `${n(p.monedas)} monedas`, `${n(p.xp)} XP`, p.doradas && `${p.doradas} ${p.doradas === 1 ? 'dorada' : 'doradas'}`].filter(Boolean).join(' · ');
+  return [p.monedas && `${n(p.monedas)} de plata`, `${n(p.xp)} XP`, p.doradas && `${p.doradas} ${p.doradas === 1 ? 'dorada' : 'doradas'}`].filter(Boolean).join(' · ');
 }
 function verPartida(t, f, juego) {
   if (!(f.id && (f.de || t.de))) return null;
@@ -354,7 +356,7 @@ async function pintarVistas() {
 }
 async function pintarNumeros() {
   const c = $('numeros'); c.textContent = '';
-  c.append(el('p', { textContent: `${bolsa().saldo} monedas · moneda dorada ${dorada.disponible() ? 'disponible' : 'usada hoy'}` }));
+  c.append(el('p', { textContent: `${bolsa().saldo} de plata · moneda dorada ${dorada.disponible() ? 'disponible' : 'usada hoy'}` }));
   // Con cuenta: lo que guarda tu cuenta, sin perder lo que jugaste antes en este teléfono.
   const t = estadisticas.leer();
   let deCuenta = false;
@@ -375,13 +377,13 @@ async function pintarNumeros() {
   for (const j of [...JUEGOS, ...MULTI.filter((m) => m.tipo === 'equipo' && !m.prueba)]) { const x = t[j.id] || { partidas: 0, mejor: 0 }; const tr = tb.insertRow(); tr.insertCell().textContent = j.nombre; tr.insertCell().textContent = x.partidas; tr.insertCell().textContent = x.partidas ? x.mejor : '—'; }
   const srv = await monedasDeCuenta();
   c.textContent = '';
-  c.append(el('p', { textContent: `${srv ? srv.saldo : bolsa().saldo} monedas (50 más cada día que entras) · moneda dorada ${(srv ? srv.dorada : dorada.disponible()) ? 'disponible' : 'usada hoy'}${srv ? ' · se guardan en tu cuenta' : ''}` }));
+  c.append(el('p', { textContent: `${srv ? srv.saldo : bolsa().saldo} de plata (50 más cada día que entras) · moneda dorada ${(srv ? srv.dorada : dorada.disponible()) ? 'disponible' : 'usada hoy'}${srv ? ' · se guardan en tu cuenta' : ''}` }));
   c.append(tb, el('p', { className: 'sub', textContent: deCuenta ? 'Estos números se guardan en tu cuenta y se ven en cualquier teléfono donde entres.' : 'Estos números viven en este teléfono. Entra a tu cuenta para guardarlos en ella.' }));
 }
 function verForm(id) { $('f-crear').classList.toggle('oculto', id !== 'f-crear'); $('f-entrar').classList.toggle('oculto', id !== 'f-entrar'); }
 function pintarPerfil(p) {
   const c = $('perfil-cuerpo'); c.textContent = '';
-  if (!p) { c.append(el('p', { textContent: 'Juegas como invitado: tus monedas viven en este teléfono.' })); verForm('f-crear'); return; }
+  if (!p) { c.append(el('p', { textContent: 'Juegas como invitado: tu plata vive en este teléfono.' })); verForm('f-crear'); return; }
   verForm(null);
   c.append(el('p', { textContent: `Hola, ${p.nombre}. Tu moneda dorada y tus marcas de la semana entran a la Gran Tabla con este nombre.` }));
   const b = el('button', { className: 'boton secundario', type: 'button', textContent: 'Cerrar sesión' });
@@ -393,13 +395,16 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
   $(id).addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const boton = ev.target.querySelector('button[type=submit]'); boton.disabled = true; $('perfil-aviso').textContent = 'Un momento…';
-    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); unirAlEntrar().catch(() => {}).finally(() => { pintarNumeros(); pintarSalon(); refrescarBarra(); actualizarEquipo(); }); }
+    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); seguirCuenta(); unirAlEntrar().catch(() => {}).finally(() => { pintarNumeros(); pintarSalon(); refrescarBarra(); actualizarEquipo(); }); }
     catch (err) { $('perfil-aviso').textContent = err.message; }
     finally { boton.disabled = false; }
   });
 }
 
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
+// Repeticiones, nombre y ajustes siguen a la cuenta (iguales en cualquier dispositivo).
+const seguirCuenta = () => sincronizarCuenta().then((r) => { if (r.cambio && location.hash === '#repeticiones') pintarRepeticiones(); });
+seguirCuenta();
 prepararLector(() => { if (servicio === 'libros') pintarMisLibros(); });
 prepararCanje();
 actualizarEquipo();
@@ -433,5 +438,5 @@ banner($('banner'));
 // Mapa de la G: los nombres de los juegos salen del catálogo.
 { const nombres = (l) => { const n = l.map((x) => x.nombre); return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : n.join(''); };
   const poner = (id, l) => { const e = $(id); if (e && l.length) e.textContent = nombres(l); };
-  poner('mapa-arcade', JUEGOS); poner('mapa-equipo', MULTI.filter((m) => m.tipo === 'equipo')); poner('mapa-duelos', MULTI.filter((m) => m.tipo === 'duelo')); }
+  poner('mapa-arcade', JUEGOS); poner('mapa-equipo', MULTI.filter((m) => m.tipo === 'equipo' && !m.prueba)); poner('mapa-duelos', MULTI.filter((m) => m.tipo === 'duelo')); poner('mapa-propios', MULTI.filter((m) => m.tipo === 'solo')); }
 mostrar();
