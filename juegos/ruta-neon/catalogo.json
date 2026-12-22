@@ -5,7 +5,7 @@
   "color": "--a1",
   "version": 1,
   "rankeable": false,
-  "ayuda": "30 autos y 5 vueltas: salen de a dos y tú al final. Conduce con la palanca y rebasa para cargar el nitro. La gasolina no alcanza: cuando avise PITS, pégate a la derecha.",
+  "ayuda": "30 autos y 5 vueltas: salen de a dos y tú al final. Rebasa para cargar el nitro. La gasolina llega a la penúltima vuelta: toca la línea naranja y entras a pits.",
   "toque": "mitades",
   "controles": [
     {

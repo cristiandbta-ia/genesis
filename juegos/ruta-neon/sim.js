@@ -1,7 +1,7 @@
 // Ruta Neón · reglas. Menú (carrera y auto), cuenta regresiva, carrera de 30 autos a 5 vueltas y llegada.
 // Parrilla de 15 filas de 2: salen de a dos durante la cuenta, tú al final; los rivales nunca van tres a la par.
 // Volante, nitro, roces, choques, tierra, barreras, gasolina y pits. Al final cuenta la posición y los puntos que vale.
-// Gasolina: un tanque alcanza para 3.4 vueltas (el nitro gasta más), así que nadie termina sin parar en pits; los rivales también paran.
+// Gasolina: un tanque alcanza para 4.2 vueltas (el nitro gasta más): llegas bien a la penúltima, pero las 5 no. Una sola parada basta; los rivales también paran.
 // El menú es parte de la partida: elegir y confirmar se guarda como acciones, así la repetición sale idéntica.
 // Reglas de Genesis: todo el azar sale de azar(semilla); solo sumas, restas, multiplicaciones, divisiones y Math.floor/min/max/abs;
 // una acción como máximo por paso; 0 es «no hizo nada».
@@ -21,14 +21,15 @@ export const MENU_PASOS = 60 * 5, CUENTA_PASOS = 60 * 3, CARRERA_PASOS = 60 * 72
 export const RIVALES = 29; // 30 autos en la carrera
 // puntos por posición: 1.º … 30.º
 export const TABLA = [100, 85, 72, 62, 54, 48, 43, 39, 35, 32, 29, 26, 24, 22, 20, 18, 16, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
-export const TANQUE_VUELTAS = 3.4, NITRO_GASTA = 1.6, CARGA_REBASE = 20; // el nitro se llena con 5 rebases
+export const TANQUE_VUELTAS = 4.2, NITRO_GASTA = 1.5, CARGA_REBASE = 20; // el nitro se llena con 5 rebases
 export const xCarril = (c) => (c - 1) * 560; // carriles de los rivales; la ruta va de -1000 a 1000
 export const PIT_X = 1700; // centro del carril de pits, a la derecha de la ruta
 export const NITRO_PASOS = 150; // nitro 2.5 s
 // Parada en pits: 0.8 s fijos, más lo que tarde en llenar el tanque y en reparar cada golpe.
-export const PARADA_BASE = 50, PARADA_GAS = 1, PARADA_GOLPE = 40, GAS_PARA_PITS = 75, GAS_BAJA = 50; // con menos de la mitad del tanque, la próxima parada es la última segura
-export const PIT_PEGADO = 700; // para entrar a pits al pasar la entrada: ir pegado a la derecha, o en el carril derecho girando a la derecha
-// (quien solo va derecho por el carril derecho no se mete sin querer)
+export const PARADA_BASE = 50, PARADA_GAS = 1, GAS_PARA_PITS = 70, GAS_BAJA = 35; // el arreglo es inmediato al tocar pits; la parada solo llena el tanque
+export const PIT_TOCA = 800, PIT_ANTES = 600, REPARO_PASOS = 50; // se entra al tocar la orilla derecha de la ruta; la boca se abre 600 antes de la entrada
+// Entrar a pits: si necesitas gasolina o arreglo y tocas la orilla derecha (x > PIT_TOCA) en cualquier punto de la boca, entras.
+// Quien va derecho por el carril derecho (x = 560) no se mete sin querer.
 export const AVISO_PITS = 7000; // a esta distancia de la entrada aparece el aviso de pits (unos 4 s)
 export const MEDIO_AUTO = 215; // medio ancho del auto: la barrera se toca con el costado
 const INVULNERABLE = 90, TECLA = 6, EMPUJE_CURVA = 140, CHOQUE_FUERTE = 11;
@@ -41,7 +42,7 @@ const modL = (d, L) => ((d % L) + L) % L;
 
 export function crear(semilla) {
   return { r: azar(semilla), paso: 0, puntos: 0, fin: false, ultimo: null, fase: 'mapa', menuT: 0, cuentaT: 0, carreraT: 0, llegadaT: 0, mapa: 0, auto: 0,
-    vol: 0, lat: 0, suelo: 0, carril: 1, x: 0, vel: 0, dist: -700, vidas: 3, gas: 100, turbo: 0, turboT: 0, inv: 0, adel: 0, rivales: [], pitTotal: 0,
+    vol: 0, lat: 0, suelo: 0, carril: 1, x: 0, vel: 0, dist: -700, vidas: 3, gas: 100, turbo: 0, turboT: 0, inv: 0, adel: 0, rivales: [], pitTotal: 0, repT: 0,
     pos: RIVALES + 1, posFinal: 0, motivo: null, vuelta: 1,
     pit: 0, pitT: 0, pitCaja: 0, pitSal: 0, roceT: 0, roceLado: 0, choqueT: 0, choqueLado: 0 };
 }
@@ -216,15 +217,17 @@ export function avanzar(e, a) {
 
   // Pits: si falta gasolina o el auto está dañado, al pasar la entrada pegado a la derecha o al meterte al carril de pits.
   // Se detiene, llena el tanque, repara los golpes y sale. Con el tanque casi lleno y sin daño, el carril de pits es solo un desvío lento.
+  if (e.repT > 0) e.repT -= 1;
   const P = pitsEn(M, e.dist), f = modL(e.dist, L), necesita = e.vidas < 3 || e.gas < GAS_PARA_PITS;
   if (enCarrera && e.pit === 0 && necesita && M.pits.some((q) => cruzo(antes, e.dist, q[0] - AVISO_PITS, L)) && !e.ultimo) e.ultimo = 'aviso_pits';
-  if (enCarrera && e.pit === 0 && necesita && P && (((e.x > PIT_PEGADO || (e.x > 380 && e.vol > 0)) && cruzo(antes, e.dist, P[0], L)) || (f > P[0] && f < P[1] - 700 && e.x > PIT_IN - 60))) {
+  if (enCarrera && e.pit === 0 && necesita && P && f > P[0] - PIT_ANTES && f < P[1] - 900 && (e.x > PIT_TOCA || (e.x > 380 && e.vol > 0 && f > P[0]) || e.x > PIT_IN - 60)) {
     const base = e.dist - f; e.pit = 1; e.pitCaja = base + P[1]; e.pitSal = base + P[2]; e.ultimo = 'pits';
+    if (e.vidas < 3) { e.vidas = 3; e.repT = REPARO_PASOS; e.ultimo = 'reparado'; } // el arreglo es inmediato
   } else if (e.pit === 1 && e.dist >= e.pitCaja - 4) {
-    e.pit = 2; e.vel = 0; e.pitTotal = PARADA_BASE + Math.ceil((100 - e.gas) * PARADA_GAS) + (3 - e.vidas) * PARADA_GOLPE; e.pitT = e.pitTotal;
+    e.pit = 2; e.vel = 0; e.pitTotal = PARADA_BASE + Math.ceil((100 - e.gas) * PARADA_GAS); e.pitT = e.pitTotal;
   } else if (e.pit === 2) {
     e.pitT -= 1; e.gas = Math.min(100, e.gas + 100 / Math.max(1, e.pitTotal - 10)); // el tanque se llena durante la parada
-    if (e.pitT <= 0) { e.pit = 3; e.gas = 100; e.vidas = 3; e.ultimo = 'reparado'; }
+    if (e.pitT <= 0) { e.pit = 3; e.gas = 100; e.vidas = 3; e.ultimo = 'listo'; }
   }
   else if (e.pit === 3 && e.dist >= e.pitSal && Math.abs(e.x - xCarril(2)) < 40) { e.pit = 0; e.vol = 0; }
 

@@ -3,7 +3,7 @@
 // cielo en bandas tramadas, sol, ciudad con ventanas, zonas (torres, puerto, puente, barrio, sierra, desierto),
 // carril de pits con talleres y mecánicos, arco de meta, deportivos vistos de atrás, nitro, roces y choques con chispas, humo y HUD en cajas.
 // Todo se ubica con una sola cámara: cam = distancia del jugador − PJ; cada cosa está a (su distancia − cam) de la cámara.
-import { ANCHO, ALTO, PIT_X, NITRO_PASOS, MENU_PASOS, CUENTA_PASOS, TABLA, RIVALES as N_RIVALES, LLEGADA_PASOS, GAS_BAJA, GAS_PARA_PITS, AVISO_PITS } from './sim.js';
+import { ANCHO, ALTO, PIT_X, NITRO_PASOS, MENU_PASOS, CUENTA_PASOS, TABLA, RIVALES as N_RIVALES, LLEGADA_PASOS, GAS_BAJA, GAS_PARA_PITS, AVISO_PITS, PIT_TOCA, PIT_ANTES } from './sim.js';
 import { MAPAS, AUTOS, curvaEn, zonaEn, rumboEn, largoMapa, barrera, formaPits, PIT_IN, PIT_ANCHO, BARRERA, inicioCurva } from './datos.js';
 import { musica } from '../../comun/musica.js';
 import { tocar, apagar, destello, VARIANTE_DE_MAPA } from './musica.js';
@@ -364,6 +364,7 @@ function escena(g, e, sinJugador = false) {
   const cam = e.dist - PJ, Zh = ZONAS[zonaEn(M, e.dist + 4000)], rumbo = rumboEn(M, e.dist) / 4000;
   const camX = e.x * (0.6 + 0.35 * suave((Math.abs(e.x) - 900) / 800)); // la cámara sigue al auto, más cuando entra a pits
   const desliza = giroVista(M, e.dist) * 1.6; // el fondo se desliza hacia afuera de la curva
+  const quiere = e.pit === 0 && e.fase === 'carrera' && (e.gas < GAS_PARA_PITS || e.vidas < 3); // la boca de pits late cuando te conviene entrar
 
   // cielo, sol y horizonte (se mueven con el rumbo en las curvas)
   const cielo = capaCielo(M.cielo);
@@ -403,6 +404,16 @@ function escena(g, e, sinJugador = false) {
     g.fillStyle = 'rgba(8,4,20,0.28)'; if (bI > 0) g.fillRect(0, y, bI, 1); if (bD < BW) g.fillRect(bD, y, BW - bD, 1);
     g.fillStyle = 'rgba(150,96,46,0.22)'; g.fillRect(bI, y, X(-1120) - bI, 1); g.fillRect(X(1120), y, bD - X(1120), 1); // franja de tierra
     if (ZZ.suelo !== ZONAS.puente.suelo && (Math.floor(w / 90) + (y & 3)) % 7 === 0) { g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(X(-1500 + ((w * 7) % 300)), y, Math.max(1, p * 30), 1); g.fillRect(X(1250 + ((w * 13) % 300)), y, Math.max(1, p * 30), 1); } // piedritas en la tierra
+    // boca de pits: franjas naranja y blancas en la orilla derecha y una línea gruesa en x = PIT_TOCA: al tocarla entras (si te hace falta)
+    for (const [ent, caja, sal] of M.pits) {
+      if (f > ent - PIT_ANTES && f < caja - 900) {
+        const en = f < ent ? 0.55 : 1, franja = Math.floor(w / 130) % 2 === 0, pulso = quiere && (e.paso >> 3) % 2 === 0;
+        g.fillStyle = franja ? (pulso ? '#ffe23c' : '#ff8a1f') : '#fff'; g.globalAlpha = 0.9 * en;
+        g.fillRect(X(PIT_TOCA - 60), y, X(PIT_IN) - X(PIT_TOCA - 60), 1);
+        g.fillStyle = '#ff8a1f'; g.fillRect(X(PIT_TOCA - 60), y, Math.max(2, hw * 0.07), 1);
+        g.globalAlpha = 1;
+      }
+    }
     const pit = formaPits(M, w);
     if (pit > 0.02) { // carril de pits afuera del bordillo derecho: asfalto, raya y caja amarilla (el muro es la barrera)
       const fin = PIT_IN + PIT_ANCHO * pit;
@@ -461,6 +472,8 @@ function escena(g, e, sinJugador = false) {
     }
     // curva 3: arco sobre la ruta que pide entrar a pits cuando la gasolina está baja (o el auto dañado)
     if ((e.gas < GAS_BAJA || e.vidas < 3) && e.pit === 0) items.push({ z: b + inicioCurva(M, 3) - 250 - cam, tipo: 'arcoPits' });
+    // boca de pits: arco naranja justo donde empiezan las franjas, siempre que te convenga entrar
+    if (quiere) for (const [ENT] of M.pits) items.push({ z: b + ENT - PIT_ANTES - cam, tipo: 'arcoPits' });
     // aviso de curva: tres flechas afuera de la curva antes de entrar
     let d0 = b;
     for (const [largo, curva] of M.tramos) {
@@ -649,7 +662,8 @@ function hud(g, e, C, f) {
   else if (e.suelo === 2 && e.pit === 0) { caja(g, 116, 26, 132, 30, parpadeo ? '#ffb43c' : '#8c5a28'); letra(g, f, '¡FUERA!', 182, 32, 16, '#ffbe46', 'center'); }
   else if (e.pit) {
     caja(g, 116, 26, 132, 30, e.pit === 2 && parpadeo ? '#5aff82' : '#3ce6ff');
-    if (e.pit === 2) { letra(g, f, 'PITS', 126, 34, 12, '#5ae6ff'); g.fillStyle = '#3a2a5e'; g.fillRect(170, 36, 68, 10); g.fillStyle = '#5aff82'; g.fillRect(170, 36, (68 * (e.pitTotal - e.pitT)) / Math.max(1, e.pitTotal), 10); }
+    if (e.repT > 0 && e.pit === 1) { caja(g, 116, 26, 132, 30, parpadeo ? '#5aff82' : '#3ce6ff'); letra(g, f, '¡REPARADO!', 182, 32, 14, '#5aff82', 'center'); }
+    else if (e.pit === 2) { letra(g, f, 'PITS', 126, 34, 12, '#5ae6ff'); g.fillStyle = '#3a2a5e'; g.fillRect(170, 36, 68, 10); g.fillStyle = '#5aff82'; g.fillRect(170, 36, (68 * (e.pitTotal - e.pitT)) / Math.max(1, e.pitTotal), 10); }
     else letra(g, f, 'PITS', 182, 32, 16, '#5ae6ff', 'center');
   } else if (cerca) {
     const borde = urge ? (parpadeo ? '#ff4646' : '#ffb43c') : sirve ? '#ff961e' : '#3c8cb4';
@@ -658,7 +672,7 @@ function hud(g, e, C, f) {
     letra(g, f, `PITS ▶ ${metros}`, 190, 34, 13, urge ? (parpadeo ? '#ffffff' : '#ffb0b0') : sirve ? '#ffd296' : '#9adcf0', 'center');
     if (sirve) { // cómo entrar: pegado a la derecha al pasar la entrada
       g.fillStyle = 'rgba(14,6,30,0.72)'; g.fillRect(116, 58, 132, 16);
-      letra(g, f, urge ? (bajo ? '¡CARGA! PÉGATE A LA DERECHA' : '¡REPARA! PÉGATE A LA DERECHA') : 'PARA ENTRAR, PÉGATE A LA DER.', 182, 61, 8, urge ? '#ffb0b0' : '#ffd296', 'center');
+      letra(g, f, urge ? (bajo ? '¡CARGA! TOCA LA LÍNEA NARANJA' : '¡REPARA! TOCA LA LÍNEA NARANJA') : 'PARA ENTRAR, TOCA LA LÍNEA NARANJA', 182, 61, 8, urge ? '#ffb0b0' : '#ffd296', 'center');
     }
   } else if (urge && e.fase === 'carrera') {
     caja(g, 116, 26, 132, 30, parpadeo ? '#ff4646' : '#8c283c');
@@ -813,6 +827,6 @@ export function sonar(e, audio) {
   else if (e.ultimo === 'cuenta' || e.ultimo === 'aviso_pits') M.efecto('estrella', numero);
   else if (e.ultimo === 'salida' || e.ultimo === 'pits' || e.ultimo === 'ultima' || e.ultimo === 'vuelta') M.efecto('seccion', numero);
   else if (e.ultimo === 'choque' || e.ultimo === 'roce') M.efecto('fallo', numero);
-  else if (e.ultimo === 'reparado' || e.ultimo === 'meta') M.efecto('nivel', numero);
+  else if (e.ultimo === 'reparado' || e.ultimo === 'listo' || e.ultimo === 'meta') M.efecto('nivel', numero);
   else if (e.ultimo === 'fin_carrera' || e.ultimo === 'fin') M.efecto('fin', numero);
 }
