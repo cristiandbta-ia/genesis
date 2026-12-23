@@ -1,2 +1,4 @@
 # El kit de desarrolladores es privado: no se sube al sitio.
 kit/
+# Documentos internos de diseño: no se suben al sitio.
+docs/
