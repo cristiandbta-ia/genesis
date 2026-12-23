@@ -3,11 +3,13 @@ import * as M from './marco.js';
 import { TRAMA, azarFijo, mod, limite, rgb, luz, circulo } from './marco.js';
 import { K, NIEBLAS } from './colores.js';
 import { pincel, cosa } from './cosas.js';
+import { HACER2, CUMBRE, viaLactea, erupcion, farolillos, fuegos } from './horizontes.js';
 
 // ---------- capas del horizonte: tiras de casi 3 pantallas que se repiten sin costura
 const CAPAS = {}; let SC = 1.5; // finura con que se dibujan las tiras (el hilo aparte no conoce la de la pantalla)
 M.alCambiar(() => { cieloBuf = null; estrellas = null; });
-function tira(alto) { // pincel que da la vuelta por la derecha
+export const fino = () => SC;
+export function tira(alto) { // pincel que da la vuelta por la derecha
   const S = SC, w = Math.round(960 * S), h = Math.round(alto * S), L = pincel(w, h), d = L.d, r0 = L.r;
   L.r = (x, y, an, al, c) => { x = Math.round(x); an = Math.round(an); if (x + an > w) { r0(x, y, w - x, al, c); r0(0, y, x + an - w, al, c); } else if (x < 0) { r0(x + w, y, -x, al, c); r0(0, y, x + an, al, c); } else r0(x, y, an, al, c); };
   L.p = (x, y, c) => { x = mod(Math.round(x), w); y = Math.round(y); if (y >= 0 && y < h) d[y * w + x] = c; };
@@ -26,8 +28,8 @@ function ciudad(L, r, { min, max, ancho, prob, base = [K.torreA, K.torreB, K.tor
     x += w + Math.round(r() * hueco * S);
   }
 }
-const ruido = (r, n) => { const a = Array.from({ length: n }, () => r()); return (x) => { const q = mod(x, 1) * n, i = Math.floor(q), u = q - i, s = u * u * (3 - 2 * u); return a[i % n] * (1 - s) + a[(i + 1) % n] * s; }; };
-function monte(L, r, base, amp, c, n, tonos, picos = 6) { // sierra con caras de luz y sombra
+export function ruido(r, n) { const a = Array.from({ length: n }, () => r()); return (x) => { const q = mod(x, 1) * n, i = Math.floor(q), u = q - i, s = u * u * (3 - 2 * u); return a[i % n] * (1 - s) + a[(i + 1) % n] * s; }; }
+export function monte(L, r, base, amp, c, n, tonos, picos = 6) { // sierra con caras de luz y sombra
   const S = SC, f1 = ruido(r, picos), f2 = ruido(r, picos * 3), f3 = ruido(r, picos * 9), alt = (x) => (base + amp * (f1(x / L.w) * 0.68 + f2(x / L.w) * 0.24 + f3(x / L.w) * 0.08)) * S;
   for (let x = 0; x < L.w; x += 1) { const h = alt(x), pend = alt(x + 3 * S) - alt(x - 3 * S), y0 = L.h - h; for (let y = Math.max(0, Math.round(y0)); y < L.h; y += 1) { const q = (y - y0) / h, m = (f3((x + (y - y0) * 0.6) / L.w) - 0.5) * 1.6, t = tonos * (0.62 + pend * 0.045 / S - q * 0.42) + m; L.p(x, y, c + Math.max(0, Math.min(n - 1, Math.round(t + (TRAMA[((y & 3) << 2) | (x & 3)] - 7.5) / 20)))); } }
   return alt;
@@ -59,8 +61,7 @@ function mesetas(L, r, n, min, max, hueco) {
   const S = SC; for (let y = L.h - 12 * S; y < L.h; y += 1) L.r(0, y, L.w, 1, K.rocaR + 2);
   for (let k = 0; k < n; k += 1) { const w = (50 + r() * 90) * S * (1 - hueco * 0.4), h = (min + (max - min) * r()) * S, x = ((k + r() * 0.5) * L.w) / n, f = ruido(r, 14); for (let i = 0; i < w; i += 1) { const u = i / w, bo = Math.min(1, u * 9, (1 - u) * 9), hh = h * (0.36 + 0.64 * bo) * (0.94 + 0.06 * f(u)); for (let y = 0; y < hh; y += 1) { const q = y / h, estr = Math.sin(q * 26 + f(u * 2) * 3) * 0.5, t = 3.8 - u * 2.6 + estr - (q < 0.06 ? -0.9 : 0) - q * 0.4 + (f(u) - 0.5) * 1.6; L.p(x + i, L.h - hh + y, K.rocaR + Math.max(0, Math.min(5, Math.round(t + (TRAMA[((y & 3) << 2) | (i & 3)] - 7.5) / 22)))); } } }
 }
-export const NOMBRES_CAPAS = Object.keys(HACER);
-export function hacerCapa(n, S) { SC = S; return n === 'nubes' ? hacerNubes() : HACER[n](); }
+export function hacerCapa(n, S) { SC = S; return n === 'nubes' ? hacerNubes() : (HACER[n] || HACER2[n])(); }
 export const recibirCapa = (n, S, r) => { CAPAS[`${n}|${S}`] = r; };
 const capa = (n) => CAPAS[`${n}|${M.S}`];
 
@@ -107,6 +108,7 @@ export function fondo(o) {
     if (!estrellas) { const r = azarFijo(5); estrellas = Array.from({ length: 90 }, () => [r() * W * 1.6, r() ** 1.4 * 235 * S, r(), r()]); }
     for (const [x, y, b, f] of estrellas) { if (b > H.astros) continue; const q = Math.floor(mod(x - corre * 0.9, W * 1.6)), yy = Math.floor(y + sube * 0.4), br = 0.55 + 0.45 * Math.sin(t * 0.05 + f * 40); if (q < W - 2 && yy > 1) { const c = br > 0.8 ? 0xfffff0ff : br > 0.4 ? 0xffd8b4c8 : 0xff9c7a90; px[yy * W + q] = c; if (f > 0.9 && br > 0.7) { px[yy * W + q + 1] = 0xffb48ca4; px[yy * W + q - 1] = 0xffb48ca4; px[(yy + 1) * W + q] = 0xffb48ca4; px[(yy - 1) * W + q] = 0xffb48ca4; } } }
   }
+  if (H.via > 0.04) viaLactea(H.via, corre, horiz);
   // sol o luna
   const s = H.sol, sx = Math.round(W * 0.56 - corre), sy = horiz - s.y * S, R = s.r * S;
   if (sx > -R * 3 && sx < W + R * 3 && sy - R < horiz) {
@@ -120,10 +122,12 @@ export function fondo(o) {
   // nubes
   const nubes = capa('nubes'); H.nubes.forEach((c, i) => { palN[i + 1] = rgb(c[0] | 0, c[1] | 0, c[2] | 0); });
   if (nubes) { pintaTira(nubes[0], corre * 0.95 + t * 0.04 * S + 200, horiz - 78 * S, palN, 0); pintaTira(nubes[1], corre + t * 0.09 * S, horiz - 128 * S, palN, 0); }
+  if (H.farolillos > 0.04) farolillos(H.farolillos, t, corre, horiz); if (o.fuegos > 0) fuegos(o.fuegos, t, corre, horiz);
   // capas del horizonte; entre un escenario y otro, lo viejo se hunde detrás de la tierra y lo nuevo va saliendo
   const mz = o.mz, hunde = (n, k, c, nv) => { const s = n && capa(n); if (s && k > 0.01) { const u = k * k * (3 - 2 * k); pintaTira(s, c, horiz + S + (1 - u) * s.h, pal, nv * 256); } };
   const A = o.za, Z = o.zb, l = corre * 1.08 + 90 * S, c = corre * 1.3, ka = limite(1 - mz * 2, 0, 1), kb = limite(mz * 2 - 1, 0, 1), mar = A.mar || Z.mar;
   if (A.lejos === Z.lejos) hunde(A.lejos, 1, l, mar ? 8 : 9); else { hunde(A.lejos, limite(1.6 - mz * 2, 0, 1), l, 9); hunde(Z.lejos, limite(mz * 2 - 0.4, 0, 1), l, 9); }
+  if (A.lejos === 'erupcion') { const s = capa('erupcion'); if (s) { let x = mod(CUMBRE.x * s.w - Math.round(l), s.w); if (x > W + 120 * S) x -= s.w; erupcion(x, horiz + S - CUMBRE.alto * S, t, 1); } }
   if (A.cerca === Z.cerca) hunde(A.cerca, 1, c, 4); else { hunde(A.cerca, ka, c, 4); hunde(Z.cerca, kb, c, 4); }
 }
 export { NIEBLAS };

@@ -41,8 +41,8 @@ export function rect(x, y, w, h, c) {
 // Rectángulo translúcido: k de 0 (nada) a 32 (sólido)
 export function rectA(x, y, w, h, c, k) {
   x = Math.round(x); y = Math.round(y); const x1 = Math.min(W, x + Math.round(w)), y1 = Math.min(H, y + Math.round(h)); if (x < 0) x = 0; if (y < 0) y = 0;
-  const q = 32 - k, rb = (c & 0xff00ff) * k, g = (c & 0xff00) * k;
-  for (let j = y; j < y1; j += 1) for (let i = j * W + x, f = j * W + x1; i < f; i += 1) { const a = px[i]; px[i] = 0xff000000 | ((((a & 0xff00ff) * q + rb) >>> 5) & 0xff00ff) | ((((a & 0xff00) * q + g) >>> 5) & 0xff00); }
+  const q = 32 - k, rb = (c & 0xff00ff) * k, g = (c & 0xff00) * k, B = px, an = W;
+  for (let j = y; j < y1; j += 1) for (let i = j * an + x, f = j * an + x1; i < f; i += 1) { const a = B[i]; B[i] = 0xff000000 | ((((a & 0xff00ff) * q + rb) >>> 5) & 0xff00ff) | ((((a & 0xff00) * q + g) >>> 5) & 0xff00); }
 }
 // Rectángulo tramado: n de 0 a 16 pixeles pintados de cada 16
 export function rectT(x, y, w, h, c, n) {
@@ -130,11 +130,15 @@ export function halo(r) {
   HALOS.set(r, s); return s;
 }
 // Brillo redondo tramado, calculado en el momento (nítido a cualquier tamaño)
+const UMBRAL = Float64Array.from(TRAMA, (v) => (v + 0.5) / 16);
 export function luz(cx, cy, r, c, fuerza = 1, yMax = H) {
-  if (r < 1 || cx + r < 0 || cx - r > W) return; const N = 9, T = tablaPasos(c, fuerza, N), i2 = 1 / (r * r), x0 = Math.max(0, Math.ceil(cx - r)), x1 = Math.min(W - 1, Math.floor(cx + r)), y1 = Math.min(yMax, H) - 1;
-  for (let y = Math.max(0, Math.ceil(cy - r)); y <= y1 && y <= cy + r; y += 1) {
-    const dy = (y - cy) * (y - cy), f = y * W, t = (y & 3) << 2;
-    for (let x = x0; x <= x1; x += 1) { let v = 1 - ((x - cx) * (x - cx) + dy) * i2; if (v <= 0) continue; v = (v * v * N + (TRAMA[t | (x & 3)] + 0.5) / 16) | 0; if (v) px[f + x] = suma32(px[f + x], T[v > N ? N : v]); }
+  if (r < 1 || cx + r < 0 || cx - r > W) return; const N = 9, T = tablaPasos(c, fuerza, N), i2 = 1 / (r * r), B = px, an = W, y1 = Math.min(yMax, H) - 1;
+  for (let y = Math.max(0, Math.ceil(cy - r)); y <= y1 && y <= cy + r; y += 1) { // solo la cuerda de cada fila, con la suma de luz aquí mismo: es el bucle que más se repite
+    const dy = (y - cy) * (y - cy), m = Math.sqrt(Math.max(0, r * r - dy)), f = y * an, t = (y & 3) << 2, x1 = Math.min(an - 1, Math.floor(cx + m));
+    for (let x = Math.max(0, Math.ceil(cx - m)); x <= x1; x += 1) {
+      const d = x - cx, v = 1 - (d * d + dy) * i2, k = (v * v * N + UMBRAL[t | (x & 3)]) | 0; if (!k) continue; const a = B[f + x], q = T[k > N ? N : k];
+      let rb = (a & 0xff00ff) + (q & 0xff00ff), g = (a & 0xff00) + (q & 0xff00), w = rb & 0x1000100; rb = (rb | (w - (w >>> 8))) & 0xff00ff; w = g & 0x10000; g = (g | (w - (w >>> 8))) & 0xff00; B[f + x] = 0xff000000 | rb | g;
+    }
   }
 }
 // Cono de luz de un farol: de (cx, y0) hasta la fila y1, con radio r abajo

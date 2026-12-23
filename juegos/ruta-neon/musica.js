@@ -1,139 +1,80 @@
-// Ruta Neón · música. Es la misma música synthwave del motor de video de Genesis (audio.py, music_vice), hecha con Web Audio:
-// pads de sierras desafinadas, bajo sincopado, arpegio y melodía FM con eco (corchea con puntillo), bombo, caja con cola y platillos.
-// Progresiones originales del motor de video. Una variante por mapa; cambia al empezar el siguiente compás.
-// Solo navegador: no toca la partida. Se programa un poco adelante en cada paso y se apaga sola si dejan de llamarla.
-
-const VARIANTES = {
-  // Gmaj9 - Em9 - Cmaj9 - D6/9, cálida (Costa)
-  vice: { bpm: 96, acordes: [[55, 59, 62, 66, 69], [52, 55, 59, 62, 66], [52, 55, 59, 62, 64], [54, 57, 59, 62, 64]], raices: [43, 40, 48, 50],
-    melodia: [[[0, 74, 1.5], [1.5, 71, 0.5], [2, 69, 1], [3, 71, 1]], [[0, 67, 1.5], [1.5, 71, 0.5], [2, 74, 2]],
-      [[0, 76, 1.5], [1.5, 74, 0.5], [2, 71, 1], [3, 67, 1]], [[0, 69, 1], [1, 71, 1], [2, 74, 1.5], [3.5, 78, 0.5]]],
-    bajo: [[0, 0.75, 0], [1, 0.4, 12], [1.5, 0.45, 0], [2, 0.75, 0], [2.5, 0.4, 0], [3.5, 0.45, 12]], bombo: [0, 2, 2.5], caja: [1, 3], arpegio: [0, 2, 3, 4, 3, 2, 1, 2] },
-  // Dmaj9 - Bm9 - Gmaj9 - A9sus4, más lenta y abierta (Montaña)
-  vice_c: { bpm: 88, acordes: [[50, 54, 57, 61, 64], [47, 50, 54, 57, 61], [43, 47, 50, 54, 57], [45, 50, 52, 55, 59]], raices: [38, 35, 43, 45],
-    melodia: [[[0, 78, 1.5], [1.5, 76, 0.5], [2, 74, 1], [3, 73, 1]], [[0, 71, 1.5], [1.5, 73, 0.5], [2, 74, 2]],
-      [[0, 79, 1.5], [1.5, 78, 0.5], [2, 74, 1], [3, 71, 1]], [[0, 76, 1], [1, 73, 1], [2, 69, 1.5], [3.5, 71, 0.5]]],
-    bajo: [[0, 1.5, 0], [1.5, 0.5, 12], [2, 1.5, 0], [3.5, 0.5, 0]], bombo: [0, 2.5], caja: [1, 3], arpegio: [0, 2, 4, 2, 0, 2, 4, 3] },
-  // Fm9 - Dbmaj9 - Abmaj9 - Eb6/9, más oscura y marcada (Noche)
-  vice_d: { bpm: 112, acordes: [[53, 56, 60, 63, 67], [49, 53, 56, 60, 63], [56, 60, 63, 67, 70], [51, 55, 58, 60, 65]], raices: [41, 37, 44, 39],
-    melodia: [[[0, 80, 1.5], [1.5, 77, 0.5], [2, 75, 1], [3, 72, 1]], [[0, 77, 1.5], [1.5, 73, 0.5], [2, 72, 2]],
-      [[0, 84, 1], [1, 80, 1], [2, 79, 1.5], [3.5, 77, 0.5]], [[0, 75, 1.5], [1.5, 77, 0.5], [2, 79, 1], [3, 75, 1]]],
-    bajo: [[0, 0.5, 0], [0.75, 0.4, 0], [1.5, 0.45, 12], [2, 0.5, 0], [2.75, 0.4, 0], [3, 0.45, 12], [3.5, 0.4, 0]], bombo: [0, 1.5, 2], caja: [1, 3], arpegio: [0, 2, 4, 3, 2, 3, 1, 2] },
-  // Cmaj9 - G6 - Am9 - Fmaj9, brillante y rápida (celebración del campeón)
-  vice_v: { bpm: 126, acordes: [[60, 64, 67, 71, 74], [55, 59, 62, 64, 71], [57, 60, 64, 67, 71], [53, 57, 60, 64, 67]], raices: [36, 43, 45, 41],
-    melodia: [[[0, 79, 0.75], [0.75, 84, 0.75], [1.5, 88, 1], [2.5, 86, 0.5], [3, 84, 1]], [[0, 83, 0.75], [0.75, 86, 0.75], [1.5, 91, 1.5], [3, 86, 1]],
-      [[0, 84, 0.75], [0.75, 88, 0.75], [1.5, 91, 1], [2.5, 88, 0.5], [3, 84, 1]], [[0, 81, 1], [1, 84, 1], [2, 86, 0.5], [2.5, 88, 1.5]]],
-    bajo: [[0, 0.45, 0], [0.5, 0.45, 12], [1, 0.45, 0], [1.5, 0.45, 12], [2, 0.45, 0], [2.5, 0.45, 12], [3, 0.45, 0], [3.5, 0.45, 12]], bombo: [0, 1, 2, 3], caja: [1, 3], arpegio: [0, 2, 4, 2, 1, 3, 4, 3] },
+// Ruta Neón · la música: un tema propio por pista, más menú, garaje y celebración. Todo está escrito aquí con números y suena con sintes.js.
+// g: volumen del tema. Cada tema tiene secciones; cada sección, acordes por compás y capas. Una capa: [papel, instrumento, octava (semitonos), fuerza, lado, patrón, energía mínima].
+//   papel bat: x golpe, X fuerte, o suave · bajo: 0 raíz, 8 octava, 5 quinta, 3 tercera, 7 séptima, a nota que lleva al acorde que sigue, - sigue sonando
+//   arp: número de nota del acorde hacia arriba · rit: acorde entero en cada x · voz: grado.duración (# sube medio tono, r silencio) · riff: voz que se mueve con el acorde
+// energía: 0 siempre, 1 en carrera, 2 al ir primero o en la última vuelta (que además sube medio tono y corre 6 % más).
+const ESC = { menor: [0, 2, 3, 5, 7, 8, 10], armonica: [0, 2, 3, 5, 7, 8, 11], frigia: [0, 1, 4, 5, 7, 8, 10], dorica: [0, 2, 3, 5, 7, 9, 10], mayor: [0, 2, 4, 5, 7, 9, 11] };
+const HOOK = '5.3 8.3 7.2 8.4 5.4|6.3 8.3 7.2 6.4 5.4|5.3 10.3 9.2 8.4 7.4|7.3 9.3 8.2 7.6 r.2|5.3 8.3 7.2 8.4 12.4|13.3 12.3 10.2 8.4 10.4|11.3 10.3 8.2 11.4 13.4|12.6 11.2 9.4 7#.4'; // la melodía de Ruta Neón
+const bat = (i, v, p, lado = 0, e = 0) => ['bat', i, 0, v, lado, p, e];
+export const TEMAS = {
+  costa: { bpm: 150, raiz: 57, esc: 'menor', orden: 'ABACDB', S: { // synthwave de malecón con piano montuno, trompeta y timbales
+    A: { ac: '1 6 3 7 1 6 4 5M', c: [bat('bombo', 1, 'X...X...X...X...'), bat('cajaG', 0.8, '....X.......X...'), bat('hatA', 0.3, '..x...x...x...x.', 0.2), bat('hat', 0.26, 'xoxoxoxoxoxoxoxo', -0.2), bat('timbal', 0.4, '................|................|................|..........x.xxxX', 0.4), ['bajo', 'bajo', -24, 0.95, 0, '0080008000800080'], ['rit', 'super', 0, 0.3, -0.3, 'X..x..x.....x...'], ['voz', 'lead', 12, 0.8, 0.05, HOOK], ['voz', 'super', 12, 0.34, 0.3, HOOK, 1], ['arp', 'cristal', 12, 0.3, 0.45, '0124012401240124', 2]] },
+    B: { ac: '1 4 7 3 6 4 5M 5M', c: [bat('bombo', 1, 'X...X...X...X..x'), bat('palma', 0.6, '....X.......X...'), bat('timbal', 0.42, 'x.xx.xx.x.xx.xx.', 0.4), bat('conga', 0.4, '..x...xx..x...xx', -0.4), bat('maraca', 0.34, 'x.xox.xox.xox.xo', 0.5), ['bajo', 'bajo', -24, 0.95, 0, '0..5..8.0..5..a.'], ['arp', 'piano', 0, 0.52, -0.25, '2.10.21.0.21.02.|3.10.31.0.31.03.'], ['arp', 'piano', 12, 0.42, -0.2, '2.10.21.0.21.02.|3.10.31.0.31.03.'], ['voz', 'trompeta', 12, 0.72, 0.1, 'r.2 5.2 5.2 8.2 7.2 5.2 8.4|r.2 6.2 6.2 8.2 11.4 8.4|r.2 7.2 7.2 9.2 8.2 7.2 9.4|10.6 9.2 7.8|r.2 8.2 8.2 10.2 13.4 10.4|11.4 10.4 8.4 6.4|7#.3 9.3 12.2 11.4 9.4|12.12 r.4'], ['rit', 'cuerdas', 12, 0.24, 0.3, 'X---------------', 2]] },
+    C: { ac: '6 7 1 1', c: [bat('bombo', 0.9, 'X.......X.......'), bat('hat', 0.24, 'x.xox.xox.xox.xo'), ['bajo', 'gordo', -24, 0.6, 0, '0---------------'], ['rit', 'cuerdas', 12, 0.5, 0, 'X---------------'], ['arp', 'cristal', 12, 0.5, 0.3, '0.2.4.5.4.2.5.4.'], ['voz', 'lead', 12, 0.5, 0, '8.12 7.4|9.12 7.4|5.16|r.8 5.2 7.2 8.2 9.2']] },
+    D: { ac: '6 7 5M 5M', c: [bat('bombo', 1, 'X...X...X...X...|X...X...X...X...|X...X...X...X...|X.x.X.x.XxXxXXXX'), bat('caja', 0.6, '....X.......X...|....X.......X...|x...x...x...x...|x.x.x.x.xxxxXXXX'), ['bajo', 'bajo', -24, 0.95, 0, '0080008000800080'], ['rit', 'super', 0, 0.4, 0, 'X..X..X.X..X..X.'], ['voz', 'super', 12, 0.6, 0, '10.4 10.4 8.4 10.4|9.4 9.4 7.4 9.4|9.4 9.4 12.4 9.4|11.4 11.4 12.8']] } } },
+  montana: { bpm: 138, raiz: 59, esc: 'menor', pasos: 12, orden: 'ABACBD', S: { // huapango eléctrico: jarana, arpa, violín y zapateado
+    A: { ac: '1 4 7 3 6 4 5M 5M', c: [bat('bombo', 1, 'X.....X..x..'), bat('cajaG', 0.62, '......X.....'), bat('tacon', 0.36, 'x.xx.xx.xx.x', -0.3), bat('hat', 0.26, 'x.xx.xx.xx.x', 0.3), ['bajo', 'bajo', -24, 0.95, 0, '0.....5..8..|0...8...5...'], ['rit', 'charango', 0, 0.5, -0.35, 'X.xx.xX.xx.x'], ['arp', 'arpa', 0, 0.6, 0.4, '0.2.4.5.4.2.'], ['voz', 'violin', 12, 0.78, 0.05, '5.4 8.2 10.4 9.2|8.4 11.2 10.4 8.2|9.4 11.2 14.4 11.2|12.6 10.6|10.4 8.2 6.4 8.2|8.4 6.2 4.4 6.2|7#.4 9.2 12.4 11.2|9.6 7#.6'], ['voz', 'violin', 12, 0.42, 0.4, '3.4 5.2 8.4 7.2|6.4 8.2 8.4 6.2|7.4 9.2 11.4 9.2|10.6 7.6|8.4 6.2 3.4 6.2|6.4 4.2 1.4 4.2|5.4 7#.2 9.4 9.2|7#.6 5.6', 2]] },
+    B: { ac: '1 7 6 5M 1 7 6 5M', c: [bat('bombo', 1, 'X...X...X...|X.....X..x..'), bat('cajaG', 0.62, '........X...|......X.....'), bat('tacon', 0.46, 'xxx.xxx.xxx.|x.xx.xx.xx.x', -0.2), bat('palma', 0.3, '..x...x...x.|...x.....x..', 0.4), ['bajo', 'bajo', -24, 0.95, 0, '0...8...0...|0.....5..a..'], ['rit', 'charango', 0, 0.56, -0.35, 'X.x.X.x.X.x.|X.xx.xX.xx.x'], ['arp', 'arpa', 12, 0.5, 0.4, '012345543210'], ['voz', 'arpa', 12, 0.8, 0.2, '8.2 9.2 10.2 12.6|11.2 10.2 9.2 11.6|10.2 9.2 8.2 10.6|9.4 7#.2 9.6|8.2 9.2 10.2 12.2 10.2 12.2|14.6 13.2 11.2 9.2|13.6 12.2 10.2 8.2|12.12'], ['voz', 'violin', 12, 0.66, -0.05, 'r.12|r.12|r.12|r.12|8.2 9.2 10.2 12.2 10.2 12.2|14.6 13.2 11.2 9.2|13.6 12.2 10.2 8.2|12.12'], ['rit', 'cuerdas', 0, 0.3, 0, 'X-----------', 1]] },
+    C: { ac: '6 3 4 1', c: [bat('taiko', 0.7, 'X.....x.....'), bat('maraca', 0.3, 'x.xx.xx.xx.x'), ['bajo', 'gordo', -24, 0.5, 0, '0-----------'], ['rit', 'cuerdas', 12, 0.5, 0, 'X-----------'], ['arp', 'arpa', 0, 0.7, 0.2, '0.2.4.5.7.5.'], ['voz', 'violin', 12, 0.6, 0, '8.12|10.12|11.6 8.6|8.6 9.2 10.2 11.2']] },
+    D: { ac: '6 7 5M 5M', c: [bat('bombo', 1, 'X..X..X..X..|X..X..X..X..|X.XX.XX.XX.X|XXXXXXXXXXXX'), bat('tacon', 0.5, 'xxxxxxxxxxxx'), bat('caja', 0.6, '......X.....|......X.....|x..x..x..x..|x.xx.xxxxXXX'), ['bajo', 'bajo', -24, 0.95, 0, '0..0..0..0..'], ['rit', 'charango', 0, 0.6, -0.3, 'X.xx.xX.xx.x'], ['voz', 'violin', 12, 0.76, 0, '10.4 8.2 10.4 13.2|11.4 9.2 11.4 14.2|12.4 9.2 12.4 14#.2|16.12']] } } },
+  noche: { bpm: 142, raiz: 52, esc: 'menor', orden: 'ABACBD', S: { // techno oscuro con bajo ácido
+    A: { ac: '1 1 6 7 1 1 6 5M', c: [bat('bombo', 1, 'X...X...X...X...'), bat('palma', 0.66, '....X.......X...'), bat('hatA', 0.34, '..x...x...x...x.', 0.15), bat('hat', 0.3, 'xoxxxoxxxoxxxoxx', -0.25), bat('tacon', 0.26, '...x..x....x..x.', 0.5), ['bajo', 'acido', -12, 0.8, 0, '0.00.0800.08.070'], ['bajo', 'gordo', -12, 0.42, 0, '0---------------'], ['arp', 'cristal', 24, 0.34, 0.4, '0.24.2.40.24.7.4'], ['voz', 'lead', 12, 0.74, 0, '8.2 r.1 8.1 10.2 8.2 7.2 r.2 5.4|r.4 5.2 7.2 8.2 10.2 8.4|10.2 r.1 10.1 12.2 10.2 8.2 r.2 10.4|9.2 r.2 9.2 8.2 7.4 9.4|8.2 r.1 8.1 10.2 12.2 14.2 r.2 12.4|r.4 12.2 10.2 8.2 10.2 12.4|13.4 12.2 10.2 8.4 10.4|9.4 7#.4 9.4 12.4'], ['voz', 'super', 12, 0.3, -0.35, 'r.2 8.2 r.1 8.1 10.2 8.2 7.2 r.2 5.2|r.6 5.2 7.2 8.2 10.4|r.2 10.2 r.1 10.1 12.2 10.2 8.2 r.4|r.2 9.2 r.2 9.2 8.2 7.4 r.2|r.2 8.2 r.1 8.1 10.2 12.2 14.2 r.4|r.6 12.2 10.2 8.2 10.4|r.2 13.4 12.2 10.2 8.4 r.2|r.2 9.4 7#.4 9.6', 1]] },
+    B: { ac: '1 b2 1 7 1 b2 6 5M', c: [bat('bombo', 1, 'X...X...X...X.x.'), bat('caja', 0.62, '....X..o.o..X...'), bat('hat', 0.32, 'xxoxxxoxxxoxxxox', -0.2), bat('guiro', 0.24, '..x...x...x...x.', 0.4), ['bajo', 'acido', -12, 0.86, 0, '00.0.00800.0.080|00.0.00800.0.a7a'], ['rit', 'super', 12, 0.46, 0.1, '..X..X....X..X..'], ['arp', 'cristal', 24, 0.3, -0.4, '4.2.0.2.4.2.0.2.'], ['voz', 'trompeta', 12, 0.5, 0.2, '5.8 r.8|b2.8 r.8|5.8 r.8|4.4 2.4 r.8|8.8 r.8|b9.8 r.8|8.6 6.2 8.8|7#.8 9.8', 2], ['rit', 'coro', 12, 0.34, 0, 'X---------------', 1]] },
+    C: { ac: '6 7 1 1', c: [bat('bombo', 0.8, 'X.....x.........'), bat('caja', 0.4, '........X.......'), bat('maraca', 0.24, 'xoxoxoxoxoxoxoxo', 0.4), ['bajo', 'gordo', -12, 0.7, 0, '0---------------'], ['rit', 'cuerdas', 12, 0.44, 0, 'X---------------'], ['arp', 'piano', 12, 0.4, 0.2, '4...2...0...2...'], ['voz', 'lead', 12, 0.5, 0, '10.8 8.8|9.8 7.8|8.12 7.4|5.16']] },
+    D: { ac: '6 7 5M 5M', c: [bat('bombo', 1, 'X...X...X...X...|X...X...X...X...|X.X.X.X.X.X.X.X.|XXXXXXXXXXXXXXXX'), bat('caja', 0.5, 'x...x...x...x...|x...x...x...x...|x.x.x.x.x.x.x.x.|xxxxxxxxXXXXXXXX'), ['bajo', 'acido', -12, 0.8, 0, '0000000000000000'], ['rit', 'super', 12, 0.46, 0, 'X..X..X.X..X..X.'], ['voz', 'lead', 12, 0.7, 0, '10.4 8.4 10.4 12.4|11.4 9.4 11.4 14.4|12.4 9.4 12.4 14#.4|16.16']] } } },
+  salar: { bpm: 134, raiz: 57, esc: 'menor', orden: 'ABACBD', S: { // huayno electrónico: charango, quena y zampoñas
+    A: { ac: '1 3 7 1 6 3 5M 1', c: [bat('bombo', 1, 'X...X...X...X...'), bat('taiko', 0.44, 'X.....x.x.....x.', -0.2), bat('cajaG', 0.56, '....X.......X...'), bat('maraca', 0.44, 'x.xxx.xxx.xxx.xx', 0.4), bat('hatA', 0.26, '..x...x...x...x.'), ['bajo', 'bajo', -24, 0.95, 0, '0...5.0.0...5.a.'], ['rit', 'charango', 0, 0.6, -0.35, 'X.xxX.xxX.xxX.xx'], ['voz', 'quena', 12, 0.8, 0.05, '5.2 7.2 8.4 7.2 8.2 5.4|5.2 4.2 3.4 4.2 5.2 3.4|7.2 5.2 4.4 5.2 4.2 2.4|3.2 4.2 1.8 r.4|8.2 10.2 8.4 7.2 8.2 10.4|10.2 11.2 12.4 11.2 10.2 7.4|12.2 11.2 9.4 7#.2 9.2 5.4|8.12 r.4'], ['voz', 'zampona', 12, 0.5, -0.4, 'r.8 5.2 r.2 3.2 r.2|r.8 3.2 r.2 1.2 r.2|r.8 4.2 r.2 2.2 r.2|r.8 3.2 3.2 5.4|r.8 8.2 r.2 6.2 r.2|r.8 7.2 r.2 5.2 r.2|r.8 7#.2 r.2 5.2 r.2|r.4 5.2 5.2 8.4 r.4', 1], ['arp', 'cristal', 12, 0.3, 0.45, '0124012401240124', 2]] },
+    B: { ac: '6 7 1 1 6 7 3 5M', c: [bat('bombo', 1, 'X...X...X...X..x'), bat('caja', 0.56, '....X..o....X.o.'), bat('conga', 0.4, 'x..x..x.x..x..x.', -0.35), bat('maraca', 0.44, 'x.xxx.xxx.xxx.xx', 0.4), ['bajo', 'bajo', -24, 0.95, 0, '0.0.8.0.0.0.8.a.'], ['rit', 'charango', 12, 0.5, -0.3, 'x.xxX.xxx.xxX.xx'], ['voz', 'zampona', 12, 0.86, -0.35, '8.2 r.2 10.2 r.2 8.2 r.2 10.2 r.2|9.2 r.2 11.2 r.2 9.2 r.2 11.2 r.2|10.2 r.2 12.2 r.2 10.2 r.2 8.2 r.2|5.2 r.2 8.2 r.2 10.4 r.4|8.2 r.2 10.2 r.2 13.2 r.2 10.2 r.2|11.2 r.2 14.2 r.2 11.2 r.2 9.2 r.2|10.2 r.2 12.2 r.2 14.4 12.4|12.2 11.2 9.4 7#.4 r.4'], ['voz', 'zampona', 12, 0.82, 0.4, 'r.2 6.2 r.2 8.2 r.2 6.2 r.2 8.2|r.2 7.2 r.2 9.2 r.2 7.2 r.2 9.2|r.2 8.2 r.2 10.2 r.2 8.2 r.2 5.2|r.2 3.2 r.2 5.2 8.4 r.4|r.2 6.2 r.2 8.2 r.2 10.2 r.2 8.2|r.2 9.2 r.2 11.2 r.2 9.2 r.2 7.2|r.2 7.2 r.2 10.2 12.4 10.4|r.2 9.2 7#.4 5.4 r.4'], ['rit', 'cuerdas', 12, 0.34, 0, 'X---------------', 1]] },
+    C: { ac: '6 3 7 1', c: [bat('taiko', 0.5, 'X...............'), ['bajo', 'gordo', -24, 0.5, 0, '0---------------'], ['rit', 'cuerdas', 12, 0.55, 0, 'X---------------'], ['arp', 'arpa', 12, 0.6, 0.35, '0.2.4.5.7.5.4.2.'], ['voz', 'quena', 12, 0.76, 0, '10.8 8.4 10.4|12.12 10.4|11.6 9.2 7.8|8.12 r.4']] },
+    D: { ac: '6 7 5M 5M', c: [bat('bombo', 1, 'X...X...X...X...|X...X...X...X...|X.x.X.x.X.x.X.x.|XxxxXxxxXXXXXXXX'), bat('maraca', 0.44, 'xxxxxxxxxxxxxxxx', 0.4), bat('caja', 0.5, '....X.......X...|....X.......X...|x...x...x...x...|x.x.x.x.xxxxXXXX'), ['bajo', 'bajo', -24, 0.95, 0, '0.0.0.0.0.0.0.0.'], ['rit', 'charango', 12, 0.6, -0.3, 'XxxxXxxxXxxxXxxx'], ['voz', 'quena', 12, 0.78, 0, '8.4 10.4 13.4 10.4|9.4 11.4 14.4 11.4|12.4 9.4 12.4 14#.4|16.16']] } } },
+  volcan: { bpm: 164, g: 0.9, raiz: 52, esc: 'frigia', orden: 'ABACBD', S: { // metal de cráter: guitarras, doble bombo, tambores y coro
+    A: { ac: '1 1 1 1 4 4 1 b2', c: [bat('bomboD', 0.95, 'X.xxx.xxX.xxx.xx'), bat('cajaG', 0.86, '....X.......X...'), bat('taiko', 0.5, 'X.....x...x.....', -0.3), bat('hatA', 0.28, 'x...x...x...x...', 0.3), bat('plato', 0.4, 'X...............|................|................|................', 0.3), ['riff', 'guit', -12, 0.62, -0.42, '1.1 1.1 r.1 1.1 2.1 r.1 1.1 1.1 r.1 1.1 4.1 r.1 3.2 2.2|1.1 1.1 r.1 1.1 2.1 r.1 1.1 1.1 5.2 4.2 2.2 0.2'], ['riff', 'guit', -12, 0.62, 0.42, '1.1 1.1 r.1 1.1 2.1 r.1 1.1 1.1 r.1 1.1 4.1 r.1 3.2 2.2|1.1 1.1 r.1 1.1 2.1 r.1 1.1 1.1 5.2 4.2 2.2 0.2'], ['riff', 'bajo', -12, 0.9, 0, '1.1 1.1 r.1 1.1 2.1 r.1 1.1 1.1 r.1 1.1 4.1 r.1 3.2 2.2|1.1 1.1 r.1 1.1 2.1 r.1 1.1 1.1 5.2 4.2 2.2 0.2'], ['voz', 'trompeta', 12, 0.6, 0, 'r.16|r.8 5.2 4.2 5.4|r.16|r.8 5.2 6.2 8.4|r.16|r.8 8.2 6.2 4.4|r.8 5.4 4.4|6.8 b2.8', 1], ['voz', 'coro', 12, 0.46, 0, '1.16|1.16|5.16|5.16|4.16|6.16|5.16|4.16', 1]] },
+    B: { ac: '1 b2 1 7 4 b2 1 1', c: [bat('bomboD', 0.95, 'xxxxxxxxxxxxxxxx'), bat('cajaG', 0.9, '....X.......X...'), bat('plato', 0.36, 'X.......X.......', 0.3), bat('taiko', 0.5, 'X.....X.....X...', -0.2), ['rit', 'guit', -12, 0.5, -0.4, 'X---X---X---X---'], ['bajo', 'bajo', -12, 0.9, 0, '0000000000000000'], ['voz', 'lead', 12, 0.84, 0.05, '5.6 4.2 3.4 1.4|6.6 4.2 2.4 4.4|5.6 8.2 10.4 9.4|7.4 9.4 11.4 9.4|8.6 9.2 8.4 6.4|9.4 8.4 6.4 4.4|5.4 3.4 5.4 8.4|10.8 8.8'], ['voz', 'coro', 12, 0.5, 0, '3.16|4.16|5.16|7.16|6.16|6.16|5.16|8.16'], ['voz', 'super', 24, 0.3, 0.3, '5.6 4.2 3.4 1.4|6.6 4.2 2.4 4.4|5.6 8.2 10.4 9.4|7.4 9.4 11.4 9.4|8.6 9.2 8.4 6.4|9.4 8.4 6.4 4.4|5.4 3.4 5.4 8.4|10.8 8.8', 2]] },
+    C: { ac: '1 b2 7 1', c: [bat('taiko', 0.9, 'X..x..X.x...X.x.'), bat('taiko', 0.5, '..x..x..x.x...x.', 0.4), ['bajo', 'gordo', -12, 0.6, 0, '0---------------'], ['rit', 'coro', 12, 0.56, 0, 'X---------------'], ['voz', 'trompeta', 12, 0.6, 0, '1.4 r.4 5.4 r.4|6.6 5.2 4.8|r.4 4.4 2.4 0.4|1.12 r.4']] },
+    D: { ac: '1 1 b2 b2', c: [bat('bomboD', 0.95, 'X.x.X.x.X.x.X.x.|X.x.X.x.X.x.X.x.|xxxxxxxxxxxxxxxx|XXXXXXXXXXXXXXXX'), bat('cajaG', 0.7, 'x...x...x...x...|x...x...x...x...|x.x.x.x.x.x.x.x.|xxxxxxxxXXXXXXXX'), ['rit', 'guit', -12, 0.56, 0, 'X---X---X---X---'], ['bajo', 'bajo', -12, 0.9, 0, '0.0.0.0.0.0.0.0.'], ['voz', 'lead', 12, 0.7, 0, '8.4 9.4 10.4 12.4|8.4 9.4 10.4 12.4|13.4 11.4 9.4 11.4|13.8 16.8']] } } },
+  feria: { bpm: 156, raiz: 50, esc: 'armonica', orden: 'ABACBD', S: { // día de muertos a toda velocidad: trompetas, acordeón, marimba y güiro
+    A: { ac: '1 5 5 1 4 1 5 1', c: [bat('bombo', 1, 'X...X...X...X...'), bat('caja', 0.5, '..x.X.x...x.X.xx'), bat('guiro', 0.4, 'x.xxx.xxx.xxx.xx', 0.45), bat('palma', 0.4, '....x.......x...', -0.3), ['bajo', 'bajo', -12, 0.95, 0, '0...5...0...5...'], ['rit', 'acordeon', 12, 0.4, -0.35, '..X...X...X...X.'], ['arp', 'marimba', 12, 0.44, 0.4, '0.2.4.2.5.4.2.4.'], ['voz', 'trompeta', 12, 0.78, 0.08, '5.2 5.2 8.4 7.2 8.2 10.4|9.4 8.2 7.2 5.8|5.2 5.2 9.4 8.2 9.2 11.4|10.4 9.2 8.2 5.8|11.2 11.2 13.4 12.2 11.2 13.4|12.2 10.2 12.4 10.2 9.2 8.4|9.2 8.2 7.2 9.2 12.4 11.4|8.2 r.2 8.2 r.2 8.6 r.2'], ['voz', 'trompeta', 12, 0.5, -0.12, '3.2 3.2 5.4 5.2 5.2 8.4|7.4 6.2 5.2 2.8|2.2 2.2 7.4 6.2 7.2 9.4|8.4 7.2 5.2 3.8|8.2 8.2 11.4 10.2 8.2 11.4|10.2 8.2 10.4 8.2 7.2 5.4|7.2 6.2 5.2 7.2 9.4 9.4|5.2 r.2 5.2 r.2 5.6 r.2'], ['voz', 'violin', 24, 0.26, 0.3, '1.16|2.16|4.16|3.16|4.16|3.16|5.8 4.8|3.16', 2]] },
+    B: { ac: '4 4 1 1 5 5 1 1', c: [bat('bombo', 1, 'X...X...X...X...'), bat('caja', 0.44, '....X..o....X..o'), bat('conga', 0.46, '..x.x.xx..x.x.xx', -0.35), bat('guiro', 0.44, 'x.xxx.xxx.xxx.xx', 0.45), ['bajo', 'bajo', -12, 0.95, 0, '0..0..5.8..0..a.'], ['rit', 'acordeon', 12, 0.36, -0.35, '..x...X...x...X.'], ['voz', 'marimba', 12, 1.05, 0.2, '8.2 11.2 13.2 11.2 8.2 11.2 13.4|13.2 12.2 11.2 12.2 13.4 11.4|8.2 10.2 12.2 10.2 8.2 10.2 12.4|12.2 11.2 10.2 11.2 12.4 10.4|7.2 9.2 11.2 9.2 7.2 9.2 11.4|11.2 10.2 9.2 10.2 11.4 9.4|10.2 9.2 8.2 9.2 10.2 11.2 12.4|8.4 r.2 5.2 8.4 r.4'], ['voz', 'acordeon', 12, 0.72, -0.1, 'r.8 11.4 13.4|r.16|r.8 10.4 12.4|r.16|r.8 9.4 11.4|r.16|10.8 12.8|8.4 r.12', 1], ['rit', 'cuerdas', 12, 0.26, 0, 'X---------------', 2]] },
+    C: { ac: '4 1 5 1', c: [bat('taiko', 0.5, 'X.......x.......'), bat('maraca', 0.26, 'x.xox.xox.xox.xo'), ['bajo', 'gordo', -12, 0.44, 0, '0---------------'], ['rit', 'cuerdas', 12, 0.5, 0, 'X---------------'], ['arp', 'marimba', 12, 0.6, 0.3, '0.2.4.5.4.2.4.2.'], ['voz', 'violin', 12, 0.64, 0, '11.8 13.4 11.4|12.8 10.8|9.6 8.2 7.4 9.4|8.12 r.4']] },
+    D: { ac: '4 1 5 5', c: [bat('bombo', 1, 'X...X...X...X...|X...X...X...X...|X.x.X.x.X.x.X.x.|XxXxXxXxXXXXXXXX'), bat('caja', 0.6, '....X.......X...|....X.......X...|x...x...x...x...|x.x.x.x.xxxxXXXX'), ['bajo', 'bajo', -12, 0.95, 0, '0.5.0.5.0.5.0.5.'], ['rit', 'acordeon', 12, 0.46, -0.2, 'X.xXx.X.X.xXx.X.'], ['voz', 'trompeta', 12, 0.8, 0, '13.4 11.4 13.2 11.2 8.4|12.4 10.4 12.2 10.2 8.4|11.2 9.2 7.2 9.2 11.2 13.2 14.4|12.16']] } } },
+  menu: { bpm: 102, g: 1.35, raiz: 57, esc: 'menor', sw: 0.14, orden: 'ABAC', S: { // el malecón al atardecer: la misma melodía, sin prisa
+    A: { ac: '17 67 37 7 17 67 47 5M', c: [bat('bombo', 0.86, 'X.....x.X.......'), bat('palma', 0.42, '....X.......X...'), bat('hat', 0.24, 'x.xox.xox.xox.xo', 0.2), bat('maraca', 0.16, 'oxoxoxoxoxoxoxox', -0.4), ['bajo', 'bajo', -24, 0.8, 0, '0..0..8...0..5a.'], ['rit', 'rhodes', 0, 0.5, -0.2, 'X..x......x..x..'], ['arp', 'cristal', 12, 0.22, 0.45, '0.2.4.2.5.4.2.4.'], ['voz', 'lead', 12, 0.6, 0.05, HOOK], ['rit', 'cuerdas', 0, 0.2, 0.2, 'X---------------']] },
+    B: { ac: '67 7 17 17 67 7 37 5M', c: [bat('bombo', 0.86, 'X.....x.X..x....'), bat('palma', 0.42, '....X.......X..o'), bat('conga', 0.3, '..x..xx...x..x.x', -0.35), bat('hat', 0.24, 'x.xox.xox.xox.xo', 0.2), ['bajo', 'bajo', -24, 0.8, 0, '0..8..0.0..8..a.'], ['rit', 'rhodes', 0, 0.5, -0.2, 'X..x..x...x.....'], ['arp', 'piano', 12, 0.3, 0.3, '2.10.21.0.21.02.'], ['voz', 'trompeta', 12, 0.42, 0, 'r.4 10.4 8.2 10.6|r.4 9.4 7.2 9.6|8.6 7.2 5.8|r.8 5.2 7.2 8.4|r.4 13.4 12.2 10.6|r.4 11.4 9.2 11.6|10.6 9.2 7.8|9.8 7#.8'], ['rit', 'cuerdas', 12, 0.22, 0.2, 'X---------------']] },
+    C: { ac: '47 7 37 67 47 47 5M 5M', c: [bat('hat', 0.22, 'x.x.x.x.x.x.x.x.', 0.2), bat('bombo', 0.7, 'X...............'), ['bajo', 'gordo', -24, 0.4, 0, '0---------------'], ['rit', 'cuerdas', 12, 0.34, 0, 'X---------------'], ['arp', 'cristal', 12, 0.4, 0.3, '0.2.4.5.7.5.4.2.'], ['voz', 'flauta', 12, 0.5, -0.1, '8.8 11.4 10.4|9.12 7.4|7.8 10.4 9.4|8.12 r.4|11.8 13.4 12.4|11.4 10.4 8.8|9.12 7#.4|12.12 r.4']] } } },
+  garaje: { bpm: 96, g: 1.2, raiz: 50, esc: 'dorica', sw: 0.2, orden: 'AABA', S: { // funk de taller
+    A: { ac: '17 17 47 17', c: [bat('bombo', 0.95, 'X..x......x.x...'), bat('caja', 0.62, '....X..o.o..X..o'), bat('hat', 0.26, 'xoXoxoXoxoXoxoXo', 0.25), bat('tacon', 0.2, '..x...x.x...x..x', -0.45), ['bajo', 'slap', -12, 0.95, 0, '0..08..0.7.8..5.|0..08..0.7.85.3.'], ['rit', 'rhodes', 12, 0.44, -0.25, '..X..x....X..x..'], ['arp', 'charango', 12, 0.3, 0.4, '..2.4...2.5.4...'], ['voz', 'flauta', 24, 0.5, 0.1, 'r.4 5.2 6.2 8.4 r.4|7.2 5.2 4.2 5.2 r.8|r.4 8.2 9.2 10.4 8.4|9.2 8.2 6.2 5.6 r.4']] },
+    B: { ac: '47 47 17 57', c: [bat('bombo', 0.95, 'X..x..x...x.x...'), bat('caja', 0.62, '....X..o.o..X.oo'), bat('hat', 0.26, 'xoXoxoXoxoXoxoXo', 0.25), bat('conga', 0.34, 'x..x..x..x..x.xx', -0.4), ['bajo', 'slap', -12, 0.95, 0, '0..08..0.7.8..5.'], ['rit', 'rhodes', 12, 0.46, -0.25, 'X..X....X..X....'], ['voz', 'trompeta', 24, 0.34, 0.1, '8.3 6.3 8.2 r.8|10.3 9.3 8.2 r.8|8.3 7.3 5.2 r.4 5.4|6.2 8.2 9.2 11.6 r.4']] } } },
+  fiesta: { bpm: 148, raiz: 57, esc: 'mayor', orden: 'ABAC', S: { // la melodía del juego, en mayor y con todo
+    A: { ac: '1 5 6 4 1 5 4 5', c: [bat('bombo', 1, 'X...X...X...X...'), bat('cajaG', 0.7, '....X.......X...'), bat('palma', 0.5, '....X.......X.x.', 0.2), bat('timbal', 0.36, 'x.xx.xx.x.xx.xx.', 0.4), bat('hatA', 0.3, '..x...x...x...x.'), bat('plato', 0.36, 'X...............|................|................|................'), ['bajo', 'bajo', -24, 0.95, 0, '0080008000800080'], ['rit', 'super', 0, 0.36, -0.2, 'X..X..X.X..X..X.'], ['voz', 'trompeta', 12, 0.64, 0.05, '5.3 8.3 7.2 8.4 10.4|9.3 7.3 8.2 9.4 5.4|10.3 8.3 9.2 10.4 13.4|11.3 10.3 8.2 11.8|12.3 10.3 8.2 12.4 15.4|14.3 12.3 11.2 9.8|11.3 10.3 8.2 6.4 8.4|9.4 7.4 9.8'], ['voz', 'trompeta', 12, 0.38, -0.3, '3.3 5.3 5.2 5.4 8.4|7.3 5.3 5.2 7.4 2.4|8.3 6.3 6.2 8.4 10.4|8.3 8.3 6.2 8.8|10.3 8.3 5.2 10.4 12.4|12.3 9.3 9.2 7.8|8.3 8.3 6.2 4.4 6.4|7.4 5.4 7.8'], ['voz', 'violin', 24, 0.3, 0.35, '8.16|7.16|8.16|8.16|10.16|9.16|11.16|9.16']] },
+    B: { ac: '4 5 1 6 4 5 1 1', c: [bat('bombo', 1, 'X...X...X...X..x'), bat('palma', 0.6, '....X.......X...'), bat('conga', 0.42, '..x...xx..x...xx', -0.4), bat('timbal', 0.4, 'x.xx.xx.x.xx.xx.', 0.4), ['bajo', 'bajo', -24, 0.95, 0, '0..5..8.0..5..a.'], ['arp', 'piano', 12, 0.5, -0.2, '2.10.21.0.21.02.|3.10.31.0.31.03.'], ['voz', 'super', 12, 0.9, 0, '11.6 10.2 8.8|9.6 8.2 7.8|8.4 10.4 12.8|13.6 12.2 10.8|11.4 13.4 15.8|14.6 12.2 9.8|15.12 12.4|10.8 8.8'], ['rit', 'cuerdas', 12, 0.36, 0.2, 'X---------------']] },
+    C: { ac: '6 4 1 5', c: [bat('taiko', 0.6, 'X.....x.X...x.x.'), bat('palma', 0.44, 'x...x...x...x...'), ['bajo', 'gordo', -24, 0.5, 0, '0---------------'], ['rit', 'coro', 12, 0.46, 0, 'X---------------'], ['arp', 'cristal', 12, 0.44, 0.3, '0124012401240124'], ['voz', 'violin', 12, 0.6, 0, '10.8 8.8|11.8 8.8|12.8 10.8|9.8 14.4 16.4']] } } },
 };
-export const VARIANTE_DE_MAPA = ['vice', 'vice_c', 'vice_d'];
-const midi = (n) => 440 * 2 ** ((n - 69) / 12);
-const ADELANTE = 0.3; // segundos que se programan por adelantado
-const NIVEL = 0.5; // la música queda unos 6 dB abajo para que los efectos del juego se oigan encima
 
-// ---------- mezcla (una por contexto de audio)
-const MEZCLAS = new WeakMap();
-function mezcla(ctx) {
-  let S = MEZCLAS.get(ctx); if (S) return S;
-  const G = (v) => { const n = ctx.createGain(); n.gain.value = v; return n; };
-  const F = (tipo, f, q) => { const n = ctx.createBiquadFilter(); n.type = tipo; n.frequency.value = f; if (q != null) n.Q.value = q; return n; };
-  const salida = G(0), hp = F('highpass', 40, 0.7), lp = F('lowpass', 8000, 0.7), comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -18; comp.knee.value = 8; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.2;
-  salida.connect(hp); hp.connect(lp); lp.connect(comp); comp.connect(ctx.destination);
-  const pad = G(0.55), padLp = F('lowpass', 1500, 0.7); pad.connect(padLp); padLp.connect(salida);
-  const bajo = G(0.85), bajoLp = F('lowpass', 700, 0.7); bajo.connect(bajoLp); bajoLp.connect(salida);
-  const teclas = G(0.8), melodia = G(1), bateria = G(0.7); teclas.connect(salida); melodia.connect(salida); bateria.connect(salida);
-  // eco de teclas y melodía: corchea con puntillo, 3 repeticiones que se apagan (0.38)
-  const eco = ctx.createDelay(2), vuelta = G(0.38), ecoSal = G(1); eco.connect(vuelta); vuelta.connect(eco); eco.connect(ecoSal); ecoSal.connect(salida);
-  teclas.connect(eco); melodia.connect(eco);
-  const n = ctx.sampleRate, ruido = ctx.createBuffer(1, n, n), d = ruido.getChannelData(0); for (let i = 0; i < n; i += 1) d[i] = Math.random() * 2 - 1;
-  S = { ctx, salida, pad, bajo, teclas, melodia, bateria, eco, ruido, prox: 0, compas: 0, vigia: null, apagada: true, volumen: 0.9 };
-  MEZCLAS.set(ctx, S);
-  return S;
+// ---------- de números a notas (sin sonido: también lo usan las pruebas)
+const mod = (a, n) => ((a % n) + n) % n;
+export const grado = (T, d) => { const e = ESC[T.esc], n = parseInt(String(d).replace(/[#b]/g, ''), 10), k = n - 1; return e[mod(k, 7)] + 12 * Math.floor(k / 7) + (String(d).includes('#') ? 1 : 0) - (String(d).startsWith('b') && !(T.esc === 'frigia' && mod(k, 7) === 1) ? 1 : 0); };
+export function acorde(T, s) { // semitonos desde la tónica: raíz, tercera, quinta (y séptima si termina en 7)
+  const b = s.startsWith('b'), siete = s.length > 1 && s.endsWith('7') && !b, d = parseInt(s.replace(/[bM]/g, '').slice(0, 1), 10), r = grado(T, b ? `b${d}` : d); if (b) return [r, r + 4, r + 7]; let t = [d, d + 2, d + 4].map((x) => grado(T, x)); if (s.includes('M')) t = [r, r + 4, r + 7]; if (siete) t.push(grado(T, d + 6)); return t;
 }
-
-// ---------- instrumentos
-function envolvente(g, t, pico, ataque, largo, liberar) {
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pico, t + ataque);
-  g.gain.setValueAtTime(pico, t + Math.max(ataque, largo - liberar)); g.gain.linearRampToValueAtTime(0, t + largo);
-}
-// Tecla FM: portadora + moduladora con índice que decae (como fm() de audio.py)
-function fm(S, bus, f, t, largo, indice, razon, decae, volumen) {
-  const { ctx } = S, port = ctx.createOscillator(), mod = ctx.createOscillator(), mg = ctx.createGain(), amp = ctx.createGain();
-  port.frequency.value = f; mod.frequency.value = f * razon;
-  mg.gain.setValueAtTime(indice * f * razon, t); mg.gain.setTargetAtTime(0, t, 1 / decae);
-  mod.connect(mg); mg.connect(port.frequency); port.connect(amp); amp.connect(bus);
-  const fin = Math.max(0.06, largo), resto = volumen * Math.exp(-1.2 * Math.max(0, fin - 0.05));
-  amp.gain.setValueAtTime(0, t); amp.gain.linearRampToValueAtTime(volumen, t + 0.004);
-  amp.gain.exponentialRampToValueAtTime(Math.max(1e-4, resto), t + Math.max(0.01, fin - 0.05)); amp.gain.linearRampToValueAtTime(0, t + fin);
-  port.start(t); mod.start(t); port.stop(t + fin + 0.02); mod.stop(t + fin + 0.02);
-}
-function bombo(S, t, v) {
-  const { ctx } = S, o = ctx.createOscillator(), g = ctx.createGain();
-  o.frequency.setValueAtTime(135, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.12);
-  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-  o.connect(g); g.connect(S.bateria); o.start(t); o.stop(t + 0.3);
-}
-function ruido(S, t, largo, filtro, f, q, v, decae) {
-  const { ctx } = S, s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
-  s.buffer = S.ruido; b.type = filtro; b.frequency.value = f; b.Q.value = q;
-  g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, t, 1 / decae);
-  s.connect(b); b.connect(g); g.connect(S.bateria); s.start(t, Math.random() * 0.5); s.stop(t + largo);
-}
-function caja(S, t, v) { // ruido con cola tipo «gated reverb» y cuerpo afinado
-  ruido(S, t, 0.34, 'bandpass', 3500, 0.6, v * 0.9 * 2.2, 13);
-  const { ctx } = S, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle';
-  o.frequency.setValueAtTime(340, t); o.frequency.exponentialRampToValueAtTime(150, t + 0.2);
-  g.gain.setValueAtTime(v * 0.6, t); g.gain.setTargetAtTime(0, t, 1 / 22); o.connect(g); g.connect(S.bateria); o.start(t); o.stop(t + 0.3);
-}
-const platillo = (S, t, v, abierto) => ruido(S, t, abierto ? 0.22 : 0.06, 'highpass', 7000, 0.7, v * 1.6, abierto ? 14 : 90);
-
-// Un compás completo de la variante V empezando en t.
-function compas(S, V, t, b) {
-  const { ctx } = S, pulso = 60 / V.bpm, largo = 4 * pulso, acorde = V.acordes[b % 4], raiz = V.raices[b % 4];
-  // pad: 5 notas × 3 sierras desafinadas, ataque lento
-  const gp = ctx.createGain(); envolvente(gp, t, 0.05, 0.5, largo * 1.08, 0.35); gp.connect(S.pad);
-  for (const m of acorde) for (const cents of [-9, 0, 9]) {
-    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = midi(m); o.detune.value = cents;
-    o.connect(gp); o.start(t); o.stop(t + largo * 1.08 + 0.02);
+const voces = new Map();
+function leeVoz(s) { let v = voces.get(s); if (v) return v; v = s.split('|').map((c) => { let p = 0; return c.trim().split(' ').map((q) => { const i = q.lastIndexOf('.'), n = { d: q.slice(0, i), p, l: +q.slice(i + 1) }; p += n.l; return n; }).filter((n) => n.d !== 'r'); }); voces.set(s, v); return v; }
+// Notas del compás n de un tema: { p: paso (0 = inicio del compás), i, m (midi) o null, l: duración en pasos, v, x: lado }
+export const largoSeccion = (T, s) => T.S[s].ac.split(' ').length;
+export function dondeVa(T, n) { const l = [...T.orden], tot = l.reduce((a, s) => a + largoSeccion(T, s), 0); let k = mod(n, tot); for (const s of l) { const c = largoSeccion(T, s); if (k < c) return { s, k, de: c }; k -= c; } return null; }
+export function compas(T, n, energia = 1, sube = 0) {
+  const { s, k } = dondeVa(T, n), S = T.S[s], P = T.pasos || 16, ac = S.ac.split(' '), A = acorde(T, ac[k]), sig = dondeVa(T, n + 1), B = acorde(T, T.S[sig.s].ac.split(' ')[sig.k]), sal = [], raiz = T.raiz + sube;
+  for (const [papel, i, o, v, x, pat, e = 0] of S.c) {
+    if (e > energia) continue; if (papel === 'voz' || papel === 'riff') { const l = leeVoz(pat), base = papel === 'riff' ? A[0] : 0; for (const q of l[k % l.length]) { const corta = i === 'guit' && q.l === 1; sal.push({ p: q.p, i: corta ? 'guitM' : i, m: raiz + o + base + grado(T, q.d), l: q.l, v, x }); } continue; }
+    const l = pat.split('|'), f = l[k % l.length]; for (let p = 0; p < P; p += 1) {
+      const c = f[p % f.length]; if (c === undefined || c === '.' || c === '-') continue; if (papel === 'bat') { sal.push({ p, i, m: null, l: 1, v: v * (c === 'X' ? 1 : c === 'x' ? 0.78 : 0.4), x }); continue; }
+      let d = 1; while (p + d < P && f[(p + d) % f.length] === '-') d += 1; const toque = d > 1 ? d : papel === 'bajo' ? 1.1 : papel === 'rit' ? 1.6 : 2;
+      if (papel === 'rit') A.slice(0, i === 'guit' ? 1 : 4).forEach((q, j) => sal.push({ p: p + (i === 'charango' ? j * 0.09 : 0), i: i === 'guit' && d < 2 ? 'guitM' : i, m: raiz + o + (i === 'cuerdas' || i === 'super' || i === 'rhodes' || i === 'coro' ? mod(q + 5, 12) - 5 : q), l: toque, v: v * (c === 'X' ? 1 : 0.7), x }));
+      else if (papel === 'arp') { const q = parseInt(c, 10); sal.push({ p, i, m: raiz + o + A[q % A.length] + 12 * Math.floor(q / A.length), l: toque, v: v * (p % 4 ? 0.82 : 1), x }); }
+      else { const q = c === '0' ? A[0] : c === '8' ? A[0] + 12 : c === '5' ? A[2] : c === '3' ? A[1] : c === '7' ? A[0] + 10 : B[0] - 1 + (B[0] - 1 < A[0] - 7 ? 12 : 0); sal.push({ p, i, m: raiz + o + q, l: toque, v: v * (p % 4 ? 0.86 : 1), x }); }
+    }
   }
-  // bajo sincopado: sierra + seno
-  for (const [pos, dura, oct] of V.bajo) {
-    const t0 = t + pos * pulso, d = dura * pulso, f = midi(raiz + oct), g = ctx.createGain(); envolvente(g, t0, 0.5, 0.005, d, 0.06); g.connect(S.bajo);
-    for (const [tipo, v] of [['sawtooth', 0.8], ['sine', 0.5]]) { const o = ctx.createOscillator(), gv = ctx.createGain(); o.type = tipo; o.frequency.value = f; gv.gain.value = v; o.connect(gv); gv.connect(g); o.start(t0); o.stop(t0 + d + 0.02); }
-  }
-  // arpegio de teclas en corcheas
-  for (let k = 0; k < 8; k += 1) fm(S, S.teclas, midi(acorde[V.arpegio[k]] + 12), t + (k * pulso) / 2, pulso * 0.5, 1.6, 1, 4, 0.1);
-  // melodía desde el segundo compás
-  if (b >= 1) for (const [pos, m, dura] of V.melodia[b % 4]) fm(S, S.melodia, midi(m), t + pos * pulso, dura * pulso, 2.4, 2, 2.2, 0.16);
-  // batería
-  for (const pos of V.bombo) bombo(S, t + pos * pulso, 0.9);
-  for (const pos of V.caja) caja(S, t + pos * pulso, 0.55);
-  for (let k = 0; k < 8; k += 1) platillo(S, t + (k * pulso) / 2, k % 2 ? 0.18 : 0.12, k === 7);
-  if (b % 4 === 3) for (let k = 0; k < 4; k += 1) caja(S, t + 3.5 * pulso + (k * pulso) / 8, 0.22 + 0.08 * k); // redoble al cerrar la frase
+  for (const q of sal) while (q.m > 103) q.m -= 12; // nada tan agudo que moleste en el parlante de un teléfono
+  return sal;
 }
-
-// Llamar en cada paso del juego. variante: 'vice' | 'vice_c' | 'vice_d' | 'vice_v'. volumen: 0 a 1 (baja en pits, sube en la llegada).
-export function tocar(ctx, variante, volumen = 0.9) {
-  if (!ctx) return null;
-  const S = mezcla(ctx), V = VARIANTES[variante] || VARIANTES.vice, ahora = ctx.currentTime;
-  if (S.apagada) { S.apagada = false; S.prox = ahora + 0.05; S.compas = 0; S.salida.gain.cancelScheduledValues(ahora); S.salida.gain.setValueAtTime(S.salida.gain.value, ahora); S.salida.gain.linearRampToValueAtTime(volumen * NIVEL, ahora + 1); }
-  else if (Math.abs(volumen - S.volumen) > 0.01) S.salida.gain.setTargetAtTime(volumen * NIVEL, ahora, 0.3);
-  S.volumen = volumen;
-  S.eco.delayTime.value = 0.75 * (60 / V.bpm);
-  if (S.prox < ahora) S.prox = ahora + 0.02; // si se atrasó (pestaña en pausa), retoma sin amontonar compases
-  while (S.prox < ahora + ADELANTE) { compas(S, V, S.prox, S.compas); S.prox += 4 * (60 / V.bpm); S.compas += 1; }
-  // si dejan de llamar (fin de la partida, pausa), se apaga sola
-  clearTimeout(S.vigia); S.vigia = setTimeout(() => apagar(ctx), 450);
-  return S;
-}
-export function apagar(ctx, segundos = 1.2) {
-  const S = ctx && MEZCLAS.get(ctx); if (!S || S.apagada) return;
-  const ahora = ctx.currentTime; S.apagada = true; clearTimeout(S.vigia);
-  S.salida.gain.cancelScheduledValues(ahora); S.salida.gain.setValueAtTime(S.salida.gain.value, ahora); S.salida.gain.linearRampToValueAtTime(0, ahora + segundos);
-}
-// Tecla brillante (un tono del acorde que suena) para rebases y elecciones del menú.
-export function destello(ctx, variante, alto = 0) {
-  const S = ctx && MEZCLAS.get(ctx); if (!S || S.apagada) return;
-  const V = VARIANTES[variante] || VARIANTES.vice, acorde = V.acordes[(S.compas + 3) % 4];
-  fm(S, S.teclas, midi(acorde[(2 + alto) % acorde.length] + 24), ctx.currentTime + 0.01, 0.35, 1.2, 3, 5, 0.12);
-}
+export const pasoSeg = (T, corre = 1) => 60 / T.bpm / ((T.pasos || 16) === 12 ? 6 : 4) / corre;
+export const instrumentosDe = (T) => { const s = new Set(); for (let n = 0; n < 60; n += 1) for (const q of compas(T, n, 2)) s.add(`${q.i}|${q.m === null ? '' : q.m}`); return [...s].map((q) => q.split('|')).map(([i, m]) => [i, m === '' ? null : +m]); };

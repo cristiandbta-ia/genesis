@@ -3,8 +3,8 @@
 import * as M from './marco.js';
 import { TRAMA, mez32, suma32, rgb, mod, azarFijo, limite } from './marco.js';
 import { largoMapa, curvaEn, barrera, formaPits, PIT_IN, PIT_ANCHO } from '../datos.js';
-import { PIT_TOCA, PIT_ANTES, FILAS, ENTRE_FILAS, ESCALON } from '../sim.js';
-import { ZONAS, altura, cosasDe } from './escenarios.js';
+import { PIT_CRUZA, PIT_BOCA, ENTRE_FILAS, ESCALON } from '../sim.js';
+import { ZONAS, ALUMBRA, altura, cosasDe } from './escenarios.js';
 import { trazosDe } from './letras.js';
 import { K } from './colores.js';
 
@@ -20,14 +20,13 @@ let rz = new Float64Array(M.H + 1), rx = new Float64Array(M.H + 1), rp = new Flo
 const TAB = {};
 export function tablas(m) {
   if (TAB[m.id]) return TAB[m.id];
-  const L = largoMapa(m), n = Math.round(L / PASO), f64 = () => new Float64Array(n), alt = altura(m.id), T = { L, n, cv: f64(), c0: f64(), al: f64(), bI: f64(), bD: f64(), pf: f64(), za: new Uint8Array(n), zb: new Uint8Array(n), mz: f64(), luI: f64(), luD: f64(), rum: new Float64Array(n + 1), zonas: m.zonas.map(([, z]) => ZONAS[z]), roca0: 0, roca1: 0 };
-  m.zonas.forEach(([a, z], i) => { if (z === 'canon') { T.roca0 = a * L; T.roca1 = (i + 1 < m.zonas.length ? m.zonas[i + 1][0] : 1) * L; } });
+  const L = largoMapa(m), n = Math.round(L / PASO), f64 = () => new Float64Array(n), alt = altura(m.id), T = { L, n, cv: f64(), c0: f64(), al: f64(), bI: f64(), bD: f64(), pf: f64(), za: new Uint8Array(n), zb: new Uint8Array(n), mz: f64(), luI: f64(), luD: f64(), rum: new Float64Array(n + 1), zonas: m.zonas.map(([, z]) => ZONAS[z]), roca: m.zonas.map(([a], i) => [a * L, (i + 1 < m.zonas.length ? m.zonas[i + 1][0] : 1) * L]) };
   const zonaDe = (d) => { const f = mod(d, L) / L; let k = 0; m.zonas.forEach(([a], i) => { if (f >= a) k = i; }); return k; };
   for (let i = 0; i < n; i += 1) {
     const d = i * PASO; let s = 0; for (let k = -2; k <= 8; k += 1) s += curvaEn(m, d + k * 180); T.cv[i] = s / 11; T.c0[i] = curvaEn(m, d + PASO / 2); T.al[i] = alt(d); T.bI[i] = barrera(m, d, -1); T.bD[i] = barrera(m, d, 1); T.pf[i] = formaPits(m, d); T.rum[i + 1] = T.rum[i] + T.c0[i] * PASO;
     const a = zonaDe(d - 450), b = zonaDe(d + 450); T.za[i] = a; T.zb[i] = b; if (a !== b) { let q = 0; for (let k = -9; k < 9; k += 1) if (zonaDe(d + k * 50) === b) q += 1; T.mz[i] = q / 18; }
   }
-  for (const c of cosasDe(m, barrera, 0)) if (c.tipo === 'farol') { const t = c.lat < 0 ? T.luI : T.luD, i0 = Math.round(c.w / PASO); for (let k = -9; k <= 9; k += 1) { const q = 1 - Math.abs(k) / 9.5, i = mod(i0 + k, n); t[i] = Math.min(1, t[i] + q * q * (3 - 2 * q)); } }
+  for (const c of cosasDe(m, barrera, 0)) if (ALUMBRA[c.tipo] && Math.abs(c.lat) < 2200) { const t = c.lat < 0 ? T.luI : T.luD, i0 = Math.round(c.w / PASO); for (let k = -9; k <= 9; k += 1) { const q = 1 - Math.abs(k) / 9.5, i = mod(i0 + k, n); t[i] = Math.min(1, t[i] + q * q * (3 - 2 * q) * ALUMBRA[c.tipo]); } }
   TAB[m.id] = T; return T;
 }
 const en = (t, T, d) => { const f = mod(d, T.L) / PASO, i = Math.floor(f) % T.n, u = f - Math.floor(f); return t[i] + (t[(i + 1) % T.n] - t[i]) * u; };
@@ -55,7 +54,19 @@ const TX = []; const MIP = [[256, 8, 40, 128], [128, 16, 40, 128], [64, 32, 40, 
   });
 })();
 // adornos del suelo: 0 nada, 1 claro, 2 oscuro
-const GX = (() => { const r = azarFijo(77), d = new Uint8Array(64 * 64); for (let k = 0; k < 340; k += 1) { const x = Math.floor(r() * 64), y = Math.floor(r() * 64), c = r() < 0.55 ? 1 : 2, n = 1 + Math.floor(r() * 3); for (let i = 0; i < n; i += 1) d[y * 64 + ((x + i) & 63)] = c; } return d; })();
+const MATAS = (() => { const r = azarFijo(77), d = new Uint8Array(64 * 64); for (let k = 0; k < 340; k += 1) { const x = Math.floor(r() * 64), y = Math.floor(r() * 64), c = r() < 0.55 ? 1 : 2, n = 1 + Math.floor(r() * 3); for (let i = 0; i < n; i += 1) d[y * 64 + ((x + i) & 63)] = c; } return d; })();
+// Dibujos del suelo de cada paisaje, con los mismos tres números. Losas = celdas al azar que dan la vuelta (64 × 64).
+function losas(sem, n, mueve, f) {
+  const r = azarFijo(sem), P = [], d = new Uint8Array(64 * 64), paso = 64 / n; for (let j = 0; j < n; j += 1) for (let i = 0; i < n; i += 1) P.push([(i + 0.5 + (j % 2) * 0.5 + (r() - 0.5) * mueve) * paso, (j + 0.5 + (r() - 0.5) * mueve) * paso]);
+  for (let y = 0; y < 64; y += 1) for (let x = 0; x < 64; x += 1) { let a = 1e9, b = 1e9; for (const [px, py] of P) { let dx = Math.abs(x - px) % 64, dy = Math.abs(y - py) % 64; if (dx > 32) dx = 64 - dx; if (dy > 32) dy = 64 - dy; const q = Math.hypot(dx, dy); if (q < a) { b = a; a = q; } else if (q < b) b = q; } d[y * 64 + x] = f(b - a, r, x, y); } return d;
+}
+const TEXTURAS = {
+  sal: losas(11, 4, 0.24, (o, r) => (o < 1.5 ? 1 : o < 2.9 ? 2 : r() < 0.05 ? 1 : 0)), // hexágonos de sal con el borde levantado
+  lava: losas(23, 6, 0.9, (o, r) => (o < 1.7 ? 1 : o < 2.9 ? 0 : r() < 0.03 ? 0 : 2)), // costra negra que flota sobre la lava
+  ceniza: losas(37, 3, 0.9, (o, r, x, y) => (o < 0.9 && ((x * 7 + y * 3) & 15) < 9 ? 1 : o < 1.8 ? 2 : r() < 0.09 ? 2 : r() < 0.004 ? 1 : 0)),
+  empedrado: losas(41, 11, 0.5, (o, r) => (o < 1.1 ? 2 : r() < 0.16 ? 1 : 0)),
+  flores: (() => { const r = azarFijo(43), d = new Uint8Array(64 * 64); for (let y = 0; y < 64; y += 1) for (let x = 0; x < 64; x += 1) { const q = x % 8; d[y * 64 + x] = q < 5 ? (r() < 0.62 ? 1 : 0) : r() < 0.5 ? 2 : 0; } return d; })(), // surcos de cempasúchil
+};
 // luz que llega desde cada orilla según el lugar a lo ancho (256 lugares)
 const FI = new Uint8Array(256), FD = new Uint8Array(256); for (let i = 0; i < 256; i += 1) { const u = i / 255; FI[i] = 255 * (1 - u * 0.82) ** 1.7; FD[i] = 255 * (1 - (1 - u) * 0.82) ** 1.7; }
 
@@ -65,15 +76,18 @@ export function hora(H) { RA.clear(); luzA = H; }
 const N_RA = 110;
 function rampaZona(T, zi, f) {
   const k = zi * 40 + f; let R = RA.get(k); if (R) return R; R = new Int32Array(N_RA);
-  const z = T.zonas[zi], { amb, noche, niebla } = luzA, nb = rgb(niebla[0] | 0, niebla[1] | 0, niebla[2] | 0), fk = Math.min(31, f), moj = luzA.lluvia || 0;
+  const z = T.zonas[zi], { amb, noche, niebla } = luzA, nb = rgb(niebla[0] | 0, niebla[1] | 0, niebla[2] | 0), fk = Math.min(31, f), moj = Math.max(luzA.lluvia || 0, (z.mojado || 0) * 0.6);
   const pon = (i, c, a = 1, min = 0) => { R[i] = mez32(rgb(c[0] * Math.max(min, amb[0]) * a | 0, c[1] * Math.max(min, amb[1]) * a | 0, c[2] * Math.max(min, amb[2]) * a | 0), nb, fk); };
   const as = z.asfalto.map((v) => v * (1 - 0.3 * moj)), LZ = [255, 206, 120];
   for (let l = 0; l < 5; l += 1) { const q = (l / 4) * noche; for (let i = 0; i < 16; i += 1) { let c; if (i < 8) { const s = 0.8 + i * 0.056; c = as.map((v) => v * s); } else { const t = ((i & 3) + 1) / 4, o = i < 12 ? [250, 248, 255] : z.linea; c = as.map((v, j) => v + (o[j] - v) * t * 0.94); }
     const b = i < 8 ? c.map((v, j) => v * amb[j]) : c.map((v, j) => v * Math.max(amb[j], 0.66)); R[l * 16 + i] = mez32(rgb(b[0] + (LZ[0] * (0.12 + c[0] / 330)) * q | 0, b[1] + (LZ[1] * (0.12 + c[1] / 330)) * q | 0, b[2] + (LZ[2] * (0.1 + c[2] / 330)) * q | 0), nb, fk); } }
   z.suelo.forEach((c, i) => pon(80 + i, c)); pon(83, z.suelo[1], 0.8); z.acera.forEach((c, i) => pon(84 + i, c)); pon(86, z.acera[0], 1.12); pon(87, z.acera[1], 0.78);
+  if (z.brasa) pon(82, z.suelo[2], 1, 1); if (z.fluye) { pon(80, z.suelo[0], 1, 1); pon(81, z.suelo[1], 1, 1); pon(83, [34, 24, 36], 1); }
+  { const l = z.lejosSuelo || z.suelo; pon(106, l[0], 1, z.fluye ? 0.9 : 0); pon(107, l[1], 1, z.fluye ? 0.9 : 0); }
   pon(88, z.bordillo[0], 1, 0.7); pon(89, z.bordillo[0], 0.72, 0.6); pon(90, z.bordillo[1], 1, 0.75); pon(91, z.bordillo[1], 0.66, 0.6);
   pon(92, [255, 138, 31], 1, 0.9); pon(93, [255, 246, 236], 1, 0.9); pon(94, [255, 226, 70], 1, 1); pon(95, [124, 118, 152], 1); pon(96, [112, 106, 140], 1); pon(97, [255, 210, 60], 1, 0.85); pon(98, [255, 255, 255], 1, 0.85); pon(99, [22, 16, 40], 1);
-  { const g = niebla.map((v, i) => v * 0.3 + [8, 18, 84][i]); R[100] = rgb(g[0] | 0, g[1] | 0, g[2] | 0); R[101] = rgb(g[0] * 0.8 | 0, g[1] * 0.8 | 0, g[2] * 0.84 | 0); } pon(102, [200, 240, 246], 1, 0.8); pon(103, [236, 206, 160], 1); pon(104, [180, 138, 118], 1); pon(105, [18, 12, 32], 1);
+  { const g = niebla.map((v, i) => v * 0.3 + [8, 18, 84][i]); R[100] = rgb(g[0] | 0, g[1] | 0, g[2] | 0); R[101] = rgb(g[0] * 0.8 | 0, g[1] * 0.8 | 0, g[2] * 0.84 | 0); } pon(102, [200, 240, 246], 1, 0.8);
+  if (z.agua) { const q = 1 - 0.5 * noche; pon(100, z.agua[0], q); pon(101, z.agua[1], q); pon(102, z.agua[2], 1, 0.8); } pon(103, [236, 206, 160], 1); pon(104, [180, 138, 118], 1); pon(105, [18, 12, 32], 1);
   RA.set(k, R); return R;
 }
 let RM = new Map(); const mezN = new Uint32Array(N_RA);
@@ -127,7 +141,7 @@ let BI = null, BDE = null; const enteros = () => { if (BDE !== M.px) { BDE = M.p
 const mezi = (a, b, k) => { const q = 32 - k; return 0xff000000 | ((((a & 0xff00ff) * q + (b & 0xff00ff) * k) >>> 5) & 0xff00ff) | ((((a & 0xff00) * q + (b & 0xff00) * k) >>> 5) & 0xff00); };
 const llena = (B, a, b, c) => { if (b > a) B.fill(c, a, b); };
 function dosTonos(B, fila, tr, x0, x1, a, b, n) { if (n >= 15.99) { llena(B, fila + x0, fila + x1, a); return; } if (n <= 0.01) { llena(B, fila + x0, fila + x1, b); return; } for (let x = x0, q = fila + x0; x < x1; x += 1, q += 1) B[q] = TRAMA[tr | (x & 3)] < n ? a : b; }
-function conMatas(B, fila, tr, x0, x1, R, n, u, du, gv) { const a = R[80], b = R[81], c = R[82], d = R[83]; for (let x = x0, q = fila + x0; x < x1; x += 1, q += 1, u = (u + du) | 0) { const g = GX[gv | ((u >> 16) & 63)]; B[q] = g === 0 ? (TRAMA[tr | (x & 3)] < n ? a : b) : g === 1 ? c : d; } }
+function conMatas(B, fila, tr, x0, x1, R, n, u, du, gv, GX) { const a = R[80], b = R[81], c = R[82], d = R[83]; for (let x = x0, q = fila + x0; x < x1; x += 1, q += 1, u = (u + du) | 0) { const g = GX[gv | ((u >> 16) & 63)]; B[q] = g === 0 ? (TRAMA[tr | (x & 3)] < n ? a : b) : g === 1 ? c : d; } }
 function asfalto(B, fila, x0, x1, R, tx, fv, u, du, tope) { for (let q = fila + x0, f = fila + x1; q < f; q += 1, u = (u + du) | 0) { let t = u >> 16; if (t < 0) t = 0; else if (t > tope) t = tope; B[q] = R[tx[fv + t]]; } }
 function asfaltoLuz(B, fila, tr, x0, x1, R, tx, fv, u, du, tope, es, a, b) { for (let x = x0, q = fila + x0; x < x1; x += 1, q += 1, u = (u + du) | 0) { let t = u >> 16; if (t < 0) t = 0; else if (t > tope) t = tope; const g = (t * es) | 0; let l = ((FI[g] * a + FD[g] * b) >> 8) + TRAMA[tr | (x & 3)] - 6; l = l <= 0 ? 0 : l >= 64 ? 64 : l & 0x70; B[q] = R[l + tx[fv + t]]; } }
 function refleja(B, W, fila, x0, x1, fm, corre, base, k) { for (let x = x0, q = fila + x0; x < x1; x += 1, q += 1) { let xs = x + corre; xs = xs < 0 ? 0 : xs >= W ? W - 1 : xs; B[q] = mezi(B[fm + xs], base, k); } }
@@ -141,31 +155,34 @@ function huellas(B, fila, x0, x1, c, k) { for (let q = fila + x0, f = fila + x1;
 // Lo que solo aparece a veces: meta, parrilla, letras y boca de pits
 function pinturas(B, o, R, y, fila, f, w, z, dz, p, xc, X, L, pits, latido) {
   if (f < 130 || f > L - 6) { const c0 = Math.floor(f / 44) & 1; for (let k = 0; k < 16; k += 1) llena(B, fila + X(-1000 + k * 125), fila + X(-875 + k * 125), (k + c0) & 1 ? R[98] : R[99]); }
-  if (f > L - 300 - FILAS * ENTRE_FILAS - 200) for (let n0 = 0; n0 < 2; n0 += 1) { const lat = n0 ? 560 : -560, a = L - f - 222 - (n0 ? ESCALON : 0), n = Math.floor(a / ENTRE_FILAS), q = a - n * ENTRE_FILAS; if (n < 0 || n >= FILAS) continue; const x0 = X(lat - 260), x1 = X(lat + 260); if (q < 16 + dz * 0.4) llena(B, fila + x0, fila + x1, R[98]); else if (q < 70) { const g = Math.max(1, Math.round(22 * p)); llena(B, fila + x0, fila + Math.min(M.W, x0 + g), R[98]); llena(B, fila + Math.max(0, x1 - g), fila + x1, R[98]); } }
+  if (o.filas && f > L - 300 - o.filas * ENTRE_FILAS - 200) for (let n0 = 0; n0 < 2; n0 += 1) { const lat = n0 ? 560 : -560, a = L - f - 222 - (n0 ? ESCALON : 0), n = Math.floor(a / ENTRE_FILAS), q = a - n * ENTRE_FILAS; if (n < 0 || n >= o.filas) continue; const x0 = X(lat - 260), x1 = X(lat + 260); if (q < 16 + dz * 0.4) llena(B, fila + x0, fila + x1, R[98]); else if (q < 70) { const g = Math.max(1, Math.round(22 * p)); llena(B, fila + x0, fila + Math.min(M.W, x0 + g), R[98]); llena(B, fila + Math.max(0, x1 - g), fila + x1, R[98]); } }
   const dp = pits[0] - f; if (dp > 500 && dp < 2500) for (const [d0, d1, l0, l1, txt] of LETRAS_PISO) if (dp < d0 && dp > d1) { const mk = mask(txt), ro = Math.min(mk.h - 1, Math.floor(((dp - d1) / (d0 - d1)) * mk.h)) * mk.w, x0 = X(l0), x1 = X(l1), e = mk.w / (l1 - l0); letreroPiso(B, fila, x0, x1, ((x0 + 0.5 - xc) / p - l0) * e, e / p, mk, ro, txt === 'PITS' ? R[98] : R[92]); }
-  // boca de pits: franjas en diagonal sobre la orilla derecha; la línea naranja gruesa es la que se toca para entrar
-  if (f > pits[0] - PIT_ANTES && f < pits[1] - 900) { const x0 = X(PIT_TOCA - 50), x1 = X(PIT_IN), a = latido ? R[94] : R[92]; diagonales(B, fila, x0, x1, ((x0 - xc) / p) * 0.55 - mod(w, 1500) + 3000, 0.55 / p, a, R[93]); llena(B, fila + x0, fila + Math.min(M.W, x0 + Math.max(2, Math.round(64 * p))), a); }
 }
+// Boca de pits: el bordillo se vuelve naranja y blanco, y la línea gruesa de afuera es la que hay que cruzar para entrar
+function bocaDePits(B, o, R, fila, w, p, xc, X, latido) { const x0 = X(1000), x1 = X(PIT_CRUZA), a = latido ? R[94] : R[92]; diagonales(B, fila, x0, x1, ((x0 - xc) / p) * 0.55 - mod(w, 1500) + 3000, 0.55 / p, a, R[93]); llena(B, fila + x1, fila + Math.max(Math.min(M.W, x1 + 2), X(PIT_IN)), o.quiere ? a : R[98]); }
+const CLARO = [9, 12];
 const LETRAS_PISO = [[2450, 1950, 250, 930, 'PITS'], [1700, 1450, 420, 760, '▶'], [1150, 900, 420, 760, '▶']];
 function carrilPits(B, o, R, fila, tr, f, dz, p, X, pf, pits, cov, t) { // asfalto claro, raya blanca y cajones; el tuyo brilla
-  const W = M.W, x0 = X(PIT_IN), x1 = X(PIT_IN + PIT_ANCHO * pf), g = Math.max(1, Math.round(26 * p)); dosTonos(B, fila, tr, x0, x1, R[95], R[96], cov); if (f > pits[1] - 900 || f < pits[0] + 100) llena(B, fila + x0, fila + Math.min(W, x0 + g), R[98]); if (pf <= 0.9) return;
+  const W = M.W, x0 = X(PIT_IN), x1 = X(PIT_IN + PIT_ANCHO * pf), g = Math.max(1, Math.round(26 * p)); dosTonos(B, fila, tr, x0, x1, R[95], R[96], cov); if (f > pits[0] + PIT_BOCA[1] || f < pits[0] + 100) llena(B, fila + x0, fila + Math.min(W, x0 + g), R[98]); 
+  if (f < pits[0] + 2500) { const q = mod(f - (o.quiere ? t * 9 : 0), 420), a = (420 - q) * 0.8, c = PIT_IN + PIT_ANCHO * pf * 0.5, y = o.quiere ? R[94] : R[97]; if (pf > 0.5) { llena(B, fila + Math.max(x0, X(c - a - 120)), fila + X(c - a), y); llena(B, fila + X(c + a), fila + Math.min(x1, X(c + a + 120)), y); } } // flechas que corren hacia los cajones
+  if (pf <= 0.9) return;
   const d = f - pits[1], ad = d < 0 ? -d : d; if (mod(d, 220) < 12 + dz * 0.3 && ad < 700) llena(B, fila + X(1630), fila + X(2100), R[97]); if (ad < 104) { const c = o.pit && Math.floor(t / 6) % 2 ? R[94] : R[97], a = X(1610), b = X(2076); llena(B, fila + a, fila + Math.min(W, a + g * 2), c); llena(B, fila + b, fila + Math.min(W, b + g * 2), c); if (ad > 88) llena(B, fila + a, fila + X(2106), c); }
 }
 
 // o: { quiere (la boca de pits late), t, luzAuto: { x, fuerza }, marcas, pit, calidad }
 let fxc = 0, fp = 0; const XF = (u) => { const v = Math.round(fxc + u * fp); return v < 0 ? 0 : v > M.W ? M.W : v; };
 export function suelo(o) {
-  const { W, H, S } = M, B = enteros(), T = V.T, L = T.L, cam = V.cam, t = o.t, noche = luzA.noche, pits = V.m.pits[0], moj = luzA.lluvia || 0, horF = Math.floor(V.hor), calidad = o.calidad === undefined ? 2 : o.calidad, latido = Boolean(o.quiere) && Math.floor(t / 8) % 2 === 0, X = XF, pc = pits[0] - 2500, pd = pits[1], la = o.luzAuto && noche > 0.3 ? o.luzAuto : null;
+  const { W, H, S } = M, B = enteros(), T = V.T, L = T.L, cam = V.cam, t = o.t, noche = luzA.noche, pits = V.m.pits[0], moj = luzA.lluvia || 0, horF = Math.floor(V.hor), calidad = o.calidad === undefined ? 2 : o.calidad, latido = Boolean(o.quiere) && Math.floor(t / 8) % 2 === 0, X = XF, pc = pits[0] - 2500, pd = pits[0], la = o.luzAuto && noche > 0.3 ? o.luzAuto : null;
   for (let y = Math.max(0, V.arriba); y < H; y += 1) {
     const z = rz[y], w = cam + z, p = rp[y], xc = rx[y], f = mod(w, L), i = Math.floor(f / PASO) % T.n, dz = Math.max(1, y > V.arriba ? rz[y - 1] - z : z * 0.05), R = rampaEn(T, i, Math.round(nieblaEn(z) * 30)), fila = y * W, tr = (y & 3) << 2, Za = T.zonas[T.mz[i] > 0.5 ? T.zb[i] : T.za[i]], mar = Za.mar || 0; fxc = xc; fp = p;
     const bI = T.bI[i], bD = T.bD[i], xbI = X(-bI), xcI = X(-1120), xaI = X(-1000), xaD = X(1000), xcD = X(1120), xbD = X(bD), cov = cubre(w, dz, 640) * 16;
     // terreno de afuera: dos tonos en franjas con matas; o agua que refleja el horizonte, con ondas y destellos
     if (mar && Za.hondo && (T.za[i] === T.zb[i] || T.mz[i] < 0.5)) {
-      const zw = (V.ZK + V.PZ * Za.hondo) / Math.max(1, y - V.hor), v = Math.floor((cam + zw) / (18 + zw * 0.02)), d = y - horF, h0 = Math.imul(v ^ 0x5bd1, 0x27d4eb2d) >>> 0, corre = Math.round((((h0 >>> 5) & 15) - 7.5) * S * Math.min(1, d / (40 * S)) * 0.9 + Math.sin(t * 0.04 + v) * 1.4 * S), k = 9 + Math.min(12, Math.round(d / (22 * S))), base = v & 1 ? R[100] : R[101], fm = Math.max(0, horF - 2 - Math.round(d * 0.82)) * W, paso = Math.max(5, Math.round(9 * S));
+      const zw = (V.ZK + V.PZ * Za.hondo) / Math.max(1, y - V.hor), v = Math.floor((cam + zw) / (18 + zw * 0.02)), d = y - horF, h0 = Math.imul(v ^ 0x5bd1, 0x27d4eb2d) >>> 0, corre = Math.round(((((h0 >>> 5) & 15) - 7.5) * S * Math.min(1, d / (40 * S)) * 0.9 + Math.sin(t * 0.04 + v) * 1.4 * S) * (Za.onda === undefined ? 1 : Za.onda)), cl = Za.claro || CLARO, k = cl[0] + Math.min(cl[1], Math.round(d / (22 * S))), base = v & 1 ? R[100] : R[101], fm = Math.max(0, horF - 2 - Math.round(d * 0.82)) * W, paso = Math.max(5, Math.round(9 * S));
       refleja(B, W, fila, 0, xbI, fm, corre, base, k); refleja(B, W, fila, xbD, W, fm, corre, base, k); if (d > 2) { destellos(B, fila, 0, xbI, h0, paso, d, R[102]); destellos(B, fila, xbD, W, h0, paso, d, R[102]); }
     } else {
-      const matas = calidad > 0 && p * 40 > 1.2 && dz < 60, gv = matas ? (Math.floor(w / 36) & 63) << 6 : 0, du = matas ? (65536 / p / 40) | 0 : 0, xo = mar === 1 ? X(bD + Za.orilla) : W;
-      if (matas) { conMatas(B, fila, tr, 0, xbI, R, cov, ((-xc / p / 40) * 65536) | 0, du, gv); conMatas(B, fila, tr, xbD, xo, R, cov, (((xbD - xc) / p / 40) * 65536) | 0, du, gv); } else { dosTonos(B, fila, tr, 0, xbI, R[80], R[81], cov); dosTonos(B, fila, tr, xbD, xo, R[80], R[81], cov); }
+      const matas = calidad > 0 && p * 40 > 1.2 && dz < 60, GX = Za.textura ? TEXTURAS[Za.textura] : MATAS, gv = matas ? (Math.floor((w + (Za.fluye || 0) * t * 3) / 36) & 63) << 6 : 0, du = matas ? (65536 / p / 40) | 0 : 0, xo = mar === 1 ? X(bD + Za.orilla) : W;
+      if (matas) { conMatas(B, fila, tr, 0, xbI, R, cov, ((-xc / p / 40) * 65536) | 0, du, gv, GX); conMatas(B, fila, tr, xbD, xo, R, cov, (((xbD - xc) / p / 40) * 65536) | 0, du, gv, GX); } else { dosTonos(B, fila, tr, 0, xbI, R[106], R[107], cov); dosTonos(B, fila, tr, xbD, xo, R[106], R[107], cov); }
       if (xo < W) { const zw = V.ZK / Math.max(1, y - V.hor), v = Math.floor((cam + zw) / (18 + zw * 0.02)), d = y - horF, h0 = Math.imul(v ^ 0x5bd1, 0x27d4eb2d) >>> 0, corre = Math.round((((h0 >>> 5) & 15) - 7.5) * S * Math.min(1, d / (40 * S)) * 0.9 + Math.sin(t * 0.04 + v) * 1.4 * S); refleja(B, W, fila, xo, W, Math.max(0, horF - 2 - Math.round(d * 0.82)) * W, corre, v & 1 ? R[100] : R[101], 9 + Math.min(12, Math.round(d / (22 * S)))); if (d > 2) destellos(B, fila, xo, W, h0, Math.max(5, Math.round(9 * S)), d, R[102]); if (p * 60 > 1) { const es = Math.max(1, Math.round((30 + 26 * Math.sin(t * 0.03 + w * 0.004)) * p)); dosTonos(B, fila, tr, Math.max(xbD, xo - es), Math.min(W, xo + es * 2), R[98], R[102], 10); } }
     }
     // acera o tierra entre bordillo y barrera, con su sombra al pie
@@ -179,7 +196,8 @@ export function suelo(o) {
       if (f < 130 || f > L - 5100 || (f > pc && f < pd)) pinturas(B, o, R, y, fila, f, w, z, dz, p, xc, X, L, pits, latido);
     }
     if (T.pf[i] > 0.02) carrilPits(B, o, R, fila, tr, f, dz, p, X, T.pf[i], pits, cov, t);
-    const d = y - horF; if (moj > 0.05 && calidad > 1 && d > 3) { const h0 = Math.imul(Math.floor(w / 26) ^ 0x3c6e, 0x27d4eb2d) >>> 0; mojada(B, W, fila, xaI + ((y + xaI) & 1), xaD, Math.max(0, horF - 1 - Math.round(d * 0.4) - ((h0 >>> 12) & 3)) * W, ((h0 >>> 6) & 15) - 7, Math.round(moj * (d < 60 * S ? 20 : 15))); }
+    if (f > pits[0] + PIT_BOCA[0] && f < pits[0] + PIT_BOCA[1]) bocaDePits(B, o, R, fila, w, p, xc, X, latido);
+    const d = y - horF, mj = Math.max(moj, Za.mojado || 0); if (mj > 0.05 && calidad > 1 && d > 3) { const h0 = Math.imul(Math.floor(w / 26) ^ 0x3c6e, 0x27d4eb2d) >>> 0; mojada(B, W, fila, xaI + ((y + xaI) & 1), xaD, Math.max(0, horF - 1 - Math.round(d * 0.4) - ((h0 >>> 12) & 3)) * W, ((h0 >>> 6) & 15) - 7, Math.round(mj * (d < 60 * S ? 20 : 15))); }
     if (la && z > 200 && z < 1500) { const q = (z - 200) / 1300, fu = Math.min(1, q * 7) * (1 - q) * 9 * noche * la.fuerza; haz(B, fila, tr, X(la.x - 220 - z * 0.2), X(la.x + 40 + z * 0.2), fu); haz(B, fila, tr, X(la.x - 40 - z * 0.2), X(la.x + 220 + z * 0.2), fu); }
     if (o.marcas && z < 2600) for (const k of o.marcas) if (w >= k.a && w <= k.b) { const l = k.la + ((k.lb - k.la) * (w - k.a)) / (k.b - k.a || 1); huellas(B, fila, X(l - 204), X(l - 136), R[105], k.k); huellas(B, fila, X(l + 136), X(l + 204), R[105], k.k); }
   }
@@ -191,20 +209,24 @@ const ROCA = (() => {
   const onda = malla(4, 3), chica = malla(11, 9), cara = malla(9, 3), grano = malla(40, 32), grieta = malla(14, 5), tonos = [0.5, -0.5, 0.15, -0.8, 0.75, -0.2, 0.3, -0.65, 0.6, -0.35];
   for (let y = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) { const k = (y + (onda(x, y) - 0.5) * 22 + (chica(x, y) - 0.5) * 7) / 12.8, e = k - Math.floor(k), g = Math.abs(grieta(x, y) - 0.5); t[y * n + x] = 2.9 + tonos[mod(Math.floor(k), 10)] + (e < 0.14 ? -0.7 : e > 0.86 ? 0.35 : 0) + (cara(x, y) - 0.5) * 2.9 + (grano(x, y) - 0.5) * 0.9 - (g < 0.018 ? 1.5 : 0); } return t;
 })();
+const GRIETA = (() => { // de cada diez grietas, tres llevan lava: finas y quebradas
+  const r = azarFijo(97), n = 128, d = new Uint8Array(n * n); for (let k = 0; k < 9; k += 1) { let x = r() * n, y = r() * n, a = r() * 6.28; for (let q = 0; q < 34 + r() * 40; q += 1) { d[(Math.floor(y) & 127) * n + (Math.floor(x) & 127)] = 1; if (r() < 0.3) d[(Math.floor(y) & 127) * n + ((Math.floor(x) + 1) & 127)] = 1; a += (r() - 0.5) * 1.1; x += Math.cos(a); y += Math.sin(a) * 1.3; } } return d;
+})(); // grietas con lava en las paredes del cráter
 
+const ALTO_VALLA = { muro: 190, baranda: 200, madera: 170, estacas: 180, columnas: 330 };
 // ---------- vallas a los dos lados, por columnas, del tramo k al k + 1
-export function valla(k, lado, pal, noche) {
+export function valla(k, lado, pal, noche, t = 0) {
   const { W, H, S, px } = M, T = V.T, z0 = V.z[k], z1 = V.z[k + 1]; if (z0 > 9500) return;
   const w0 = V.w[k], i = Math.floor(mod(w0, T.L) / PASO) % T.n, Za = T.zonas[T.mz[i] > 0.5 ? T.zb[i] : T.za[i]], b0 = en(lado > 0 ? T.bD : T.bI, T, w0), b1 = en(lado > 0 ? T.bD : T.bI, T, V.w[k + 1]), pits = lado > 0 && T.pf[i] > 0.02; let tipo = pits ? 'muro' : Za.valla;
   let xa = V.x[k] + lado * b0 * V.p[k], xb = V.x[k + 1] + lado * b1 * V.p[k + 1]; if ((xa < 0 && xb < 0) || (xa >= W && xb >= W)) return;
-  const R = rampaEn(T, i, Math.round(nieblaEn(z0) * 30)), alt = tipo === 'roca' ? 0 : tipo === 'muro' ? 190 : tipo === 'baranda' ? 200 : tipo === 'madera' ? 170 : 165, tapa = Math.min(H, V.tapa[k]), nb = Math.round(nieblaEn(z0) * 15) * 256, pl = (c) => pal[nb + c];
+  const R = rampaEn(T, i, Math.round(nieblaEn(z0) * 30)), alt = tipo === 'roca' ? 0 : ALTO_VALLA[tipo] || 165, tapa = Math.min(H, V.tapa[k]), nb = Math.round(nieblaEn(z0) * 15) * 256, pl = (c) => pal[nb + c];
   const x0 = Math.max(0, Math.ceil(Math.min(xa, xb))), x1 = Math.min(W - 1, Math.ceil(Math.max(xa, xb)) - 1 + (Math.abs(xa - xb) < 1 ? 1 : 0)); if (x1 < x0) return;
   const ia = 1 / z0, ib = 1 / z1;
   for (let x = x0; x <= x1; x += 1) {
     const u = Math.abs(xb - xa) < 1e-6 ? 0 : limite((x - xa) / (xb - xa), 0, 1), iz = ia + (ib - ia) * u, z = 1 / iz, w = V.cam + z, p = V.PZ * iz, yb = V.y[k] + (V.y[k + 1] - V.y[k]) * u; let h = alt * p;
     if (tipo === 'roca') { // pared de cañón: alta, con vetas inclinadas, caras de luz y sombra y grietas
-      const q = w / 260, n = Math.floor(q), a = (Math.imul(n * 31 + lado * 7, 0x27d4eb2d) >>> 24) / 255, c = (Math.imul((n + 1) * 31 + lado * 7, 0x27d4eb2d) >>> 24) / 255, uu = q - n, forma = a + (c - a) * uu * uu * (3 - 2 * uu), f = mod(w, T.L), borde = Math.min(1, Math.min(Math.abs(f - T.roca0), Math.abs(f - T.roca1)) / 900), tx = Math.floor(mod(w / 7 + (lado > 0 ? 40 : 0), 128)), luzL = lado < 0 ? -0.35 : 0.35;
-      h = (260 + (900 + 1300 * forma) * borde) * p; const y0 = Math.max(0, Math.round(yb - h)), y1 = Math.min(tapa, Math.round(yb) + 1), cima = Math.max(2, 34 * p), kv = 1 / (p * 11); for (let y = y0; y < y1; y += 1) { const v = (yb - y) * kv, t = ROCA[((v & 127) << 7) | tx] + luzL + (y - y0 < cima ? 1.1 : 0) - (v < 13 ? (13 - v) * 0.11 : 0) + (TRAMA[((y & 3) << 2) | (x & 3)] - 7.5) / 13; px[y * W + x] = pal[nb + K.rocaR + (t < 0 ? 0 : t > 5 ? 5 : t | 0)]; } continue;
+      const rampa = Za.roca ? K[Za.roca] : K.rocaR, lim = T.roca[T.mz[i] > 0.5 ? T.zb[i] : T.za[i]], lat = Za.grieta ? (Math.sin(t * 0.05 + w * 0.002) > 0 ? 2 : 1) : 0, q = w / 260, n = Math.floor(q), a = (Math.imul(n * 31 + lado * 7, 0x27d4eb2d) >>> 24) / 255, c = (Math.imul((n + 1) * 31 + lado * 7, 0x27d4eb2d) >>> 24) / 255, uu = q - n, forma = a + (c - a) * uu * uu * (3 - 2 * uu), f = mod(w, T.L), borde = Math.min(1, Math.min(Math.abs(f - lim[0]), Math.abs(f - lim[1])) / 900), tx = Math.floor(mod(w / 7 + (lado > 0 ? 40 : 0), 128)), luzL = lado < 0 ? -0.35 : 0.35;
+      h = (260 + (900 + 1300 * forma) * borde) * p; const y0 = Math.max(0, Math.round(yb - h)), y1 = Math.min(tapa, Math.round(yb) + 1), cima = Math.max(2, 34 * p), kv = 1 / (p * 11); for (let y = y0; y < y1; y += 1) { const v = (yb - y) * kv, u2 = ((v & 127) << 7) | tx; if (lat && y - y0 > cima && GRIETA[u2]) { px[y * W + x] = pal[nb + K.lava + (v < 60 ? lat : 1)]; continue; } const to = ROCA[u2] + luzL + (y - y0 < cima ? 1.1 : 0) - (v < 13 ? (13 - v) * 0.11 : 0) + (TRAMA[((y & 3) << 2) | (x & 3)] - 7.5) / 13; px[y * W + x] = pal[nb + rampa + (to < 0 ? 0 : to > 5 ? 5 : to | 0)]; } continue;
     }
     if (h < 1.2) h = 1.2; const y0 = Math.max(0, Math.round(yb - h)), y1 = Math.min(tapa, Math.round(yb) + 1); if (y1 <= y0) continue; const al = y1 - y0, f = mod(w, 200) / 200;
     if (tipo === 'riel') { // guardarraíl: poste cada tanto, riel metálico con canto claro y reflejantes
@@ -213,6 +235,10 @@ export function valla(k, lado, pal, noche) {
       const g = Math.floor(mod(w, 520) / 130), c = g === 0 ? K.magenta + 1 : g === 2 ? K.cian + 1 : K.concreto + 3; for (let y = y0; y < y1; y += 1) { const v = (y - y0) / al; px[y * W + x] = pl(v < 0.12 ? K.blancoL + 1 : v > 0.86 ? K.concreto : v > 0.3 && v < 0.62 ? c : K.concreto + (g & 1 ? 2 : 3)); }
     } else if (tipo === 'baranda') { // baranda de puente: base de concreto y dos tubos
       const po = f < 0.05 + 1.2 / Math.max(8, p * 1600); for (let y = y0; y < y1; y += 1) { const v = (y - y0) / al; if (v > 0.62) px[y * W + x] = pl(K.concreto + (v < 0.7 ? 4 : v > 0.9 ? 1 : 3)); else if (po) px[y * W + x] = pl(K.metal + 3); else if (v < 0.12 || (v > 0.32 && v < 0.42)) px[y * W + x] = pl(K.metal + 5); } if (noche > 0.5 && po && h > 5) { px[Math.max(0, y0 - 1) * W + x] = pl(K.farol + 2); px[y0 * W + x] = pl(K.farol + 2); }
+    } else if (tipo === 'estacas') { // salar: postes con cintas rojas y un bordo de sal al pie
+      const po = f < 0.07 + 1.4 / Math.max(8, p * 1600), cu = 0.05 * Math.sin(f * Math.PI); for (let y = y0; y < y1; y += 1) { const v = (y - y0) / al; if (v > 0.74) px[y * W + x] = pl(K.sal + (v < 0.82 ? 3 : v < 0.93 ? 2 : 1)); else if (po) px[y * W + x] = pl(v < 0.09 ? K.rojo + 1 : K.oxido + (f < 0.04 ? 4 : 2)); else if ((v > 0.12 + cu && v < 0.24 + cu) || (v > 0.44 + cu && v < 0.55 + cu)) px[y * W + x] = pl(v < 0.4 ? K.rojo + 1 : K.blancoL + 1); }
+    } else if (tipo === 'columnas') { // volcán: columnas de basalto de distinto alto, con lava al pie
+      const q = w / 74, n = Math.floor(q), u2 = q - n, h2 = (Math.imul(n * 13 + lado * 5, 0x9e3779b1) >>> 24) / 255, ya = Math.round(y1 - al * (0.42 + 0.58 * h2)), to = u2 < 0.16 ? 4 : u2 < 0.62 ? 3 : u2 < 0.9 ? 2 : 0, ju = 0.3 + h2 * 0.4; for (let y = Math.max(y0, ya); y < y1; y += 1) { const v = (y1 - y) / al; px[y * W + x] = pl(v < 0.05 ? K.lava + 1 + (n & 1) : y - ya < Math.max(1, al * 0.035) ? K.basalto + 5 : K.basalto + (Math.abs(v - ju) < 0.012 ? Math.max(0, to - 1) : to)); }
     } else { const po = f < 0.09 + 1.4 / Math.max(8, p * 1600); for (let y = y0; y < y1; y += 1) { const v = (y - y0) / al; if (po) px[y * W + x] = pl(K.tronco + (v < 0.1 ? 4 : 2)); else if ((v > 0.14 && v < 0.34) || (v > 0.52 && v < 0.72)) px[y * W + x] = pl(K.tronco + (v < 0.19 || (v > 0.5 && v < 0.57) ? 4 : 3)); } }
   }
 }

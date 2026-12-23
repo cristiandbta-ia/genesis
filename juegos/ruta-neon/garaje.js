@@ -1,0 +1,120 @@
+// Ruta Neón · garaje: neones (el dinero del juego), autos comprados, adornos, cajas, misiones y trofeos. Funciones puras: las usan igual
+// el teléfono y el servidor, que vuelve a jugar cada partida y paga el premio en la cuenta. Nada se compra con dinero real.
+// Tiempos medidos con el piloto (unos 13 campeonatos por hora): OCELOTE a la media hora, JABALÍ a la hora y media, MAMUT cerca de las 3 h
+// (su descuento, a las 2 h) y QUETZAL cerca de las 9 h (su descuento, a las 8 h).
+import { azar } from '../motor.js';
+import { AUTOS, COPAS, MAPAS } from './datos.js';
+
+export const RAREZAS = ['COMÚN', 'POCO COMÚN', 'RARA', 'ESPECIAL', 'ÚNICA', 'MAGNÍFICA'];
+export const REPETIDA = [20, 40, 80, 150, 300, 600]; // neones que da una pieza que ya tenías
+// Adornos por ranura, en el orden en que viajan en la partida. [nombre, rareza]; rareza -1 = de todos desde el principio. El número de cada uno es su lugar en la lista: solo se agregan al final.
+export const RANURAS = [
+  { id: 'pintura', nombre: 'PINTURA', cosas: [['CIAN', -1], ['AMARILLO', -1], ['MAGENTA', -1], ['ROJO', -1], ['VIOLETA', -1], ['BLANCO', -1], ['NARANJA', 0], ['VERDE', 0], ['AZUL', 0], ['ROSA', 0], ['GRAFITO', 0], ['MENTA', 1], ['LIMÓN', 1], ['VINO', 1],
+    ['COBRE', 1], ['ATARDECER', 2], ['AURORA', 2], ['JADE', 2], ['OBSIDIANA', 3], ['CROMO', 3], ['CAMALEÓN', 4], ['ORO PURO', 4], ['GALAXIA', 5], ['ARCOÍRIS', 5]] },
+  { id: 'vinil', nombre: 'VINIL', cosas: [['LISO', -1], ['DOBLE FRANJA', 0], ['LATERAL', 0], ['CUADROS', 0], ['RAYO', 1], ['ESTRELLAS', 1], ['FLAMAS', 2], ['GRECA', 2], ['OCELOTE', 2], ['SARAPE', 3], ['PAPEL PICADO', 3], ['PLUMAS', 4], ['CIRCUITO', 4]] },
+  { id: 'rines', nombre: 'RINES', cosas: [['PLATA', -1], ['NEGROS', 0], ['BLANCOS', 0], ['ROJOS', 0], ['LIMA NEÓN', 1], ['CIAN NEÓN', 2], ['MAGENTA NEÓN', 2], ['DORADOS', 2], ['ARCOÍRIS', 4]] },
+  { id: 'aleron', nombre: 'ALERÓN', cosas: [['DE SERIE', -1], ['SIN ALERÓN', 0], ['COLA DE PATO', 0], ['GT', 1], ['DOBLE', 2], ['ALETA', 2], ['ALAS', 3], ['TURBINA', 4]] },
+  { id: 'techo', nombre: 'TECHO', cosas: [['NADA', -1], ['ANTENA', 0], ['TAXI', 0], ['TABLAS', 0], ['SOMBRERO', 1], ['CACTUS', 1], ['CRESTA', 2], ['PATITO', 2], ['PIÑATA', 2], ['CUERNOS', 3], ['CALAVERA', 3], ['CORONA', 4], ['AJOLOTE', 5]] },
+  { id: 'neon', nombre: 'LUZ DE PISO', cosas: [['APAGADA', -1], ['CIAN', 0], ['MAGENTA', 0], ['LIMA', 0], ['ÁMBAR', 0], ['VIOLETA', 1], ['ROJA', 1], ['HIELO', 1], ['DORADA', 2], ['LATIDO', 3], ['ARCOÍRIS', 4]] },
+  { id: 'flama', nombre: 'FLAMA', cosas: [['AZUL', -1], ['NARANJA', 0], ['VERDE', 1], ['ROSA', 1], ['VIOLETA', 2], ['DORADA', 3], ['ARCOÍRIS', 5]] },
+  { id: 'humo', nombre: 'HUMO', cosas: [['BLANCO', -1], ['ROSA', 0], ['CIAN', 0], ['AMARILLO', 0], ['VIOLETA', 1], ['VERDE', 1], ['ATARDECER', 2], ['ARCOÍRIS', 3]] },
+];
+export const N_ADORNOS = RANURAS.reduce((s, r) => s + r.cosas.filter((c) => c[1] >= 0).length, 0);
+
+// Precio de cada auto. Los dos primeros son tuyos desde el principio. mision: qué contador da el descuento, cuánto pide y cuánto baja.
+export const PRECIOS = { colibri: 0, neon: 0, ocelote: 2000, jabali: 5000, mamut: 15000, quetzal: 130000 };
+export const MISIONES = [
+  { id: 'rebases', auto: 'mamut', nombre: 'REBASA', meta: 1800, baja: 20 }, // unas 2 h de juego
+  { id: 'rebufos', auto: 'quetzal', nombre: 'USA EL REBUFO', meta: 1300, baja: 25 }, // unas 8 h de juego
+];
+// Premio en neones por lugar en el campeonato (con 30, 25 y 20 autos: del 21.º al 30.º son los eliminados) y extra por podio en cada carrera.
+export const PREMIOS = [1000, 750, 600, 500, 440, 390, 350, 320, 290, 270, 250, 235, 220, 205, 190, 175, 160, 150, 140, 130, 90, 85, 80, 75, 70, 55, 50, 45, 40, 35];
+export const EXTRA_PODIO = [150, 100, 60];
+// Cajas: mejores mientras más arriba terminas (hasta el lugar 20). suerte: de cada 100, cuántas salen de cada rareza.
+export const CAJAS = [
+  { id: 'madera', nombre: 'CAJA DE MADERA', hasta: 20, suerte: [60, 28, 10, 2, 0, 0] },
+  { id: 'bronce', nombre: 'CAJA DE BRONCE', hasta: 10, suerte: [40, 34, 18, 6, 2, 0] },
+  { id: 'plata', nombre: 'CAJA DE PLATA', hasta: 3, suerte: [18, 34, 28, 14, 5, 1] },
+  { id: 'oro', nombre: 'CAJA DE ORO', hasta: 1, suerte: [0, 24, 36, 24, 12, 4] },
+  { id: 'leyenda', nombre: 'CAJA DE LEYENDA', hasta: 0, suerte: [0, 0, 36, 34, 20, 10] }, // solo en la Copa Leyenda, con podio
+];
+export const cajaDe = (lugar, copa = 0) => { let n = -1; CAJAS.forEach((c, k) => { if (lugar <= c.hasta) n = k; }); if (n >= 0 && copa && lugar <= 3) n = 4; return n; };
+
+const idAuto = (id) => AUTOS.some((a) => a.id === id), ent = (x, max = 1e9) => Math.max(0, Math.min(max, Math.floor(Number(x) || 0)));
+export const CONTADORES = ['campeonatos', 'titulos', 'leyendas', 'podios', 'carreras', 'ganadas', 'rebases', 'rebufos', 'embestidas', 'ganados'];
+const lookVacio = (id) => { const l = new Array(RANURAS.length).fill(0); l[0] = (AUTOS.find((a) => a.id === id) || AUTOS[0]).color; return l; };
+export function nuevo() {
+  return { v: 1, neones: 0, auto: 'neon', autos: ['colibri', 'neon'], look: {}, cosas: RANURAS.map(() => []), cajas: [], casco: 0, copa: 0, cont: Object.fromEntries(CONTADORES.map((k) => [k, 0])), mejor: {}, semillas: [] };
+}
+// Deja un garaje guardado en forma: campos completos, solo cosas que existen y nada puesto que no sea tuyo.
+export function normalizar(x) {
+  const p = nuevo(); if (!x || typeof x !== 'object') return p;
+  p.neones = ent(x.neones); p.casco = ent(x.casco); p.copa = ent(x.copa); for (const k of CONTADORES) p.cont[k] = ent(x.cont && x.cont[k]);
+  for (const id of Array.isArray(x.autos) ? x.autos : []) if (idAuto(id) && !p.autos.includes(id)) p.autos.push(id);
+  RANURAS.forEach((r, k) => { const l = x.cosas && Array.isArray(x.cosas[k]) ? x.cosas[k] : []; p.cosas[k] = [...new Set(l.map((n) => ent(n, 99)))].filter((n) => r.cosas[n] && r.cosas[n][1] >= 0).sort((a, b) => a - b); });
+  for (const c of (Array.isArray(x.cajas) ? x.cajas : []).slice(0, 60)) if (Array.isArray(c) && CAJAS[ent(c[0])]) p.cajas.push([ent(c[0], CAJAS.length - 1), ent(c[1], 4294967295) || 1]);
+  for (const m of MAPAS) { const r = x.mejor && x.mejor[m.id]; if (Array.isArray(r)) p.mejor[m.id] = [ent(r[0], 30), ent(r[1], 99999), ent(r[2], 99999)]; } // [mejor lugar, mejor tiempo, mejor vuelta]
+  p.semillas = (Array.isArray(x.semillas) ? x.semillas : []).map((n) => ent(n, 4294967295)).slice(-80);
+  for (const id of p.autos) if (x.look && Array.isArray(x.look[id])) { const l = lookVacio(id); x.look[id].slice(0, RANURAS.length).forEach((n, k) => { if (tiene(p, k, ent(n, 99))) l[k] = ent(n, 99); }); p.look[id] = l; }
+  if (p.autos.includes(x.auto)) p.auto = x.auto; return p;
+}
+
+export const tieneAuto = (p, id) => p.autos.includes(id);
+export const tiene = (p, ranura, n) => { const c = RANURAS[ranura] && RANURAS[ranura].cosas[n]; return Boolean(c) && (c[1] < 0 || p.cosas[ranura].includes(n)); };
+export const lookDe = (p, id) => p.look[id] || lookVacio(id);
+export const mision = (p, m) => ({ ...m, lleva: Math.min(m.meta, p.cont[m.id]), lista: p.cont[m.id] >= m.meta });
+export function precio(p, id) { // lo que cuesta hoy, con su descuento si ya cumpliste la misión
+  const base = PRECIOS[id] || 0, m = MISIONES.find((q) => q.auto === id), baja = m && mision(p, m).lista ? m.baja : 0; return { base, baja, cuesta: Math.round((base * (100 - baja)) / 100) };
+}
+export const cuantasCosas = (p) => p.cosas.reduce((s, l) => s + l.length, 0);
+
+// ---------- cambios. Cada uno modifica el garaje y devuelve lo que pasó, o { error }
+export function comprar(p, id, dia = 1) {
+  if (!idAuto(id)) return { error: 'Auto desconocido.' }; if (tieneAuto(p, id)) return { error: 'Ese auto ya es tuyo.' };
+  const { cuesta } = precio(p, id); if (p.neones < cuesta) return { error: `Te faltan ${cuesta - p.neones} neones.`, falta: cuesta - p.neones };
+  p.neones -= cuesta; p.autos.push(id); p.auto = id; const r = { auto: id, cuesta }, tinta = AUTOS.find((a) => a.id === id).color; if (!tiene(p, 0, tinta)) p.cosas[0] = [...p.cosas[0], tinta].sort((a, b) => a - b); // viene con su pintura de fábrica
+  if (!p.copa && AUTOS.every((a) => tieneAuto(p, a.id))) { p.copa = dia; r.copa = true; } return r;
+}
+export function elegir(p, id) { if (!tieneAuto(p, id)) return { error: 'Ese auto no es tuyo.' }; p.auto = id; return { auto: id }; }
+export function poner(p, id, ranura, n) { // viste un auto tuyo con algo que tienes
+  if (!tieneAuto(p, id)) return { error: 'Ese auto no es tuyo.' }; if (!tiene(p, ranura, n)) return { error: 'Todavía no tienes eso.' };
+  const l = [...lookDe(p, id)]; l[ranura] = n; p.look[id] = l; return { auto: id, ranura, n };
+}
+export function vestir(p, id, look) { if (!Array.isArray(look)) return { error: 'Falta el look.' }; for (let k = 0; k < RANURAS.length; k += 1) { const r = poner(p, id, k, ent(look[k], 99)); if (r.error) return r; } return { auto: id }; }
+
+// Abre la caja número i. Si aún te falta algo de la rareza que salió, siempre es algo nuevo; si ya lo tienes todo, te da neones.
+export function abrir(p, i = 0) {
+  const caja = p.cajas[i]; if (!caja) return { error: 'No tienes cajas.' }; const [tipo, semilla] = caja, r = azar(semilla); r(); r();
+  let s = r() * 100, rareza = 0; const suerte = CAJAS[tipo].suerte; while (rareza < 5 && s >= suerte[rareza]) { s -= suerte[rareza]; rareza += 1; }
+  const todas = []; RANURAS.forEach((q, k) => q.cosas.forEach((c, n) => { if (c[1] === rareza) todas.push([k, n]); })); const faltan = todas.filter(([k, n]) => !tiene(p, k, n)), de = faltan.length ? faltan : todas, [ranura, n] = de[Math.min(de.length - 1, Math.floor(r() * de.length))];
+  p.cajas.splice(i, 1); const sale = { tipo, ranura, n, rareza, nombre: RANURAS[ranura].cosas[n][0], repetida: !faltan.length, neones: 0 };
+  if (faltan.length) p.cosas[ranura] = [...p.cosas[ranura], n].sort((a, b) => a - b); else { sale.neones = REPETIDA[rareza]; p.neones += sale.neones; p.cont.ganados += sale.neones; } return sale;
+}
+
+// Lo que importa de una partida terminada (e es el estado final de sim.js)
+export function deLaPartida(e, lugar) {
+  return { modo: e.modo, copa: e.copa, auto: AUTOS[e.auto].id, lugar, lugares: [...e.lugares], pistas: e.mapas.slice(0, e.lugares.length).map((k) => MAPAS[k].id), tiempos: [...e.tiempos], vuelta: e.mejorV || 0, campeon: Boolean(e.campeon), eliminado: Boolean(e.eliminado), rebases: e.rebases, rebufos: e.rebufos, embestidas: e.embestidas };
+}
+// Neones de un campeonato: por el lugar final y por cada podio en sus carreras; la Copa Leyenda paga doble.
+export function premioDe(lugar, lugares, copa = 0) { const mult = COPAS[copa].premio; let extra = 0; for (const n of lugares) if (n <= 3) extra += EXTRA_PODIO[n - 1] * mult; return { base: (PREMIOS[lugar - 1] || 0) * mult, extra }; }
+// Cobra una partida: neones y caja (solo campeonatos), contadores, marcas, casco del primer título y misiones que se acaban de cumplir.
+export function cobrar(p, x, semilla, dia = 1) {
+  if (!tieneAuto(p, x.auto)) return { error: 'Ese auto no es tuyo.' }; if (p.semillas.includes(semilla)) return { error: 'Esa partida ya se cobró.', repetida: true };
+  const antes = MISIONES.map((m) => mision(p, m).lista), r = { neones: 0, desglose: [], caja: -1, casco: false, misiones: [], marcas: [] }, c = p.cont; p.semillas = [...p.semillas, semilla].slice(-80);
+  c.carreras += x.lugares.length; c.ganadas += x.lugares.filter((n) => n === 1).length; c.podios += x.lugares.filter((n) => n <= 3).length; c.rebases += x.rebases; c.rebufos += x.rebufos; c.embestidas += x.embestidas;
+  x.lugares.forEach((n, k) => { const id = x.pistas[k], m = p.mejor[id] || [30, 0, 0], t = x.tiempos[k] || 0, v = k === x.lugares.length - 1 ? x.vuelta : 0, nv = [Math.min(m[0], n), t && (!m[1] || t < m[1]) ? t : m[1], v && (!m[2] || v < m[2]) ? v : m[2]]; if (p.mejor[id] && (nv[0] < m[0] || nv[1] < m[1])) r.marcas.push(id); p.mejor[id] = nv; });
+  if (x.modo === 0) {
+    const { base, extra } = premioDe(x.lugar, x.lugares, x.copa); c.campeonatos += 1; r.desglose.push(['LUGAR', x.lugar, base]); if (extra) r.desglose.push(['PODIOS', x.lugares.filter((n) => n <= 3).length, extra]);
+    r.neones = base + extra; p.neones += r.neones; c.ganados += r.neones; r.caja = cajaDe(x.lugar, x.copa); if (r.caja >= 0) p.cajas = [...p.cajas, [r.caja, ((semilla ^ (c.campeonatos * 2654435761)) >>> 0) || 1]].slice(-60);
+    if (x.campeon) { c.titulos += 1; if (x.copa) c.leyendas += 1; if (!p.casco) { p.casco = dia; r.casco = true; } }
+  }
+  MISIONES.forEach((m, k) => { if (!antes[k] && mision(p, m).lista) r.misiones.push(m.id); }); return r;
+}
+// La Copa Leyenda se abre al ganar tu primer campeonato.
+export const abreLeyenda = (p) => p.cont.titulos > 0;
+
+// Un garaje jugado sin cuenta pasa a una cuenta nueva solo si cuadra: nadie pudo gastar más de lo que dan sus campeonatos.
+export function cuadra(p) {
+  const c = p.cont, gastado = p.autos.reduce((s, id) => s + Math.round((PRECIOS[id] || 0) * 0.75), 0), tope = c.campeonatos * (PREMIOS[0] + 3 * EXTRA_PODIO[0]) * 2 + cuantasCosas(p) * 600;
+  return c.ganados <= tope && p.neones + gastado <= c.ganados && cuantasCosas(p) + p.cajas.length <= c.campeonatos + p.autos.length - 2 && c.titulos <= c.campeonatos && c.carreras <= c.campeonatos * 3 + 4000 && c.rebases <= c.carreras * 60 && c.rebufos <= c.carreras * 40 && (!p.casco || c.titulos > 0);
+}

@@ -6,7 +6,7 @@
   "version": 1,
   "rankeable": false,
   "sinLimite": true,
-  "ayuda": "Tres carreras de 30 autos y una copa. Sales al final: rebasa para cargar el nitro, pégate atrás para tomar rebufo y toca la línea naranja para cargar gasolina en pits.",
+  "ayuda": "Tres carreras al azar, 30 autos y una copa. Pégate atrás para juntar rebufo, rebasa para cargar el nitro y para en pits. Gana neones, compra autos y vístelos en tu garaje.",
   "miniatura": "/juegos/ruta-neon/miniatura.png",
   "toque": "mitades",
   "controles": [
@@ -17,9 +17,21 @@
       "soltar": 110
     },
     {
+      "etiqueta": "FRENO",
+      "accion": 3,
+      "aria": "Freno ligero: iguala la velocidad del auto de adelante",
+      "soltar": 4,
+      "palanca": "izquierda",
+      "teclas": [
+        "ArrowDown",
+        "s",
+        "S"
+      ]
+    },
+    {
       "etiqueta": "NITRO",
       "accion": 2,
-      "aria": "Nitro",
+      "aria": "Nitro; en pits, salir",
       "palanca": true
     },
     {
@@ -34,5 +46,6 @@
     "centro": 110,
     "curva": 1.9
   },
+  "toqueHasta": 0.68,
   "kit": 2
 }

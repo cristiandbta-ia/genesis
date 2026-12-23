@@ -43,6 +43,10 @@ body[data-tipo="multi"] .pantalla{height:min(54vh,640px)}
 .sobre-pantalla .palanca.activa{opacity:.75}
 .sobre-pantalla .palanca-perilla{transition:transform .07s}
 .sobre-pantalla .palanca-botones{position:absolute;left:76.1%;top:87.2%;width:20%;pointer-events:auto}
+.sobre-pantalla .palanca-botones.izquierda{left:3.9%}
+.sobre-pantalla .palanca-boton{position:relative;touch-action:none;-webkit-touch-callout:none}
+.sobre-pantalla .palanca-boton::after{content:"";position:absolute;inset:-16%} /* el dedo no tiene que atinarle justo */
+.sobre-pantalla .palanca-boton.principal.avisa{background:rgba(124,255,79,.34);border-color:#eaffdf;opacity:1}
 .sobre-pantalla .palanca-boton.principal{width:100%;background:rgba(255,138,31,.16);border-color:rgba(255,255,255,.35);opacity:.7;font:12px var(--pixel)}
 #final-texto{white-space:pre-line}
 /* 1 vs 1: el resultado se lee de un vistazo */

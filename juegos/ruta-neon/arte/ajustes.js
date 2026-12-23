@@ -1,0 +1,10 @@
+// Ruta Neón · ajustes de este teléfono: palanca, música, efectos, vibración y consejos ya vistos. No cambian las reglas ni las repeticiones.
+const CLAVE = 'genesis.rutaneon.ajustes', NACE = () => ({ palanca: 1, musica: 2, efectos: 2, vibra: true, visto: {} });
+export const AJ = NACE(); let telefono = null;
+export function cargarAjustes(tel) { telefono = tel; const g = tel.leer(CLAVE, null); if (g && typeof g === 'object') for (const k of Object.keys(AJ)) if (typeof g[k] === typeof AJ[k]) AJ[k] = g[k]; }
+export const guardarAjustes = () => { if (telefono) telefono.escribir(CLAVE, AJ); };
+export const PALANCAS = ['SUAVE', 'NORMAL', 'DIRECTA'], CURVA = [2.5, 1.9, 1.4]; // qué tan rápido llega al tope al alejarse del centro
+export const NIVEL = [0, 0.5, 1], VOLUMEN = ['NO', 'BAJA', 'ALTA'];
+export const vibrar = (p) => { if (AJ.vibra && typeof navigator !== 'undefined' && navigator.vibrate) try { navigator.vibrate(p); } catch (_) { /* sin vibración */ } };
+// ¿Toca mostrar este consejo? Solo una vez en cada teléfono (y solo si hay dónde anotarlo).
+export function consejoNuevo(k) { if (!telefono || AJ.visto[k]) return false; AJ.visto[k] = 1; guardarAjustes(); return true; }

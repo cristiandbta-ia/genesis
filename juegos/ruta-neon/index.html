@@ -10,19 +10,14 @@
 <link rel="stylesheet" href="/comun/estilo.css">
 <link rel="stylesheet" href="/comun/maquina.css">
 <style>
-/* La pantalla ocupa todo lo que cabe: los controles van encima (palanca y nitro) y los menús se tocan. */
+/* La pantalla ocupa todo lo que cabe: los controles van encima (freno, palanca y nitro) y los menús se tocan en el lienzo. */
 main.juego{padding:4px 4px 12px;gap:4px}
 #titulo,.mandos{display:none!important}
 .pantalla{height:auto;width:var(--ancho,min(100vw - 8px,(100vh - 74px)*.5625,520px))}
 .pantalla canvas{border:0}
 main.juego:has(#final:not(.oculto)) .pantalla{width:min(100vw - 8px,(100vh - 300px)*.5625,520px);width:min(100vw - 8px,(100dvh - 300px)*.5625,520px)}
-/* Portada: el juego dibuja el fondo; aquí solo queda el botón */
-.inicio.con-portada{inset:0;background:none;justify-content:flex-end;padding:0 0 19%}
-.con-portada #inicio-titulo,.con-portada #inicio-texto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.con-portada #empezar{min-width:62%;min-height:58px;font:22px var(--pixel);color:#fff;text-shadow:2px 2px 0 #7a1560;letter-spacing:1px;border:3px solid #ffd0f4;border-radius:12px;background:linear-gradient(#ff6fd2,#d8249e);box-shadow:0 5px 0 #7a1560,0 0 26px rgba(255,61,203,.65);animation:late 1.5s ease-in-out infinite}
-.con-portada #empezar:active{transform:translateY(4px);box-shadow:0 1px 0 #7a1560,0 0 26px rgba(255,61,203,.65)}
-@keyframes late{50%{box-shadow:0 5px 0 #7a1560,0 0 44px rgba(255,61,203,.95)}}
-@media (prefers-reduced-motion:reduce){.con-portada #empezar{animation:none}}
+#clips{display:grid;gap:8px}
+#clips .boton{width:100%;text-align:left}
 </style>
 <script>
 // Ancho de la pantalla: lo que quepa. Si sale casi un múltiplo de la resolución del juego, se ajusta para que cada pixel quede parejo.
@@ -63,9 +58,11 @@ main.juego:has(#final:not(.oculto)) .pantalla{width:min(100vw - 8px,(100vh - 300
 </div>
 </section>
 <section class="tarjeta oculto" id="clip">
-<p class="etiqueta">CLIP PARA REELS · ÚLTIMOS 30 SEGUNDOS</p>
+<p class="etiqueta">GUARDAR VIDEO VERTICAL</p>
+<p>Se graba solo la carrera, sin los menús. El video dura lo mismo que el tramo que elijas.</p>
+<div id="clips"></div>
 <div class="acciones">
-<button type="button" class="boton" id="grabar">Guardar clip vertical</button>
+<button type="button" class="boton secundario" id="grabar">Solo los últimos 30 segundos</button>
 <a class="boton secundario oculto" id="bajar" download>Descargar clip</a>
 </div>
 </section>

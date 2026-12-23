@@ -3,17 +3,19 @@
 import * as M from './marco.js';
 import { familia, claveCosa, deTamano, COSAS } from './cosas.js';
 import { spriteAuto, CARROCERIAS } from './autos.js';
-import { hacerCapa, recibirCapa, NOMBRES_CAPAS } from './cielos.js';
+import { hacerCapa, recibirCapa } from './cielos.js';
 import { azarFijo } from './marco.js';
+import { fabricar } from '../sintes.js';
 
 const LISTO = new Map(), PIDIENDO = new Set(); // clave → sprite o familia de tamaños
 let cola = [], hilo = null, enviados = 0, sincrono = false; const ENVIAR = 2;
 export const enSincronia = (v) => { sincrono = v; };
 
-// Un trabajo: { k: clave, t: 'auto' | 'cosa' | 'capa', … }
+// Un trabajo: { k: clave, t: 'auto' | 'cosa' | 'capa' | 'son', … }
 export function hacer(j) {
   if (j.t === 'auto') return spriteAuto(j.id, j.g, j.a, { cabeceo: j.c === undefined ? 13 : j.c, alabeo: j.al || 0, exacto: true });
   if (j.t === 'cosa') return familia(j.tipo, j.v, j.esp);
+  if (j.t === 'son') return { d: fabricar(j.n, j.m, j.sr) }; // una nota de un instrumento (sintes.js)
   return hacerCapa(j.n, j.S);
 }
 const guardar = (j, r) => { if (j.t === 'capa') recibirCapa(j.n, j.S, r); LISTO.set(j.k, r); PIDIENDO.delete(j.k); };
@@ -45,7 +47,7 @@ export function trabajar(ms) {
 // ---------- autos: tamaños maestros forjados y tamaños intermedios sacados de ellos
 const MAESTROS = [12, 19, 30, 47, 75, 112, 146, 190], GIROS = [[0, 15], [0, 10, 20], [0, 7.5, 15, 22.5], [0, 5, 10, 15, 20, 27.5], [0, 5, 10, 15, 20, 27.5, 35], [0, 5, 10, 15, 20, 27.5, 35], [0, 5, 10, 15, 20, 25, 32, 40], [0, 5, 10, 15, 20, 25, 32, 40]], DIRECTO = 96; // de este ancho en adelante se escala directo del maestro: pasa rápido y no vale la pena afinarlo
 const claveAuto = (id, m, g) => `A|${id}|${m}|${g}`, trabajoAuto = (id, m, g) => ({ k: claveAuto(id, m, g), t: 'auto', id, g, a: MAESTROS[m] });
-const PESO = new Float32Array(64).fill(1); for (const c of [29, 30, 31, 32]) PESO[c] = 2.4; PESO[45] = 0.7;
+const PESO = new Float32Array(128).fill(1); for (const c of [29, 30, 31, 32]) PESO[c] = 2.4; PESO[45] = 0.7;
 const INTER = new Map(); let gasto = 0;
 export const nuevoCuadro = () => { gasto = 0; };
 const cercano = (l, g) => { let b = 0; for (let i = 1; i < l.length; i += 1) if (Math.abs(l[i] - g) < Math.abs(l[b] - g)) b = i; return b; };
@@ -63,8 +65,8 @@ export function auto(id, giro, ancho) {
 }
 
 // Tu auto: un dibujo exacto por cada posición del volante (gira y se ladea), y una vuelta completa para trompos, garaje y celebración.
-export const PASOS_MIO = 11, GRADOS_MIO = 3, anchoMio = () => Math.round(101.4 * M.S);
-const claveMio = (id, q) => `M|${id}|${M.S}|${q}`, trabajoMio = (id, q) => ({ k: claveMio(id, q), t: 'auto', id, g: q * GRADOS_MIO, a: anchoMio(), al: -q * 0.42 });
+export const PASOS_MIO = 11, GRADOS_MIO = 3, anchoMio = (id = '') => Math.round(101.4 * M.S * (id.startsWith('monster') ? 0.88 : 1)); // el monster se dibuja un poco más chico para que deje ver la ruta
+const claveMio = (id, q) => `M|${id}|${M.S}|${q}`, trabajoMio = (id, q) => ({ k: claveMio(id, q), t: 'auto', id, g: q * GRADOS_MIO, a: anchoMio(id), al: -q * 0.42 });
 export function mio(id, giro) {
   const q = Math.max(-PASOS_MIO, Math.min(PASOS_MIO, Math.round(giro / GRADOS_MIO))); if (sincrono && !LISTO.has(claveMio(id, q))) guardar(trabajoMio(id, q), hacer(trabajoMio(id, q)));
   for (let d = 0; d <= PASOS_MIO; d += 1) { const a = LISTO.get(claveMio(id, q - d)) || LISTO.get(claveMio(id, q + d)); if (a) return a; }
@@ -92,4 +94,4 @@ export function pedirPista(lista, capas, urgente = false) { // cosas de una pist
   pedir([...capas.map(trabajoCapa), ...[...n.values()].sort((a, b) => b.n - a.n).map((q) => q.j)], urgente);
 }
 export const pistaLista = (lista, capas) => capas.every((c) => LISTO.has(trabajoCapa(c).k)) && lista.every((q) => LISTO.has((q.arco ? trabajoCosa(`a_${q.arco}`, q.dato, false) : trabajoCosa(q.tipo, q.v, q.esp)).k));
-export { NOMBRES_CAPAS, azarFijo };
+export { azarFijo };

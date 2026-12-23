@@ -4,6 +4,7 @@ import { simDe, idActual, semanaDe } from '../_lib/juegos.js';
 import { simular, entradasValidas } from '../../juegos/motor.js';
 import { cargar, guardar, respuesta, insigniasDeTabla, ahoraMexico } from '../_lib/progreso.js';
 import { sumarMonedas } from '../_lib/monedas.js';
+import { pagarRuta } from '../_lib/rutaneon.js';
 import { registrarPartida, otorgar } from '../../comun/progreso.js';
 
 // Progreso de la cuenta con esta partida: XP de la moneda, insignias del juego y de la Gran Tabla.
@@ -56,6 +57,8 @@ export default async function handler(req, res) {
   // La Gran Tabla es para cuentas.
   const u = await usuarioDe(req);
   if (!u) return res.status(200).json({ ...base, aviso: 'invitado' });
+  // Ruta Neón: el premio del campeonato (neones, caja, misiones y trofeos) va al garaje de la cuenta.
+  if (t.j === 'ruta-neon') base.garaje = await pagarRuta(u, t.s, e);
   let nombre = null;
   try { const [p] = await sb(`perfiles?select=nombre_visible&id=eq.${u.id}`); nombre = p ? p.nombre_visible : null; } catch {}
 
