@@ -17,7 +17,10 @@ export { sonar } from './arte/sonido.js';
 const nuevaVista = () => ({ e: null, paso: 0, t: 0, fase: '', vx: 0, giro: 0, atras: 0, freno: 0, x: 0, vel: 0, adel: 0, vuelta: 1, choqueT: 0, roceT: 0, pit: 0, largada: 0, turboT: 0, pos: 30, posT: 0, vidas: 3, golpe: 0, aviso: null, flotan: [], riv: new Map(), foto: null, trompo: 0, enPits: false });
 let vis = nuevaVista();
 const avisar = (t1, c, t2 = null, dura = 80, tam = 24) => { vis.aviso = { t1, t2, c, desde: vis.t, dura, tam }; };
-const flotar = (t, c, x = 180, y = 440, tam = 9) => { const u = vis.flotan[vis.flotan.length - 1], q = u ? vis.t - u.desde : 99, yy = q < 22 ? Math.max(y - 60, u.y - (q / 50) * 34 - 15) : y; vis.flotan.push({ t, c, x, y: yy, tam, desde: vis.t }); if (vis.flotan.length > 4) vis.flotan.shift(); };
+const flotar = (t, c, x = 180, y = 440, tam = 9) => { // globos de texto; los repetidos seguidos se juntan en uno: «¡REBASE! ×3»
+  const u = vis.flotan[vis.flotan.length - 1], q = u ? vis.t - u.desde : 99; if (u && u.base === t && q < 40) { u.n += 1; u.t = `${t} ×${u.n}`; u.y -= (q / 50) * 34 - 4; u.desde = vis.t - 6; return; }
+  vis.flotan.push({ t, base: t, n: 1, c, x, y: q < 22 ? Math.max(y - 60, u.y - (q / 50) * 34 - 15) : y, tam, desde: vis.t }); if (vis.flotan.length > 3) vis.flotan.shift();
+};
 const HUMO = rgb(226, 214, 240), HUMO2 = rgb(150, 138, 176), NEGRO = rgb(46, 38, 60);
 
 function chispas(e, lado, n) { for (let k = 0; k < n; k += 1) soltar({ k: 'chispa', x: e.x + lado * 230, h: 60 + Math.random() * 90, w: e.dist + 10 + Math.random() * 50, vx: -lado * (3 + Math.random() * 14), vh: 6 + Math.random() * 12, vw: e.vel * (0.72 + Math.random() * 0.2), cae: 1, T: 16 + Math.random() * 12, r0: 6, r1: 6 }); }
