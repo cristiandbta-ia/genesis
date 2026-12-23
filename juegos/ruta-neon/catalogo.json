@@ -5,7 +5,9 @@
   "color": "--a1",
   "version": 1,
   "rankeable": false,
-  "ayuda": "30 autos y 5 vueltas: salen de a dos y tú al final. Rebasa para cargar el nitro. La gasolina llega a la penúltima vuelta: toca la línea naranja y entras a pits.",
+  "sinLimite": true,
+  "ayuda": "Tres carreras de 30 autos y una copa. Sales al final: rebasa para cargar el nitro, pégate atrás para tomar rebufo y toca la línea naranja para cargar gasolina en pits.",
+  "miniatura": "/juegos/ruta-neon/miniatura.png",
   "toque": "mitades",
   "controles": [
     {
@@ -31,5 +33,6 @@
     "niveles": 8,
     "centro": 110,
     "curva": 1.9
-  }
+  },
+  "kit": 2
 }

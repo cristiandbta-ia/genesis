@@ -19,6 +19,11 @@ const VARIANTES = {
     melodia: [[[0, 80, 1.5], [1.5, 77, 0.5], [2, 75, 1], [3, 72, 1]], [[0, 77, 1.5], [1.5, 73, 0.5], [2, 72, 2]],
       [[0, 84, 1], [1, 80, 1], [2, 79, 1.5], [3.5, 77, 0.5]], [[0, 75, 1.5], [1.5, 77, 0.5], [2, 79, 1], [3, 75, 1]]],
     bajo: [[0, 0.5, 0], [0.75, 0.4, 0], [1.5, 0.45, 12], [2, 0.5, 0], [2.75, 0.4, 0], [3, 0.45, 12], [3.5, 0.4, 0]], bombo: [0, 1.5, 2], caja: [1, 3], arpegio: [0, 2, 4, 3, 2, 3, 1, 2] },
+  // Cmaj9 - G6 - Am9 - Fmaj9, brillante y rápida (celebración del campeón)
+  vice_v: { bpm: 126, acordes: [[60, 64, 67, 71, 74], [55, 59, 62, 64, 71], [57, 60, 64, 67, 71], [53, 57, 60, 64, 67]], raices: [36, 43, 45, 41],
+    melodia: [[[0, 79, 0.75], [0.75, 84, 0.75], [1.5, 88, 1], [2.5, 86, 0.5], [3, 84, 1]], [[0, 83, 0.75], [0.75, 86, 0.75], [1.5, 91, 1.5], [3, 86, 1]],
+      [[0, 84, 0.75], [0.75, 88, 0.75], [1.5, 91, 1], [2.5, 88, 0.5], [3, 84, 1]], [[0, 81, 1], [1, 84, 1], [2, 86, 0.5], [2.5, 88, 1.5]]],
+    bajo: [[0, 0.45, 0], [0.5, 0.45, 12], [1, 0.45, 0], [1.5, 0.45, 12], [2, 0.45, 0], [2.5, 0.45, 12], [3, 0.45, 0], [3.5, 0.45, 12]], bombo: [0, 1, 2, 3], caja: [1, 3], arpegio: [0, 2, 4, 2, 1, 3, 4, 3] },
 };
 export const VARIANTE_DE_MAPA = ['vice', 'vice_c', 'vice_d'];
 const midi = (n) => 440 * 2 ** ((n - 69) / 12);
@@ -107,7 +112,7 @@ function compas(S, V, t, b) {
   if (b % 4 === 3) for (let k = 0; k < 4; k += 1) caja(S, t + 3.5 * pulso + (k * pulso) / 8, 0.22 + 0.08 * k); // redoble al cerrar la frase
 }
 
-// Llamar en cada paso del juego. variante: 'vice' | 'vice_c' | 'vice_d'. volumen: 0 a 1 (baja en pits, sube en la llegada).
+// Llamar en cada paso del juego. variante: 'vice' | 'vice_c' | 'vice_d' | 'vice_v'. volumen: 0 a 1 (baja en pits, sube en la llegada).
 export function tocar(ctx, variante, volumen = 0.9) {
   if (!ctx) return null;
   const S = mezcla(ctx), V = VARIANTES[variante] || VARIANTES.vice, ahora = ctx.currentTime;

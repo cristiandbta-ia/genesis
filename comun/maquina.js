@@ -236,7 +236,7 @@ async function grabarClip(r) {
   $('ver').disabled = true; $('grabar').disabled = true;
   corrida += 1; // detiene cualquier animación anterior al instante
   if (!listas[r.v || 1]) await usar(r.v); else usar(r.v);
-  const trozos = []; const rec = new MediaRecorder(lienzo.captureStream(60), { mimeType: tipo });
+  const trozos = []; const rec = new MediaRecorder(lienzo.captureStream(60), { mimeType: tipo, ...(lienzo.width > 360 ? { videoBitsPerSecond: 9e6 } : {}) }); // lienzo nítido: más calidad en el clip
   rec.ondataavailable = (ev) => ev.data.size && trozos.push(ev.data);
   const terminado = new Promise((x) => { rec.onstop = x; });
   $('aviso').textContent = 'Grabando el clip…';
