@@ -1,6 +1,6 @@
 // Ruta Neón · cómo se ve cada pista: relieve, escenarios, horas del día y qué hay a los lados. No cambia las reglas.
 // La hora avanza con la carrera: cada vuelta el cielo, la luz y las sombras son otras.
-import { largoMapa } from '../datos.js';
+import { largoMapa, zonaEn } from '../datos.js';
 import { azarFijo } from './marco.js';
 
 // Escenario: suelo (dos tonos y adornos), acera (franja entre bordillo y barrera), asfalto, bordillo, línea, mar (-1 izquierda, 1 derecha, 2 los dos), valla y fondos del horizonte.
@@ -94,7 +94,7 @@ export function cosasDe(M, barrera, curvas) {
     }
   });
   // salida y meta: gradas con público y banderas a los dos lados
-  for (let k = 0; k < 4; k += 1) for (const lado of [-1, 1]) { l.push({ w: 260 + k * 330, lat: lado * 2560, tipo: 'gradas', v: k, esp: lado > 0, escala: 1 }); if (k < 3) l.push({ w: L - 300 - k * 330, lat: lado * 2560, tipo: 'gradas', v: k + 1, esp: lado > 0, escala: 1 }); }
+  for (let k = 0; k < 4; k += 1) for (const lado of [-1, 1]) { l.push({ w: 260 + k * 330, lat: lado * 2560, tipo: 'gradas', v: k, esp: lado > 0, escala: 1 }); if (k < 3 && !ZONAS[zonaEn(M, L - 300 - k * 330)].hondo) l.push({ w: L - 300 - k * 330, lat: lado * 2560, tipo: 'gradas', v: k + 1, esp: lado > 0, escala: 1 }); }
   for (let k = 0; k < 6; k += 1) for (const lado of [-1, 1]) l.push({ w: k * 260 + 60, lat: lado * 1640, tipo: 'bandera', v: k + (lado > 0 ? 1 : 0), esp: false, escala: 0.9 });
   // curvas: tres flechas afuera antes de entrar y dos ya dentro
   let d0 = 0; for (const [largo, c] of M.tramos) { if (c) for (const q of [-700, -350, 0, 420, 840]) if (q < largo - 200) { const w = d0 + q, lado = c > 0 ? -1 : 1; if (w > 1300 && !(lado > 0 && enPits(w))) l.push({ w, lat: lado * (barrera(M, w, lado) + 130), tipo: c > 0 ? 'curvaD' : 'curvaI', v: 0, esp: false, escala: 1 }); } d0 += largo; }

@@ -38,7 +38,8 @@ function paso(e, M0, A) {
 }
 
 function actualizar(e, n) {
-  const A = AUTOS[e.auto], m = MAPAS[e.mapa]; if (vis.e !== e || e.paso < vis.paso) { vis = nuevaVista(); vis.e = e; vis.paso = e.paso; vis.adel = e.adel; vis.vuelta = e.vuelta; vis.pos = e.pos; vis.x = e.x; vis.vidas = e.vidas; PARTES.length = 0; vaciarFiesta(); n = Math.min(n, 1); }
+  const A = AUTOS[e.auto], m = MAPAS[e.mapa]; if (vis.e !== e || e.paso < vis.paso) { vis = nuevaVista(); vis.e = e; vis.paso = e.paso; for (const k of ['adel', 'vuelta', 'pos', 'x', 'vel', 'vidas', 'choqueT', 'roceT', 'pit', 'largada', 'turboT']) vis[k] = e[k]; // empezar a la mitad (repetición) no repite avisos viejos
+    PARTES.length = 0; vaciarFiesta(); n = Math.min(n, 1); }
   if (vis.fase !== e.fase) { cambioFase(e, vis.fase); vis.fase = e.fase; }
   if (n <= 0) return; vis.vx = e.fase === 'carrera' || e.fase === 'llegada' ? limite((e.x - vis.x) / n, -30, 30) : 0; if (e.vel < vis.vel - 0.45 * n && e.fase !== 'cuenta') vis.freno = 8; vis.x = e.x; vis.vel = e.vel;
   for (const q of e.rivales) { const r = vis.riv.get(q.k); if (!r) { vis.riv.set(q.k, { x: q.x, vx: 0, vel: q.vel, f: 0 }); continue; } r.vx = limite((q.x - r.x) / n, -18, 18); r.x = q.x; r.f = q.vel < r.vel - 0.3 * n ? 9 : Math.max(0, r.f - n); r.vel = q.vel; }

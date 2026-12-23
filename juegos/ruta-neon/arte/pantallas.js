@@ -76,7 +76,7 @@ function malecon(t, auto = T0) {
 export function portada(t) { malecon(t); letrero(t); if (t > 80) { const u = 0.5 + 0.5 * Math.sin(t * 0.07); texto('UN JUEGO DE GENESIS', 180, 616, { t: 7, g: 0.18, al: 'c', c: mez32(C.gris, C.blanco, Math.round(u * 32)), b: C.tinta, bg: 1.4 }); } }
 
 // ---------- menú principal
-const OPCIONES = [['CAMPEONATO', '3 CARRERAS · SUMA PUNTOS · LEVANTA LA COPA', 'copa', C.mag], ['CARRERA RÁPIDA', 'ELIGE LA PISTA Y TU AUTO', 'cuadros', C.azul], ['CÓMO SE JUEGA', null, 'pregunta', rgb(128, 72, 220)]];
+const OPCIONES = [['CAMPEONATO', '3 CARRERAS, PUNTOS Y UNA COPA', 'copa', C.mag], ['CARRERA RÁPIDA', 'ELIGE LA PISTA Y TU AUTO', 'cuadros', C.azul], ['CÓMO SE JUEGA', null, 'pregunta', rgb(128, 72, 220)]];
 let tFondo = 400;
 function menuPrincipal(e, t) {
   malecon(tFondo + t); letrero(400 + tFondo + t); OPCIONES.forEach(([n, sub, ic, c], k) => { const [x0, y, w, h] = Z_MENU[k], x = x0 + (1 - entra(t, 2 + k * 5, 18)) * 380, sel = e.foco === k; boton(x, y, w, h - 4, '', { c, sel, fase: t }); O(x + 32, y + h / 2 - 2, h * 0.34, mez32(c, C.tinta, 18)); icono(ic, x + 32, y + h / 2 - 2, h * 0.23, sel ? C.oro : C.blanco, mez32(c, C.tinta, 18)); texto(n, x + 60, y + (sub ? h / 2 - 17 : h / 2 - 8), { t: k === 2 ? 13 : 16, g: 0.21, c: C.blanco, so: mez32(c, C.tinta, 24), sf: 1.4 }); if (sub) texto(sub, x + 60, y + h / 2 + 7, { t: 6.4, g: 0.17, c: mez32(c, C.blanco, 25) }); P([x + w - 24, y + h / 2 - 9, x + w - 14 + (sel ? Math.sin(t * 0.15) * 2 : 0), y + h / 2 - 2, x + w - 24, y + h / 2 + 5], sel ? C.oro : C.blanco); });

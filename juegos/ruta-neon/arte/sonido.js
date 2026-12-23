@@ -7,7 +7,7 @@ const EQUIPOS = new WeakMap();
 function equipo(ctx) {
   let E = EQUIPOS.get(ctx); if (E) return E;
   const G = (v) => { const n = ctx.createGain(); n.gain.value = v; return n; }, F = (t, f, q) => { const n = ctx.createBiquadFilter(); n.type = t; n.frequency.value = f; n.Q.value = q; return n; };
-  const sal = G(0.85), comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.16; sal.connect(comp); comp.connect(ctx.destination);
+  const sal = G(1.3), comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.16; sal.connect(comp); comp.connect(ctx.destination);
   const n = ctx.sampleRate * 2, ruido = ctx.createBuffer(1, n, ctx.sampleRate), d = ruido.getChannelData(0); for (let i = 0; i < n; i += 1) d[i] = Math.random() * 2 - 1;
   const osc = (tipo, f) => { const o = ctx.createOscillator(); o.type = tipo; o.frequency.value = f; o.start(); return o; }, lazo = () => { const s = ctx.createBufferSource(); s.buffer = ruido; s.loop = true; s.start(0, Math.random()); return s; };
   const mot = G(0), motF = F('lowpass', 700, 1.6), o1 = osc('sawtooth', 60), o2 = osc('sawtooth', 60.5), o3 = osc('square', 30), g3 = G(0.6); o1.connect(motF); o2.connect(motF); o3.connect(g3); g3.connect(motF); motF.connect(mot); mot.connect(sal);
@@ -35,7 +35,7 @@ const EFECTO = {
 const CAMBIOS = [0, 6.5, 12, 17.5, 23, 29, 50];
 function maquina(E, e) { // motor, viento, chirridos, nitro y público según lo que pasa
   const t = E.ctx.currentTime, f = e.fase, ruta = f === 'carrera' || f === 'cuenta' || f === 'llegada', A = AUTOS[e.auto], v = e.vel, danza = f === 'fiesta' && e.faseT > 34 && e.faseT < 212; let m = 0; while (m < 5 && v > CAMBIOS[m + 1]) m += 1; const g = CAMBIOS[m], u = Math.min(1.1, (v - g) / (CAMBIOS[m + 1] - g)), acel = f === 'cuenta' ? 0.25 + 0.5 * Math.max(0, Math.sin(e.faseT * 0.11)) ** 3 : danza ? 0.85 + 0.12 * Math.sin(e.faseT * 0.3) : 0.42 + 0.58 * u, hz = (34 + 74 * acel + m * 3) * (A.id === 'pesado' ? 0.82 : A.id === 'ligero' ? 1.16 : 1) * (e.turboT > 0 ? 1.12 : 1);
-  a(E.o1.frequency, hz, t, 0.04); a(E.o2.frequency, hz * 1.008, t, 0.04); a(E.o3.frequency, hz / 2, t, 0.04); a(E.motF.frequency, 260 + 900 * acel + (e.turboT > 0 ? 900 : 0), t); a(E.mot.gain, ruta && e.pit !== 2 ? 0.075 : danza ? 0.09 : ruta ? 0.035 : 0, t, 0.08);
+  a(E.o1.frequency, hz, t, 0.04); a(E.o2.frequency, hz * 1.008, t, 0.04); a(E.o3.frequency, hz / 2, t, 0.04); a(E.motF.frequency, 260 + 900 * acel + (e.turboT > 0 ? 900 : 0), t); a(E.mot.gain, ruta && e.pit !== 2 ? 0.056 : danza ? 0.07 : ruta ? 0.026 : 0, t, 0.08);
   a(E.viento.gain, ruta ? Math.min(0.07, (v / 45) ** 2 * 0.12) + (e.suelo === 2 && v > 4 ? 0.12 : 0) : 0, t, 0.1); a(E.vF.frequency, e.suelo === 2 ? 260 : 420 + v * 16, t, 0.1); const patina = f === 'carrera' && e.pit === 0 && e.suelo === 0 && Math.abs(e.lat) > A.giro * 0.62 && v > A.vmax * 0.6; a(E.chir.gain, danza ? 0.085 : patina ? 0.04 : 0, t, 0.05); a(E.c1.frequency, danza ? 700 + 90 * Math.sin(e.faseT * 0.13) : 820, t);
   a(E.nitro.gain, e.turboT > 0 && f === 'carrera' ? 0.11 : 0, t, 0.08); a(E.nF.frequency, 900 + (e.turboT || 0) * 9, t, 0.1); const fiesta = f === 'fiesta' || f === 'cierre'; a(E.gente.gain, fiesta ? 0.12 + 0.04 * Math.sin(e.faseT * 0.05) : f === 'llegada' ? (e.posFinal <= 3 ? 0.1 : 0.05) : ruta && e.dist % 20000 < 1700 && e.dist > 0 ? 0.05 : 0, t, 0.3); a(E.gF.frequency, 950 + 160 * Math.sin((e.faseT || 0) * 0.021), t, 0.2);
 }
@@ -44,7 +44,7 @@ const callar = (E) => { const t = E.ctx.currentTime; for (const n of [E.mot, E.v
 export function sonar(e, ctx) {
   if (!ctx) return; const E = equipo(ctx), f = e.fase, v = f === 'fiesta' ? 'vice_v' : VARIANTE_DE_MAPA[f === 'menu' || f === 'ayuda' || f === 'pista' ? (f === 'pista' ? e.foco : 0) : e.mapa] || 'vice'; E.paso += 1;
   if (e.fin) { apagar(ctx, 2.5); callar(E); return; }
-  tocar(ctx, v, { menu: 0.75, ayuda: 0.55, pista: 0.75, auto: 0.75, previa: 0.8, cuenta: 0.55, llegada: 0.9, resultado: 0.7, general: 0.7, fiesta: 1, cierre: 0.8 }[f] || (e.pit === 2 ? 0.5 : 0.74));
+  tocar(ctx, v, { menu: 0.75, ayuda: 0.55, pista: 0.75, auto: 0.75, previa: 0.8, cuenta: 0.55, llegada: 0.9, resultado: 0.7, general: 0.7, fiesta: 1, cierre: 0.8 }[f] || (e.pit === 2 ? 0.45 : 0.64));
   if (E.paso % 3 === 0) maquina(E, e); if (e.ultimo && EFECTO[e.ultimo]) { EFECTO[e.ultimo](E); if (e.ultimo === 'adelanto' || e.ultimo === 'alras') destello(ctx, v, e.racha % 4); }
   if (f === 'fiesta') { const q = e.faseT + 20, c = e.faseT > 200 ? 20 : 34; if (q % c === 18) { golpe(E, 0.22); soplo(E, 5200, 2600, 0.5, 0.07, 0.6, 0.05); } if (e.faseT === 240) { golpe(E, 0.4); metal(E, 523, 1.6, 0.09); metal(E, 784, 1.6, 0.07, 0.05); metal(E, 1046, 1.8, 0.06, 0.1); } }
   if ((f === 'resultado' || f === 'general') && e.faseT < 40 && e.faseT % 4 === 0) tono(E, 1200 + e.faseT * 14, 1300 + e.faseT * 14, 0.03, 0.018); if (e.pit === 2 && e.paso % 14 === 0) tono(E, 240 + Math.random() * 60, 160, 0.09, 0.03, 'sine');
