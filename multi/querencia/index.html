@@ -45,8 +45,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .badge[hidden]{display:none}
 .badge{position:absolute;top:-6px;right:-4px;background:#e8483b;color:#fff;font-size:12px;min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;padding:0 5px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-#tray{position:fixed;left:0;right:0;bottom:calc(82px + env(safe-area-inset-bottom));display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;padding:8px 12px;justify-content:safe center;z-index:3;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#tray{position:fixed;left:0;right:0;bottom:calc(82px + env(safe-area-inset-bottom));display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;padding:8px 12px;justify-content:flex-start;z-index:3;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #tray[hidden]{display:none}
+/* Centrada con márgenes automáticos: si no cabe, empieza en la primera semilla. Con «center» un iPad sin soporte de «safe» dejaba las primeras fuera del alcance. */
+#tray>:first-child{margin-left:auto}#tray>:last-child{margin-right:auto}
 .seed{flex:none;border:0;background:var(--pill);border-radius:16px;padding:6px 10px;display:flex;align-items:center;gap:7px;box-shadow:0 3px 0 rgba(90,50,20,.2);font-weight:600;font-size:13px;text-align:left}
 .seed small{display:block;font-weight:500;opacity:.75;font-size:11.5px}
 .seed.sel{background:#ffe7b0;outline:3px solid var(--acc)}
@@ -159,7 +161,8 @@ body.land #side{right:auto;left:10px;top:auto;bottom:10px;transform:none;flex-di
 body.land #side button{width:40px;height:40px}
 body.land #bar{left:auto;right:0;bottom:0;padding:8px;gap:6px}
 body.land #bar>button{height:52px;min-width:62px;font-size:12px}
-body.land #tray{bottom:68px;left:auto;right:0;width:min(62vw,600px);justify-content:flex-start;padding:6px 10px}
+body.land #tray{bottom:68px;left:auto;right:0;width:min(62vw,600px);padding:6px 10px}
+body.land #tray>*{margin:0}
 body.land .seed{padding:4px 8px;gap:5px;font-size:12px}
 body.land .seed .ic{width:24px;height:24px}
 body.land .seed small{font-size:10.5px}
