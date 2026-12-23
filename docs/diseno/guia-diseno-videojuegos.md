@@ -82,6 +82,8 @@ El menú es la primera pantalla de juego, no un trámite.
 
 - Pilotos automáticos de varios niveles; medir lugar promedio, victorias, duración y abandonos.
 - Ajustar una palanca a la vez y volver a medir.
+- Si los rivales escalan con las características del jugador, las mejoras compradas no valen nada. Fijar primero contra qué se compite.
+- El piloto de pruebas debe usar cada mecánica nueva; si no, no la mide.
 - Comprobar que **jugar mejor gana más**. Referencia de Ruta Neón (72 carreras por nivel): destreza 0.2 ganó 7; 0.5 y 0.75, 19; 1.0, 18. Entre medio y experto casi no hay diferencia: **pendiente de revisar** si es el piloto o el techo de habilidad.
 - Todo recurso que se agota obliga a usarlo: ninguna estrategia gana sin cargar.
 

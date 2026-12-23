@@ -41,7 +41,8 @@ Propuesta: cruzar por completo la línea naranja y sostenerse ahí unos 0.25 s, 
 
 **Hoy:** 30 autos en las tres y siempre sales al final.
 
-**Decisión pendiente:** si el jugador queda entre los últimos 5, ¿queda eliminado o está protegido?
+**Decidido:** si el jugador queda entre los últimos 5, queda eliminado.
+Propuesta: el campeonato termina ahí y se cobra el premio del lugar en que quedó.
 
 ## 4. Vuelta visible
 
@@ -61,7 +62,7 @@ Propuesta: cruzar por completo la línea naranja y sostenerse ahí unos 0.25 s, 
 **Hoy:** no hay freno. El rebufo es automático al ir detrás y da hasta 9 % más de velocidad.
 
 **A resolver:**
-- Confirmar que «revises» significa «rebases».
+- **Decidido:** el impulso se activa al rebasar.
 - El motor del salón solo pone botones abajo a la derecha: hace falta una opción nueva para uno a la izquierda.
 - Acción nueva en `ACCIONES`, con aviso al soltar.
 - Cuántos puntos caben depende del auto (ver 6).
@@ -91,7 +92,30 @@ Propuesta: cruzar por completo la línea naranja y sostenerse ahí unos 0.25 s, 
 - **Un monster:** caro, rápido, 2 puntos. Recarga nitro al restregar sus costados con otros autos; el otro sale de la vía y pierde tiempo; el golpe lateral no le quita velocidad.
 - **Hoy:** 3 autos con velocidad tope 24 / 27 / 30.
 
-**Decisión pendiente:** cuánto más rápido es el caro, porque «muy rápido» choca con «sin ventajas abusivas». Propuesta: ±3 % entre los normales y +8–10 % el caro.
+**Decidido, puntos de velocidad:**
+
+| Auto | Puntos | Con 100 = Ligero de hoy (24) |
+|---|---|---|
+| Económico 1 (gratis) | 100 | 24.0 |
+| Económico 2 (gratis) | 100 | 24.0 |
+| Tercero | 102 | 24.5 |
+| Cuarto | 105 | 25.2 |
+| Monster | 115 | 27.6 |
+| Veloz | 130 | 31.2 |
+
+- Propuesta: anclar 100 en 24. El veloz queda apenas sobre el tope actual (30) y se puede reaccionar. Anclado en el Neón (27) llegaría a 35.
+- **Imprescindible:** hoy cada rival corre a una fracción de la velocidad de **tu** auto (`v: A.vmax * ritmo`). Con eso, un auto más rápido no da ventaja. La velocidad de los rivales debe ser fija.
+
+### Grabación y ritmo (decidido)
+- La grabación empieza en la salida de la primera carrera, sin menús ni selección.
+- Acortar un poco las pantallas entre carreras, sin tocar las carreras. Propuesta de tiempo máximo si nadie toca: llegada 4 → 3 s, tabla 15 → 8 s, general 15 → 8 s, presentación 5 → 4 s.
+- Medido (piloto, 12 campeonatos): las carreras suman ~198 s. Aun sin pantallas, un campeonato pasa de los 3 min de un Short. Opción: un clip por carrera (~70 s cada uno).
+
+### Dificultad (decidido)
+- Ganar debe depender de administrar bien el rebufo.
+- Volver a jugar con autos nuevos debe mejorar el resultado.
+- Está bien ganar poco con los autos económicos.
+- El piloto de pruebas tiene que aprender a frenar y usar el rebufo, o la simulación no mide nada.
 
 ### Dinero
 - Al terminar el campeonato se reclama un premio de monedas según el lugar.
@@ -126,9 +150,11 @@ Volver a medir después de los puntos 3 y 5: cambian rebases y rebufos.
 
 ## Choques con Genesis y con la técnica (resolver antes del punto 6 y 7)
 
-1. **Guardar progreso.** Monedas, garaje, misiones y casco necesitan persistir. Hoy el juego no puede guardar nada propio: `sim.js` no toca el navegador y el servidor repite la partida sin saber qué autos tienes. Hace falta ampliar el kit:
-   - en el teléfono: simple, pero se puede alterar y se pierde al cambiar de equipo;
-   - en la cuenta (servidor): más trabajo, y es lo correcto si el puntaje compite.
+1. **Guardar progreso. Decidido: en la cuenta.** Hoy el juego no puede guardar nada propio: `sim.js` no toca el navegador y el servidor repite la partida sin saber qué autos tienes. Falta:
+   - tablas en la base de datos (monedas, autos, decorativos, contadores de misiones);
+   - que el servidor calcule el premio al repetir la partida y confirme que el auto es tuyo;
+   - definir al invitado (propuesta: los 2 autos gratis, sin guardar compras);
+   - **no tocar la base sin el sí de un fundador**, y antes confirmar si la vista previa usa la misma del sitio real.
 2. **Gran Tabla.** Ruta Neón es `rankeable: false`, pero las partidas libres con cuenta sí entran a la tabla semanal. Un auto comprado daría ventaja ahí.
 3. **Monedas.** La guía dice que se ganan jugando y nadie compra puntos. ¿Monedas propias del juego o las de Genesis?
 4. **Cajas al azar y niños.** Hay perfiles de niño: conviene que un fundador decida.
