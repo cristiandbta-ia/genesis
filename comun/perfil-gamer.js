@@ -27,7 +27,7 @@ const BOLSA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 1
 const ESPADA_ICONO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3l2 0 0 2-10 10-2-2L19 3Z"/><path d="M6 13l5 5M8 16l-4 4M3 19l2 2" fill="none"/></svg>';
 const vitrina = (p, editable = false) => {
   const objetos = Array.isArray(p.decoracion) ? p.decoracion.slice(0, 6) : [];
-  const repisa = el('div', { className: 'gamer-repisa', title: 'Repisa: aquí van tus objetos decorativos' },
+  const repisa = el('div', { className: 'gamer-repisa', title: 'Tu repisa de objetos' },
     ...Array.from({ length: 6 }, (_, k) => {
       const o = objetos[k];
       if (o && o.dibujo && o.dibujo.tipo === 'calabaza') { const h = el('span', { className: 'gamer-hueco lleno con-dibujo', title: o.descripcion || o.nombre }); h.innerHTML = calabazaSVG(o.dibujo, 40); return h; }
@@ -95,10 +95,10 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   centro.append(el('p', { className: 'etiqueta', textContent: 'JUEGOS MÁS JUGADOS' }));
   if (juegos.length) {
     centro.append(el('div', { className: 'gamer-juegos' }, ...juegos.map((x) => {
-      const a = el('a', { className: 'gamer-juego', href: enlaceJuego(x.id) }, svg(portadaJuego(juegoDe(x.id)), 'gamer-portada'), el('strong', { textContent: x.juego }), el('span', { textContent: `${x.partidas} ${x.partidas === 1 ? 'partida' : 'partidas'}${x.mejor && !x.enLinea ? ` · mejor ${x.mejor}` : ''}` }));
+      const a = el('a', { className: 'gamer-juego', href: enlaceJuego(x.id) }, portadaJuego(juegoDe(x.id), 'gamer-portada'), el('strong', { textContent: x.juego }), el('span', { textContent: `${x.partidas} ${x.partidas === 1 ? 'partida' : 'partidas'}${x.mejor && !x.enLinea ? ` · mejor ${x.mejor}` : ''}` }));
       return a;
     })));
-  } else centro.append(el('p', { className: 'sub', textContent: propio ? 'Juega en el Salón y aquí salen tus favoritos.' : 'Aún no tiene partidas.' }));
+  } else centro.append(el('p', { className: 'sub', textContent: propio ? 'Aquí verás tus favoritos.' : 'Aún no tiene partidas.' }));
   // Actividad reciente y Sobre mí.
   const actividad = el('div', { className: 'gamer-caja' }, el('p', { className: 'etiqueta', textContent: 'ACTIVIDAD RECIENTE' }));
   if ((p.actividad || []).length) {
@@ -109,7 +109,7 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
     })));
   } else actividad.append(el('p', { className: 'sub', textContent: 'Todavía nada por aquí.' }));
   const sobre = el('div', { className: 'gamer-caja' }, el('p', { className: 'etiqueta', textContent: 'SOBRE MÍ' }),
-    p.nino ? el('p', { className: 'sub', textContent: 'Cuenta de niño: solo se ve su juego.' }) : !p.bio ? el('p', { className: 'sub', textContent: propio ? 'Escribe tu frase favorita con «Editar mi perfil».' : 'Sin frase todavía.' }) : null,
+    p.nino ? el('p', { className: 'sub', textContent: 'Cuenta de niño: solo se ve su juego.' }) : !p.bio ? el('p', { className: 'sub', textContent: propio ? 'Agrega tu frase en «Editar mi perfil».' : 'Sin frase todavía.' }) : null,
     (p.intereses || []).length ? el('div', { className: 'perfil-intereses' }, ...p.intereses.map((x) => el('span', { className: 'chip', textContent: (INTERESES.find(([k]) => k === x) || [x, x])[1] }))) : null,
     (p.redes || []).length ? el('div', { className: 'perfil-intereses gamer-redes' }, ...p.redes.map((u) => el('a', { className: 'chip', href: u, target: '_blank', rel: 'noopener noreferrer nofollow ugc', textContent: `${nombreRed(u)} ↗` }))) : null,
     el('p', { className: 'sub', textContent: `${p.partidas} ${p.partidas === 1 ? 'partida' : 'partidas'} · en Genesis desde ${new Date(p.desde).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}` }));

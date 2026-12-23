@@ -118,7 +118,7 @@ export async function abrirEditorVitrina(tipo, alGuardar = () => {}) {
     }
     cuerpo.append(el('p', { className: 'etiqueta', textContent: repisa ? 'TUS OBJETOS DECORATIVOS' : 'TUS ARMAS' }));
     if (!mios.length) {
-      cuerpo.append(el('p', { className: 'sub', textContent: repisa ? 'Aún no tienes objetos decorativos. Podrás conseguirlos más adelante en los juegos y en el Bazar.' : 'Aún no tienes armas. Cuando consigas una, aquí podrás ponerla junto a tu avatar.' }));
+      cuerpo.append(el('p', { className: 'sub', textContent: repisa ? 'Aún no tienes objetos. Pronto podrás conseguirlos.' : 'Aún no tienes armas. Pronto podrás conseguirlas.' }));
       return;
     }
     cuerpo.append(el('div', { className: 'vitrina-objetos' }, ...mios.map((o) => {

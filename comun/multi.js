@@ -27,8 +27,8 @@ const PPS = 60; const CADA_TIC = 5;
 const duelo = info.tipo === 'duelo';
 
 document.title = `${info.nombre} · Genesis`;
-$('titulo').textContent = `${info.nombre.toUpperCase()} · ${duelo ? '1 VS 1 EN LÍNEA' : 'EN EQUIPO EN LÍNEA'}`;
-$('sala-ayuda').textContent = `${info.ayuda} ${duelo ? 'Dos jugadores, cada uno en su teléfono.' : `De 1 a ${info.max} jugadores, cada uno en su teléfono.`}`;
+$('titulo').textContent = `${info.nombre.toUpperCase()} · ${duelo ? '1 VS 1' : 'EN EQUIPO'}`;
+$('sala-ayuda').textContent = `${info.ayuda} ${duelo ? '2 jugadores, cada quien en su teléfono.' : `1 a ${info.max} jugadores, cada quien en su teléfono.`}`;
 $('practicar').textContent = duelo ? 'Practicar contra la máquina' : 'Probar solo';
 
 // ---------- Identidad ----------
@@ -56,14 +56,14 @@ function pintarEspera() {
   $('empezar').classList.toggle('oculto', !anfitrion);
   $('empezar').disabled = faltan > 0;
   $('espera-texto').textContent = anfitrion
-    ? (faltan > 0 ? `Comparte el código ${codigo} o la invitación: falta ${faltan} jugador.` : `Listos ${jugadores.length} de ${info.max}. Cuando quieras, empieza.`)
-    : 'Estás en la sala. El anfitrión empieza la partida.';
+    ? (faltan > 0 ? `Invita a alguien con el código ${codigo}.` : `${jugadores.length} de ${info.max} en la sala. Empieza cuando quieras.`)
+    : 'Ya estás dentro. Espera a que empiece la partida.';
 }
 
 async function abrirCanal(cod) {
   if (canal) canal.cerrar();
   codigo = cod;
-  canal = await conectar(`genesis-${id}-${cod}`, alMensaje, () => { if (canal) aviso('Se cortó la conexión con la sala. Vuelve a entrar con el código.'); });
+  canal = await conectar(`genesis-${id}-${cod}`, alMensaje, () => { if (canal) aviso('Se cortó la conexión. Entra otra vez con el código.'); });
 }
 
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
@@ -89,7 +89,7 @@ async function unirse(cod) {
     anfitrion = false; jugadores = [];
     const nombre = miNombre();
     for (let k = 0; k < 4 && !jugadores.length; k += 1) { canal.enviar('hola', { id: miId, nombre }); await new Promise((r) => setTimeout(r, 1500)); }
-    if (!jugadores.length) { aviso(`No encontré la sala ${cod}. Revisa el código o pide que la vuelvan a crear.`); canal.cerrar(); canal = null; }
+    if (!jugadores.length) { aviso(`No encontré la sala ${cod}. Revisa el código.`); canal.cerrar(); canal = null; }
     else { history.replaceState(null, '', `?sala=${codigo}`); aviso(''); }
   } catch (err) { aviso(err.message); }
   $('unirse').disabled = false;
@@ -129,11 +129,11 @@ function alMensaje(evento, d) {
   } else if (evento === 'llena' && d.id === miId) { aviso(d.motivo || 'No pudiste entrar.'); jugadores = []; }
   else if (evento === 'empieza' && Array.isArray(d.jugadores) && d.jugadores.some((p) => p.id === miId)) { jugadores = d.jugadores; empezar(d.semilla); }
   else if (evento === 'tic' && enJuego) {
-    if (d.n !== tics.n + 1) { aviso('Se perdió parte de la partida por la conexión.'); }
+    if (d.n !== tics.n + 1) { aviso('La conexión falló y la partida se perdió.'); }
     tics.n = d.n; tics.paso = d.h; tics.ultimo = performance.now(); if (d.f) tics.final = true;
     for (const [p, j, a] of d.e || []) { if (!tics.entradas.has(p)) tics.entradas.set(p, []); tics.entradas.get(p).push([j, a]); }
     if (d.c) tics.controles.set(d.h, d.c);
-  } else if (evento === 'cierra') { aviso('El anfitrión cerró la sala.'); }
+  } else if (evento === 'cierra') { aviso('La sala se cerró.'); }
 }
 
 // ---------- Controles ----------
@@ -285,7 +285,7 @@ function empezar(semillaRecibida) {
     sim.avanzar(e, acciones); sonar(e);
     if (espia) espia(anfitrion ? 'anfitrion' : 'invitado', e);
     if (anfitrion && canal && (e.paso % CADA_TIC === 0 || e.fin)) { canal.enviar('tic', { n: seq++, h: e.paso, e: pendientes, c: e.paso % 60 === 0 || e.fin ? huella(e) : undefined, f: e.fin ? 1 : undefined }); pendientes = []; }
-    if (!anfitrion && tics.controles.has(e.paso)) { if (tics.controles.get(e.paso) !== huella(e)) aviso('La partida se desincronizó. Vuelvan a la sala.'); tics.controles.delete(e.paso); }
+    if (!anfitrion && tics.controles.has(e.paso)) { if (tics.controles.get(e.paso) !== huella(e)) aviso('La conexión falló. Vuelvan a la sala.'); tics.controles.delete(e.paso); }
   };
   const cuadro = (ahora) => {
     if (mia !== corrida) return;
@@ -295,7 +295,7 @@ function empezar(semillaRecibida) {
       // El invitado va unos pasos detrás del anfitrión; si se atrasa, acelera un poco.
       const meta = tics.final ? tics.paso : tics.paso - 2; if (meta - e.paso > 12) k += 2;
       for (; k > 0 && !e.fin && e.paso < meta; k -= 1) paso();
-      if (performance.now() - tics.ultimo > 4000 && !e.fin) aviso('Esperando al anfitrión…');
+      if (performance.now() - tics.ultimo > 4000 && !e.fin) aviso('Esperando…');
     }
     pantalla.dibujar(g, e, C, fuente, yo, jugadores.map((p) => p.nombre));
     if (e.fin && (anfitrion || e.paso >= tics.paso)) terminar(e); else requestAnimationFrame(cuadro);

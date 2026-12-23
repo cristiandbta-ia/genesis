@@ -15,7 +15,7 @@ async function perfilDe(id) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (!hayCuentas()) return res.status(503).json({ error: 'Las cuentas aún no están encendidas.' });
+  if (!hayCuentas()) return res.status(503).json({ error: 'Las cuentas no están disponibles ahora.' });
   const accion = (req.query && req.query.accion) || '';
   const b = req.body || {};
   try {
@@ -65,6 +65,6 @@ export default async function handler(req, res) {
     }
     return res.status(400).json({ error: 'Acción desconocida' });
   } catch (e) {
-    return res.status(502).json({ error: 'El servidor de cuentas no respondió. Intenta de nuevo.' });
+    return res.status(502).json({ error: 'No hubo respuesta. Intenta de nuevo.' });
   }
 }

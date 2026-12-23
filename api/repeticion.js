@@ -6,7 +6,7 @@ export default async function handler(req, res) {
   const de = q.de === 'marcas' ? 'marcas' : q.de === 'retos' ? 'retos' : null;
   const id = /^\d{1,15}$/.test(String(q.id || '')) ? q.id : null;
   if (!de || !id) return res.status(400).json({ error: 'Falta la partida.' });
-  if (!hayBaseDeDatos()) return res.status(503).json({ error: 'La Gran Tabla aún no está encendida.' });
+  if (!hayBaseDeDatos()) return res.status(503).json({ error: 'Las repeticiones no están disponibles ahora.' });
   try {
     const filtro = de === 'retos' ? '&valido=eq.true' : '';
     const [r] = await sbConVersion(`${de}?select=juego,version,semilla,entradas,puntos,nombre_visible&id=eq.${id}${filtro}`);

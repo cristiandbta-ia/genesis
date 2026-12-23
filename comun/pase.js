@@ -43,7 +43,7 @@ export function tarjetaComprado(p, { enlace = true } = {}) {
   const t = el('section', { className: 'tarjeta pase' },
     el('p', { className: 'etiqueta', textContent: `${p.nombre.toUpperCase()} · ${p.completo ? 'COMPLETO' : `${hechas(p)} DE ${p.misiones.length}`}` }),
     misiones(p),
-    el('p', { className: 'sub', textContent: p.completo ? 'Ganaste el logro del pase. Puedes comprar otro en la Tienda.' : premioTexto(p.premio || PASE_PREMIO) }));
+    el('p', { className: 'sub', textContent: p.completo ? '¡Completaste el pase! Ya puedes comprar otro.' : premioTexto(p.premio || PASE_PREMIO) }));
   if (enlace && p.completo) t.append(el('a', { className: 'boton secundario', href: '#mercado-tienda', textContent: 'Ir a la Tienda' }));
   return t;
 }
@@ -71,14 +71,14 @@ export async function pintarTiendaPase(id = 'tienda-pase') {
     el('p', {}, el('span', { className: 'ico-moneda dorada-mini', 'aria-hidden': 'true' }), ' 1 moneda dorada · 5 misiones de juegos'),
     misiones({ misiones: P.misiones.map((m) => ({ ...m, avance: 0, hecha: false })) }),
     el('p', { className: 'sub', textContent: premioTexto(PASE_PREMIO) }),
-    el('p', { className: 'sub', textContent: `Logros de pase: ${RAREZAS_PASE.map(([, n], k) => (k ? n : `${n} (ya disponible)`)).join(', ')}. Los demás pases llegan pronto.` }));
+    el('p', { className: 'sub', textContent: 'Pronto habrá pases más raros.' }));
   if (!d || d.sinCuenta) { t.append(el('a', { className: 'boton', href: '#perfil', textContent: 'Entra a tu cuenta para comprarlo' })); c.append(t); return; }
   if (d.pase && d.pase.completo) t.append(el('p', { className: 'sub', textContent: 'Ya completaste un pase común. Puedes comprar otro.' }));
   const comprar = el('button', { type: 'button', className: 'boton', textContent: 'Comprar por 1 moneda dorada' });
   const confirmar = el('div', { className: 'acciones oculto' },
     el('button', { type: 'button', className: 'boton', textContent: 'Sí, comprar' }),
     el('button', { type: 'button', className: 'boton secundario', textContent: 'Cancelar' }));
-  comprar.addEventListener('click', () => { comprar.classList.add('oculto'); confirmar.classList.remove('oculto'); aviso.textContent = 'Se paga con una moneda dorada guardada; si no tienes, con la de hoy.'; });
+  comprar.addEventListener('click', () => { comprar.classList.add('oculto'); confirmar.classList.remove('oculto'); aviso.textContent = 'Si no tienes doradas guardadas, se usa la de hoy.'; });
   confirmar.lastChild.addEventListener('click', () => { confirmar.classList.add('oculto'); comprar.classList.remove('oculto'); aviso.textContent = ''; });
   confirmar.firstChild.addEventListener('click', async () => {
     confirmar.firstChild.disabled = true; aviso.textContent = 'Comprando…';
