@@ -7,7 +7,7 @@ import { fondo } from './cielos.js';
 import { ZONAS } from './escenarios.js';
 import { paletaAuto, modeloDe } from './autos.js';
 import { luzPiso } from './estilo.js';
-import { trazosDe } from './letras.js';
+import { trazosDe, ancho } from './letras.js';
 import { C, CROMO, brillo, R, L, texto, entra, aparece } from './ui.js';
 import { MAPAS, AUTOS } from '../datos.js';
 
@@ -52,14 +52,24 @@ export function exhibe(id, look, grados, cx, cy, t, { ancho: an = ANCHO_GARAJE()
 export function mini(id, look, grados, cx, cy, an, t, { amb = [1, 0.97, 1.06], luces = false, urgente = true } = {}) { const j = pideVuelta(id, an, CABECEO, grados); if (!B.listo(j.k)) { B.pedir([j], urgente); return false; } exhibe(id, look, grados, cx, cy, t, { ancho: an, amb, luces }); return true; }
 export const pedirPortada = () => { B.pedir([{ k: `C|nubes|${M.S}`, t: 'capa', n: 'nubes', S: M.S }, { k: `C|ciudad|${M.S}`, t: 'capa', n: 'ciudad', S: M.S }], true); B.pedirPista([{ tipo: 'palmera', v: 0 }, { tipo: 'palmera', v: 1 }, { tipo: 'palmera', v: 2 }, { tipo: 'farol', v: 0 }, { tipo: 'farol', v: 0, esp: true }], [], true); };
 
-// Letrero: RUTA en cromo y NEÓN en tubo de luz que titila al encender
-const TUBO = trazosDe('NEÓN', 3.4);
-function tubo(x, y, u, on) { const l = (g, c) => { for (const q of TUBO) for (let k = 1; k < q.length; k += 1) { const [ax, ay] = q[k - 1], [bx, by] = q[k], inc = 0.16; L(x + ax * u + (12 - ay) * inc * u, y + ay * u, x + bx * u + (12 - by) * inc * u, y + by * u, c, g); } }; l(9.4, C.tinta); if (!on) { l(5.4, rgb(96, 34, 92)); l(2, rgb(150, 70, 140)); return; } for (const q of TUBO) for (let k = 1; k < q.length; k += 1) { const [ax, ay] = q[k - 1], [bx, by] = q[k]; brillo(x + ((ax + bx) / 2) * u + 4, y + ((ay + by) / 2) * u, 24, C.mag, 0.34); } l(6.2, rgb(226, 24, 156)); l(4, rgb(255, 96, 206)); l(1.7, rgb(255, 236, 250)); }
+// Letrero: PERSEVER en cromo y una Z de neón que titila al encender y suelta chispas
+const Z = trazosDe('Z'), INC = 0.18;
+function zeta(x, y, u, on, t) {
+  const px = (p) => [x + p[0] * u + (12 - p[1]) * INC * u, y + p[1] * u], l = (g, c) => { for (const q of Z) for (let k = 1; k < q.length; k += 1) { const [ax, ay] = px(q[k - 1]), [bx, by] = px(q[k]); L(ax, ay, bx, by, c, g); } };
+  l(13 * u / 6.7, C.tinta); if (!on) { l(7, rgb(96, 34, 92)); l(2.4, rgb(150, 70, 140)); return; }
+  for (const q of Z) for (let k = 1; k < q.length; k += 1) { const [ax, ay] = px(q[k - 1]), [bx, by] = px(q[k]); for (let s = 0; s <= 4; s += 1) brillo(ax + ((bx - ax) * s) / 4, ay + ((by - ay) * s) / 4, 3.3 * u, C.mag, 0.13); }
+  l(9 * u / 6.7, rgb(226, 24, 156)); l(6 * u / 6.7, rgb(255, 96, 206)); l(2.4 * u / 6.7, rgb(255, 236, 250));
+  if (mod(t, 96) < 14) { const v = Math.floor(t / 4); let [ax, ay] = px([8, 0]); for (let k = 1; k <= 7; k += 1) { const [bx0, by] = px([8 - (8 * k) / 7, (12 * k) / 7]), bx = bx0 + (((v * 7 + k * 13) % 9) - 4) * u * 0.32; L(ax, ay, bx, by, rgb(150, 230, 255), 2.2); L(ax, ay, bx, by, C.blanco, 0.9); ax = bx; ay = by; } }
+}
 export function letrero(t, y = 52, k = 1) {
-  const e = entra(t, 4, 22), on = t > 74 || (t > 34 && [1, 0, 0, 1, 0, 1, 1, 0, 1, 1][Math.floor((t - 34) / 4) % 10]), falla = t > 200 && mod(t, 610) < 9 && Math.floor(t / 3) % 2; const u = 4.55 * k, w = TUBO.ancho * u, x = 180 - w / 2 - 4;
-  for (let q = 0; q < 4; q += 1) { const a = aparece(t, 10 + q * 3, 20); R(180 - 176 * a, y + 14 + q * 7, 62 * a - q * 7, 2.6 - q * 0.4, [C.cian, C.azul, C.mag, C.nar][q]); R(180 + (114 + q * 7) * a, y + 14 + q * 7, 62 * a - q * 7, 2.6 - q * 0.4, [C.cian, C.azul, C.mag, C.nar][q]); }
-  texto('RUTA', 180 - (1 - e) * 330, y - 8, { t: 50 * k, g: 0.23, i: 0.2, al: 'c', c: CROMO, b: C.tinta, bg: 3, so: rgb(46, 60, 190), sf: 4 }); tubo(x, y + 60 * k, u, on && !falla);
-  if (t > 60) texto('CAMPEONATO LATINO · 30 PILOTOS · 6 PISTAS', 180, y + 128 * k, { t: 7, g: 0.18, al: 'c', c: C.blanco, b: C.tinta, bg: 1.6 });
+  const e = entra(t, 4, 22), on = t > 74 || (t > 34 && [1, 0, 0, 1, 0, 1, 1, 0, 1, 1][Math.floor((t - 34) / 4) % 10]), falla = t > 200 && mod(t, 610) < 9 && Math.floor(t / 3) % 2;
+  const o = { g: 0.23, i: 0.2 }; let ts = 50 * k; while (ancho('PERSEVER', { ...o, t: ts }) > 258 * k) ts -= 0.5;
+  const w = ancho('PERSEVER', { ...o, t: ts }), u = (ts * 1.75) / 12, x0 = 180 - (w + u * (8 + 12 * INC)) / 2 + 1, y0 = y + 24, zx = x0 + w - 1, zy = y0 + ts - u * 12 + 10;
+  texto('PERSEVER', x0 - (1 - e) * 330, y0, { ...o, t: ts, c: CROMO, b: C.tinta, bg: 3, so: rgb(46, 60, 190), sf: 4 });
+  const a = aparece(t, 16, 24), ly = y0 + ts + 8, largo = (zx - x0) * a; R(zx - largo, ly - 1.5, largo, 8, C.tinta); R(zx - largo + 2, ly, largo, 2.4, C.mag); R(zx - largo + 2, ly + 3.6, largo, 2, C.cian);
+  if (a > 0.9) for (let q = 0; q < 7; q += 1) brillo(x0 + 16 + (q * (zx - x0 - 24)) / 6, ly + 2, 18, C.cian, 0.15);
+  zeta(zx, zy, u, on && !falla, t);
+  if (t > 60) { const s = 'GRAN PREMIO AMÉRICA LATINA', p = { t: 10 * k, g: 0.18, e: 2.6 * k }; while (ancho(s, p) > 326 * k) p.e -= 0.1; texto(s, 180, ly + 17, { ...p, al: 'c', c: C.blanco, b: C.tinta, bg: 1.6 }); }
 }
 // auto: { modelo, look }. giro: grados del auto estacionado
 export function malecon(t, auto, { giro = 214, previo = null } = {}) {

@@ -125,8 +125,8 @@ export function preparar() { if (pedido) return; pedido = true; B.pedirRivales()
 
 // ---------- lo que llama el motor
 export function dibujar(g, e, colores, fuente, resto = 0) {
-  const t0 = typeof performance === 'undefined' ? 0 : performance.now(); preparar(); B.nuevoCuadro(); const f = e.fase, n = vis.e === e ? e.paso - vis.paso : 1; actualizar(e, n); vis.paso = e.paso; if (repetida === e) vis.repite = true; const t = e.faseT + (e.fin ? 0 : resto);
-  if (f === 'listo') { M.px.fill(C.tinta); texto('RUTA NEÓN', 180, 304, { t: 24, g: 0.22, i: 0.18, al: 'c', c: CROMO, so: C.morado, sf: 2.4 }); }
+  globalThis.quitarCarga?.(); const t0 = typeof performance === 'undefined' ? 0 : performance.now(); preparar(); B.nuevoCuadro(); const f = e.fase, n = vis.e === e ? e.paso - vis.paso : 1; actualizar(e, n); vis.paso = e.paso; if (repetida === e) vis.repite = true; const t = e.faseT + (e.fin ? 0 : resto);
+  if (f === 'listo') { M.px.fill(C.tinta); texto('PERSEVER Z', 180, 304, { t: 24, g: 0.22, i: 0.18, al: 'c', c: CROMO, so: C.morado, sf: 2.4 }); }
   else if (f === 'sorteo') CARTEL.sorteo(e, t);
   else if (f === 'previa') presentacion(e, resto);
   else if (f === 'cuenta' || f === 'carrera' || f === 'llegada') { carrera(e, resto); if (f === 'llegada') TABLAS.llegada(e, t, vis); else tablero(e, vis.t + resto, vis, e.vel); }
@@ -143,7 +143,7 @@ export const zonas = (e) => (e.fase === 'cuenta' || e.fase === 'carrera' ? null 
 export const sensibilidad = () => CURVA[AJ.palanca]; // curva de la palanca elegida en los ajustes
 const lugar = (n) => `${n}.º`;
 export function resumen(e) {
-  if (e.modo === 0) return e.campeon ? `¡Campeón de ${e.copa ? 'la Copa Leyenda' : 'Ruta Neón'}!` : e.lugares.length ? `${e.eliminado ? 'Eliminado' : 'Terminaste'} en el ${lugar(lugarFinal(e))} lugar · Carreras: ${e.lugares.map(lugar).join(', ')}` : 'Campeonato';
+  if (e.modo === 0) return e.campeon ? `¡Campeón de ${e.copa ? 'la Copa Leyenda' : 'Persever Z'}!` : e.lugares.length ? `${e.eliminado ? 'Eliminado' : 'Terminaste'} en el ${lugar(lugarFinal(e))} lugar · Carreras: ${e.lugares.map(lugar).join(', ')}` : 'Campeonato';
   return `${lugar(e.posFinal || e.pos)} en ${MAPAS[e.mapa].nombre.charAt(0)}${MAPAS[e.mapa].nombre.slice(1).toLowerCase()} · ${e.adel} rebases`;
 }
 // Lo que se puede grabar: el campeonato desde que arranca la primera carrera, y cada carrera suelta. Nunca los menús.

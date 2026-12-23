@@ -106,7 +106,7 @@ export function vestibulo(ctx) {
     pagando() { V.pantalla = 'pagando'; V.t0 = T.t; T.baja = null; }, sinPlata() { return abrirCon('sinPlata'); },
     terminar(d) { const q = V.banco.cobrar(d), vacio = { neones: 0, desglose: [], caja: -1, casco: false, misiones: [], marcas: [] }; V.cobro = { e: d.e, r: q.r.error ? vacio : q.r, antes: q.antes, estado: V.banco.donde === 'cuenta' ? null : true }; q.confirma.then((v) => { if (V.cobro) V.cobro.estado = v; }).catch(() => { if (V.cobro) V.cobro.estado = false; }); neonesVistos = q.antes.neones; V.ir('cobro'); sfx(d.e.campeon ? 'compra' : 'premio'); return new Promise((r) => { termina = r; }); },
     dibujar(g, ms) {
-      const t0 = performance.now(); T.t = ms * N0; if (!ahora) V.t0 = T.t; ahora = ms; preparar(); pide(); B.nuevoCuadro(); if (V.banco.avisa) { avisa(V.banco.avisa); V.banco.avisa = null; } limpiar(); const t = T.t - V.t0; (PANTALLAS[V.pantalla] || P_.menu)(t); telon(V.pantalla === 'portada' ? 99 : t); avisos(T.t); B.trabajar(10); volcar(g); medir(performance.now() - t0);
+      globalThis.quitarCarga?.(); const t0 = performance.now(); T.t = ms * N0; if (!ahora) V.t0 = T.t; ahora = ms; preparar(); pide(); B.nuevoCuadro(); if (V.banco.avisa) { avisa(V.banco.avisa); V.banco.avisa = null; } limpiar(); const t = T.t - V.t0; (PANTALLAS[V.pantalla] || P_.menu)(t); telon(V.pantalla === 'portada' ? 99 : t); avisos(T.t); B.trabajar(10); volcar(g); medir(performance.now() - t0);
     },
     sonar(audio) { sonarMenu(audio, TEMA[V.pantalla] || null, T.sonidos.splice(0)); }, callar() { callarMenu(); }, puntero, tecla, V,
   };

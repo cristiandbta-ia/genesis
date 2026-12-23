@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <meta name="robots" content="noindex">
-<title>Ruta Neón · Genesis</title>
+<title>Persever Z · Genesis</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/comun/estilo.css">
@@ -20,7 +20,17 @@ html:has(#final.oculto),body:has(#final.oculto){overscroll-behavior:none}
 main.juego:has(#final:not(.oculto)) .pantalla{width:min(100vw - 8px,(100vh - 300px)*.5625,520px);width:min(100vw - 8px,(100dvh - 300px)*.5625,520px)}
 #clips{display:grid;gap:8px}
 #clips .boton{width:100%;text-align:left}
+/* Pantalla de carga: tapa el lienzo hasta que el juego pinta su primer cuadro */
+#carga{position:absolute;inset:0;z-index:5;background:#1a0f3d url(/juegos/ruta-neon/carga.webp) center/cover;transition:opacity .35s}
+#carga i{position:absolute;left:18%;right:18%;bottom:7%;height:8px;border:2px solid #fff;border-radius:6px;overflow:hidden}
+#carga i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#35f0ff,#ff3fbf);transform-origin:left;animation:carga 1.6s cubic-bezier(.2,.7,.3,1) both}
+@keyframes carga{from{transform:scaleX(.04)}to{transform:scaleX(1)}}
+#carga.fuera{opacity:0;pointer-events:none}
 </style>
+<script>
+// La carga se quita cuando el juego dibuja, pero se deja ver al menos 1.6 s; si algo falla, a los 9 s no estorba.
+(() => { const t0 = Date.now(); let ya = false; const fuera = () => { const c = document.getElementById('carga'); if (c) { c.classList.add('fuera'); setTimeout(() => c.remove(), 400); } }; window.quitarCarga = () => { if (ya) return; ya = true; setTimeout(fuera, Math.max(0, 1600 - (Date.now() - t0))); }; setTimeout(fuera, 9000); })();
+</script>
 <script>
 // Ancho de la pantalla: lo que quepa. Si sale casi un múltiplo de la resolución del juego, se ajusta para que cada pixel quede parejo.
 (() => { const medir = () => { const d = devicePixelRatio || 1, m = Math.min(innerWidth - 8, (innerHeight - 74) * 0.5625, 520) * d, k = Math.floor(m / 540) * 540; document.documentElement.style.setProperty('--ancho', `${(k && k / m > 0.92 ? k : m) / d}px`); }; medir(); addEventListener('resize', medir); })();
@@ -38,9 +48,10 @@ main.juego:has(#final:not(.oculto)) .pantalla{width:min(100vw - 8px,(100vh - 300
 <span id="modo" class="oculto"></span>
 </header>
 <main class="juego">
-<p class="etiqueta" id="titulo">RUTA NEÓN</p>
+<p class="etiqueta" id="titulo">PERSEVER Z</p>
 <div class="pantalla">
-<canvas id="lienzo" width="1080" height="1920" role="img" aria-label="Juego Ruta Neón"></canvas>
+<canvas id="lienzo" width="1080" height="1920" role="img" aria-label="Juego Persever Z, Gran Premio América Latina"></canvas>
+<div id="carga" aria-hidden="true"><i></i></div>
 <div class="inicio oculto" id="inicio">
 <p class="etiqueta" id="inicio-titulo"></p>
 <p id="inicio-texto"></p>
