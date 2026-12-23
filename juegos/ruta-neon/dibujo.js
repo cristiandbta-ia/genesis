@@ -100,7 +100,7 @@ function presentacion(e, resto) { // la cámara nace adelante de la parrilla y r
 // ---------- pasar el cuadro al lienzo
 let cv = null, cx = null, img = null, de = null;
 export function volcar(g) {
-  if (typeof document === 'undefined') { g.fillRect(0, 0, 360, 640); return; }
+  if (typeof document === 'undefined' || typeof ImageData === 'undefined') { g.fillRect(0, 0, 360, 640); return; } // en las pruebas no hay lienzo de verdad
   if (!cv) { cv = document.createElement('canvas'); cx = cv.getContext('2d', { alpha: false }); } if (de !== M.px) { de = M.px; cv.width = M.W; cv.height = M.H; img = new ImageData(new Uint8ClampedArray(M.px.buffer), M.W, M.H); }
   cx.putImageData(img, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(cv, 0, 0, 360, 640);
 }

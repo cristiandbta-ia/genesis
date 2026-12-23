@@ -158,11 +158,13 @@ const palanca = info.palanca ? armarPalanca() : null;
 // ---------- Sonido (solo si la máquina lo trae; nace con un toque del jugador) ----------
 let audio = null; let mezclaAudio = null;
 function encenderSonido() {
-  if (!pantalla.sonar) return; if (audio) { if (audio.state === 'suspended') audio.resume().catch(() => {}); return; }
+  if (!pantalla.sonar) return; if (audio) { if (audio.state !== 'running') audio.resume().catch(() => {}); return; }
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { audio = null; return; }
   // Para grabar con sonido (juegos con «clips»): lo que el juego manda a la salida pasa antes por esta mezcla.
   if (pantalla.clips) try { mezclaAudio = audio.createGain(); mezclaAudio.connect(audio.destination); Object.defineProperty(audio, 'destination', { value: mezclaAudio, configurable: true }); } catch (_) { mezclaAudio = null; }
 }
+// Una llamada o cambiar de app deja el sonido detenido (en iPhone, «interrumpido»): vuelve con el siguiente toque, también a media partida.
+for (const t of ['pointerup', 'touchend', 'keydown']) document.addEventListener(t, () => { if (audio && audio.state !== 'running') audio.resume().catch(() => {}); });
 const sonar = (e) => { if (audio && pantalla.sonar) { try { pantalla.sonar(e, audio); } catch (_) {} } };
 
 // ---------- Animación: solo una a la vez (ver dos veces no mezcla partidas) ----------

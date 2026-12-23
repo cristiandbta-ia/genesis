@@ -41,5 +41,10 @@ Para quien vaya a cambiarlo. Todo el arte, la música y los sonidos salen del c�
 
 - `node pruebas/ruta-neon.test.js`: reglas, garaje, servidor con base falsa, dos teléfonos, trampas, todas las pantallas y todo el sonido.
 - `node kit/genesis-kit.mjs probar ruta-neon` y `simular ruta-neon`.
+- `JSDOM_DIR=/ruta node pruebas/interfaz.test.js`: juega todas las máquinas del salón, incluida esta con su vestíbulo, y compara cada repetición. Correrla cuando cambie `comun/maquina.js`.
 - En un navegador de verdad, siempre. Tres errores del 22-dic solo aparecieron ahí: la caja que no abría (el reloj de la pantalla no empezaba en cero) y dos fallas de sonido que el motor tapa con un `try`. Ya tienen su prueba.
 - `?finura=1` o `?finura=1.5` en la dirección fija la calidad para comparar.
+
+## Tráiler
+
+`herramientas/trailer-ruta-neon.mjs` y `.py` arman un video vertical de 52 s con momentos reales del juego, su música y sus efectos. Al cambiar el arte o las reglas se vuelve a generar; si cambian las reglas, hay que buscar momentos nuevos (los tramos dependen de la semilla).

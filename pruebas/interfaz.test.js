@@ -73,15 +73,18 @@ for (const j of JUEGOS) {
   // 1) Partida libre tocando los botones de la máquina.
   const { w, fotos } = await probarMaquina(j, `/juegos/${j.id}/`);
   const d = w.document;
-  if (!visible(w, 'inicio')) throw new Error(`${j.id}: no mostró la pantalla de inicio`);
+  // Juegos con vestíbulo (opción del motor): sus menús se dibujan en el lienzo y con Enter se sigue el camino principal hasta la partida.
+  const vestibulo = typeof (await import(`../juegos/${j.id}/dibujo.js`)).vestibulo === 'function', enter = () => d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
+  if (vestibulo) { if (visible(w, 'inicio')) throw new Error(`${j.id}: con vestíbulo no debe salir la pantalla de inicio`); for (let v = 0; v < 12 && !fotos.juego.length; v += 1) { await bombear(8); enter(); await espera(); await espera(); await bombear(3); } if (!fotos.juego.length) throw new Error(`${j.id}: el vestíbulo no llevó a la partida`); }
+  else if (!visible(w, 'inicio')) throw new Error(`${j.id}: no mostró la pantalla de inicio`);
   if (j.rankeable && !/modo=reto/.test((d.getElementById('usar-dorada') || {}).href || '')) throw new Error(`${j.id}: no ofrece usar la moneda dorada aquí`);
-  d.getElementById('empezar').click();
+  if (!vestibulo) d.getElementById('empezar').click();
   await espera(); await espera();
-  const botones = [...d.querySelectorAll('#mandos button, .palanca-boton')];
-  if (botones.length !== j.controles.length) throw new Error(`${j.id}: faltan botones`);
+  const botones = [...d.querySelectorAll('#mandos button')];
+  if (botones.length !== j.controles.length || d.querySelectorAll('.palanca-boton').length !== j.controles.filter((c) => c.palanca).length) throw new Error(`${j.id}: faltan botones`);
   let k = 0;
-  await bombear(2000, () => {
-    k += 1;
+  await bombear(vestibulo ? 4000 : 2000, () => {
+    k += 1; if (vestibulo && k % 12 === 0 && !visible(w, 'mandos')) enter(); // premio y menús de cierre
     if (k % 3 === 0) botones[k % botones.length].dispatchEvent(new w.Event('pointerdown', { cancelable: true }));
     return visible(w, 'final');
   });
@@ -131,7 +134,7 @@ for (const j of JUEGOS) {
   const ent = [[40, -1], [100, 1], [160, 1], [230, -1]];
   const total = simular(v1, 31337, ent);
   const enlace = `/juegos/carrera/?modo=ver#r=${Buffer.from(JSON.stringify({ s: 31337, e: ent })).toString('base64url')}`;
-  const { w, fotos } = await probarMaquina(JUEGOS[0], enlace);
+  const { w, fotos } = await probarMaquina(JUEGOS.find((j) => j.id === 'carrera'), enlace);
   await bombear(2000, () => visible(w, 'final'));
   if (fotos.repeticion.length !== total.paso || !/idéntica/.test(w.document.getElementById('aviso').textContent)) throw new Error('la repetición vieja de Fichas no se vio igual: ' + w.document.getElementById('aviso').textContent);
   console.log('repetición vieja de Fichas: se ve con sus reglas');

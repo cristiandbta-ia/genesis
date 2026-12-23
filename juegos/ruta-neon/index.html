@@ -13,7 +13,7 @@
 /* La pantalla ocupa todo lo que cabe: los controles van encima (freno, palanca y nitro) y los menús se tocan en el lienzo. */
 main.juego{padding:4px 4px 4px;gap:4px}
 #aviso:empty{display:none}
-body:has(#final.oculto):has(#clip.oculto){overscroll-behavior:none}
+html:has(#final.oculto),body:has(#final.oculto){overscroll-behavior:none}
 #titulo,.mandos{display:none!important}
 .pantalla{height:auto;width:var(--ancho,min(100vw - 8px,(100vh - 74px)*.5625,520px))}
 .pantalla canvas{border:0}
