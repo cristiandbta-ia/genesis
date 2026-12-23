@@ -24,7 +24,7 @@ export async function pintarCatalogo(idCaja = 'catalogo') {
   c.textContent = '';
   const cuerpo = el('div', {}, el('p', { className: 'sub', textContent: 'Cargando…' }));
   const caja = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'CATÁLOGO DE JUEGOS' }),
-    el('p', { className: 'sub', textContent: 'Juegos de afuera que recomienda la comunidad. Califícalos, reséñalos y di si los compraste.' }), cuerpo);
+    el('p', { className: 'sub', textContent: 'Juegos de otros sitios que recomienda la comunidad.' }), cuerpo);
   c.append(caja);
   let d;
   try { d = await api(null, `/api/biblioteca?catalogo=1&orden=${orden}${buscar ? `&buscar=${encodeURIComponent(buscar)}` : ''}`); } catch (err) { cuerpo.textContent = err.message; return; }
@@ -39,7 +39,7 @@ export async function pintarCatalogo(idCaja = 'catalogo') {
   cuerpo.append(f);
   // Publicar.
   if (d.cuenta && !d.nino) cuerpo.append(formularioPublicar(d.generos, idCaja));
-  else if (!d.cuenta) cuerpo.append(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para publicar un juego o dejar tu reseña.' }));
+  else if (!d.cuenta) cuerpo.append(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para publicar o reseñar.' }));
   if (!d.juegos.length) { cuerpo.append(el('p', { className: 'sub', textContent: buscar ? 'No hay juegos con ese nombre.' : 'Aún no hay juegos. ¡Publica el primero!' })); return; }
   const lista = el('div', { className: 'cat-lista' });
   for (const j of d.juegos) {
@@ -58,8 +58,8 @@ function formularioPublicar(generos, idCaja) {
   const titulo = el('input', { maxLength: 60, required: true, placeholder: 'Nombre del juego' });
   const genero = el('select', {}, ...generos.map((g) => el('option', { value: g, textContent: g })));
   const desc = el('textarea', { maxLength: 500, rows: 3, placeholder: '¿De qué se trata? (opcional)' });
-  const link = el('input', { maxLength: 300, required: true, inputMode: 'url', autocapitalize: 'off', placeholder: 'Link de dónde está (tienda o página oficial)' });
-  const trailer = el('input', { maxLength: 300, inputMode: 'url', autocapitalize: 'off', placeholder: 'Link del trailer o video demo (opcional)' });
+  const link = el('input', { maxLength: 300, required: true, inputMode: 'url', autocapitalize: 'off', placeholder: 'https:// (tienda o página oficial)' });
+  const trailer = el('input', { maxLength: 300, inputMode: 'url', autocapitalize: 'off', placeholder: 'https:// (opcional)' });
   const av = el('p', { className: 'sub', role: 'status' });
   const f = el('form', { className: 'formulario' },
     el('label', {}, 'Nombre', titulo), el('label', {}, 'Género', genero), el('label', {}, 'Descripción', desc),

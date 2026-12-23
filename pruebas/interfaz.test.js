@@ -96,7 +96,7 @@ for (const j of JUEGOS) {
   d.getElementById('ver').click();
   await bombear(2000, () => !d.getElementById('ver').disabled);
   if (fotos.repeticion.length !== fotos.juego.length || fotos.repeticion.some((x, i) => x !== fotos.juego[i])) throw new Error(`${j.id}: la repetición no es idéntica ${fotos.repeticion.length} vs ${fotos.juego.length} primera distinta ${fotos.repeticion.findIndex((x, i) => x !== fotos.juego[i])}`);
-  if (!/idéntica/.test(d.getElementById('aviso').textContent)) throw new Error(`${j.id}: no confirmó la repetición: ${d.getElementById('aviso').textContent}`);
+  if (!/^Repetición: \d/.test(d.getElementById('aviso').textContent)) throw new Error(`${j.id}: no confirmó la repetición: ${d.getElementById('aviso').textContent}`);
   // 3) Ver dos veces seguidas no mezcla dos partidas.
   d.getElementById('ver').disabled = false; d.getElementById('ver').click(); await bombear(3); d.getElementById('ver').disabled = false; d.getElementById('ver').click();
   fotos.repeticion = [];
@@ -119,7 +119,7 @@ for (const j of JUEGOS) {
   d.getElementById('empezar').click();
   for (let k = 0; k < 6; k += 1) await espera();
   await bombear(3000, () => visible(w, 'final'));
-  if (!/RETO VALIDADO/.test(d.getElementById('final-titulo').textContent)) throw new Error('reto: ' + d.getElementById('final-titulo').textContent + ' ' + d.getElementById('final-texto').textContent);
+  if (!/PARTIDA REGISTRADA/.test(d.getElementById('final-titulo').textContent)) throw new Error('reto: ' + d.getElementById('final-titulo').textContent + ' ' + d.getElementById('final-texto').textContent);
   if (navegaciones.includes('/juegos/ritmo/?modo=reto')) throw new Error('la moneda dorada mandó a otra máquina');
   console.log('moneda dorada: se usó en Ritmo y el servidor validó la partida');
 }
@@ -133,7 +133,7 @@ for (const j of JUEGOS) {
   const enlace = `/juegos/carrera/?modo=ver#r=${Buffer.from(JSON.stringify({ s: 31337, e: ent })).toString('base64url')}`;
   const { w, fotos } = await probarMaquina(JUEGOS[0], enlace);
   await bombear(2000, () => visible(w, 'final'));
-  if (fotos.repeticion.length !== total.paso || !/idéntica/.test(w.document.getElementById('aviso').textContent)) throw new Error('la repetición vieja de Fichas no se vio igual: ' + w.document.getElementById('aviso').textContent);
+  if (fotos.repeticion.length !== total.paso || !/^Repetición: \d/.test(w.document.getElementById('aviso').textContent)) throw new Error('la repetición vieja de Fichas no se vio igual: ' + w.document.getElementById('aviso').textContent);
   console.log('repetición vieja de Fichas: se ve con sus reglas');
 }
 
@@ -250,7 +250,7 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   if (d.querySelectorAll('#tabla-chips .chip').length !== RANKEABLES.length) throw new Error('faltan opciones en la Gran Tabla');
   if (!d.querySelector('.avisos .aviso-insignia') || !d.querySelector('.avisos .aviso-xp')) throw new Error('abrir la Gran Tabla no avisó la insignia ni la experiencia');
   if (d.querySelectorAll('#tabla-modos .chip').length !== 4) throw new Error('la Gran Tabla debería tener 4 secciones');
-  if (!/no está encendida/.test(d.getElementById('tabla-lista').textContent)) throw new Error('tabla sin base: ' + d.getElementById('tabla-lista').textContent);
+  if (!/no está disponible ahora/.test(d.getElementById('tabla-lista').textContent)) throw new Error('tabla sin base: ' + d.getElementById('tabla-lista').textContent);
   d.querySelectorAll('#tabla-chips .chip')[2].click(); await espera(); await espera();
   if (!/COMPETITIVO · TORRE/.test(d.getElementById('tabla-titulo').textContent)) throw new Error('chip de máquina no cambió la tabla');
   d.querySelectorAll('#tabla-modos .chip')[2].click(); await espera(); await espera();

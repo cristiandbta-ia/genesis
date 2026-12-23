@@ -221,7 +221,7 @@ export async function abrirNube(juego, baseInvitado, { soloTelefono = ['respaldo
   if (!filas) clavesAnteriores.length = 0; // sin señal no se toca nada: se revisa la próxima vez
   const anteriores = clavesAnteriores.map((k) => telefono.getItem(k)).filter(Boolean);
   if (actual || granjas.length || anteriores.length) invitado = { actual, granjas, anteriores, soloSiMayor };
-  m.alConflicto = () => avisoConflicto(textoConflicto || 'Esta partida se guardó después desde otro dispositivo. Para no perder nada, carga la versión más reciente.', async () => {
+  m.alConflicto = () => avisoConflicto(textoConflicto || 'Hay una versión más reciente de otro dispositivo. Cárgala para no perder nada.', async () => {
     const ok = await m.recargar(); if (ok) location.reload(); return ok;
   });
   return {

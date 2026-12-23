@@ -39,7 +39,7 @@ function pintar() {
   if (!datos.conCuenta) { c.append(el('section', { className: 'tarjeta' }, el('p', { textContent: 'Entra a tu cuenta para escribir en la revista.' }), el('a', { className: 'boton', href: '/#perfil', textContent: 'Ir a Perfil' }))); return; }
   if (!datos.puede) { c.append(el('section', { className: 'tarjeta' }, el('p', { textContent: 'Para escribir en la revista, date de alta como creador.' }), el('a', { className: 'boton', href: '/#perfil-creadores', textContent: 'Ir a Creadores' }))); misPromos(c); return; }
   pestanas();
-  if (!datos.activa) aviso('La redacción se activa con un cambio en la base de datos que falta aplicar. Puedes ver los formatos, pero aún no guardar.');
+  if (!datos.activa) aviso('La redacción no está disponible ahora.');
   if (editando) return editor(c);
   if (vista === 'revisar') return revisar(c);
   if (vista === 'promos') return promos(c);

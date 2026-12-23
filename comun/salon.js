@@ -2,7 +2,7 @@
 import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, monedasDeCuenta } from './genesis.js';
 import { refrescarBarra } from './barra.js';
 import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, prepararCanje, esDelEquipo, pintarEquipo } from './mercado.js';
-import { ARTE } from './arte.js';
+import { portadaJuego, miniaturaDe } from './arte.js';
 import { pintarPaseComprado } from './pase.js';
 import { pintarMiGamer } from './perfil-gamer.js';
 import { pintarGrupos } from './grupos.js';
@@ -41,9 +41,10 @@ window.addEventListener('hashchange', mostrar);
 // ---------- Salón ----------
 function maquina(j, enLinea = false) {
   const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/juegos/${j.id}/` });
-  if (j.miniatura) a.append(el('img', { className: 'miniatura', src: j.miniatura, alt: '', width: 88, height: 88, loading: 'lazy', decoding: 'async' }));
-  else a.innerHTML = `<svg width="64" height="88" viewBox="0 0 64 88" aria-hidden="true"><rect x="6" y="0" width="52" height="88" rx="4" fill="var(${j.color})"/><rect x="10" y="4" width="44" height="12" fill="var(--pantalla)"/><rect x="12" y="20" width="40" height="36" fill="var(--pantalla)"/>${ARTE[j.id] || ''}<circle cx="22" cy="66" r="4" fill="var(--tinta)"/><circle cx="40" cy="66" r="3" fill="var(--pantalla)"/><circle cx="48" cy="66" r="3" fill="var(--pantalla)"/></svg>`;
-  a.append(el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'genero', textContent: j.genero }), enLinea ? el('span', { className: 'costo', textContent: j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores` }) : precio(j.costo || 1));
+  const jugadores = j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores`;
+  a.append(el('span', { className: 'marco' }, portadaJuego(j), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : precio(j.costo || 1)),
+    el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: j.lema || '' }), el('span', { className: 'genero', textContent: j.genero })));
+  a.style.setProperty('--color', `var(${j.color})`);
   return a;
 }
 // Costo de una máquina: la moneda plateada y cuántas cuesta.
@@ -57,10 +58,10 @@ async function pintarSalon() {
   const doradaLibre = srv ? srv.dorada : dorada.disponible();
   const elegir = $('reto-maquinas'); elegir.textContent = '';
   if (!doradaLibre) {
-    $('reto-texto').textContent = 'Ya la usaste. Mañana tienes otra.';
+    $('reto-texto').textContent = 'Ya la usaste. Mañana recibes otra.';
   } else {
-    $('reto-texto').textContent = 'Una partida al día en la máquina que elijas.';
-    for (const j of RANKEABLES) elegir.append(el('a', { className: 'boton secundario', href: `/juegos/${j.id}/?modo=reto`, textContent: j.nombre }));
+    $('reto-texto').textContent = 'Elige una máquina y juega por un lugar en la Gran Tabla.';
+    for (const j of RANKEABLES) elegir.append(el('a', { className: 'mini', href: `/juegos/${j.id}/?modo=reto` }, portadaJuego(j), el('span', { textContent: j.nombre })));
   }
   const m = $('maquinas'); m.textContent = '';
   for (const j of JUEGOS) m.append(maquina(j));
@@ -117,7 +118,7 @@ const inicial = (n) => (String(n || 'J').trim()[0] || 'J').toUpperCase();
 function tono(n) { let h = 0; for (const ch of String(n || '')) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; }
 function avatar(nombre, juego) {
   const a = el('span', { className: 'avatar', textContent: juego ? '' : inicial(nombre) });
-  if (juego) { const j = juegoPorId(juego); a.classList.add('avatar-maquina'); a.style.background = `var(${(j || {}).color || '--a1'})`; }
+  if (juego) { const j = juegoPorId(juego); a.classList.add('avatar-maquina'); if (j) a.style.backgroundImage = `url(${miniaturaDe(j)})`; }
   else a.style.background = `hsl(${tono(nombre)} 70% 45%)`;
   a.setAttribute('aria-hidden', 'true'); return a;
 }
@@ -136,7 +137,7 @@ function miNombre() { const s = cuenta.actual(); return (s && s.perfil && s.perf
 function filasTabla(c, t, vacio) {
   c.textContent = '';
   const juegoTabla = t && t.juego;
-  if (!t || !t.activa) { c.append(el('p', { className: 'tabla-vacia', textContent: 'La Gran Tabla aún no está encendida.' })); return; }
+  if (!t || !t.activa) { c.append(el('p', { className: 'tabla-vacia', textContent: 'La Gran Tabla no está disponible ahora.' })); return; }
   if (!t.filas.length) {
     const v = el('div', { className: 'tabla-vacia' }, el('span', { className: 'trofeo', textContent: '🏆' }), el('p', { textContent: vacio }));
     if (t.tipo !== 'personal' && juegoTabla && juegoPorId(juegoTabla)) v.append(el('a', { className: 'boton', href: `/juegos/${juegoTabla}/`, textContent: t.tipo === 'competitivo' ? 'Jugar con moneda dorada' : 'Jugar' }));
@@ -214,7 +215,7 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
     try { t = await fetch('/api/tabla?tipo=personal', { headers: await cuenta.cabeceras() }).then((r) => r.json()); } catch (_) { t = null; }
     if (modoTabla !== 'personal') return;
     if (!t || !t.activa || t.sinCuenta) { personalLocal($('tabla-lista')); return; }
-    filasTabla($('tabla-lista'), t, 'Aún no tienes puntajes en la Gran Tabla. ¡Juega una partida!');
+    filasTabla($('tabla-lista'), t, 'Aún no tienes puntajes. ¡Juega una partida!');
     return;
   }
   // Semanal: la semana actual o la pasada, con el premio de cada lugar al cerrar.
@@ -233,7 +234,7 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
     $('tabla-titulo').textContent = `${t.temporada.nombre.toUpperCase()} · ${nombreDe(juego).toUpperCase()}`;
     $('tabla-sub').textContent = t.temporada.cerrada ? `Cerró el ${t.temporada.fin}.` : t.temporada.cierre_oficial ? `Top 100 del ${t.temporada.inicio} al ${t.temporada.cierre_corte}. Premios el ${new Date(t.temporada.cierre_oficial).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}.` : `Top 100 desde el ${t.temporada.inicio}.`;
   }
-  const vacio = { competitivo: `Nadie ha usado su moneda dorada en ${nombreDe(juego)}. ¿Serás el primero?`, libre: `Aún no hay partidas en ${nombreDe(juego)}. ¿Serás el primero?`, semana: cualSemana === 'pasada' ? 'Nadie jugó esta máquina la semana pasada.' : 'Nadie ha marcado puntos esta semana. ¿Serás el primero?' }[modo];
+  const vacio = { competitivo: 'Esta tabla está vacía. ¡Estrénala!', libre: 'Esta tabla está vacía. ¡Estrénala!', semana: cualSemana === 'pasada' ? 'Nadie jugó aquí la semana pasada.' : 'Nadie ha jugado aquí esta semana. ¡Estrénala!' }[modo];
   filasTabla($('tabla-lista'), t, vacio);
 }
 
@@ -243,7 +244,7 @@ let filtroRepes = '';
 async function pintarMejoresDeHoy(c) {
   const t = await leerTabla('tipo=hoy');
   c.textContent = '';
-  if (!t || !t.activa || !t.filas.length) { c.append(el('p', { className: 'sub', textContent: 'Cuando alguien use su moneda dorada hoy, aquí verás la mejor partida de cada máquina.' })); return; }
+  if (!t || !t.activa || !t.filas.length) { c.append(el('p', { className: 'sub', textContent: 'Aún no hay partidas doradas hoy. ¡Juega la primera!' })); return; }
   for (const f of t.filas) {
     const fila = el('div', { className: 'fila-repe' });
     fila.append(el('p', {}, el('strong', { textContent: nombreDe(f.juego) }), ` · ${f.nombre_visible || 'Jugador'} · ${f.puntos} puntos`));
@@ -259,7 +260,7 @@ function pintarRepeticiones() {
   chips($('repes-chips'), [['', 'Todas'], ...JUEGOS.filter((j) => con.includes(j.id)).map((j) => [j.id, j.nombre])], filtroRepes, (v) => { filtroRepes = v; pintarRepeticiones(); });
   const c = $('repes-cuerpo'); c.textContent = '';
   const ver = lista.filter((r) => !filtroRepes || r.j === filtroRepes);
-  if (!ver.length) { c.append(el('p', { textContent: 'Aún no tienes partidas guardadas. Juega una en el Salón.' })); return; }
+  if (!ver.length) { c.append(el('p', { textContent: 'Aún no hay partidas. Juega una en el Salón.' })); return; }
   for (const r of ver) {
     const fila = el('div', { className: 'fila-repe' });
     fila.append(el('p', {}, el('strong', { textContent: nombreDe(r.j) }), ` · ${r.puntos} puntos${r.reto ? ' · Reto' : ''} · ${r.fecha}`));
@@ -334,7 +335,7 @@ async function pintarColeccion(grupo = grupoColeccion) {
     d.style.setProperty('--color', COLOR_DIFICULTAD[x.dificultad] || 'var(--a1)');
     // Siempre dice lo que pide; la ganada se ilumina.
     d.append(medalla(x, tiene), el('strong', { textContent: x.nombre }),
-      el('span', { className: tiene ? 'logro' : 'vacia', textContent: !tiene && x.pronto ? `Próximamente · ${x.como}` : !tiene && x.otorga ? `La otorga el equipo · ${x.como}` : x.como }),
+      el('span', { className: tiene ? 'logro' : 'vacia', textContent: !tiene && x.pronto ? `Pronto · ${x.como}` : !tiene && x.otorga ? `La da el equipo · ${x.como}` : x.como }),
       el('span', { className: 'insignia-xp', textContent: `${DIFICULTAD[x.dificultad] || ''} · +${x.xp} XP` }));
     c.append(d);
   }
@@ -345,18 +346,17 @@ for (const [id, poner] of [['coleccion-grupo', (v) => { grupoColeccion = v; }], 
 }
 async function pintarVistas() {
   const c = $('vistas-cuerpo'); c.textContent = '';
-  if (!cuenta.actual()) { c.append(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para ver cuántas personas ven tus partidas.' })); return; }
+  if (!cuenta.actual()) { c.append(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para verlo.' })); return; }
   let v = null; try { v = await (await fetch('/api/vista', { headers: await cuenta.cabeceras() })).json(); } catch (_) { v = null; }
-  if (!v || !v.activo || v.sinCuenta) { c.append(el('p', { className: 'sub', textContent: 'Aún no se pueden contar las vistas.' })); return; }
-  c.append(el('p', { textContent: `${v.total} vistas en total · ${v.estaSemana} esta semana · ${v.porPagar} XP te llegan el lunes.` }));
-  if (!v.filas.length) { c.append(el('p', { className: 'sub', textContent: 'Todavía nadie ha visto tus partidas. Comparte tu mejor repetición.' })); return; }
+  if (!v || !v.activo || v.sinCuenta) { c.append(el('p', { className: 'sub', textContent: 'No está disponible ahora.' })); return; }
+  c.append(el('p', { textContent: `${v.total} vistas · ${v.estaSemana} esta semana · +${v.porPagar} XP el lunes` }));
+  if (!v.filas.length) { c.append(el('p', { className: 'sub', textContent: 'Comparte tu mejor repetición para que la vean.' })); return; }
   const tb = el('table', { className: 'tabla' });
   for (const f of v.filas) { const tr = tb.insertRow(); tr.insertCell().textContent = `${nombreDe(f.juego)} · ${f.puntos} puntos`; tr.insertCell().textContent = `${f.vistas} ${f.vistas === 1 ? 'vista' : 'vistas'}`; }
   c.append(tb);
 }
 async function pintarNumeros() {
   const c = $('numeros'); c.textContent = '';
-  c.append(el('p', { textContent: `${bolsa().saldo} de plata · moneda dorada ${dorada.disponible() ? 'disponible' : 'usada hoy'}` }));
   // Con cuenta: lo que guarda tu cuenta, sin perder lo que jugaste antes en este teléfono.
   const t = estadisticas.leer();
   let deCuenta = false;
@@ -377,15 +377,15 @@ async function pintarNumeros() {
   for (const j of [...JUEGOS, ...MULTI.filter((m) => m.tipo === 'equipo' && !m.prueba)]) { const x = t[j.id] || { partidas: 0, mejor: 0 }; const tr = tb.insertRow(); tr.insertCell().textContent = j.nombre; tr.insertCell().textContent = x.partidas; tr.insertCell().textContent = x.partidas ? x.mejor : '—'; }
   const srv = await monedasDeCuenta();
   c.textContent = '';
-  c.append(el('p', { textContent: `${srv ? srv.saldo : bolsa().saldo} de plata (50 más cada día que entras) · moneda dorada ${(srv ? srv.dorada : dorada.disponible()) ? 'disponible' : 'usada hoy'}${srv ? ' · se guardan en tu cuenta' : ''}` }));
-  c.append(tb, el('p', { className: 'sub', textContent: deCuenta ? 'Estos números se guardan en tu cuenta y se ven en cualquier teléfono donde entres.' : 'Estos números viven en este teléfono. Entra a tu cuenta para guardarlos en ella.' }));
+  c.append(el('p', { textContent: `${srv ? srv.saldo : bolsa().saldo} de plata · moneda dorada ${(srv ? srv.dorada : dorada.disponible()) ? 'lista' : 'usada hoy'}` }));
+  c.append(tb, el('p', { className: 'sub', textContent: deCuenta ? '' : 'Entra a tu cuenta para no perder tu avance.' }));
 }
 function verForm(id) { $('f-crear').classList.toggle('oculto', id !== 'f-crear'); $('f-entrar').classList.toggle('oculto', id !== 'f-entrar'); }
 function pintarPerfil(p) {
   const c = $('perfil-cuerpo'); c.textContent = '';
-  if (!p) { c.append(el('p', { textContent: 'Juegas como invitado: tu plata vive en este teléfono.' })); verForm('f-crear'); return; }
+  if (!p) { c.append(el('p', { textContent: 'Juegas como invitado. Crea tu cuenta para guardar tu avance y competir.' })); verForm('f-crear'); return; }
   verForm(null);
-  c.append(el('p', { textContent: `Hola, ${p.nombre}. Tu moneda dorada y tus marcas de la semana entran a la Gran Tabla con este nombre.` }));
+  c.append(el('p', { textContent: `¡Hola, ${p.nombre}!` }));
   const b = el('button', { className: 'boton secundario', type: 'button', textContent: 'Cerrar sesión' });
   b.addEventListener('click', () => { cuenta.salir(); $('perfil-aviso').textContent = 'Cerraste sesión.'; pintarPerfil(null); pintarSalon(); refrescarBarra(); actualizarEquipo(); });
   c.append(el('a', { className: 'boton', href: '/jugador/', textContent: 'Ver mi perfil público' }), b);

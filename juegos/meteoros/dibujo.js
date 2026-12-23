@@ -1,6 +1,7 @@
 import { ANCHO, ALTO, CARRILES, NAVE_Y, PISO_Y, xCarril, MAX_BOMBAS, TRIPLE_PASOS, NOVEDAD, OLEADA, CALMA } from './sim.js';
 import { musica } from '../../comun/musica.js';
-import { fondo, brillo, sinBrillo, puntos, cuadros, texto } from '../pantalla.js';
+import { brillo, sinBrillo, puntos, cuadros, texto } from '../pantalla.js';
+import { lamina, trama, disco, nave } from '../texturas.js';
 const AVISO = { bomba: '¡BOMBA!', triple: 'TRIPLE DISPARO', reparar: 'ESCUDO REPARADO' };
 
 function bono(g, C, b) {
@@ -20,36 +21,43 @@ function roca(g, C, r, x, t, color) {
   const giro = r.y / 90 + r.c, n = BULTOS.length;
   const borde = (rad) => { g.beginPath(); for (let k = 0; k < n; k += 1) { const a = giro + (k / n) * Math.PI * 2; const b = rad * BULTOS[(k + r.c * 3 + r.max) % n]; const px = x + Math.cos(a) * b, py = r.y + Math.sin(a) * b; if (k) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); };
   brillo(g, color, 10); g.fillStyle = r.golpe > 0 ? C.tinta : color; borde(t + 2); g.fill(); sinBrillo(g);
-  g.fillStyle = C.fondo; borde(t - 3); g.fill();
+  // Cuerpo de piedra: tono oscuro del mismo color, con luz arriba a la izquierda.
+  g.fillStyle = '#1A0F2E'; borde(t - 2); g.fill();
+  g.save(); borde(t - 2); g.clip(); g.globalAlpha = 0.34; g.fillStyle = color; g.fillRect(x - t, r.y - t, t * 2, t * 2); g.globalAlpha = 0.3; g.beginPath(); g.arc(x - t * 0.35, r.y - t * 0.4, t * 0.85, 0, 7); g.fill(); g.restore();
   // Cráteres: dos o tres huecos con borde del color de la roca.
   g.strokeStyle = color; g.lineWidth = 1.5;
   for (let k = 0; k < Math.min(3, r.max); k += 1) { const a = giro * 0.7 + 0.9 + k * 2.1, d = t * 0.58; g.beginPath(); g.arc(x + Math.cos(a) * d, r.y + Math.sin(a) * d, Math.max(1.8, t * 0.14), 0, Math.PI * 2); g.stroke(); }
-  g.fillStyle = color; for (let k = 0; k < r.hp; k += 1) { g.beginPath(); g.arc(x - (r.hp - 1) * 4 + k * 8, r.y, 3.2, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = C.tinta; for (let k = 0; k < r.hp; k += 1) { g.beginPath(); g.arc(x - (r.hp - 1) * 4 + k * 8, r.y, 3.2, 0, Math.PI * 2); g.fill(); }
   if (r.parte) { g.strokeStyle = C.tinta; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 2, r.y - t + 3); g.lineTo(x + 3, r.y - 2); g.lineTo(x - 1, r.y + 3); g.lineTo(x + 2, r.y + t - 3); g.stroke(); }
 }
 
+// Espacio con una nebulosa y un planeta con anillo.
+const espacio = () => lamina('meteoros:espacio', ANCHO, ALTO, (c, w, h) => {
+  trama(c, w, 0, h, ['#07040F', '#100826', '#1A0F2E', '#2C1238']);
+  disco(c, 70, 470, 46, '#2E1C54'); disco(c, 62, 462, 36, '#3E2870'); disco(c, 54, 454, 20, '#55398E');
+  c.fillStyle = '#6E3A8A'; for (let k = -74; k <= 74; k += 2) c.fillRect(70 + k, 470 - Math.round(k * 0.13) * 2, 2, 4);
+  disco(c, 300, 190, 14, '#33204F'); disco(c, 296, 186, 8, '#4A3170');
+});
+
 export function dibujar(g, e, C, f) {
-  fondo(g, C);
+  g.drawImage(espacio(), 0, 0);
   if (e.lluvia) { g.fillStyle = 'rgba(255,138,31,.07)'; g.fillRect(0, 0, ANCHO, ALTO); }
   g.fillStyle = C.linea;
-  for (let k = 0; k < 40; k += 1) { const x = (k * 97) % ANCHO; const y = (k * 53 + e.paso * (1 + (k % 3)) * (e.lluvia ? 2 : 1)) % ALTO; g.fillRect(x, y, 2, 2); }
+  for (let k = 0; k < 40; k += 1) { const x = (k * 97) % ANCHO; const y = (k * 53 + e.paso * (1 + (k % 3)) * (e.lluvia ? 2 : 1)) % ALTO; const t = 1 + (k % 3); g.globalAlpha = 0.35 + t * 0.2; g.fillRect(x, y, 2, t * (e.lluvia ? 4 : 1) + 1); }
+  g.globalAlpha = 1;
   for (let c = 1; c < CARRILES; c += 1) { g.fillStyle = C.carrilA; g.fillRect((ANCHO / CARRILES) * c, 0, 1, ALTO); }
   brillo(g, C.a3, 10); g.fillStyle = C.a3; g.fillRect(0, PISO_Y + 8, ANCHO, 3); sinBrillo(g);
   for (const b of e.bonos) bono(g, C, b);
   for (const r of e.rocas) {
     const x = xCarril(r.c); const t = r.cometa ? 9 : 10 + r.max * 5;
     const color = r.cometa ? C.a2 : r.zig ? C.a1 : C.a3;
-    if (r.cometa) { g.fillStyle = 'rgba(46,230,230,.35)'; g.fillRect(x - 4, r.y - 46, 8, 36); }
+    for (let k = 1; k < 6; k += 1) { g.globalAlpha = 0.34 - k * 0.055; g.fillStyle = color; const w = t * (1.5 - k * 0.24); g.fillRect(x - w / 2, r.y - t * 0.5 - k * (r.cometa ? 11 : 7), w, r.cometa ? 11 : 7); } g.globalAlpha = 1; // estela
     roca(g, C, r, x, t, color);
     sinBrillo(g);
   }
-  brillo(g, C.acento, 8); g.fillStyle = C.acento; for (const b of e.balas) g.fillRect(xCarril(b.c) - 2, b.y - 8, 4, 14); sinBrillo(g);
+  brillo(g, C.acento, 8); g.fillStyle = C.acento; for (const b of e.balas) g.fillRect(xCarril(b.c) - 2, b.y - 8, 4, 14); sinBrillo(g); g.fillStyle = '#FFFFFF'; for (const b of e.balas) g.fillRect(xCarril(b.c) - 1, b.y - 8, 2, 8);
   const x = e.x, y = NAVE_Y;
-  brillo(g, e.triple > 0 ? C.a2 : C.a1, 16);
-  g.fillStyle = e.ultimo === 'choque' || e.ultimo === 'piso' ? C.tinta : C.a1;
-  g.beginPath(); g.moveTo(x, y - 26); g.lineTo(x + 20, y + 14); g.lineTo(x - 20, y + 14); g.closePath(); g.fill();
-  g.fillStyle = e.triple > 0 ? C.a2 : C.fondo; g.fillRect(x - 4, y - 8, 8, 10);
-  sinBrillo(g);
+  nave(g, x, y - 5, C.a1, e.paso, { golpe: e.ultimo === 'choque' || e.ultimo === 'piso', luz: e.triple > 0 ? C.a2 : C.a1 });
   if (e.flash > 0) { g.fillStyle = `rgba(255,255,255,${(e.flash / 40).toFixed(2)})`; g.fillRect(0, 0, ANCHO, ALTO); }
 
   // Marcador: puntos, escudos, oleada, bombas guardadas y triple disparo.
