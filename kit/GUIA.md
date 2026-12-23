@@ -47,7 +47,7 @@ Una máquina son unos archivos en `juegos/<id>/` más su registro. Lo demás lo 
 | Repetición | Se guardan la semilla y los toques, no un video. El servidor vuelve a jugar la partida y el puntaje es el suyo. |
 | Gran Tabla | Competitivo (40), Libre (50), Semanal (30) y Personal; un puntaje por cuenta y máquina. |
 | XP, niveles e insignias | Al terminar cada partida (`comun/progreso.js`). |
-| Clip para reels | Últimos 30 s en vertical. |
+| Clip para reels | Últimos 30 s en vertical. Con `clips` (abajo), los tramos que diga el juego y con su sonido. |
 
 Lo que pone tu juego:
 
@@ -88,12 +88,19 @@ Si un control tiene niveles (por ejemplo, girar poco o mucho), cada nivel es una
 
 Son opcionales: si el juego no las usa, el salón funciona igual que siempre.
 
-- **Palanca.** Con `palanca` en el catálogo, el motor pone un thumbstick translúcido abajo al centro de la pantalla: empujar a un lado manda -1 o 1 y repite si se mantiene; con `niveles` y `centro` funciona como volante y manda su posición. Los controles con `palanca: true` van como botones translúcidos abajo a la derecha. El juego deja libre esa franja. En `mitades`, si el control de un lado lleva `soltar`, levantar el dedo de la pantalla también lo avisa.
+- **Palanca.** Con `palanca` en el catálogo, el motor pone un thumbstick translúcido abajo al centro de la pantalla: empujar a un lado manda -1 o 1 y repite si se mantiene; con `niveles` y `centro` funciona como volante y manda su posición. Los controles con `palanca: true` van como botones translúcidos abajo a la derecha, y con `palanca: 'izquierda'`, a la izquierda; si llevan `soltar`, avisan al levantar el dedo. `teclas` les da teclas propias. Con `toqueHasta` (0 a 1), los toques debajo de esa altura solo cuentan en la palanca y sus botones. El juego deja libre esa franja. En `mitades`, si el control de un lado lleva `soltar`, levantar el dedo de la pantalla también lo avisa.
 - **Menús que se tocan.** Si `dibujo.js` exporta `zonas(e)` y devuelve una lista de `{ x, y, w, h, accion }`, el juego está en un menú: tocar una zona manda su acción (que va en `ACCIONES`), la palanca se esconde y las flechas y Enter mueven y confirman (-1, 1 y 2). Una zona con `tecla` también responde a esa tecla (por ejemplo `Escape` para volver). Mientras se juega, devuelve `null`.
 - **Movimiento parejo.** `dibujar(g, e, C, f, resto)` recibe en `resto` (de 0 a 1) cuánto falta para el siguiente paso. Si el juego adelanta las posiciones con ese dato, se ve fluido en pantallas de 60, 90 y 120 Hz. No cambia la partida.
 - **Portada.** Si `dibujo.js` exporta `portada(g, C, f, ms)`, se anima detrás del botón «Jugar».
 - **Lienzo más nítido.** En `index.html` el lienzo puede medir 720×1280: el motor lo escala y el juego sigue dibujando en 360×640.
 - **Resumen.** Si `dibujo.js` exporta `resumen(e)`, ese texto abre el final de la partida.
+- **Vestíbulo.** Si `dibujo.js` exporta `vestibulo(ctx)`, el juego trae sus propias pantallas antes de pagar la moneda (portada, menú, garaje, ajustes) y después de la partida (premio). `ctx` da `telefono` (leer y escribir en este teléfono), `cuenta()`, `plata()`, `pedir(accion, datos)` al servidor y `ninos`. Devuelve `{ abrir(), pagando(), sinPlata(), terminar(datos), dibujar(g, ms), sonar(audio), puntero(tipo, x, y, dedo), tecla(k) }`: `abrir()` es una promesa con las acciones con que empieza la partida, y `terminar()` se cumple cuando el jugador ya vio su premio. Lo que se elige aquí viaja como las primeras acciones, así que la repetición sigue idéntica.
+- **Pausa.** Con `pausa = { boton, dibujar(g, e, ms, cuenta), zonas(), tocar(accion) }`, ese botón, `Escape`, `p` o salir de la pestaña detienen la partida. La zona `seguir` la retoma tras 3, 2, 1 y `dejar` la abandona. La repetición no la registra: el tiempo del juego simplemente no avanza.
+- **Tramos para grabar.** Con `clips(e)` → `[{ nombre, archivo, desde, hasta }]` (en pasos) y un `<div id="clips"></div>` en la página, el final ofrece un botón por tramo. Se graba en tiempo real y con el sonido del juego. `sello(g, e)` pone la marca del video en lugar de la del salón; solo se llama al repetir.
+- **Rótulos.** Con `rotulos(e)` → `{ accion: 'TEXTO' }` cambia el nombre de un botón de la palanca según el momento (por ejemplo, NITRO pasa a SALIR en pits).
+- **Sensibilidad.** Con `sensibilidad()` el juego da la curva de la palanca que eligió el jugador (`1` es lineal; más alto, más suave en el centro).
+
+Si el juego guarda algo en la cuenta, lo escribe **solo el servidor** y a partir de volver a jugar la partida; lo que diga el teléfono no cuenta. Ejemplo completo: `api/_lib/rutaneon.js` y `juegos/ruta-neon/garaje.js` (las mismas funciones puras en los dos lados).
 
 ### Diseñar el puntaje
 

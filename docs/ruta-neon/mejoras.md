@@ -1,0 +1,71 @@
+# Ruta Neón · mejoras pedidas por Cristian (aplicadas)
+
+Pedidas y decididas por Cristian el 22-dic-2026. Aplicadas en la rama `prueba-concepto-carrera`; `main` no cambia hasta que un fundador lo diga.
+Cómo está hecho por dentro: `docs/ruta-neon/como-esta-hecho.md`.
+
+| # | Lo que pidió | Cómo quedó |
+|---|---|---|
+| 1 | No entrar a pits sin querer | Hay que cruzar todo el bordillo naranja y sostenerse ahí. En 576 carreras con pilotos que no querían entrar: 0 entradas. |
+| 2 | Pits como en Fórmula 1 | Entras rápido, el arreglo es inmediato y la gasolina corre hasta que tocas SALIR. El tanque está medido en vueltas. Llenarlo todo tarda 2.2 s. |
+| 3 | Campeonato con eliminación | 30, 25 y 20 autos; siempre sales último. Los últimos 5 de la general salen, tú incluido, y cobras según tu lugar. |
+| 4 | Ver la vuelta fácil | «VUELTA 2/5» grande arriba al centro, con una barra por vuelta. |
+| 5 | Freno ligero y rebufo de resorte | Botón a la izquierda. Solo, baja al 86 %; con un auto adelante iguala su velocidad sin chocarlo. Los puntos de rebufo se sueltan al rebasar, no al soltar el freno. |
+| 6a | Mejor música | 9 temas (uno por pista, menú, garaje y celebración) con 37 instrumentos hechos por código. Sube en la última vuelta y se apaga por dentro en pits. |
+| 6b | Grabar desde el inicio | «Campeonato completo» desde el semáforo de la primera carrera y un video por carrera, con sonido. Nunca graba menús. |
+| 6c | 3 pistas más y 3 al azar | Salar, Volcán y Feria se suman a Costa, Montaña y Noche. Todas de dificultad media: el piloto queda en promedio entre 5.7 y 6.6 en todas. |
+| 6d | 6 autos parejos | Velocidad 100, 100, 102, 105, 115 y 130. Solo el Quetzal junta 3 puntos, carga nitro 50 % más y gasta menos. El Mamut (monster) embiste de lado. |
+| 6e | Dinero | Neones: se ganan al terminar el campeonato y se cobran en pantalla. Dos autos gratis. |
+| 7a | Garaje y adornos | 8 ranuras y 80 adornos (pintura, vinil, rines, alerón, techo, luz de piso, flama y humo). |
+| 7b | Cajas | De madera a oro según tu lugar (top 20). Mientras falte algo de esa rareza, nunca repite. |
+| 7c | Trofeos | Casco dorado al ganar tu primer campeonato y copa especial al comprar los 6 autos. |
+| 7d | Misiones | 1,800 rebases: 20 % menos en el Mamut (unas 2 h). 1,300 rebufos: 25 % menos en el Quetzal (unas 8 h). |
+
+### Lo que se agregó sin que lo pidiera
+
+- **Copa Leyenda:** se abre al ganar tu primer campeonato. Rivales 20 % más rápidos y premio doble.
+- **Clima y hora por pista:** lluvia, neblina, ceniza, pétalos, reflejos en agua y sal, del día a la noche según avanza la carrera.
+- **Consejos la primera vez** que pasa cada cosa, pausa con ajustes, vibración, récord por pista y postal de recuerdo al terminar.
+- **Gráficos automáticos:** si el teléfono es lento, baja la finura solo y lo recuerda. También se puede fijar en los ajustes.
+
+### Precios y tiempos (medidos con el piloto, unos 13 campeonatos por hora)
+
+| Auto | Precio | Con misión | Se alcanza en |
+|---|---|---|---|
+| Ocelote | 2,000 | | media hora |
+| Jabalí | 5,000 | | 1 h |
+| Mamut | 15,000 | 12,000 | 2 h con descuento |
+| Quetzal | 130,000 | 97,500 | 8 h con descuento, 9.5 h sin él |
+
+Son tiempos del piloto automático: una persona puede tardar más. Conviene ajustarlos con partidas reales.
+
+### Dónde se guarda
+
+- **Con cuenta:** en la tabla `guardados`, que ya existía. No se tocó la base. Solo escribe el servidor, después de volver a jugar la partida, y cada partida se cobra una vez.
+- **Sin cuenta:** en el teléfono. Pasa a la cuenta la primera vez que entra con una, si las cifras cuadran.
+- **Nada se compra con dinero real.**
+
+### Queda por decidir (fundadores)
+
+1. **Peso:** 616 KB (unos 220 KB al descargar comprimido) contra una propuesta de 500 KB por juego.
+2. **Cajas al azar y perfiles de niño:** hoy las cajas funcionan igual para todos.
+3. **Gran Tabla:** Ruta Neón no entra (autos comprados serían ventaja) y ya no da insignias de podio.
+
+### Queda por probar
+
+- En teléfonos de verdad: manejo, vibración, calor y batería. Las medidas son de un navegador con el tamaño de un teléfono.
+- La música y los efectos, escuchados por una persona. Se midieron volumen, picos y choques de notas, no el gusto.
+
+---
+
+## Texto original
+
+> 1. Entré sin querer al pits, aun esta muy sensible entrar por error.
+> 2. El jugador debe decidir cuando salir de pits estimando la gasolina que ya le cargaron. Los daños y recuperar vida debe ser muy rápido de recuperar para no retrasar. No entrar tan lento en pits, una vez que se entra haz que no pierda tanto tiempo por ir lento y estacionarse.  Que se sienta mas como formula 1.
+> 3. En el modo campeonato siempre empiezas de último lugar en la primera carrera. Pero ahora los últimos 5 jugadores de la pol position serán eliminados y ahora inicias 25to y en la última con 20 jugadores empiezas de 20mo.
+> 4. Que sea mas facil ver en que vuelta vamos y cuantas son.
+> 5. Agrega un botón de freno al lado izquierdo, pero que sea un freno muy ligero, que solo baje un poco la velocidad actual no que detenga el auto dado que no es un boton sensible. Mantenerlo presionado no lo hará frenar mas, pero puede servir h asegúrate de ello, que permita no chocarse con el de al frente sino que se igualen velocidades y acumules  rebufo que se activara solo cuando lo revises, no al soltar el freno. Esta mecánica impedirá estrellarse y acumular 3 puntos de rebuffo para usarlo como resorte.
+> 6. Creo que puedes componer mejor musica, tomate mas libertades musicales para las carreras menús y musica emocionante y desafiante. Asegúrate que la grabación si guarde únicamente desde el inicio del campeonato.
+> Crea 3 carreras más y que el campeonato sean 3 carreras aleatorias. Todos de dificultad media. Pero con identidades musica y diseño de mapa diferentes.
+> Haz que las diferencias entre autos sean menores, de momento no generaremos ventajas abusivas entre autos. Junta velocidad y aceleración y mejor que uno sea la  apacidad de rebufo de 1, 2 puntos y 3 puntos. Añade costo de los autos y crea 6 tipos diferentes de autos con poca diferencia de velocidad, el mas costoso que sea el mas rápido, muy rapido conparado con los otros, el único con 3 puntos de rebufo, que recargue nitro mas fácil y gaste menos gasolina en cada nitro. 1 de los autos que sea un monster tambien costoso, rápido, 2 puntos de rebufo pero con una habilidad especial, recargar nitro al restregar sus lados del monster con otros autos lo que los hace salirse de la vía y perder tiempo. Entonces no gana solo al estar al ras sino al ya chocar de forma lateral, y este choque no le resta velocidad.
+> El dinero se obtiene al finalizar campeonatos y reclamar el premio de monedas según el lugar en la carrera. De forma inicial que solo se pueda tener 2 autos gratis. Todos los demas se deben comprar con dinero ganado en los campeonatos.
+> 7. Añade un garage para los autos que tienes y que los puedas personalizar en los decorativos. Los decorativos se obtienen en una cajita de premios aleatorios al finalizar en el top 20 mejorando su calidad a medida que finaliza más alto en el podio. Ganar tu primer campeonato obtienes un casco de carreras dorado coleccionable que es visible en tu garaje. Y comprar todos los autos lo cual requiere mucho tiempo de juego, le dará de premio una copa especial dorada reluciente tambien visible en su garage. Tambien que haya una mision interna de un mínimo de rebases totales de la cuenta para obtener un descuento en el monster de 20%, lo equivalente a 2 horas de juego. Tambien otra mision interna de un mínimo de rebufos totales de la cuenta para alcanzar un 25% de descuento en el auto mas veloz equivalente a 8 horas de juego. Infla el precio de estos dos autos para que sea complicado sin el descuento.

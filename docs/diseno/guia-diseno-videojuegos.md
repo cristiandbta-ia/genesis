@@ -84,7 +84,9 @@ El menú es la primera pantalla de juego, no un trámite.
 - Ajustar una palanca a la vez y volver a medir.
 - Si los rivales escalan con las características del jugador, las mejoras compradas no valen nada. Fijar primero contra qué se compite.
 - El piloto de pruebas debe usar cada mecánica nueva; si no, no la mide.
-- Comprobar que **jugar mejor gana más**. Referencia de Ruta Neón (72 carreras por nivel): destreza 0.2 ganó 7; 0.5 y 0.75, 19; 1.0, 18. Entre medio y experto casi no hay diferencia: **pendiente de revisar** si es el piloto o el techo de habilidad.
+- Comprobar que **jugar mejor gana más**. En Ruta Neón, medio y experto llegaban igual hasta que hubo algo que administrar: freno para pegarse atrás, puntos de rebufo que se sueltan al rebasar y pits que decides tú. Con el mismo auto, el lugar promedio pasó a 6.5 (medio), 5.1 (bueno) y 4.0 (experto).
+- Una habilidad profunda sale de **guardar y soltar en el momento justo**, no de sumar botones.
+- Para lo que no debe pasar, medir con pilotos que no lo quieren: 576 carreras sin una entrada accidental a pits dicen más que diez pruebas a mano.
 - Todo recurso que se agota obliga a usarlo: ninguna estrategia gana sin cargar.
 
 ## 6. Progresión y economía
@@ -93,7 +95,10 @@ El menú es la primera pantalla de juego, no un trámite.
 - Definir la meta en horas y luego traducirla a monedas y misiones.
 - Las ventajas compradas rompen las tablas: separar lo cosmético de lo que da velocidad, o competir por categorías.
 - Decidir **dónde se guarda el progreso** antes de diseñar la tienda.
-- Premios al azar: cuidar a los niños y decir qué puede salir.
+- Premios al azar: cuidar a los niños, decir qué puede salir y no repetir mientras falte algo.
+- El premio lo calcula el servidor al volver a jugar la partida; el teléfono solo lo muestra. Las mismas funciones puras sirven en los dos lados y así se ve al instante.
+- Trofeos a la vista (casco, copa): valen más en una vitrina que en una lista.
+- Cerrar cada partida con algo que se quiera guardar: la postal con tu auto y tu lugar.
 
 ## 7. Rendimiento
 
@@ -102,7 +107,8 @@ Presupuesto: 16.6 ms por cuadro a 60 fps.
 - Medir el tiempo de dibujo antes de optimizar.
 - Calcular una sola vez lo que no cambia (qué pixel toca cada segmento del anillo, capas quietas).
 - Preparar sprites en otro hilo mientras se ve la portada y los menús; si falta uno, usar el más parecido: **la carrera nunca se detiene a dibujar**.
-- Calidad automática: Ruta Neón baja de 540×960 a 360×640 si el promedio pasa de 13.5 ms.
+- Calidad automática: Ruta Neón baja de 540×960 a 360×640 si el promedio pasa de 13.5 ms. Decide en los menús, antes de correr, y lo recuerda dos semanas.
+- Los bucles que se repiten por pixel: copiar las variables de módulo a locales y sumar ahí mismo. Dio 30 % en los brillos con el mismo resultado exacto.
 - Escalado entero o pixeles parejos.
 - Probar con la CPU 3× más lenta **y en un celular real**: lo primero no sustituye a lo segundo.
 
@@ -110,13 +116,19 @@ Presupuesto: 16.6 ms por cuadro a 60 fps.
 
 - Música por contexto (menú, carrera, celebración), que cambia al empezar un compás.
 - Los efectos informan: motor, llantas, nitro, público.
+- **Un tema por lugar.** Cada pista tiene ritmo e instrumentos propios (synthwave con montuno, huapango, techno, huayno, metal y marcha de día de muertos). La melodía principal vuelve en el menú, la primera pista y la celebración: se recuerda sin cansar.
+- **La música sigue la partida:** entra exacta en el «¡YA!», suma capas si vas adelante, se apaga por dentro en pits y sube medio tono en la última vuelta.
+- Mezcla: igualar la sonoridad de cada instrumento, abrirle paso al bombo, cortar lo que un parlante de teléfono no da (menos de 46 Hz) y poner un limitador común a música y efectos. Objetivo: −16 LUFS sin pasar de −1 dB.
+- Los avisos que se repiten mucho van más bajos que la música.
 - Medir niveles para no saturar y **escuchar en el teléfono**: medir no es oír.
 
 ## 9. Antes de decir «terminado»
 
 - [ ] Pruebas del kit y del repositorio en verde.
 - [ ] Simulación con varios niveles de piloto.
-- [ ] Flujo completo en pantalla de celular, sin errores en consola.
+- [ ] Flujo completo en un navegador de verdad y en pantalla de celular, sin errores en consola: abrir, pagar, jugar, cobrar, abrir premio, personalizar, recargar.
+- [ ] Los errores que el motor tapa con un `try` se revisan sin el `try`. El sonido puede estar roto y nadie se entera.
+- [ ] Las pruebas usan un reloj que no empieza en cero.
 - [ ] Captura de cada pantalla y escenario.
 - [ ] La repetición da lo mismo que la partida.
 - [ ] La grabación guarda lo que promete.

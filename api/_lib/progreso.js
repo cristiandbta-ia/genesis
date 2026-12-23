@@ -1,6 +1,6 @@
 // Progreso de una cuenta en la base de datos: lo lee, lo cambia con las reglas de comun/progreso.js y lo guarda.
 import { sb, filtroJuego } from './supabase.js';
-import { semanaDe } from './juegos.js';
+import { semanaDe, juegoPorId } from './juegos.js';
 import { estadoVacio, nivelDe, otorgar, porId, corregirHistoricas, JUEGOS_ARCADE, premioDeLugar, registrarPremioSemana } from '../../comun/progreso.js';
 import { sumarMonedas } from './monedas.js';
 import { subirElite } from './permisos.js';
@@ -40,6 +40,7 @@ export function respuesta(s, r, xpAntes) {
 // Insignias de la Gran Tabla al guardar una partida: podio semanal y récord de la semana pasada.
 // (Las del top histórico se dan al cerrar el mes; ver insigniasDeCierreDeMes.)
 export async function insigniasDeTabla(u, juego, puntos, fecha) {
+  if (!(juegoPorId(juego) || {}).rankeable) return []; // un juego sin tabla (Ruta Neón, con autos comprados) no da podios
   const ids = [];
   const semana = semanaDe(fecha);
   try {

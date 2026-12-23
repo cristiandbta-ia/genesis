@@ -24,9 +24,10 @@ export function tecla(k) {
 
 // ---------- piezas
 export function bt(x, y, w, h, t, f, o = {}) { const z = zona(x, y, w, h, f && (() => { sfx(o.suena || 'elegir'); f(); }), o), a = z.apretada ? 2 : 0; boton(x, y + a, w, h - 4, t, { c: f ? o.c || C.mag : C.sombra, tam: o.tam || 13, icono: o.icono, sel: Boolean(o.sel) || z.foco, fase: T.t, claro: f ? C.blanco : C.gris }); return a; }
-export function pildora(x, y, n, t = T.t) { const s = String(Math.round(n)), w = ancho(s, { t: 11, g: 0.21, tab: true }) + 32; panel(x - w, y, w, 24, { f: rgb(10, 40, 40), k: 28, b: rgb(90, 220, 100), g: 1.2, c: 6 }); neon(x - w + 13, y + 12, 7.4, t); texto(s, x - 9, y + 6.6, { t: 11, g: 0.21, al: 'd', c: rgb(190, 255, 170), tab: true }); return w; }
+const anchoPildora = (n) => ancho(String(Math.round(n)), { t: 11, g: 0.21, tab: true }) + 32;
+export function pildora(x, y, n, t = T.t) { const s = String(Math.round(n)), w = anchoPildora(n); panel(x - w, y, w, 24, { f: rgb(10, 40, 40), k: 28, b: rgb(90, 220, 100), g: 1.2, c: 6 }); neon(x - w + 13, y + 12, 7.4, t); texto(s, x - 9, y + 6.6, { t: 11, g: 0.21, al: 'd', c: rgb(190, 255, 170), tab: true }); return w; }
 export function encabezado(tx, volver, { sub = null, neones = null, t = T.t } = {}) {
-  RA(0, 0, 360, 54, C.tinta, 23); R(0, 54, 360, 1.4, C.mag); R(0, 56.4, 360, 0.8, C.cian); const w = ancho(tx, { t: 17, g: 0.21 }), cx = neones === null ? 196 : 66 + w / 2, u = entra(t, 0, 16); texto(tx, cx + (1 - u) * 200, sub ? 12 : 18, { t: 17, g: 0.21, i: 0.16, al: 'c', c: CROMO, b: C.tinta, bg: 1.6 }); if (sub) texto(sub, cx - w / 2, 37, { t: 7, g: 0.17, c: C.gris });
+  RA(0, 0, 360, 54, C.tinta, 23); R(0, 54, 360, 1.4, C.mag); R(0, 56.4, 360, 0.8, C.cian); const cabe = neones === null ? 290 : 266 - anchoPildora(neones), w0 = ancho(tx, { t: 17, g: 0.21 }), tam = Math.min(17, (17 * cabe) / w0), w = (w0 * tam) / 17, cx = neones === null ? 196 : 66 + w / 2, u = entra(t, 0, 16); texto(tx, cx + (1 - u) * 200, (sub ? 12 : 18) + (17 - tam) / 2, { t: tam, g: 0.21, i: 0.16, al: 'c', c: CROMO, b: C.tinta, bg: 1.6 }); if (sub) texto(sub, cx - w / 2, 37, { t: 7, g: 0.17, c: C.gris });
   if (volver) { const z = zona(0, 0, 62, 56, () => { sfx('atras'); volver(); }, { atras: true }); boton(12, 11 + (z.apretada ? 2 : 0), 42, 30, '', { c: C.morado, sel: z.foco, fase: t }); icono('atras', 33, 26 + (z.apretada ? 2 : 0), 9, C.blanco); } if (neones !== null) pildora(352, 15, neones, t);
 }
 export const elegido = (x, y, w, h, c, corte = 5) => marco(x, y, w, h, c, T.t, corte);

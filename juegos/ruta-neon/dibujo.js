@@ -12,7 +12,7 @@ import { C, FUEGO, HIELO, FLOR, CROMO, texto, velo } from './arte/ui.js';
 import * as TABLAS from './arte/tablas.js';
 import * as CARTEL from './arte/carteles.js';
 import { fiesta, cierre, pedirCierre, vaciarFiesta } from './arte/fiesta.js';
-import { consejoNuevo, vibrar, AJ, CURVA } from './arte/ajustes.js';
+import { consejoNuevo, vibrar, guardarAjustes, AJ, CURVA } from './arte/ajustes.js';
 import { MAPAS, AUTOS, largoMapa, zonaEn, curvaEn } from './datos.js';
 import { TABLA, NITRO_PASOS, PARADA_MIN, NITRO, lugarFinal, autosEnPista, filasDe } from './sim.js';
 export { sonar } from './arte/sonido.js';
@@ -105,13 +105,18 @@ export function volcar(g) {
   cx.putImageData(img, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(cv, 0, 0, 360, 640);
 }
 
-// ---------- finura automática: si el teléfono no alcanza a dibujar a tiempo, baja a 360×640; si aún no, quita reflejos y partículas
-const RITMO = { n: 0, suma: 0, malos: 0, fijo: false };
-if (typeof location !== 'undefined' && /finura=/.test(location.search)) { M.configurar(/finura=1(?!\.)/.test(location.search) ? 1 : 1.5); RITMO.fijo = true; }
-export function medir(ms, enCarrera = false) { // mientras el otro hilo trabaja, el tiempo no es parejo y no cuenta
-  if (RITMO.fijo || (!enCarrera && B.pendientes() > 0)) return; RITMO.n += 1; if (RITMO.n < 40) return; RITMO.suma += ms; if (RITMO.n % 50 !== 0) return; const media = RITMO.suma / 50; RITMO.suma = 0; RITMO.media = media;
-  RITMO.malos = media > 13.5 ? RITMO.malos + 1 : 0; if (RITMO.malos < 2) return; RITMO.malos = 0; if (M.S === 1) { CALIDAD -= 1; if (CALIDAD <= 0) RITMO.fijo = true; return; }
-  M.configurar(1); vis.foto = null; CARTEL.olvidarPostales(); if (vis.e) { B.pedirMio(vis.modelo); for (const k of [...new Set([vis.e.mapa, ...vis.e.mapas])]) B.pedirPista(listaDe(MAPAS[k]), capasDe(MAPAS[k]), true); }
+// ---------- finura: si el teléfono no alcanza a dibujar a tiempo, baja a 360×640; si aún no, quita reflejos y partículas. Lo aprendido se recuerda
+// dos semanas en este teléfono. En los ajustes se puede fijar: finos o ligeros.
+const RITMO = { n: 0, k: 0, suma: 0, malos: 0, fijo: false, nivel: 0 }, FORZADA = typeof location !== 'undefined' && /finura=/.test(location.search), hoy = () => Math.floor(Date.now() / 864e5);
+if (FORZADA) { M.configurar(/finura=1(?!\.)/.test(location.search) ? 1 : 1.5); RITMO.fijo = true; }
+function nivelar(n) { // 0 = finos · 1 = ligeros · 2 = con menos reflejos · 3 = sin ellos
+  Object.assign(RITMO, { n: 0, k: 0, suma: 0, malos: 0, nivel: n }); CALIDAD = n < 2 ? 2 : 3 - n; if (M.S === (n ? 1 : 1.5)) return; M.configurar(n ? 1 : 1.5); vis.foto = null; CARTEL.olvidarPostales();
+  if (vis.e) { B.pedirMio(vis.modelo); for (const k of [...new Set([vis.e.mapa, ...vis.e.mapas])]) B.pedirPista(listaDe(MAPAS[k]), capasDe(MAPAS[k]), true); }
+}
+export function aplicarFinura() { if (FORZADA) return; RITMO.fijo = AJ.finura > 0; nivelar(AJ.finura ? (AJ.finura === 1 ? 0 : 2) : hoy() - Math.floor(AJ.auto / 10) < 14 ? AJ.auto % 10 : 0); }
+export function medir(ms, enCarrera = false) { // mientras el otro hilo trabaja el tiempo no es parejo: ahí solo cuentan los cuadros muy lentos, y solo para el primer cambio
+  if (RITMO.fijo || (B.pendientes() > 0 && (RITMO.nivel > 0 || (!enCarrera && ms < 30)))) return; RITMO.n += 1; if (RITMO.n < 30) return; RITMO.suma += ms; RITMO.k += 1; if (RITMO.k < 25) return; const media = RITMO.suma / 25; RITMO.suma = 0; RITMO.k = 0; RITMO.media = media;
+  RITMO.malos = media > 13.5 ? RITMO.malos + (media > 24 ? 4 : 1) : 0; if (RITMO.malos < 4 || RITMO.nivel >= 3) return; nivelar(RITMO.nivel + 1); AJ.auto = hoy() * 10 + RITMO.nivel; guardarAjustes();
 }
 export const tiempos = RITMO; // para las pruebas de rendimiento
 

@@ -1,7 +1,7 @@
 // Ruta Neón · garaje: neones (el dinero del juego), autos comprados, adornos, cajas, misiones y trofeos. Funciones puras: las usan igual
 // el teléfono y el servidor, que vuelve a jugar cada partida y paga el premio en la cuenta. Nada se compra con dinero real.
-// Tiempos medidos con el piloto (unos 13 campeonatos por hora): OCELOTE a la media hora, JABALÍ a la hora y media, MAMUT cerca de las 3 h
-// (su descuento, a las 2 h) y QUETZAL cerca de las 9 h (su descuento, a las 8 h).
+// Tiempos medidos con el piloto (unos 13 campeonatos por hora): OCELOTE a la media hora, JABALÍ a la hora, MAMUT a las 2 h
+// (con su descuento) y QUETZAL entre 8 h (con descuento) y 9.5 h.
 import { azar } from '../motor.js';
 import { AUTOS, COPAS, MAPAS } from './datos.js';
 

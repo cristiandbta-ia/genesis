@@ -4,7 +4,7 @@ import { rgb } from './marco.js';
 import { C, CROMO, HIELO, panel, boton, icono, R, RA, texto, entra } from './ui.js';
 import { oscurecer } from './tablas.js';
 import { PAUSA_B, dibujaTrazo } from './tablero.js';
-import { AJ, PALANCAS, VOLUMEN, guardarAjustes } from './ajustes.js';
+import { AJ, PALANCAS, VOLUMEN, FINURAS, guardarAjustes } from './ajustes.js';
 import { volcar } from '../dibujo.js';
 import { MAPAS } from '../datos.js';
 
@@ -12,7 +12,7 @@ const Z = { seguir: [60, 226, 240, 54], palanca: [40, 304, 280, 42], musica: [40
 let foto = null, limpia = null, desde = 0, armado = false;
 // Una fila de ajuste con su valor a la derecha (también la usa la pantalla de ajustes)
 export function filaAjuste(x, y, w, h, ic, nombre, valor, t, c = C.cian) { panel(x, y, w, h, { f: [C.panel, C.noche], k: 32, b: C.sombra, g: 1.2, c: 5 }); icono(ic, x + 22, y + h / 2, 9, c); texto(nombre, x + 42, y + h / 2 - 5, { t: 10, g: 0.2, c: C.blanco }); texto(valor, x + w - 24, y + h / 2 - 5, { t: 10, g: 0.2, al: 'd', c }); icono('baja', x + w - 13, y + h / 2, 4, C.gris); }
-export const valores = () => ({ palanca: PALANCAS[AJ.palanca], musica: VOLUMEN[AJ.musica], efectos: VOLUMEN[AJ.efectos], vibra: AJ.vibra ? 'SÍ' : 'NO' });
+export const valores = () => ({ palanca: PALANCAS[AJ.palanca], musica: VOLUMEN[AJ.musica], efectos: VOLUMEN[AJ.efectos], vibra: AJ.vibra ? 'SÍ' : 'NO', finura: FINURAS[AJ.finura] });
 export function cambiarAjuste(k) { if (k === 'vibra') AJ.vibra = !AJ.vibra; else AJ[k] = (AJ[k] + 1) % 3; guardarAjustes(); }
 
 export const pausa = {
