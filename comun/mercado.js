@@ -127,7 +127,7 @@ export async function pintarBazar() {
   let ventas = d.ventas.filter((v) => pasa(v.objeto) && (!filtrosBazar.moneda || v.moneda === filtrosBazar.moneda));
   if (filtrosBazar.orden === 'barato') ventas.sort((a, b) => a.precio - b.precio); else if (filtrosBazar.orden === 'caro') ventas.sort((a, b) => b.precio - a.precio);
   else if (filtrosBazar.orden === 'rareza') ventas.sort((a, b) => orden.indexOf(b.objeto.rareza) - orden.indexOf(a.objeto.rareza));
-  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BAZAR' }), el('p', { className: 'sub', textContent: `Objetos de los juegos y coleccionables. Genesis se queda el ${Math.round(d.comision * 100)} % de cada venta; en la reventa de un coleccionable, su autor recibe el ${Math.round((d.regalia || 0.05) * 100)} %. Lo que está a la venta no se puede mover ni vender dos veces.` }), filtros);
+  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BAZAR' }), el('p', { className: 'sub', textContent: `Compra y vende objetos y coleccionables. Comisión por venta: ${Math.round(d.comision * 100)} %. En reventas, el autor recibe ${Math.round((d.regalia || 0.05) * 100)} %.` }), filtros);
   if (d.saldos) t.append(el('p', { className: 'saldos-baz' }, 'Tienes: ', ...Object.keys(MONEDA).filter((m) => d.saldos[m] !== null).flatMap((m, i) => [i ? ' · ' : '', precioDe(d.saldos[m], m)])));
   const aviso = el('p', { className: 'sub', role: 'status' });
   if (!ventas.length) t.append(el('p', { className: 'sub', textContent: d.ventas.length ? 'Nada coincide con estos filtros.' : 'Aún no hay objetos a la venta.' }));
@@ -145,7 +145,7 @@ export async function pintarBazar() {
   if (d.cuenta) {
     const tb = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'TU BOLSA DE OBJETOS' }));
     const mios = d.bolsaDeObjetos.filter((x) => pasa(x.objeto));
-    if (!mios.length) tb.append(el('p', { className: 'sub', textContent: d.bolsaDeObjetos.length ? 'Nada coincide con estos filtros.' : 'Aún no tienes objetos. Se consiguen crafteando en los juegos.' }));
+    if (!mios.length) tb.append(el('p', { className: 'sub', textContent: d.bolsaDeObjetos.length ? 'Nada coincide con estos filtros.' : 'Aún no tienes objetos. Consíguelos jugando o aquí en el Bazar.' }));
     const av = el('p', { className: 'sub', role: 'status' });
     for (const x of mios) {
       const linea = el('p', { className: 'sub', textContent: nombreJuego(x.objeto.juego) });
@@ -173,7 +173,7 @@ export async function pintarBazar() {
 // Monedas a la venta: diamantes y BQ a precio libre, cobrando en plata o doradas. Lo que pones a la venta queda apartado.
 function tarjetaMonedas(d) {
   const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'MONEDAS A LA VENTA' }),
-    el('p', { className: 'sub', textContent: `Diamantes${(d.venderMonedas || []).includes('bq') ? ' y BQ' : ''} a precio libre. Lo que pongas a la venta queda apartado hasta que se venda o lo quites. Genesis se queda el ${Math.round(d.comision * 100)} % del precio.` }));
+    el('p', { className: 'sub', textContent: `Diamantes${(d.venderMonedas || []).includes('bq') ? ' y BQ' : ''} al precio que quieras. Comisión: ${Math.round(d.comision * 100)} %.` }));
   const aviso = el('p', { className: 'sub', role: 'status' });
   const ofertas = d.ofertas || [];
   if (!ofertas.length) t.append(el('p', { className: 'sub', textContent: 'Aún no hay monedas a la venta.' }));
@@ -194,7 +194,7 @@ function tarjetaMonedas(d) {
     const precio = el('input', { type: 'number', min: 0.0001, step: 'any', placeholder: 'Precio total', 'aria-label': 'Precio total' });
     const vender = el('button', { type: 'button', className: 'boton secundario', textContent: 'Poner a la venta' });
     vender.addEventListener('click', () => accionBazar({ accion: 'bazar-monedas-vender', moneda: moneda.value, cantidad: Number(cantidad.value), cobra: cobra.value, precio: Number(precio.value) }, aviso, vender));
-    t.append(el('p', { className: 'sub', textContent: 'Vende tus monedas (BQ desde 0.0001):' }), el('div', { className: 'acciones vender-baz vender-monedas' }, moneda, cantidad, cobra, precio, vender));
+    t.append(el('p', { className: 'sub', textContent: 'Vende las tuyas:' }), el('div', { className: 'acciones vender-baz vender-monedas' }, moneda, cantidad, cobra, precio, vender));
   }
   t.append(aviso);
   return t;
@@ -215,7 +215,7 @@ async function pintarBiblioteca() {
   let b; try { b = await api('/api/biblioteca'); } catch (_) { b = null; }
   c.textContent = '';
   if (!b || !b.activo) { c.append(el('p', { className: 'sub', textContent: 'La Biblioteca no está disponible ahora.' })); return; }
-  if (!b.libros.length) { c.append(el('p', { className: 'sub', textContent: 'Pronto habrá libros.' })); return; }
+  if (!b.libros.length) { c.append(el('p', { className: 'sub', textContent: 'Aún no hay libros.' })); return; }
   for (const l of b.libros) {
     const info = el('div', {},
       el('p', {}, el('strong', { textContent: l.titulo })),
@@ -236,7 +236,7 @@ async function pintarBiblioteca() {
         try {
           const r = await api('/api/biblioteca', { accion: 'comprar', id: l.id });
           avisarProgreso(r.progreso); refrescarBarra();
-          aviso.textContent = 'Listo: ya es tuyo. Lo lees aquí o en Perfil › Libros.';
+          aviso.textContent = '¡Ya es tuyo! Léelo aquí o en Perfil › Libros.';
           pintarBiblioteca();
         } catch (err) { aviso.textContent = err.message; comprar.disabled = false; }
       });
@@ -432,7 +432,7 @@ const campo = (etiqueta, control) => el('label', {}, etiqueta, control);
 export async function pintarCreadores() {
   const c = $('creadores-cuerpo'); c.textContent = '';
   pintarVenderArte();
-  if (!cuenta.actual()) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'CREADORES' }), el('p', { textContent: 'Entra a tu cuenta en Perfil › Cuenta para darte de alta como creador.' }))); return; }
+  if (!cuenta.actual()) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'CREADORES' }), el('p', { textContent: 'Entra a tu cuenta para publicar tus libros, juegos y arte.' }))); return; }
   let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }
   if (!d || !d.activo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'Creadores no está disponible ahora.' }))); return; }
   if (!d.creador) { c.append(formularioAlta(null)); return; }
@@ -448,30 +448,30 @@ export async function pintarCreadores() {
   c.append(panel, formularioObra());
   // Tus obras.
   const obras = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'TUS OBRAS' }));
-  if (!d.obras.length) obras.append(el('p', { className: 'sub', textContent: 'Aún no postulas ninguna obra.' }));
+  if (!d.obras.length) obras.append(el('p', { className: 'sub', textContent: 'Aún no envías ninguna obra.' }));
   for (const o of d.obras) obras.append(el('div', { className: 'obra' }, el('p', {}, el('strong', { textContent: o.titulo }), ` · ${o.tipo}`), el('span', { className: `estado-obra ${o.estado}`, textContent: ESTADOS[o.estado] || o.estado }), o.nota ? el('p', { className: 'sub', textContent: `Nota del equipo: ${o.nota}` }) : null));
   c.append(obras);
 }
 
 function formularioAlta(cr) {
   const f = el('form', { className: 'tarjeta formulario' });
-  f.append(el('p', { className: 'etiqueta', textContent: cr ? 'TU PERFIL DE CREADOR' : 'DARTE DE ALTA COMO CREADOR' }));
-  if (!cr) f.append(el('p', { className: 'sub', textContent: 'Publica tus libros, juegos y arte. Recibes el 80 % de lo que se gaste en tu obra.' }));
+  f.append(el('p', { className: 'etiqueta', textContent: cr ? 'TU PERFIL DE CREADOR' : 'SÉ CREADOR' }));
+  if (!cr) f.append(el('p', { className: 'sub', textContent: 'Publica tus libros, juegos y arte. El 80 % de cada venta es tuyo.' }));
   const nombre = el('input', { name: 'nombre', required: true, minLength: 3, maxLength: 24, value: cr ? cr.nombre : '' });
   f.append(campo('Nombre de creador (público)', nombre));
   const casillas = el('div', { className: 'casillas' });
   for (const [v, t] of TIPOS) { const x = el('input', { type: 'checkbox', name: 'tipos', value: v, checked: cr ? cr.tipos.includes(v) : false }); casillas.append(el('label', {}, x, t)); }
   f.append(el('fieldset', { className: 'sin-borde' }, el('legend', { className: 'sub', textContent: '¿Qué vas a crear?' }), casillas));
   const desc = el('textarea', { name: 'descripcion', maxLength: 280, rows: 3, value: cr ? cr.descripcion || '' : '' });
-  f.append(campo('Sobre ti como creador (opcional, 280 letras)', desc));
+  f.append(campo('Sobre ti (opcional)', desc));
   f.append(campo('País (opcional)', el('input', { name: 'pais', maxLength: 40, value: cr ? cr.pais || '' : '' })));
-  f.append(campo('Enlace a tu portafolio (opcional)', el('input', { name: 'portafolio', type: 'url', placeholder: 'https://', value: cr ? cr.portafolio || '' : '' })));
+  f.append(campo('Portafolio (opcional)', el('input', { name: 'portafolio', type: 'url', placeholder: 'https://', value: cr ? cr.portafolio || '' : '' })));
   if (!cr) {
     f.append(el('p', { className: 'etiqueta', textContent: 'REGLAS DE CREADORES' }), el('ul', { className: 'reglas' },
-      el('li', { textContent: 'Subes solo obras tuyas o con permiso de sus autores.' }),
+      el('li', { textContent: 'Sube solo obras tuyas o con permiso del autor.' }),
       el('li', { textContent: 'El equipo revisa cada obra antes de publicarla.' }),
-      el('li', { textContent: 'Dices si usaste inteligencia artificial para crearla.' }),
-      el('li', { textContent: 'Recibes el 80 % de lo que se gaste en tu obra, en plata de Genesis.' }),
+      el('li', { textContent: 'Avisa si usaste inteligencia artificial.' }),
+      el('li', { textContent: 'Recibes el 80 % de cada venta, en plata de Genesis.' }),
       el('li', { textContent: 'No pedimos datos personales.' })));
     f.append(el('label', { className: 'casilla' }, el('input', { type: 'checkbox', name: 'acepto', required: true }), ' Acepto las reglas de creadores'));
   }
@@ -493,21 +493,21 @@ const tipoDe = (a) => EXTENSIONES[(a.name.split('.').pop() || '').toLowerCase()]
 
 function formularioObra() {
   const f = el('form', { className: 'tarjeta formulario' });
-  f.append(el('p', { className: 'etiqueta', textContent: 'POSTULAR UNA OBRA' }));
+  f.append(el('p', { className: 'etiqueta', textContent: 'ENVIAR UNA OBRA' }));
   const tipo = el('select', { name: 'tipo' }); for (const [v, t] of [['libro', 'Libro (EPUB, el formato de Kindle)'], ['juego', 'Juego (ZIP o enlace)'], ['arte', 'Arte (PNG, JPG o WEBP)']]) tipo.append(el('option', { value: v, textContent: t }));
   f.append(campo('Qué es', tipo));
   f.append(campo('Título', el('input', { name: 'titulo', required: true, minLength: 3, maxLength: 80 })));
-  f.append(campo('De qué trata (600 letras)', el('textarea', { name: 'descripcion', maxLength: 600, rows: 3 })));
+  f.append(campo('De qué trata', el('textarea', { name: 'descripcion', maxLength: 600, rows: 3 })));
   const edad = el('select', { name: 'edad' }); for (const e of EDADES) edad.append(el('option', { value: e, textContent: e }));
   f.append(campo('Para quién', edad));
-  f.append(campo('Precio sugerido en plata (0 a 50)', el('input', { name: 'precio', type: 'number', min: 0, max: 50, value: 2 })));
+  f.append(campo('Precio en plata (0 a 50)', el('input', { name: 'precio', type: 'number', min: 0, max: 50, value: 2 })));
   const archivo = el('input', { name: 'archivo', type: 'file', accept: '.epub,application/epub+zip,image/png,image/jpeg,image/webp,application/zip,.zip' });
   f.append(campo('Archivo (hasta 50 MB)', archivo));
   const enlace = el('input', { name: 'enlace', type: 'url', placeholder: 'https://' });
   const filaEnlace = campo('Enlace del juego (si no subes ZIP)', enlace); filaEnlace.classList.add('oculto');
   f.append(filaEnlace);
   tipo.addEventListener('change', () => filaEnlace.classList.toggle('oculto', tipo.value !== 'juego'));
-  f.append(el('label', { className: 'casilla' }, el('input', { type: 'checkbox', name: 'conIa' }), ' Usé inteligencia artificial para crearla'));
+  f.append(el('label', { className: 'casilla' }, el('input', { type: 'checkbox', name: 'conIa' }), ' Usé inteligencia artificial'));
   const aviso = el('p', { className: 'sub', role: 'status' });
   const enviar = el('button', { className: 'boton', type: 'submit', textContent: 'Mandar a revisión' });
   f.append(enviar, aviso);
@@ -522,7 +522,7 @@ function formularioObra() {
         if (!s.ok) throw new Error('No se pudo subir el archivo. Inténtalo de nuevo.');
         await api('/api/creadores', { accion: 'listo', id: r.id });
       }
-      aviso.textContent = 'Listo: tu obra está en revisión.';
+      aviso.textContent = '¡Lista! Te avisamos cuando el equipo la revise.';
       f.reset(); setTimeout(pintarCreadores, 1200);
     } catch (err) { aviso.textContent = err.message; }
     enviar.disabled = false;

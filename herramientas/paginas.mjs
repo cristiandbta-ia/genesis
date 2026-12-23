@@ -2,21 +2,35 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
+import { miniaturaDe } from '../comun/arte.js';
 const raiz = new URL('../', import.meta.url);
-const cabeza = (titulo) => `<!doctype html>
+const SITIO = 'https://genesis-ebon-nine.vercel.app';
+const cabeza = (j, ruta) => `<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <meta name="robots" content="noindex">
-<title>${titulo} · Genesis</title>
+<title>${j.nombre} · Genesis</title>
+<meta name="description" content="${j.lema || j.ayuda}">
+<meta name="theme-color" content="#5B3A8C">
+<link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/comun/img/icono-180.png">
+<meta property="og:site_name" content="Genesis">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:title" content="${j.nombre} · Genesis">
+<meta property="og:description" content="${j.lema || j.ayuda}">
+<meta property="og:url" content="${SITIO}${ruta}">
+<meta property="og:image" content="${SITIO}${miniaturaDe(j)}">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/comun/estilo.css">
 <link rel="stylesheet" href="/comun/maquina.css">
 </head>`;
-for (const j of JUEGOS) {
-  const html = `${cabeza(j.nombre)}
+for (const j of JUEGOS.filter((x) => !x.propia)) { // propia: la página del juego se escribe a mano
+  const html = `${cabeza(j, `/juegos/${j.id}/`)}
 <body data-juego="${j.id}">
 <header class="barra">
 <a class="marca" id="volver" href="/">GENESIS</a>
@@ -38,16 +52,16 @@ for (const j of JUEGOS) {
 <p class="etiqueta" id="final-titulo">FIN DE LA PARTIDA</p>
 <p id="final-texto"></p>
 <div class="acciones">
-<button type="button" class="boton" id="otra">Otra partida · 1 moneda</button>
+<button type="button" class="boton" id="otra">Otra partida · 1</button>
 <button type="button" class="boton secundario" id="ver">Ver repetición</button>
 <button type="button" class="boton secundario" id="compartir">Copiar enlace</button>
 <a class="boton secundario" id="al-salon" href="/">Volver al salón</a>
 </div>
 </section>
 <section class="tarjeta oculto" id="clip">
-<p class="etiqueta">CLIP PARA REELS · ÚLTIMOS 30 SEGUNDOS</p>
+<p class="etiqueta">CLIP DE TUS ÚLTIMOS 30 SEGUNDOS</p>
 <div class="acciones">
-<button type="button" class="boton" id="grabar">Guardar clip vertical</button>
+<button type="button" class="boton" id="grabar">Crear clip</button>
 <a class="boton secundario oculto" id="bajar" download>Descargar clip</a>
 </div>
 </section>
@@ -60,7 +74,7 @@ for (const j of JUEGOS) {
   writeFileSync(new URL(`juegos/${j.id}/index.html`, raiz), html);
 }
 for (const j of MULTI.filter((x) => !x.propia)) {
-  const html = `${cabeza(j.nombre)}
+  const html = `${cabeza(j, `/multi/${j.id}/`)}
 <body data-juego="${j.id}" data-tipo="multi">
 <header class="barra">
 <a class="marca" href="/">GENESIS</a>
@@ -69,6 +83,7 @@ for (const j of MULTI.filter((x) => !x.propia)) {
 <main class="juego">
 <p class="etiqueta" id="titulo">${j.nombre.toUpperCase()}</p>
 <section class="tarjeta" id="sala">
+<img class="sala-portada" src="${miniaturaDe(j)}" alt="" width="640" height="480">
 <p id="sala-ayuda"></p>
 <label class="campo">Tu nombre<input id="nombre" maxlength="16" autocomplete="nickname"></label>
 <button type="button" class="boton" id="crear">Crear sala</button>
@@ -94,7 +109,7 @@ for (const j of MULTI.filter((x) => !x.propia)) {
 <section class="tarjeta oculto" id="final" aria-live="polite">
 <p class="etiqueta" id="final-titulo">FIN DE LA PARTIDA</p>
 <p id="final-texto"></p>
-<p class="sub oculto" id="final-espera">El anfitrión decide si juegan otra.</p>
+<p class="sub oculto" id="final-espera">Espera a que empiece otra partida.</p>
 <div class="acciones">
 <button type="button" class="boton" id="otra">Otra partida</button>
 <button type="button" class="boton secundario" id="a-la-sala">Volver a la sala</button>

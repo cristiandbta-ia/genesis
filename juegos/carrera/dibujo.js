@@ -1,5 +1,6 @@
 import { ANCHO, ALTO, CARRILES, LINEA_Y, PODER_PASOS, NOVEDAD } from './sim.js';
-import { fondo, brillo, sinBrillo, puntos, cuadros, texto } from '../pantalla.js';
+import { brillo, sinBrillo, puntos, cuadros, texto } from '../pantalla.js';
+import { lamina, figura, bajar, moneda, relieve } from '../texturas.js';
 const anchoC = ANCHO / CARRILES;
 const DORADO = '#FFD84A';
 const xCarril = (c) => anchoC * (c + 0.5);
@@ -20,25 +21,43 @@ function poder(g, C, tipo, x, y) {
   sinBrillo(g);
 }
 
+// Autos vistos desde arriba: el tuyo apunta hacia adelante; los del tráfico vienen de frente.
+const AUTO = ['....aaaaaaaaaa....', '...aaaaaaaaaaaa...', '..laaaaaaaaaaaal..', '.kaaaaaaaaaaaaaak.', '.kaasaaaaaaaasaak.', '.kaasaaaaaaaasaak.', '..aaassssssssaaa..', '..aawwwwwwwwwwaa..', '..aawwwwwwwwwwaa..', '..aaswwwwwwwwsaa..', '..awsbbbbbbbbswa..', '..awsbbbbbbbbswa..', '..awsbbbbbbbbswa..', '..aasbbbbbbbbsaa..', '..aawwwwwwwwwwaa..', '.kaaawwwwwwwwaaak.', '.kaaaaaaaaaaaaaak.', '.kaasaaaaaaaasaak.', '..aasssssssssaaa..', '..rraaaaaaaaaarr..', '...ssssssssssss...'];
+const CONO = ['......aa......', '......aa......', '.....aaaa.....', '.....tttt.....', '....tttttt....', '....aaaaaa....', '....aaaaaa....', '...tttttttt...', '...tttttttt...', '..aaaaaaaaaa..', '..aaaaaaaaaa..', 'ssssssssssssss', 'ssssssssssssss'];
+function auto(g, x, y, color, luz, abajo = false) {
+  figura(g, `auto:${color}:${luz}:${abajo}`, AUTO, { a: color, s: 'rgba(0,0,0,.35)', b: color, w: '#14304A', k: '#05020C', l: '#FFF4B8', r: '#FF4D4D' }, x, y, { luz, abajo });
+}
+// Asfalto con grano, carriles alternados y orillas de neón.
+function pista(C) {
+  return lamina('carrera:pista', ANCHO, 160, (c, w, h) => {
+    for (let k = 0; k < CARRILES; k += 1) { c.fillStyle = k % 2 ? C.carrilA : C.carrilB; c.fillRect(anchoC * k, 0, anchoC, h); }
+    for (let k = 0; k < 420; k += 1) { c.fillStyle = k % 3 ? 'rgba(11,5,24,.35)' : 'rgba(185,162,230,.13)'; c.fillRect(((k * 131) % 180) * 2, ((k * 89 + (k >> 3) * 7) % 80) * 2, 2, 2); }
+    for (let y = 0; y < h; y += 40) for (const [x, a] of [[0, C.a1], [w - 6, C.a2]]) { c.fillStyle = (y / 40) % 2 ? C.tinta : a; c.fillRect(x, y, 6, 40); c.fillStyle = 'rgba(11,5,24,.4)'; c.fillRect(x, y + 36, 6, 4); }
+  });
+}
+
 export function dibujar(g, e, C, f) {
-  fondo(g, C);
-  for (let c = 0; c < CARRILES; c += 1) { g.fillStyle = c % 2 ? C.carrilA : C.carrilB; g.fillRect(anchoC * c, 0, anchoC, ALTO); }
-  // Rayas de la pista que bajan con la velocidad (dependen del paso: iguales en la repetición).
+  // La pista baja con la velocidad (depende del paso: igual en la repetición).
+  const corrido = (e.paso * (2 + e.nivel)) % 160;
+  bajar(g, pista(C), corrido);
   g.fillStyle = C.linea;
-  const corrido = (e.paso * (2 + e.nivel)) % 80;
-  for (let c = 1; c < CARRILES; c += 1) for (let y = -80 + corrido; y < ALTO; y += 80) g.fillRect(anchoC * c - 1, y, 2, 36);
+  for (let c = 1; c < CARRILES; c += 1) for (let y = -80 + (corrido % 80); y < ALTO; y += 80) g.fillRect(anchoC * c - 1, y, 3, 36);
   g.fillRect(0, LINEA_Y + 26, ANCHO, 4);
   if (e.iman > 0) { g.fillStyle = 'rgba(255,61,203,.12)'; g.fillRect(xCarril(e.carril) - anchoC * 1.5, 0, anchoC * 3, ALTO); }
 
   for (const o of e.objs) {
     const x = xCarril(o.c), y = o.y;
-    if (o.tipo === 'ficha') { brillo(g, C.a1); g.fillStyle = C.a1; g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill(); g.fillStyle = C.fondo; g.fillRect(x - 3, y - 6, 6, 12); sinBrillo(g); }
-    else if (o.tipo === 'cono') { brillo(g, C.a3); g.fillStyle = C.a3; g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x + 14, y + 14); g.lineTo(x - 14, y + 14); g.fill(); g.fillStyle = C.tinta; g.fillRect(x - 8, y, 16, 4); sinBrillo(g); }
+    if (o.tipo === 'ficha') moneda(g, x, y, 12, C.a1);
+    else if (o.tipo === 'cono') figura(g, 'cono', CONO, { a: C.a3, t: C.tinta, s: '#B4520E' }, x, y - 2, { luz: C.a3 });
     else if (o.tipo === 'auto') {
-      brillo(g, C.a3); g.fillStyle = C.a3; g.fillRect(x - 18, y - 20, 36, 40); g.fillStyle = C.fondo; g.fillRect(x - 12, y - 12, 24, 12); sinBrillo(g);
+      auto(g, x, y, C.a3, C.a3, true);
       if (o.cambio > 0) { const d = o.hacia > o.c ? 1 : -1; g.fillStyle = C.tinta; g.beginPath(); g.moveTo(x + d * 30, y); g.lineTo(x + d * 20, y - 8); g.lineTo(x + d * 20, y + 8); g.fill(); }
     } else if (o.tipo === 'camion') {
-      const x0 = anchoC * o.c + 8; brillo(g, C.a3); g.fillStyle = C.a3; g.fillRect(x0, y - 34, anchoC * 2 - 16, 68); g.fillStyle = C.fondo; g.fillRect(x0 + 6, y - 26, anchoC * 2 - 28, 20); sinBrillo(g);
+      const x0 = anchoC * o.c + 8, w = anchoC * 2 - 16;
+      g.fillStyle = '#05020C'; for (const k of [14, w - 34]) { g.fillRect(x0 + k, y - 37, 20, 74); }
+      brillo(g, C.a3); g.fillStyle = C.a3; g.fillRect(x0, y - 34, w, 68); sinBrillo(g); relieve(g, x0, y - 34, w, 68, 4);
+      g.fillStyle = 'rgba(11,5,24,.3)'; for (let k = 14; k < w - 10; k += 14) g.fillRect(x0 + k, y - 28, 3, 32);
+      g.fillStyle = '#14304A'; g.fillRect(x0 + 10, y + 10, w - 20, 12); g.fillStyle = '#FFF4B8'; g.fillRect(x0 + 6, y + 26, 14, 5); g.fillRect(x0 + w - 20, y + 26, 14, 5);
     } else if (o.tipo === 'aceite') { g.fillStyle = 'rgba(10,6,20,.9)'; g.beginPath(); g.arc(x - 6, y, 14, 0, 7); g.arc(x + 8, y + 4, 11, 0, 7); g.fill(); g.strokeStyle = C.a2; g.lineWidth = 2; g.beginPath(); g.arc(x - 6, y, 14, 0, 7); g.stroke(); }
     else poder(g, C, o.tipo, x, y);
   }
@@ -47,11 +66,7 @@ export function dibujar(g, e, C, f) {
   const px = xCarril(e.carril), py = LINEA_Y;
   // Un anillo por escudo guardado (hasta 3).
   if (e.escudo) { brillo(g, C.a2, 16); g.strokeStyle = C.a2; g.lineWidth = 3; for (let k = 0; k < e.escudo; k += 1) { g.beginPath(); g.arc(px, py, 32 + k * 7, 0, 7); g.stroke(); } sinBrillo(g); }
-  brillo(g, C.a1, 12);
-  g.fillStyle = e.ultimo === 'choque' ? C.tinta : e.aceite > 0 ? C.a3 : C.a2; g.fillRect(px - 22, py - 12, 44, 22);
-  g.fillStyle = C.a1; g.fillRect(px - 18, py - 20, 36, 8);
-  g.fillStyle = C.tinta; g.fillRect(px - 16, py + 10, 8, 8); g.fillRect(px + 8, py + 10, 8, 8);
-  sinBrillo(g);
+  auto(g, px, py, e.ultimo === 'choque' ? C.tinta : e.aceite > 0 ? C.a3 : C.a2, C.a1);
 
   // Marcador: puntos, nivel, vidas y poderes activos con su barra de tiempo.
   puntos(g, C, f, e.puntos); cuadros(g, C.a2, e.vidas);

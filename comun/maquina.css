@@ -54,3 +54,4 @@ body[data-tipo="multi"] .pantalla{height:min(54vh,640px)}
 #final-titulo[data-resultado="gane"]{color:var(--acento);text-shadow:0 0 12px var(--acento)}
 #final-titulo[data-resultado="perdi"]{color:var(--a3);text-shadow:0 0 12px var(--a3)}
 #final-titulo[data-resultado="empate"]{color:var(--tinta)}
+.sala-portada{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:8px;image-rendering:pixelated}

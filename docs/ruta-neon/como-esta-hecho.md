@@ -1,5 +1,7 @@
 # Ruta Neón · cómo está hecho
 
+> El código legible vive en `fuentes/ruta-neon/`. Lo que hay en `juegos/ruta-neon/*.js` está comprimido y se genera con `node herramientas/comprimir.mjs ruta-neon`.
+
 Para quien vaya a cambiarlo. Todo el arte, la música y los sonidos salen del código: no hay imágenes ni audios (salvo la miniatura).
 
 ## Mapa de archivos (`juegos/ruta-neon/`)

@@ -2,12 +2,14 @@
   "id": "ruta-neon",
   "nombre": "Persever Z",
   "genero": "Carreras",
+  "lema": "Rebasa a 30 autos y gana la copa",
+  "propia": true,
   "color": "--a1",
   "version": 1,
   "rankeable": false,
   "sinLimite": true,
   "ayuda": "Tres carreras al azar, 30 autos y una copa. Pégate atrás para juntar rebufo, rebasa para cargar el nitro y para en pits. Gana neones, compra autos y vístelos en tu garaje.",
-  "miniatura": "/juegos/ruta-neon/miniatura.png",
+  "miniatura": "/comun/img/juegos/ruta-neon.jpg",
   "toque": "mitades",
   "controles": [
     {

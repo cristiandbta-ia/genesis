@@ -176,6 +176,82 @@ assert.deepEqual(R.lista(qC.st, qC.base).map((g) => g.nombre).sort(), ['Granja d
 await qC.empujar();
 assert.ok(enServidor(U1, 'granja.gc'), 'y sube a la cuenta');
 
+// ---------- 7b. Dos granjas en el mismo perfil: la de mayor nivel queda como principal en todos los dispositivos ----------
+{
+  const U4 = '44444444-4444-4444-4444-444444444444';
+  // La tableta subió primero su granja (nivel 6, con nombre).
+  telefono('T', U4);
+  const nT = await nubeDe('T'); const qT = await nT.abrirNube('querencia', 'genesis.querencia');
+  const querida = partida(6, { id: 'gq', nombre: 'La Querida', creada: Date.now() });
+  qT.st.setItem(qT.base, JSON.stringify(querida)); R.guardar(qT.st, qT.base, querida); await qT.empujar();
+  // El celular tenía su granja sin cuenta (nivel 9, sin nombre) y entra con la misma cuenta.
+  telefono('P', U4); telefonos.P.setItem('genesis.querencia', JSON.stringify(partida(9)));
+  const nP = await nubeDe('P'); const qP = await nP.abrirNube('querencia', 'genesis.querencia');
+  assert.equal(L.leerPartida(qP.st.getItem(qP.base)).S.level, 6, 'antes de juntar, el celular ve la granja de la cuenta');
+  assert.equal(R.adoptar(qP.st, qP.base, qP.invitado, L.leerPartida), true); qP.marcarAdoptado();
+  assert.equal(L.leerPartida(qP.st.getItem(qP.base)).S.level, 9, 'la granja de mayor nivel queda como la principal');
+  assert.deepEqual(R.lista(qP.st, qP.base).map((g) => g.nombre).sort(), ['Granja de este teléfono', 'La Querida'], 'y la otra sigue en Mis granjas');
+  await qP.empujar();
+  const nT2 = await nubeDe('T'); const qT2 = await nT2.abrirNube('querencia', 'genesis.querencia');
+  assert.equal(L.leerPartida(qT2.st.getItem(qT2.base)).S.level, 9, 'la tableta abre la granja del celular');
+  assert.ok(R.cargar(qT2.st, qT2.base, 'gq'), 'y La Querida se puede abrir desde Mis granjas');
+  // Una copia que se apartó en un dispositivo (porque otro guardó después) vuelve a la cuenta si va más adelante.
+  usar('T'); qT2.st.setItem(`${qT2.base}.anterior`, JSON.stringify(partida(12)));
+  const nT3 = await nubeDe('T'); const qT3 = await nT3.abrirNube('querencia', 'genesis.querencia');
+  assert.equal(qT3.invitado.anteriores.length, 1);
+  assert.equal(R.adoptar(qT3.st, qT3.base, qT3.invitado, L.leerPartida), true); qT3.marcarAdoptado();
+  assert.equal(L.leerPartida(qT3.st.getItem(qT3.base)).S.level, 12, 'la copia apartada de mayor nivel vuelve como principal');
+  assert.equal(qT3.st.getItem(`${qT3.base}.anterior`), null, 'y deja de estar apartada');
+  assert.equal(R.lista(qT3.st, qT3.base).length, 3, 'ninguna granja se pierde');
+  // Una copia apartada con menos nivel entra a Mis granjas sin quitar la principal.
+  usar('T'); qT3.st.setItem(`${qT3.base}.anterior`, JSON.stringify(partida(3)));
+  const nT4 = await nubeDe('T'); const qT4 = await nT4.abrirNube('querencia', 'genesis.querencia');
+  R.adoptar(qT4.st, qT4.base, qT4.invitado, L.leerPartida); qT4.marcarAdoptado();
+  assert.equal(L.leerPartida(qT4.st.getItem(qT4.base)).S.level, 12);
+  assert.equal(R.lista(qT4.st, qT4.base).length, 4);
+  // La misma granja (mismo nombre) con más avance reemplaza su copia más vieja, sin duplicarse.
+  const masAdelante = partida(7, { id: 'gq', nombre: 'La Querida', creada: Date.now() });
+  const q5 = R.adoptar(qT4.st, qT4.base, { granjas: [JSON.stringify(masAdelante)] }, L.leerPartida);
+  assert.equal(q5, true); assert.equal(L.leerPartida(R.cargar(qT4.st, qT4.base, 'gq')).S.level, 7); assert.equal(R.lista(qT4.st, qT4.base).length, 4);
+}
+
+// ---------- 7c. El caso que separó las granjas: el celular abrió sin señal, juntó su granja y luego recargó ----------
+{
+  const U5 = '55555555-5555-5555-5555-555555555555';
+  telefono('T5', U5);
+  const nT = await nubeDe('T5'); const qT = await nT.abrirNube('querencia', 'genesis.querencia');
+  const querida = partida(6, { id: 'gq5', nombre: 'La Querida', creada: Date.now() });
+  qT.st.setItem(qT.base, JSON.stringify(querida)); R.guardar(qT.st, qT.base, querida); await qT.empujar();
+  telefono('P5', U5); telefonos.P5.setItem('genesis.querencia', JSON.stringify(partida(9)));
+  caido = true; const nP = await nubeDe('P5'); const qP = await nP.abrirNube('querencia', 'genesis.querencia'); caido = false;
+  R.adoptar(qP.st, qP.base, qP.invitado, L.leerPartida); qP.marcarAdoptado(); // sin señal: su granja queda como principal aquí
+  await qP.empujar(); assert.equal(qP.pausada, true, 'la cuenta ya tenía otra granja: pide cargar la más reciente');
+  // «Cargar la más reciente» (lo que hace el botón del aviso) y la página se vuelve a abrir.
+  usar('P5'); assert.equal(await qP.recargar(), true);
+  assert.equal(L.leerPartida(qP.st.getItem(qP.base)).S.level, 6, 'al cargar la más reciente se ve la de la cuenta');
+  const nP2 = await nubeDe('P5'); const qP2 = await nP2.abrirNube('querencia', 'genesis.querencia');
+  assert.ok(qP2.invitado && qP2.invitado.anteriores.length >= 1, 'la granja del celular quedó apartada, no perdida');
+  R.adoptar(qP2.st, qP2.base, qP2.invitado, L.leerPartida); qP2.marcarAdoptado(); await qP2.empujar();
+  assert.equal(L.leerPartida(enServidor(U5, 'actual').datos).S.level, 9, 'al volver a abrir, la de mayor nivel queda como principal en la cuenta');
+  assert.ok(enServidor(U5, 'granja.gq5'), 'y La Querida sigue en Mis granjas');
+}
+// ---------- 7d. Teléfonos con la marca vieja: su granja sin cuenta vuelve solo si va más adelante ----------
+{
+  const U6 = '66666666-6666-6666-6666-666666666666';
+  telefono('V', U6); telefonos.V.setItem('genesis.querencia', JSON.stringify(partida(4))); telefonos.V.setItem('genesis.querencia.adoptada', U6);
+  const nV = await nubeDe('V'); const qV = await nV.abrirNube('querencia', 'genesis.querencia');
+  assert.equal(qV.invitado.soloSiMayor, true);
+  qV.st.setItem(qV.base, JSON.stringify(partida(5, { id: 'gv', nombre: 'Mía', creada: Date.now() })));
+  R.adoptar(qV.st, qV.base, qV.invitado, L.leerPartida); qV.marcarAdoptado();
+  assert.equal(L.leerPartida(qV.st.getItem(qV.base)).S.level, 5, 'si ya está en la cuenta (va más atrás), no se duplica');
+  assert.equal(R.lista(qV.st, qV.base).length, 0);
+  assert.equal(telefonos.V.getItem('genesis.querencia.adoptada'), `${U6}|2`, 'y no se vuelve a revisar');
+  telefonos.V.setItem('genesis.querencia.adoptada', U6); telefonos.V.setItem('genesis.querencia', JSON.stringify(partida(8)));
+  const nV2 = await nubeDe('V'); const qV2 = await nV2.abrirNube('querencia', 'genesis.querencia');
+  R.adoptar(qV2.st, qV2.base, qV2.invitado, L.leerPartida); qV2.marcarAdoptado();
+  assert.equal(L.leerPartida(qV2.st.getItem(qV2.base)).S.level, 8, 'si va más adelante, queda como principal');
+}
+
 // ---------- 8. Repeticiones, nombre y ajustes en el salón ----------
 const repe = (s, fecha) => ({ j: 'carrera', v: 2, s, e: [1, 2], puntos: s * 10, pasos: 5, fecha });
 telefonos.A.setItem('genesis.repes', JSON.stringify([repe(1, '2026-12-20')]));

@@ -69,7 +69,7 @@ function motor({ juego, uid, claveMeta, ranuraDe, claveDe }) {
       if (vistas.has(r)) continue;
       const k = claveDe(r); const local = k ? telefono.getItem(k) : null;
       if (local != null && huella(local) !== meta[r].h && !forzar) { meta[r] = { v: 0, h: '' }; sucias.add(r); continue; } // cambió aquí: se vuelve a subir
-      if (k && local != null) { try { telefono.removeItem(k); } catch (_) {} cambio = true; }
+      if (k && local != null) { try { if (forzar && huella(local) !== meta[r].h) telefono.setItem(`${k}.anterior`, local); telefono.removeItem(k); } catch (_) {} cambio = true; } // al recargar, lo que solo estaba aquí queda apartado (no se pierde)
       delete meta[r]; sucias.delete(r);
     }
     guardarMeta();
@@ -207,18 +207,28 @@ export async function abrirNube(juego, baseInvitado, { soloTelefono = ['respaldo
   // Lo jugado sin cuenta en este teléfono pasa a una cuenta una sola vez.
   const claveAdoptada = `${baseInvitado}.adoptada`;
   let invitado = null;
-  if (!telefono.getItem(claveAdoptada)) {
-    const actual = telefono.getItem(baseInvitado);
-    const granjas = (leerJSON(`${baseInvitado}.granjas`, []) || []).map((g) => g && g.id && telefono.getItem(`${baseInvitado}.granja.${g.id}`)).filter(Boolean);
-    if (actual || granjas.length) invitado = { actual, granjas };
+  let actual = null, granjas = [];
+  // Marca de antes («uid» solo): pudo perderse en una recarga, así que se revisa otra vez, solo si va más adelante que lo de la cuenta.
+  const marca = telefono.getItem(claveAdoptada);
+  const soloSiMayor = marca === uid;
+  if (!marca || soloSiMayor) {
+    actual = telefono.getItem(baseInvitado);
+    granjas = (leerJSON(`${baseInvitado}.granjas`, []) || []).map((g) => g && g.id && telefono.getItem(`${baseInvitado}.granja.${g.id}`)).filter(Boolean);
   }
-  m.alConflicto = () => avisoConflicto(textoConflicto || 'Esta partida se guardó después desde otro dispositivo. Para no perder nada, carga la versión más reciente.', async () => {
+  // Copias de esta cuenta que se apartaron aquí cuando otro dispositivo guardó después: vuelven a Mis granjas.
+  const clavesAnteriores = [];
+  for (let i = 0; i < telefono.length; i += 1) { const k = telefono.key(i); if (k && k.startsWith(`${base}.`) && k.endsWith('.anterior') && !k.startsWith(`${base}.granjas`)) clavesAnteriores.push(k); }
+  if (!filas) clavesAnteriores.length = 0; // sin señal no se toca nada: se revisa la próxima vez
+  const anteriores = clavesAnteriores.map((k) => telefono.getItem(k)).filter(Boolean);
+  if (actual || granjas.length || anteriores.length) invitado = { actual, granjas, anteriores, soloSiMayor };
+  m.alConflicto = () => avisoConflicto(textoConflicto || 'Hay una versión más reciente de otro dispositivo. Cárgala para no perder nada.', async () => {
     const ok = await m.recargar(); if (ok) location.reload(); return ok;
   });
   return {
     base, st, conCuenta: true, invitado, enLinea: Boolean(filas),
-    marcarAdoptado() { try { telefono.setItem(claveAdoptada, uid); } catch (_) {} invitado = null; },
+    marcarAdoptado() { try { if (actual || granjas.length) telefono.setItem(claveAdoptada, `${uid}|2`); for (const k of clavesAnteriores) telefono.removeItem(k); } catch (_) {} invitado = null; },
     empujar: (urgente) => m.empujar(urgente),
+    recargar: () => m.recargar(), // lo mismo que el botón «Cargar la más reciente», sin recargar la página
     get pausada() { return m.pausada; },
   };
 }

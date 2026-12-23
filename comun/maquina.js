@@ -264,10 +264,10 @@ async function verRepeticion(r) {
   $('ver').disabled = true; $('grabar').disabled = true;
   corrida += 1; // detiene cualquier animación anterior al instante
   if (!listas[r.v || 1]) await usar(r.v); else usar(r.v);
-  $('aviso').textContent = `Repetición: misma semilla y mismos movimientos que la partida${(r.v || 1) !== VERSION ? ' (con las reglas de entonces)' : ''}.`;
+  $('aviso').textContent = 'Repetición';
   const { completa, e } = await reproducir(r.s, r.e);
   if (!completa) return;
-  $('aviso').textContent = e.puntos === r.puntos ? `Repetición idéntica a la partida: ${e.puntos} puntos.` : `Esta repetición terminó en ${e.puntos} puntos y la partida guardada decía ${r.puntos}.`;
+  $('aviso').textContent = e.puntos === r.puntos ? `Repetición: ${e.puntos} puntos.` : 'Esta repetición no coincide con la partida guardada.';
 }
 
 function tipoDeVideo() {
@@ -277,7 +277,7 @@ function tipoDeVideo() {
 // tramo (opcional, de clips()): { nombre, desde, hasta } en pasos. Sin tramo, los últimos 30 s.
 async function grabarClip(r, tramo = null) {
   const tipo = tipoDeVideo();
-  if (!tipo || !lienzo.captureStream) { $('aviso').textContent = 'Este navegador no puede guardar video. Usa el enlace para compartir la repetición.'; return; }
+  if (!tipo || !lienzo.captureStream) { $('aviso').textContent = 'Tu navegador no puede crear clips. Comparte el enlace.'; return; }
   $('ver').disabled = true; $('grabar').disabled = true;
   corrida += 1; // detiene cualquier animación anterior al instante
   if (!listas[r.v || 1]) await usar(r.v); else usar(r.v);
@@ -286,13 +286,13 @@ async function grabarClip(r, tramo = null) {
   const trozos = []; const rec = new MediaRecorder(flujo, { mimeType: tipo, ...(lienzo.width > 360 ? { videoBitsPerSecond: 9e6 } : {}) }); // lienzo nítido: más calidad en el clip
   rec.ondataavailable = (ev) => ev.data.size && trozos.push(ev.data);
   const terminado = new Promise((x) => { rec.onstop = x; });
-  $('aviso').textContent = 'Grabando el clip…'; $('bajar').classList.add('oculto');
+  $('aviso').textContent = 'Creando tu clip…'; $('bajar').classList.add('oculto');
   const { completa } = await reproducir(r.s, r.e, { soloFinal: true, tramo, alEmpezar: () => rec.start(1000), alAvanzar: tramo ? (k) => { $('aviso').textContent = `Grabando ${tramo.nombre}: ${Math.min(100, Math.floor(k * 100))} %. No cierres esta página.`; } : null });
   rec.stop(); await terminado; if (cinta) try { mezclaAudio.disconnect(cinta); } catch (_) { /* ya estaba suelta */ }
   if (!completa) { $('aviso').textContent = 'Se interrumpió el clip. Inténtalo de nuevo.'; return; }
   const blob = new Blob(trozos, { type: tipo });
   const a = $('bajar'); if (a.href.startsWith('blob:')) URL.revokeObjectURL(a.href); a.href = URL.createObjectURL(blob); a.download = `genesis-${id}${tramo ? `-${tramo.archivo || 'clip'}` : ''}.${tipo.includes('mp4') ? 'mp4' : 'webm'}`; a.classList.remove('oculto');
-  $('aviso').textContent = 'Clip listo para descargar y subir como reel.';
+  $('aviso').textContent = '¡Listo! Descárgalo y súbelo como reel.';
 }
 
 // Botones de los tramos que se pueden grabar (opcional): dibujo.js exporta clips(e) → [{ nombre, archivo, desde, hasta }] y la página trae #clips.
@@ -314,7 +314,7 @@ function esperarToque(titulo, texto, boton, conDorada = false, doradaLibre = dor
     let b = $('usar-dorada');
     if (conDorada && info.rankeable && !ninos && doradaLibre) {
       if (!b) { b = document.createElement('a'); b.id = 'usar-dorada'; b.className = 'boton secundario dorada-boton'; $('empezar').after(b); }
-      b.textContent = 'Usar mi moneda dorada aquí'; b.href = `?modo=reto`; b.classList.remove('oculto');
+      b.textContent = 'Usar mi moneda dorada'; b.href = `?modo=reto`; b.classList.remove('oculto');
     } else if (b) b.classList.add('oculto');
   });
 }
@@ -322,10 +322,10 @@ function pausaAmable(n) {
   return new Promise((listo) => {
     const capa = document.createElement('div'); capa.className = 'capa'; capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-label', 'Pausa');
     const t = document.createElement('div'); t.className = 'tarjeta';
-    const p = document.createElement('p'); p.style.fontSize = '18px'; p.style.fontWeight = '700'; p.textContent = `Llevas ${n} partidas. ¿Otra o vuelves mañana?`;
+    const p = document.createElement('p'); p.style.fontSize = '18px'; p.style.fontWeight = '700'; p.textContent = `Llevas ${n} partidas. ¿Una más o descansas?`;
     const acc = document.createElement('div'); acc.className = 'acciones';
     const una = document.createElement('button'); una.className = 'boton'; una.textContent = 'Una más'; una.onclick = () => { capa.remove(); listo(); };
-    const salir = document.createElement('a'); salir.className = 'boton secundario'; salir.href = salon; salir.textContent = 'Volver mañana';
+    const salir = document.createElement('a'); salir.className = 'boton secundario'; salir.href = salon; salir.textContent = 'Descansar';
     acc.append(una, salir); t.append(p, acc); capa.appendChild(t); document.body.appendChild(capa);
   });
 }
@@ -414,7 +414,7 @@ async function partidaConVestibulo() {
 async function partidaLibre() {
   await usar(VERSION);
   if (pantalla.vestibulo) { await partidaConVestibulo(); return; }
-  const SIN = ['SIN PLATA', 'Se acabó tu plata. Mañana, al entrar, recibes 50 más.'];
+  const SIN = ['SIN PLATA', 'Mañana recibes 50 más. Mientras, los juegos en línea son gratis.'];
   // Con cuenta, las monedas viven en la cuenta: se cobran en el servidor al empezar (sin pedir la partida antes).
   const srv = await monedasDeCuenta();
   saldo(srv ? srv.saldo : bolsa().saldo);
@@ -439,12 +439,12 @@ async function partidaLibre() {
   if (p.token && cuenta.actual()) {
     enviarPartida(p.token, entradas, e.puntos, sinMonedas).then((v) => {
       if (!v || !v.valido) return;
-      $('aviso').textContent = v.mejora ? `Nueva marca de la semana en la Gran Tabla: ${v.puntos} puntos.` : v.guardado === false && v.anterior != null ? `Tu marca de la semana sigue en ${v.anterior} puntos.` : '';
+      $('aviso').textContent = v.mejora ? `¡Tu mejor marca de la semana: ${v.puntos}!` : v.guardado === false && v.anterior != null ? `Tu mejor de la semana: ${v.anterior}.` : '';
       premios(v.progreso);
     }).catch(() => {});
   } else {
     premios(partidaLocal(id, e, 'libre', sinMonedas, entradas));
-    if (!cuenta.actual()) $('aviso').textContent = 'Crea tu cuenta en Perfil para que tus marcas entren a la Gran Tabla.';
+    if (!cuenta.actual()) $('aviso').textContent = 'Crea tu cuenta para entrar a la Gran Tabla.';
   }
   const k = visita.sumar();
   if (k % PAUSA_AMABLE_CADA === 0) await pausaAmable(k);
@@ -456,22 +456,22 @@ async function partidaReto() {
   $('modo').textContent = 'Moneda dorada';
   if (ninos || !info.rankeable) { location.href = salon; return; }
   const srv = await monedasDeCuenta();
-  if (srv ? !srv.dorada : !dorada.disponible()) { mostrarFinal('MONEDA DORADA USADA', 'Ya usaste tu moneda dorada de hoy. Mañana tienes otra y la usas en la máquina que quieras.', true); return; }
-  await esperarToque(`MONEDA DORADA · ${info.nombre.toUpperCase()}`, `Una sola partida en ${info.nombre}: se graba completa y entra a la Gran Tabla de hoy de esta máquina. ${info.ayuda}`, 'Usar moneda dorada');
-  $('aviso').textContent = 'Pidiendo tu reto al servidor…';
+  if (srv ? !srv.dorada : !dorada.disponible()) { mostrarFinal('MONEDA DORADA USADA', 'Mañana tienes otra.', true); return; }
+  await esperarToque(`MONEDA DORADA · ${info.nombre.toUpperCase()}`, `Tienes una sola partida y cuenta para la Gran Tabla. ${info.ayuda}`, 'Usar moneda dorada');
+  $('aviso').textContent = 'Preparando tu partida…';
   let reto;
-  try { reto = await pedirPartida('reto'); } catch (err) { mostrarFinal('RETO NO DISPONIBLE', String(err.message || err), false); $('aviso').textContent = ''; return; }
+  try { reto = await pedirPartida('reto'); } catch (err) { mostrarFinal('NO DISPONIBLE', String(err.message || err), false); $('aviso').textContent = ''; return; }
   dorada.usar(); actualizarBarra({ doradas: 0 });
-  $('aviso').textContent = 'Reto del día: una sola partida, se graba completa.';
+  $('aviso').textContent = 'Partida con moneda dorada';
   const { e, entradas } = await jugar(reto.semilla);
   guardarPartida(reto.semilla, entradas, e, true);
-  $('aviso').textContent = 'Validando tu partida en el servidor…';
+  $('aviso').textContent = 'Guardando tu partida…';
   try {
     const v = await enviarPartida(reto.token, entradas, e.puntos);
-    const extra = v.guardado ? `Quedó en la Gran Tabla de hoy de ${info.nombre}.` : ({ invitado: 'Crea tu cuenta en Perfil para entrar a la Gran Tabla.', ya_jugaste: 'Tu cuenta ya usó su moneda dorada de hoy.', sin_base: 'La Gran Tabla aún no está encendida.' }[v.aviso] || 'No se pudo guardar en la Gran Tabla.');
-    mostrarFinal(v.valido ? 'RETO VALIDADO' : 'RETO NO VALIDADO', v.valido ? `El servidor repitió tu partida y confirmó ${v.puntos} puntos. ${extra}` : (v.motivo || 'No se pudo validar.'), false);
+    const extra = v.guardado ? 'Ya estás en la Gran Tabla.' : ({ invitado: 'Crea tu cuenta para entrar a la Gran Tabla.', ya_jugaste: 'Ya habías usado tu moneda dorada de hoy.', sin_base: 'La Gran Tabla no está disponible ahora.' }[v.aviso] || 'No se pudo guardar en la Gran Tabla.');
+    mostrarFinal(v.valido ? '¡PARTIDA REGISTRADA!' : 'PARTIDA NO REGISTRADA', v.valido ? `${v.puntos} puntos. ${extra}` : (v.motivo || 'No se pudo registrar.'), false);
     if (v.progreso) premios(v.progreso); else if (v.valido && v.aviso === 'invitado') premios(partidaLocal(id, e, 'reto', false, entradas));
-  } catch (_) { mostrarFinal('SIN CONEXIÓN', `Hiciste ${e.puntos} puntos, pero no se pudo validar.`, false); }
+  } catch (_) { mostrarFinal('SIN CONEXIÓN', `Hiciste ${e.puntos} puntos, pero no se pudieron guardar.`, false); }
   $('aviso').textContent = '';
 }
 
@@ -505,7 +505,7 @@ $('compartir').addEventListener('click', async () => {
   if (!ultima) return;
   const url = enlaceRepeticion(id, ultima.s, ultima.e, ultima.v);
   actividad('compartir').catch(() => {});
-  try { await navigator.clipboard.writeText(url); $('aviso').textContent = 'Enlace copiado: quien lo abra ve tu partida y puede jugar.'; }
+  try { await navigator.clipboard.writeText(url); $('aviso').textContent = 'Enlace copiado.'; }
   catch (_) { $('aviso').textContent = url; }
 });
 

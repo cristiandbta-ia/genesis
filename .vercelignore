@@ -2,3 +2,5 @@
 kit/
 # Documentos internos de diseño: no se suben al sitio.
 docs/
+# Código legible de los juegos que se publican comprimidos.
+fuentes/

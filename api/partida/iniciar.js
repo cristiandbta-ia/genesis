@@ -7,7 +7,7 @@ import { SIMS, juegoPorId, idActual, versionActual } from '../_lib/juegos.js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Usa POST' });
   res.setHeader('Cache-Control', 'no-store');
-  if (!hayServidorDeFirma()) return res.status(503).json({ error: 'El servidor de partidas aún no está encendido.' });
+  if (!hayServidorDeFirma()) return res.status(503).json({ error: 'Las partidas no están disponibles ahora.' });
   const b = req.body || {};
   const modo = b.modo === 'libre' ? 'libre' : 'reto';
   const juego = idActual(String(b.juego || ''));
@@ -28,7 +28,7 @@ export default async function handler(req, res) {
           await aLaBolsa('dorada', 1, 'maquina'); // la moneda gastada en una máquina de Genesis va a la bolsa interna
         } else {
           const c = await cobrarMoneda(u);
-          if (!c.cobrada) return res.status(409).json({ error: 'Se acabó tu plata. Mañana, al entrar, recibes 50 más.', sinMonedas: true, saldo: c.saldo });
+          if (!c.cobrada) return res.status(409).json({ error: 'Se acabó tu plata. Mañana recibes 50 más.', sinMonedas: true, saldo: c.saldo });
           saldo = c.saldo;
           await aLaBolsa('comun', 1, 'maquina');
         }

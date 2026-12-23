@@ -1,7 +1,1 @@
-// Ruta Neón · letras para letreros y anuncios: escribe sobre un pincel de números de color con los mismos trazos de letras.js.
-import { trazosDe } from './letras.js';
-export const VOLTEO = { si: false }; // las cosas que se espejan (del otro lado de la ruta) escriben sus letras al revés: al voltearlas se leen bien
-export function letrasEn(L, t, x, y, alto, c, { al = 'i', g = 0.18, i = 0 } = {}) {
-  const pl = Math.max(1, Math.round(alto * g)), u = (alto - pl) / 12, tr = trazosDe(t, 2.4 + (pl / u) * 1), an = tr.ancho * u + pl; let X = al === 'c' ? x - an / 2 : al === 'd' ? x - an : x;
-  for (const l of tr) for (let k = 0; k < l.length; k += 1) { const [ax, ay] = l[Math.max(0, k - 1)], [bx, by] = l[k], n = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * u)); for (let q = 0; q <= n; q += 1) { const px = ax + ((bx - ax) * q) / n, py = ay + ((by - ay) * q) / n; const lx = px * u + i * (12 - py) * u; L.r(VOLTEO.si ? X + an - pl - lx : X + lx, y + py * u, pl, pl, c); } }
-}
+import{trazosDe as z}from"./letras.js";const D={si:!1};function T(y,d,s,E,x,O,{al:M="i",g=.18,i:k=0}={}){const t=Math.max(1,Math.round(x*g)),a=(x-t)/12,f=z(d,2.4+t/a*1),r=f.ancho*a+t;let i=M==="c"?s-r/2:M==="d"?s-r:s;for(const c of f)for(let o=0;o<c.length;o+=1){const[e,h]=c[Math.max(0,o-1)],[m,p]=c[o],l=Math.max(1,Math.ceil(Math.max(Math.abs(m-e),Math.abs(p-h))*a));for(let n=0;n<=l;n+=1){const q=e+(m-e)*n/l,b=h+(p-h)*n/l,u=q*a+k*(12-b)*a;y.r(D.si?i+r-t-u:i+u,E+b*a,t,t,O)}}}export{D as VOLTEO,T as letrasEn};

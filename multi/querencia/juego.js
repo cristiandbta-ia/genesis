@@ -9,7 +9,7 @@ const hot = window.claude?.hot;
 // En Genesis el juego se llama Querencia, guarda aparte y da experiencia por el tiempo que juegas
 const EN_GENESIS = location.pathname.startsWith('/multi/querencia');
 // Con cuenta de Genesis, la granja y Mis granjas se guardan en la cuenta (iguales en cualquier dispositivo); sin cuenta, en el teléfono.
-const NUBE = EN_GENESIS ? await import('/comun/nube.js').then(n => n.abrirNube('querencia', 'genesis.querencia', { textoConflicto: 'Tu granja se guardó después desde otro dispositivo. Para no perder nada, carga la más reciente.' })).catch(() => null) : null;
+const NUBE = EN_GENESIS ? await import('/comun/nube.js').then(n => n.abrirNube('querencia', 'genesis.querencia', { textoConflicto: 'Hay una versión más reciente en otro dispositivo. Cárgala para no perder nada.' })).catch(() => null) : null;
 const SAVE = NUBE ? NUBE.base : EN_GENESIS ? 'genesis.querencia' : 'granjaA_mecanica_v2'; // partida nueva desde la v3.1 (la anterior sigue guardada en granjaA_mecanica_v1)
 let actSeg = 0, ultimoToque = -1e9;
 addEventListener('pointerdown', () => { ultimoToque = performance.now(); }, true);
@@ -490,8 +490,8 @@ function pedidosR(t) {
     const wait = S.townWait.map(w => `<div class="card muted">El camión trae otro pedido en ${fmtT(Math.max(0, w))}</div>`).join('');
     return `<div class="muted">Los vecinos pasan en carretilla por pedidos chicos o en auto por medianos, y el camión viene por los grandes. Tus granjeros los llevan del granero y pagan al cargarlos${L.charm(S) ? `; tu encanto suma ${Math.round(L.charmBonus(L.charm(S)) * 100)} %` : ''}.</div>` + sent + cards + wait;
   }
-  if (S.level < 2) return `<div class="card">El muelle se repara desde el nivel 2 y entonces llega el barco de carga.</div>`;
-  if (S.pier.broken) return `<div class="card"><b>El muelle está roto</b><span class="muted">Repáralo para que atraque el barco de carga. Trae pedidos grandes que pagan estrellas.</span><div class="row sp"><span>Reparación</span><button class="btn" data-a="muelle" ${S.coins >= L.PIER.cost ? '' : 'disabled'}><i class="coin"></i> ${L.PIER.cost}</button></div></div>`;
+  if (S.level < 2) return `<div class="card">El muelle se repara desde el nivel 2.</div>`;
+  if (S.pier.broken) return `<div class="card"><b>El muelle está roto</b><span class="muted">Repáralo para recibir barcos. Sus pedidos pagan estrellas.</span><div class="row sp"><span>Reparación</span><button class="btn" data-a="muelle" ${S.coins >= L.PIER.cost ? '' : 'disabled'}><i class="coin"></i> ${L.PIER.cost}</button></div></div>`;
   const sh = S.ship;
   if (sh.phase === 'fuera') return `<div class="card">El barco llega en ${fmtT(L.shipIn(S))}. Trae pedidos grandes que pagan estrellas.</div>`;
   if (sh.phase === 'zarpando') return `<div class="card">El barco está zarpando.</div>`;
@@ -520,7 +520,7 @@ ACT.comprar = d => { const r = L.buyMarket(S, d.id); if (!r.ok) return fail(r); 
 function tiendaR() {
   const name = S.shopName || '', T = S.tienda, V = L.SHOPV, units = L.shopUnits(S), tr = T.trend;
   const head = `<div class="card"><b>Nombre de tu tienda</b><div class="row"><input id="shopName" maxlength="24" placeholder="Mi tienda" value="${name.replace(/"/g, '&quot;')}" style="flex:1;font:inherit;padding:10px;border-radius:12px;border:2px solid #e6d7bd;background:#fff"><button class="btn g" data-a="nombre">Guardar</button></div></div>`;
-  const trend = tr ? `<div class="card furor"><div class="row sp"><span class="row">${icon('furor')}<span><b>¡Furor por ${lower(tr.k)}!</b><br><span class="muted">Se vende todo lo que pongas de ${lower(tr.k)} por ${mmss(tr.t)}.</span></span></span>${icon(tr.k)}</div></div>` : `<div class="card"><span class="row">${icon('furor')}<span class="muted">De vez en cuando un producto se pone de moda y se vende todo lo que tengas de él por 2 minutos.</span></span></div>`;
+  const trend = tr ? `<div class="card furor"><div class="row sp"><span class="row">${icon('furor')}<span><b>¡Furor por ${lower(tr.k)}!</b><br><span class="muted">Se vende todo lo que pongas de ${lower(tr.k)} por ${mmss(tr.t)}.</span></span></span>${icon(tr.k)}</div></div>` : `<div class="card"><span class="row">${icon('furor')}<span class="muted">A veces un producto se pone de moda y se vende todo.</span></span></div>`;
   const shelf = Object.entries(T.stock).sort((a, b) => L.ITEMS[a[0]].price - L.ITEMS[b[0]].price).map(([k, q]) => `<div class="card"><div class="row sp"><span class="row">${icon(k)}<span><b>${nameOf(k)}</b> ×${q}${packTxt(k, q)}${tr?.k === k ? ' <span class="need furor">Furor</span>' : ''}<br><span class="muted">${L.packOf(k) > 1 ? `Se vende por paquete de 12 a <i class="coin"></i> ${Math.round(L.shopPrice(S, k) * 12)}` : `Se vende a <i class="coin"></i> ${L.shopPrice(S, k)} cada uno`}</span></span></span><button class="btn q" data-a="tQuitar" data-k="${k}">Quitar</button></div></div>`).join('');
   const have = Object.keys(S.inv).filter(k => L.isOrg(k) && S.inv[k] > 0).sort((a, b) => L.ITEMS[a].price - L.ITEMS[b].price);
   const put = have.map(k => `<div class="card"><div class="row sp"><span class="row">${icon(k)}<span><b>${nameOf(k)}</b> ×${S.inv[k]}${packTxt(k, S.inv[k])}${tr?.k === k ? ' <span class="need furor">Furor</span>' : ''}<br><span class="muted">Vale ${money(L.ITEMS[k].price)}; en la tienda, ${money(L.shopPrice(S, k))}${L.packOf(k) > 1 ? ` (paquete de 12: ${Math.round(L.shopPrice(S, k) * 12)})` : ''}</span></span></span><span class="row"><button class="btn q" data-a="tPoner" data-k="${k}" data-q="${L.packOf(k)}">${L.packOf(k) > 1 ? '+1 paq.' : '+1'}</button><button class="btn g" data-a="tPoner" data-k="${k}" data-q="99">Todo</button></span></div></div>`).join('');
@@ -538,7 +538,7 @@ ACT.nombre = () => { const v = $('shopName')?.value || ''; L.setShopName(S, v); 
 function vendedorR() {
   const r = S.receta, R = L.RECETA; if (r.stage !== 'aqui') return '<div class="card muted">El vendedor ya se fue.</div>';
   const gal = S.ents.find(e => e.type === 'gallinero' && !e.broken), hens = gal ? gal.hens : 0;
-  return `<div class="card"><b>Recetario de pasteles</b><span class="muted">Un vendedor viajero trae el recetario. Te lo vende barato si además le vendes gallinas y huevos para su granja. Con el recetario puedes hornear pasteles para el festival.</span></div>` +
+  return `<div class="card"><b>Recetario de pasteles</b><span class="muted">Cómpralo y véndele gallinas y huevos. Lo necesitas para hornear pasteles.</span></div>` +
     `<div class="card"><div class="row sp"><span class="row">${icon('pastel')}<span>${r.paid ? '✓ ' : ''}Compra el recetario</span></span>${r.paid ? '<span class="need ok">Pagado</span>' : `<button class="btn g" data-a="recetaPagar" ${S.coins >= R.cost ? '' : 'disabled'}><i class="coin"></i> ${R.cost}</button>`}</div></div>` +
     `<div class="card"><div class="row sp"><span class="row">${icon('huevo')}<span>${r.hens >= R.hens ? '✓ ' : ''}Véndele ${R.hens} gallinas <span class="need ${r.hens >= R.hens ? 'ok' : ''}">${r.hens}/${R.hens}</span><br><span class="muted">Te paga ${R.henPay} por cada una. Tienes ${hens}; deja al menos 1.</span></span></span>${r.hens >= R.hens ? '' : `<button class="btn g" data-a="recetaGallina" ${hens > 1 ? '' : 'disabled'}>Vender 1</button>`}</div>${r.hens < R.hens && hens <= 1 ? '<span class="muted">Compra más gallinas en el gallinero.</span>' : ''}</div>` +
     `<div class="card"><div class="row sp"><span class="row">${icon('huevo')}<span>${r.eggs >= R.eggs ? '✓ ' : ''}Véndele ${R.eggs} huevos <span class="need ${r.eggs >= R.eggs ? 'ok' : ''}">${r.eggs}/${R.eggs}</span><br><span class="muted">Te paga ${L.ITEMS.huevo.price} por cada uno.</span></span></span>${r.eggs >= R.eggs ? '' : `<button class="btn g" data-a="recetaHuevos" ${(S.inv.huevo || 0) ? '' : 'disabled'}>Vender ${Math.min(R.eggs - r.eggs, S.inv.huevo || 0) || ''}</button>`}</div></div>`;
@@ -551,7 +551,7 @@ function festR() {
   const f = S.fest;
   if (f.stage === 'fiesta') return `<div class="card"><b>¡El festival está en marcha!</b><span class="muted">El pueblo vino a celebrar y a comprar tus pasteles. Termina en ${fmtT(Math.max(0, L.FEST.party - f.t))}.</span></div>`;
   const steps = L.festSteps(S).map(st => `<div class="card"><div class="row sp"><span class="row">${st.give ? icon(st.give) : ''}<span>${st.done ? '✓ ' : ''}${st.txt}${st.give ? ` <span class="need ${st.done ? 'ok' : ''}">${st.have}/${st.q}</span>` : ''}</span></span>${st.give && !st.done ? `<button class="btn g" data-a="festival" data-k="${st.give}" ${(S.inv[st.give] || 0) ? '' : 'disabled'}>Enviar</button>` : ''}${st.k === 'plaza' && !st.done ? (L.plazaReady(S) ? `<button class="btn g" data-a="plaza" ${S.coins >= L.PLAZA.cost ? '' : 'disabled'}><i class="coin"></i> ${L.PLAZA.cost}</button>` : `<span class="muted">Nivel ${L.PLAZA.lv} o minuto ${Math.round(L.PLAZA.at / 60)}</span>`) : ''}</div></div>`).join('');
-  return `<div class="card"><b>Festival de pasteles del pueblo</b><span class="muted">Tu primera gran misión. Cuando todo esté listo, el pueblo decora la granja, viene a celebrar y compra tus pasteles. Premio: <i class="coin"></i> ${L.FEST.coins}, <i class="star"></i> ${L.FEST.stars} y el kiosco del festival.</span></div>` + steps;
+  return `<div class="card"><b>Festival de pasteles del pueblo</b><span class="muted">Reúne todo y el pueblo vendrá a celebrar. Premio: <i class="coin"></i> ${L.FEST.coins}, <i class="star"></i> ${L.FEST.stars} y el kiosco del festival.</span></div>` + steps;
 }
 ACT.festival = d => { const r = L.festGive(S, d.k); if (!r.ok) return fail(r); sfx('carga'); toast(`Un granjero lleva ${r.q} ${lower(d.k)} al festival`); };
 ACT.entregar = d => {
@@ -618,7 +618,7 @@ function makerR(e, note) {
   const slots = [...e.queue.map(q => { let s; if (q.wait) s = 'insumos en camino'; else if (first) { first = false; s = `<span class="ring" style="--p:${Math.round(q.prog * 100)}"></span> ${fmtT((1 - q.prog) * L.RECIPES[q.rec].time)}`; } else s = 'en fila'; return `<span class="need">${icon(q.rec, 1)}${s}</span>`; }), ...e.done.map(d => `<span class="need ok">${icon(doneK(d), 1)}×${typeof d === 'string' ? L.batchOf(d) : d.n} listo</span>`)];
   while (slots.length < L.QUEUE_MAX) slots.push('<span class="need">vacío</span>');
   const recs = Object.entries(L.RECIPES).filter(([, r]) => r.at === e.type).map(([k, r]) => { const lock = S.level < r.lv || !L.cakeOk(S, k); return `<div class="card"><div class="row sp"><span class="row">${icon(k)}<b>${nameOf(k)}</b><span class="muted">${fmtT(r.time)} · ${(r.n || 1) > 1 ? `salen ${(r.n || 1) * (L.electric(S, e) ? 2 : 1)} · ${money(L.GOODS[k].price)} c/u` : `${L.electric(S, e) ? 'salen 2 · ' : ''}vale ${L.GOODS[k].price}`}${L.GOODS[k].org ? ' · orgánico' : ''}</span></span>${lock ? `<span class="muted">${S.level < r.lv ? `Nivel ${r.lv}` : 'Recetario'}</span>` : `<button class="btn" data-a="hacer" data-id="${e.id}" data-k="${k}" ${L.has(S, r.needs) && e.queue.length + e.done.length < L.QUEUE_MAX ? '' : 'disabled'}>Hacer</button>`}</div><div class="row">${needs(r.needs)}</div></div>`; }).join('');
-  return `<div class="card"><b>Fila</b><div class="row">${slots.join('')}</div>${e.done.length ? `<button class="btn g" data-a="recogerP" data-id="${e.id}">Recoger ${e.done.length}</button>` : ''}<span class="muted">${note || 'Al pedir algo, un granjero trae los insumos del granero; empieza cuando llegan.'}</span></div>` + luzR(e) + recs;
+  return `<div class="card"><b>Fila</b><div class="row">${slots.join('')}</div>${e.done.length ? `<button class="btn g" data-a="recogerP" data-id="${e.id}">Recoger ${e.done.length}</button>` : ''}<span class="muted">${note || 'Empieza cuando un granjero trae los insumos.'}</span></div>` + luzR(e) + recs;
 }
 ACT.reparar = d => { const e = L.ent(S, +d.id), r = L.repair(S, +d.id); if (!r.ok) return fail(r); sfx('construir'); setTimeout(() => sfx('logro'), 250); const p = wp(e, 1.5); burst(p, ['#ffc83d', '#c95a4c', '#fff4e0'], 22, 1.3); toast(`${L.TYPES[e.type].name} reparado`); };
 ACT.recoger = d => { const e = L.ent(S, +d.id), r = L.collectEggs(S, +d.id); if (!r.ok) return fail(r); goldFx(e, r); sfx('cosecha'); flyTo(wp(e, 1), 'bGra', icon(r.out, 1), Math.min(4, r.n)); floatText(wp(e, 1.4), `+${r.n} ${icon(r.out, 1)}`); };
@@ -633,31 +633,31 @@ ACT.recogerP = d => { const e = L.ent(S, +d.id), r = L.collectGoods(S, +d.id); i
 // Casa: instrucciones, logros y estadísticas
 function openCasa(first) { sfx('clic'); if (!S.flags.casa) S.flags.casa = 1; const tb = [['como', 'Cómo se juega'], ['granja', 'Tu granja']]; if (S.level >= L.CAL.lv) tb.unshift(['alacena', 'Alacena']); if (S.level >= 7) tb.unshift(['cocina', 'Cocina']); openSheet('Tu casa', casaR, tb, first || (S.level >= 7 && S.flags.casa > 1 ? 'cocina' : 'como')); S.flags.casa = 2; }
 const HOW = [
-  ['trigo', 'Sembrar, regar y cosechar', 'Toca <b>Sembrar</b>, elige una semilla y toca una parcela vacía. Toca una planta que crece para regarla: crece al doble (el pozo se rellena solo). Toca lo maduro para cosecharlo. Mantén el dedo y arrastra para hacerlo en varias.'],
-  ['harina', 'El granero', 'Lo que cosechas y produces se guarda en el granero. Arriba a la izquierda ves cuánto tienes de lo que piden los pedidos. Si se llena, vende lo que sobra o mejóralo.'],
-  ['huevo', 'Beto y Lupe, tus granjeros', 'Viven en esta casa. Llevan caminando los insumos del granero al camión, al barco, al molino, a la panadería y a los animales. Lo que pides empieza cuando ellos llegan. Sembrar, regar y construir lo haces tú.'],
-  ['zanahoria', 'Pedidos del camión', 'Abre <b>Pedidos</b> y toca Enviar cuando tengas lo que piden. Un granjero lo lleva al camión, el camión se detiene, lo carga y te paga.'],
-  ['pastel', 'El barco de carga', 'Desde el nivel 2 repara el muelle (cuesta poco). El barco trae pedidos grandes: envía cada caja y, si completas todas, ganas estrellas. Arriba a la derecha ves cuándo llega.'],
-  ['pan', 'Producir', 'Repara el gallinero y el molino, y construye la panadería, el establo y la quesería. Los animales comen trigo o maíz; el molino, la panadería, la quesería y tu cocina convierten insumos en productos orgánicos que valen más. El molino muele trigo para harina y caña para azúcar, que llevan los pasteles.'],
-  ['miel', 'Criaderos', 'Las abejas dan miel y polinizan girasoles, flores y frutales cercanos. Los peces comen poco maíz y crían despacio; solo se venden los que pasan del mínimo. Las ovejas dan lana. En la noche los granjeros limpian cada criadero.'],
-  ['manzana', 'Árboles frutales', 'El manzano, el naranjo y la vid dan fruta solos. La fruta va a mermeladas y jugos.'],
-  ['mermelada_fresa', 'Tu tienda (desde el nivel 7)', 'Repárala en el nivel 7 y ponle el nombre que quieras. Pon a la venta tus productos orgánicos: la gente viene a comprarlos y paga más. De vez en cuando uno se pone de moda y se vende todo lo que tengas de él por 2 minutos. Con la tienda abierta vuelven los vecinos y los autos.'],
-  ['pescado', 'Botín dorado', 'Cada cosecha y cada producto de animal o árbol tiene 2 % de salir dorado y valer 4 veces. Cada pez dorado que nace en tu estanque suma otro 2 %.'],
-  ['ancla', 'El barco también vende', 'Mientras el barco espera su pedido, te vende insumos básicos, especias raras, adornos marineros (hasta 3 de cada uno) y mejoras como botas, fertilizante o un tractor. Nunca pide lo que vende en esa visita.'],
-  ['huevo', 'El recetario de pasteles', 'Al minuto 15 llega un vendedor con el recetario. Cómpralo con poco oro y véndele 4 gallinas y 8 huevos: sin recetario no se pueden hornear pasteles.'],
-  ['pastel', 'Festival de pasteles', 'Tu misión de la primera hora: repara el molino, construye la panadería, decora y lleva panes y pasteles. El pueblo viene a celebrar.'],
-  ['calabaza', 'Calabazas y su concurso', 'Cada calabaza sale con su altura: mientras más alta, más vale. Sola crece más y junto a otras menos; un girasol al lado la agranda y la lavanda la achica. Guarda hasta 6 en la alacena. Al minuto 75 de juego hay concurso, y luego cada 60 min: tu calabaza gana una medalla con su lugar del 1 al 100.'],
-  ['girasol', 'Decorar y subir de nivel', 'En <b>Construir</b> compras parcelas, edificios y decoración. La decoración da encanto, que sube lo que pagan los pedidos. Cada nivel desbloquea cultivos y edificios nuevos.'],
-  ['col', 'Consejos', 'Se juega mejor en horizontal. Tus cultivos crecen aunque cierres el juego (hasta 8 horas). Gira la vista con las flechas de la derecha y acerca con dos dedos.'],
+  ['trigo', 'Sembrar, regar y cosechar', 'Toca <b>Sembrar</b>, elige una semilla y toca una parcela. Riega para que crezca al doble de rápido y toca lo maduro para cosechar. Arrastra el dedo para hacerlo en varias.'],
+  ['harina', 'El granero', 'Aquí se guarda todo. Si se llena, vende lo que sobra o mejóralo.'],
+  ['huevo', 'Beto y Lupe, tus granjeros', 'Llevan los insumos y los pedidos caminando. Tú siembras, riegas y construyes.'],
+  ['zanahoria', 'Pedidos del camión', 'Abre <b>Pedidos</b> y toca Enviar cuando tengas lo que piden. Te pagan al cargarlo.'],
+  ['pastel', 'El barco de carga', 'Repara el muelle desde el nivel 2. El barco pide mucho: envía todas las cajas y ganas estrellas.'],
+  ['pan', 'Producir', 'Repara y construye edificios para convertir cosechas en harina, pan, queso y más. Valen más que vender la cosecha sola.'],
+  ['miel', 'Criaderos', 'Abejas, peces y ovejas producen solos. Pon la colmena cerca de flores y frutales: crecen más rápido.'],
+  ['manzana', 'Árboles frutales', 'Dan fruta solos. Úsala en mermeladas y jugos.'],
+  ['mermelada_fresa', 'Tu tienda (desde el nivel 7)', 'Repárala, ponle nombre y llena los estantes: la gente paga más que en el granero.'],
+  ['pescado', 'Botín dorado', 'A veces una cosecha sale dorada y vale 4 veces más. Los peces dorados suben tu suerte.'],
+  ['ancla', 'El barco también vende', 'Mientras espera su pedido, vende especias, adornos y mejoras para tu granja.'],
+  ['huevo', 'El recetario de pasteles', 'Un vendedor te lo ofrece al minuto 15. Lo necesitas para hornear pasteles.'],
+  ['pastel', 'Festival de pasteles', 'Repara la plaza, decora y lleva panes y pasteles. ¡El pueblo viene a celebrar!'],
+  ['calabaza', 'Calabazas y su concurso', 'Entre más alta, más vale. Siémbrala sola y junto a un girasol para que crezca más, y guarda la mejor en la alacena para el concurso.'],
+  ['girasol', 'Decorar y subir de nivel', 'En <b>Construir</b> hay parcelas, edificios y adornos. Los adornos suben lo que te pagan. Cada nivel desbloquea algo nuevo.'],
+  ['col', 'Consejos', 'Juega en horizontal. Gira con las flechas y acerca con dos dedos. Si cierras el juego, tu granja te espera en pausa.'],
 ];
 function casaR(t) {
-  if (t === 'cocina') return makerR(S.ents.find(e => e.type === 'casa'), 'En tu cocina preparas productos orgánicos. Un granjero trae los ingredientes del granero y sale humo de la chimenea mientras cocinas.');
-  if (t === 'alacena') return `<div class="card how">${icon('calabaza')}<div><b>Cultivar calabazas grandes</b><span class="muted">Siembra una sola para que crezca más; junto a otras calabazas se hace más chica. Siémbrala junto a un girasol para agrandarla y junto a lavanda para achicarla. Las vecinas cuentan al momento de sembrar. Lo demás es suerte.</span></div></div><div class="card"><b>Alacena · ${S.alacena.length}/${L.CAL.pantry} calabazas</b><span class="muted">Guarda aquí tus mejores calabazas para el concurso.</span><button class="btn g" data-a="calTabC">Abrir calabazas</button></div>`;
+  if (t === 'cocina') return makerR(S.ents.find(e => e.type === 'casa'), 'Prepara aquí tus productos. Un granjero trae los ingredientes.');
+  if (t === 'alacena') return `<div class="card how">${icon('calabaza')}<div><b>Cultivar calabazas grandes</b><span class="muted">Siémbrala lejos de otras calabazas y junto a un girasol maduro para que crezca más. La lavanda la achica. Las abejas ayudan.</span></div></div><div class="card"><b>Alacena · ${S.alacena.length}/${L.CAL.pantry} calabazas</b><span class="muted">Guarda aquí tus mejores calabazas para el concurso.</span><button class="btn g" data-a="calTabC">Abrir calabazas</button></div>`;
   if (t === 'como') return HOW.map(([ic, h, p]) => `<div class="card how">${icon(ic)}<div><b>${h}</b><span class="muted">${p}</span></div></div>`).join('') + `<div class="card"><div class="row sp"><span class="muted">¿Mejor en horizontal?</span><button class="btn q" data-a="horizontal">Pantalla completa horizontal</button></div></div>`;
   const st = S.stats;
   return `<div class="card"><b>Tu granja</b><div class="row" style="gap:14px"><span>Cosechas: ${st.harvests}</span><span>Doradas: ${st.golden}</span><span>Pedidos: ${st.orders}</span><span>Barcos: ${st.ships}</span><span>Monedas ganadas: ${st.coinsEarned}</span><span>Encanto: ${L.charm(S)} (+${Math.round(L.charmBonus(L.charm(S)) * 100)} % en pedidos)</span></div></div>
   <div class="card"><b>Logros (${S.logros.length})</b><div class="row">${S.logros.length ? S.logros.map(k => `<span class="need ok">${logroName(k)}</span>`).join('') : '<span class="muted">Aún no tienes logros. Cosecha algo.</span>'}</div></div>
-  ${EN_GENESIS ? '<div class="card"><div class="row sp"><span class="muted">Cada 5 minutos de juego suman experiencia en Genesis</span><a class="btn q" href="/#salon" style="text-decoration:none">Volver a Genesis</a></div></div>' : ''}
+  ${EN_GENESIS ? '<div class="card"><div class="row sp"><span class="muted">Jugar aquí te da XP en Genesis</span><a class="btn q" href="/#salon" style="text-decoration:none">Volver a Genesis</a></div></div>' : ''}
   <div class="card gnow">${GRANJA_IC}<div class="gtx"><b>${S.granja ? esc(S.granja.nombre) : 'Granja sin nombre'}</b><span class="muted">${S.granja ? 'Guardada en Mis granjas' : `Al minuto 1:30 te pediremos su nombre para guardarla`}</span></div><button class="btn" data-a="misGranjas">Mis granjas</button></div>
   <div class="card"><div class="row sp"><span class="muted">${S.granja ? 'Empezar otra granja (esta sigue en Mis granjas)' : 'Empezar la partida desde cero'}</span><button class="btn q" data-a="reinicio">${resetArm ? '¿Seguro? Toca otra vez' : 'Granja nueva'}</button></div></div>`;
 }
@@ -679,7 +679,7 @@ function pedirNombre(renombrar) {
   if (!renombrar && S.granja) return;
   const sale = renombrar ? null : R.seQuitaria(ST, SAVE), sug = SUGERIDOS.filter(n => !R.lista(ST, SAVE).some(g => g.nombre.toLowerCase() === n.toLowerCase())).slice(0, 4);
   $('mcard').innerHTML = `<div class="gname">${GRANJA_IC}<h2>${renombrar ? 'Cambia el nombre de tu granja' : 'Ponle nombre a tu granja'}</h2>
-    <div class="muted">${renombrar ? 'Así aparece en Mis granjas.' : 'Así queda guardada en Mis granjas y puedes volver a ella cuando quieras, aunque empieces otra.'}</div>
+    <div class="muted">${renombrar ? 'Así aparece en Mis granjas.' : 'Así se guarda y puedes volver cuando quieras.'}</div>
     <label class="gfield"><input id="gIn" maxlength="${R.LARGO}" placeholder="Mi granja" autocomplete="off" enterkeyhint="done" value="${renombrar ? esc(S.granja.nombre) : ''}"><span id="gCnt">0/${R.LARGO}</span></label>
     <div class="gsug">${sug.map(n => `<button class="gchip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
     ${sale ? `<div class="gaviso">Ya tienes ${R.MAX} granjas guardadas. Al guardar esta se quita «${esc(sale.nombre)}», la que jugaste hace más tiempo.</div>` : ''}
@@ -691,7 +691,7 @@ function pedirNombre(renombrar) {
   for (const b of $('mcard').querySelectorAll('.gchip')) b.onclick = () => { inp.value = b.dataset.n; upd(); sfx('clic'); };
   inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && !ok.disabled) ok.click(); };
   setTimeout(() => { if (!matchMedia('(pointer:coarse)').matches) inp.focus(); }, 80);
-  $('mNo').onclick = () => { sfx('clic'); $('modal').hidden = true; if (!renombrar) { nombreLuego = performance.now() + 120000; toast('Sin nombre tu granja no se guarda en Mis granjas. Te lo pediremos en 2 minutos', 4000); } };
+  $('mNo').onclick = () => { sfx('clic'); $('modal').hidden = true; if (!renombrar) { nombreLuego = performance.now() + 120000; toast('Sin nombre no se guarda. Te preguntamos en 2 minutos', 4000); } };
   ok.onclick = () => {
     const nombre = R.nombreLibre(ST, SAVE, inp.value, S.granja?.id); if (!nombre) return;
     S.granja = renombrar ? { ...S.granja, nombre } : { id: R.nuevoId(), nombre, creada: Date.now() };
@@ -714,7 +714,7 @@ function granjasR() {
         <span class="muted">${es ? 'Se guarda sola mientras juegas' : `Jugaste ${R.hace(ahora - g.at)} · se guarda ${dias === 1 ? '1 día' : dias + ' días'} más`}</span></div>
       <div class="gbt">${es ? `<button class="btn q" data-a="gRenombrar">Cambiar nombre</button>` : `<button class="btn g" data-a="gJugar" data-id="${g.id}">${cambioArm === g.id ? '¿Seguro? Toca otra vez' : 'Jugar'}</button><button class="btn q gdel" data-a="gBorrar" data-id="${g.id}">${borrarArm === g.id ? '¿Borrar? Toca otra vez' : 'Borrar'}</button>`}</div></div>`;
   }
-  if (!l.length) h += `<div class="card gvacio"><b>Aún no tienes granjas guardadas</b><span class="muted">Juega 1 minuto y medio y ponle nombre a tu granja. Desde ahí se guarda aquí.</span></div>`;
+  if (!l.length) h += `<div class="card gvacio"><b>Aún no tienes granjas guardadas</b><span class="muted">Ponle nombre a tu granja y aparecerá aquí.</span></div>`;
   h += `<div class="card"><div class="row sp"><span class="muted">${cur ? 'Empezar otra granja. Esta sigue guardada aquí.' : 'Empezar otra granja desde cero.'}</span><button class="btn" data-a="gNueva">${cambioArm === 'nueva' ? '¿Seguro? Toca otra vez' : 'Granja nueva'}</button></div></div>`;
   return h;
 }
@@ -751,7 +751,7 @@ function inicioGranjas() { // en la pantalla de inicio: el nombre de tu granja y
 // Construir
 function openConstruir() { sfx('clic'); openSheet('Construir', construirR, [['campo', 'Campo'], ['edificio', 'Edificios'], ['deco', 'Decoración'], ['mover', 'Mover']]); }
 function construirR(t) {
-  if (t === 'mover') return `<div class="card"><b>Mover o quitar</b><span class="muted">Toca un objeto de tu granja y luego el lugar nuevo. La casa y el granero no se mueven.</span><button class="btn" data-a="modoMover">Empezar a mover</button></div>`;
+  if (t === 'mover') return `<div class="card"><b>Mover o quitar</b><span class="muted">Toca un objeto y luego su nuevo lugar.</span><button class="btn" data-a="modoMover">Empezar a mover</button></div>`;
   const list = Object.entries(L.TYPES).filter(([, T]) => T.cat === t);
   return `<div class="grid">` + list.map(([k, T]) => {
     const err = L.buyCheck(S, k), p = L.priceOf(S, k), lock = T.lv && S.level < T.lv;
@@ -1101,7 +1101,7 @@ function calR(t) {
   const pl = [['1º', '0.00001 %'], ['2º', '0.001 %'], ['3º', '0.1 %'], ['4º', '1 %'], ['5º', '2 %'], ['6º', '3 %'], ['7º', '4 %'], ['8º', '5 %'], ['9º', '8 %'], ['10º', '10 %']].map(([a, b]) => `<span class="need">${a} · ${b}</span>`).join('');
   return `<div class="card"><b>Tamaños y rareza</b>${rows}<span class="muted">De referencia: una calabaza de pay mide unos 15 a 20 cm y una de tallar unos 25 a 35 cm. Las gigantes de verdad pesan de 70 kg a más de una tonelada.</span></div>` +
     `<div class="card"><b>Lugares del concurso</b><span class="muted">Para quedar en cada lugar, tu calabaza debe estar dentro del porcentaje más alto:</span><div class="row">${pl}</div><span class="muted">Del 11º al 90º es lo común (1 % cada lugar). Del 91º al 100º es igual de raro que arriba, pero con las más chicas.</span></div>` +
-    `<div class="card"><b>Cómo cambiar su tamaño</b><span class="muted">Cuenta lo que hay alrededor al momento de sembrarla. Sola crece más; junto a otras calabazas, menos. Un girasol al lado la agranda y la lavanda la achica. Lo demás es suerte. Las grandes tardan hasta 200 % más y piden más riegos.</span></div>`;
+    `<div class="card"><b>Cómo cambiar su tamaño</b><span class="muted">Cuenta lo que hay en sus 4 lados mientras crece. Sola crece más; junto a otras calabazas, menos. Un girasol maduro la agranda y una lavanda madura la achica, el doble si hay abejas cerca. Lo demás es suerte. Las grandes tardan hasta 200 % más y piden más riegos.</span></div>`;
 }
 ACT.calOrden = () => { calSort = calSort === 'mayor' ? 'menor' : 'mayor'; sfx('clic'); };
 ACT.calGuardar = d => { const r = L.storeCal(S, +d.id); if (!r.ok) return fail(r); sfx('moneda'); toast('Guardada en la alacena'); };

@@ -1,10 +1,1 @@
-// Ruta Neón · ajustes de este teléfono: palanca, música, efectos, vibración, gráficos y consejos ya vistos. No cambian las reglas ni las repeticiones.
-const CLAVE = 'genesis.rutaneon.ajustes', NACE = () => ({ palanca: 1, musica: 2, efectos: 2, vibra: true, finura: 0, auto: 0, visto: {} }); // auto: lo que aprendió la finura automática (día × 10 + nivel)
-export const AJ = NACE(); let telefono = null;
-export function cargarAjustes(tel) { telefono = tel; const g = tel.leer(CLAVE, null); if (g && typeof g === 'object') for (const k of Object.keys(AJ)) if (typeof g[k] === typeof AJ[k]) AJ[k] = g[k]; }
-export const guardarAjustes = () => { if (telefono) telefono.escribir(CLAVE, AJ); };
-export const PALANCAS = ['SUAVE', 'NORMAL', 'DIRECTA'], CURVA = [2.5, 1.9, 1.4]; // qué tan rápido llega al tope al alejarse del centro
-export const NIVEL = [0, 0.5, 1], VOLUMEN = ['NO', 'BAJA', 'ALTA'], FINURAS = ['AUTO', 'FINOS', 'LIGEROS'];
-export const vibrar = (p) => { if (AJ.vibra && typeof navigator !== 'undefined' && navigator.vibrate) try { navigator.vibrate(p); } catch (_) { /* sin vibración */ } };
-// ¿Toca mostrar este consejo? Solo una vez en cada teléfono (y solo si hay dónde anotarlo).
-export function consejoNuevo(k) { if (!telefono || AJ.visto[k]) return false; AJ.visto[k] = 1; guardarAjustes(); return true; }
+const a="genesis.rutaneon.ajustes",s=()=>({palanca:1,musica:2,efectos:2,vibra:!0,finura:0,auto:0,visto:{}}),e=s();let n=null;function c(t){n=t;const o=t.leer(a,null);if(o&&typeof o=="object")for(const r of Object.keys(e))typeof o[r]==typeof e[r]&&(e[r]=o[r])}const i=()=>{n&&n.escribir(a,e)},f=["SUAVE","NORMAL","DIRECTA"],u=[2.5,1.9,1.4],A=[0,.5,1],p=["NO","BAJA","ALTA"],v=["AUTO","FINOS","LIGEROS"],N=t=>{if(e.vibra&&typeof navigator<"u"&&navigator.vibrate)try{navigator.vibrate(t)}catch{}};function b(t){return!n||e.visto[t]?!1:(e.visto[t]=1,i(),!0)}export{e as AJ,u as CURVA,v as FINURAS,A as NIVEL,f as PALANCAS,p as VOLUMEN,c as cargarAjustes,b as consejoNuevo,i as guardarAjustes,N as vibrar};

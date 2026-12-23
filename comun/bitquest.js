@@ -39,7 +39,7 @@ const guardarVelocidad = (v) => { try { localStorage.setItem(VEL, String(Math.ro
 async function cargar() {
   try { datos = await api(); } catch (e) {
     const c = $('bq-cuerpo'); c.textContent = '';
-    if (e.soloFundadores) { $('bq-pestanas').textContent = ''; c.append(tarjeta('BITQUEST', el('p', { textContent: 'BitQuest es solo para fundadores de Genesis por ahora. Más adelante se podrá minar dentro de un juego.' }), el('a', { className: 'boton', href: '/', textContent: 'Volver al salón' }))); return; }
+    if (e.soloFundadores) { $('bq-pestanas').textContent = ''; c.append(tarjeta('BITQUEST', el('p', { textContent: 'BitQuest aún no está abierto.' }), el('a', { className: 'boton', href: '/', textContent: 'Volver al salón' }))); return; }
     c.textContent = e.message; return;
   }
   pintar();
@@ -57,7 +57,7 @@ function pestanas() {
 function pintar() {
   pestanas();
   const c = $('bq-cuerpo'); c.textContent = '';
-  if (!datos || !datos.activo) { c.append(el('p', { className: 'sub', textContent: 'BitQuest aún no está encendido.' })); return; }
+  if (!datos || !datos.activo) { c.append(el('p', { className: 'sub', textContent: 'BitQuest no está disponible ahora.' })); return; }
   if (parte === 'red') return pintarRed(c);
   if (parte === 'admin') return pintarAdmin(c);
   if (datos.nino) { c.append(tarjeta('BITQUEST', el('p', { textContent: 'Las cuentas de niño no usan BitQuest.' }))); return; }
@@ -98,7 +98,7 @@ function pintarMinar(c) {
   const auto = el('input', { type: 'checkbox', id: 'bq-seguir', checked: seguir });
   auto.addEventListener('change', () => { seguir = auto.checked; });
   c.append(tarjeta('ELIGE LA DIFICULTAD', niveles,
-    el('p', { className: 'sub', textContent: 'Más ceros = más intentos y más BQ. Entre dos bloques tuyos el equipo descansa unos segundos.' }),
+    el('p', { className: 'sub', textContent: 'Más difícil = más BQ. Entre bloques hay una breve espera.' }),
     boton, el('label', { className: 'bq-auto' }, auto, ' Seguir minando'), zona));
   pintarMina();
 }
@@ -186,7 +186,7 @@ function pintarWallet(c) {
     w.pendiente ? el('p', { className: 'sub', textContent: `${bq(w.pendiente, 8)} esperan a que alguien mine el bloque que los confirma.` }) : null,
     el('p', { className: 'etiqueta', textContent: 'TU DIRECCIÓN' }),
     el('div', { className: 'bq-dir' }, el('code', { textContent: w.direccion }), copiar),
-    el('p', { className: 'sub', textContent: `Tu cuenta de Genesis firma tus envíos: no hay claves que guardar. Hardware nivel ${w.hardware}: ${w.nucleos} ${w.nucleos === 1 ? 'núcleo' : 'núcleos'} minando a la vez.` })));
+    el('p', { className: 'sub', textContent: `Hardware nivel ${w.hardware}: ${w.nucleos} ${w.nucleos === 1 ? 'núcleo' : 'núcleos'} minando a la vez.` })));
   const f = el('form', { className: 'bq-enviar' });
   const para = el('input', { name: 'para', required: true, maxLength: 40, placeholder: 'Nombre de jugador o dirección BQ…', autocomplete: 'off' });
   const monto = el('input', { name: 'monto', type: 'number', min: '0.00000001', step: 'any', required: true, placeholder: '0.0' });
@@ -250,10 +250,10 @@ function pintarRed(c) {
   c.append(tarjeta('ÚLTIMOS BLOQUES', listaBloques(datos.ultimos)));
   const reglas = el('ul', { className: 'bq-reglas' });
   for (const x of datos.reglas.lista) reglas.append(el('li', { textContent: x.descripcion }));
-  c.append(tarjeta('REGLAS PERMANENTES', reglas, el('p', { className: 'sub', textContent: 'Nadie las puede cambiar, ni el equipo de Genesis.' })));
+  c.append(tarjeta('REGLAS PERMANENTES', reglas, el('p', { className: 'sub', textContent: 'Nadie puede cambiarlas.' })));
   c.append(tarjeta('CÓMO FUNCIONA',
-    el('p', { textContent: 'Para minar pides un boleto con una semilla al azar. Tu teléfono prueba números (nonce) hasta que el hash SHA-256 de la semilla, tu dirección y el nonce empieza con los ceros de tu dificultad. El servidor revisa esa prueba de trabajo y agrega el bloque.' }),
-    el('p', { textContent: 'Cada bloque guarda el hash del anterior. Si alguien cambiara un bloque viejo, su hash cambiaría y la cadena dejaría de cuadrar: así se nota cualquier trampa.' })));
+    el('p', { textContent: 'Tu teléfono busca un número que resuelva el bloque. Quien lo encuentra gana los BQ.' }),
+    el('p', { textContent: 'Cada bloque está ligado al anterior, así que nadie puede cambiar los viejos.' })));
 }
 
 // ---------- Monitoreo (fundadores) ----------

@@ -1,7 +1,1 @@
-// Ruta Neón · hilo aparte que forja autos, edificios y fondos mientras juegas. Recibe un trabajo y devuelve el dibujo.
-import { hacer } from './almacen.js';
-import { vaciarAutos } from './autos.js';
-self.onmessage = (ev) => {
-  let r = null; try { r = hacer(ev.data); } catch (_) { self.postMessage(null); return; } // si no pudo, lo hace el hilo principal
-  vaciarAutos(); const l = Array.isArray(r) ? r : [r]; self.postMessage(r, [...new Set(l.map((s) => s.d.buffer))]);
-};
+import{hacer as t}from"./almacen.js";import{vaciarAutos as l}from"./autos.js";self.onmessage=s=>{let e=null;try{e=t(s.data)}catch{self.postMessage(null);return}l();const a=Array.isArray(e)?e:[e];self.postMessage(e,[...new Set(a.map(r=>r.d.buffer))])};
