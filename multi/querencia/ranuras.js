@@ -67,19 +67,41 @@ export function cargar(st, base, id, ahora = Date.now()) {
   return leer(st, claveGranja(base, id));
 }
 
-// Lo que este teléfono jugó sin cuenta (inv = { actual, granjas: [texto] }) pasa a la cuenta (base) una sola vez:
-// si la cuenta no tiene granja, es su granja; si ya tiene, entra a Mis granjas sin quitar ninguna.
-// Devuelve true si todo entró (si no hubo lugar, lo que faltó se queda en el teléfono para jugar sin cuenta).
+// Granjas de este dispositivo que la cuenta aún no tiene (inv = { actual, granjas: [texto], anteriores: [texto] }):
+// lo jugado sin cuenta y las copias que se apartaron cuando otro dispositivo guardó después.
+// Ninguna se pierde: todas entran a Mis granjas (las que no tienen nombre se llaman «Granja de este teléfono»)
+// y la de mayor nivel queda como la granja principal de la cuenta, igual en todos los dispositivos.
+// Devuelve true si todo entró (si no hubo lugar, lo que faltó se queda en el dispositivo).
+export const avance = d => [d?.S?.level || 0, d?.S?.jugado || 0];
+const masAvanzada = (a, b) => { const [la, ja] = avance(a), [lb, jb] = avance(b); return la > lb || (la === lb && ja > jb); };
 export function adoptar(st, base, inv, leerPartida, ahora = Date.now()) {
   let todo = true;
-  const dentro = id => lista(st, base, ahora).some(g => g.id === id);
-  const meter = d => { if (seQuitaria(st, base, ahora)) { todo = false; return; } guardar(st, base, d, ahora); };
-  for (const t of inv?.granjas || []) { const d = leerPartida(t); if (d?.S?.granja?.id && !dentro(d.S.granja.id)) meter(d); }
-  const d = inv?.actual && leerPartida(inv.actual);
-  if (d) {
-    if (!leer(st, base)) escribir(st, base, inv.actual);
-    else if (!d.S.granja) { d.S.granja = { id: nuevoId(), nombre: nombreLibre(st, base, 'Granja de este teléfono', null, ahora), creada: ahora }; meter(d); }
-    else if (!dentro(d.S.granja.id)) meter(d);
+  const copia = id => { const t = cargar(st, base, id, ahora); return t ? leerPartida(t) : null; };
+  const meter = d => { if (!lista(st, base, ahora).some(g => g.id === d.S.granja.id) && seQuitaria(st, base, ahora)) { todo = false; return false; } return guardar(st, base, d, ahora); };
+  const nombrar = (d, nombre) => { if (!d.S.granja) d.S.granja = { id: nuevoId(), nombre: nombreLibre(st, base, nombre, null, ahora), creada: ahora }; return d; };
+  let principal = leerPartida(leer(st, base));
+  const sinPrincipal = !principal;
+  const sinCuenta = [...(inv?.granjas || []), inv?.actual].map(t => (t ? leerPartida(t) : null)).filter(Boolean);
+  // soloSiMayor: lo jugado sin cuenta que ya pasó antes a la cuenta solo vuelve si va más adelante que todo lo de la cuenta.
+  const deCuenta = [principal, ...lista(st, base, ahora).map(g => copia(g.id))].filter(Boolean);
+  const mejor = deCuenta.reduce((m, d) => (!m || masAvanzada(d, m) ? d : m), null);
+  const cand = [...(inv?.soloSiMayor && mejor ? sinCuenta.filter(d => masAvanzada(d, mejor)) : sinCuenta), ...(inv?.anteriores || []).map(t => leerPartida(t)).filter(Boolean)];
+  cand.sort((a, b) => (masAvanzada(a, b) ? -1 : masAvanzada(b, a) ? 1 : 0)); // la más avanzada primero
+  for (const d of cand) {
+    const id = d.S.granja?.id;
+    if (id) { // con nombre: entra a Mis granjas, o reemplaza su copia si esta va más adelante
+      const ya = copia(id);
+      if (ya && !masAvanzada(d, ya)) continue;
+      if (!meter(d)) continue;
+      if (principal?.S?.granja?.id === id && masAvanzada(d, principal)) { escribir(st, base, JSON.stringify(d)); principal = d; continue; }
+    } else if (sinPrincipal && principal == null) { escribir(st, base, JSON.stringify(d)); principal = d; continue; } // la cuenta no tenía granja: esta es la suya, tal cual
+    else if (!meter(nombrar(d, 'Granja de este teléfono'))) continue;
+    if (!principal) { escribir(st, base, JSON.stringify(d)); principal = d; continue; }
+    if (principal.S.granja?.id !== d.S.granja?.id && masAvanzada(d, principal)) {
+      // la de mayor nivel pasa a ser la principal; la que estaba sigue en Mis granjas
+      if (!principal.S.granja && !meter(nombrar(principal, 'Granja anterior'))) continue;
+      escribir(st, base, JSON.stringify(d)); principal = d;
+    }
   }
   return todo;
 }
