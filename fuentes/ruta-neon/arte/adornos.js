@@ -1,15 +1,17 @@
-// Ruta Neón · adornos del garaje modelados en 3D: viniles sobre la carrocería, alerones y lo que va en el techo. Como son parte del modelo,
+// Persever Z · adornos del garaje modelados en 3D: viniles y calcomanías sobre la carrocería, alerones y lo que va en el techo. Como son parte del modelo,
 // se ven bien desde cualquier ángulo, giran en el garaje y se reflejan en la luz de cada pista. El patito, el ajolote y la calavera miran hacia atrás: así los ves al correr.
-// Colores fijos (números 64 a 119 de la paleta del auto): 12 tintas de 4 tonos y luces.
+// Colores fijos (números 64 a 115 de la paleta del auto): 12 tintas de 4 tonos y luces. Del 116 al 123, los de las calcomanías que se mueven: su dibujo no cambia, solo rota la paleta.
 const TINTAS = { am: [255, 214, 60], na: [255, 132, 36], ro: [226, 40, 56], rs: [255, 104, 186], ve: [44, 176, 92], az: [40, 104, 226], bl: [246, 244, 255], do: [246, 184, 52], ca: [206, 150, 92], mo: [140, 78, 226], tu: [40, 204, 206], ne: [40, 32, 56] };
 const T = {}, FIJOS = [], N0 = 23; export const MATS_ADORNO = []; // los materiales de los adornos siguen a los 22 del auto
 Object.entries(TINTAS).forEach(([k, c], n) => { T[k] = N0 + n; MATS_ADORNO.push({ i: 64 + n * 4, n: 4, tipo: k === 'do' ? 'metal' : 'mate', trama: 0.35 }); const f = [c[0] * 0.36 + 14, c[1] * 0.3 + 4, c[2] * 0.4 + 26], a = c.map((v) => v * 0.72 + 6), b = c.map((v) => v + (255 - v) * 0.5); FIJOS.push(f, a, c, b); });
 const LUCES = { lc: [150, 255, 255], lm: [255, 130, 226], lf: [120, 190, 255], lb: [255, 250, 226] }; Object.keys(LUCES).forEach((k, n) => { T[k] = N0 + 12 + n; MATS_ADORNO.push({ i: 112 + n, n: 1, tipo: 'luz', peso: 1.5 }); });
+const E = N0 + 16, ES = N0 + 24; for (let n = 0; n < 8; n += 1) MATS_ADORNO.push({ i: 116 + n, n: 1, tipo: 'luz', peso: 1.3 }); for (const i of [116, 120]) MATS_ADORNO.push({ i, n: 4, tipo: 'pintura' }); // E…E+7: luces que rotan · ES y ES+1: los mismos colores, de a cuatro y con volumen
 const FR = 2, N = 4;
 export const matiz = (h, s = 1, l = 1) => { const f = (n) => { const k = (n + h * 6) % 6; return 255 * l * (1 - s * Math.max(0, Math.min(1, Math.min(k, 4 - k)))); }; return [f(5), f(3), f(1)]; }; // color del arcoíris: h de 0 a 1
 const RINES = [[[120, 118, 146], [206, 206, 226]], [[24, 20, 36], [62, 54, 84]], [[196, 192, 214], [250, 250, 255]], [[130, 20, 36], [240, 52, 62]], [[104, 214, 40], [214, 255, 140], 1], [[20, 176, 200], [150, 255, 255], 1], [[200, 30, 150], [255, 150, 230], 1], [[168, 102, 24], [255, 222, 112]]];
-export function coloresAdorno(pon, rin, t) { // pon(i, color, propia): propia = no recibe sombra ni noche
+export function coloresAdorno(pon, rin, t, cal = 0, pintura = null) { // pon(i, color, propia): propia = no recibe sombra ni noche
   for (let i = 0; i < FIJOS.length; i += 1) pon(64 + i, FIJOS[i]); Object.values(LUCES).forEach((c, n) => pon(112 + n, c, true));
+  if (cal >= VIVA) vivos(pon, cal, t, pintura);
   const r = rin === 8 ? [matiz((t * 0.01) % 1, 0.8, 0.8), matiz((t * 0.01 + 0.06) % 1, 0.45), 1] : RINES[rin] || RINES[0]; pon(41, r[0], Boolean(r[2])); pon(42, r[1], Boolean(r[2]));
 }
 
@@ -32,6 +34,56 @@ const PATRON = [null,
   (z, a, b) => { const y = z === 0 ? b * 0.62 : b, e = 0.27, i = Math.floor(a / e + 40), j = Math.floor(y / e + 40), u = a / e + 40 - i, v = y / e + 40 - j, q = h2(i, j), g = 0.09; if (Math.hypot(u - 0.5, v - 0.5) < (q < 0.34 ? 0.2 : 0.1)) return q < 0.34 && Math.hypot(u - 0.5, v - 0.5) < 0.09 ? T.lm : T.lc; if (q < 0.62 && Math.abs(v - 0.5) < g) return T.lc; if (q > 0.4 && Math.abs(u - 0.5) < g) return T.lc; return 0; },
 ];
 export const vinil = (v, zona, a, b) => (PATRON[v] ? PATRON[v](zona, a, b) : 0);
+
+// ---------- calcomanías: van encima de la pintura y del vinil, en las mismas zonas. v y b ya en metros; lado: -1 o 1 en los costados (para que los números se lean bien).
+export const VIVA = 12; // de esta en adelante se mueven
+// Lenguas de fuego que nacen en u = 0 y terminan en u = 1. v: metros a lo ancho; e: cada cuánto nace una; afila: 1 redondas, 2 en punta. Devuelve metros hacia adentro (0 o menos: afuera).
+function lenguas(u, v, e, afila = 1, s = 0) {
+  if (u < 0) return 0.2; let m = -1; const i0 = Math.floor(v / e); for (let i = i0 - 1; i <= i0 + 1; i += 1) { const h = h2(i + 57 + s, 3), x = u / (0.56 + 0.44 * h2(i + 91 + s, 9)); if (x >= 1) continue; const c = (i + 0.5 + (h - 0.5) * 0.4) * e + Math.sin(x * 5.2 + h * 6.3) * 0.34 * e * x; m = Math.max(m, 0.68 * e * (1 - x) ** (0.55 * afila) - Math.abs(v - c)); } return m;
+}
+// De dónde a dónde corre el fuego en cada zona: costado, cofre y techo hacia atrás; cajuela, de la cabina a la cola; cola, de las orillas al centro.
+const corre = (z, a, b) => (z === 0 ? [(2.3 - a) / 3.9, b * 0.62 - 0.03 * (1.6 - a) + 0.03, 0.205] : z === 2 ? [(0.5 - a) / 1.7, b, 0.27] : z === 3 ? [(0.98 - Math.abs(a)) / 0.92, b, 0.2] : a > -0.3 ? [(2.35 - a) / 2.2, b, 0.3] : [(-0.5 - a) / 1.75, b, 0.29]);
+const fuego = (c, afila = 1, orilla = 0.024) => (z, a, b) => { const [u, v, e] = corre(z, a, b), d = lenguas(u, v, e, afila, z * 5); return d <= 0 ? 0 : d < orilla ? c[3] : d < 0.05 ? c[2] : d < 0.088 ? c[1] : c[0]; };
+// Dibujos por cuadritos. x, y: metros desde el centro (y hacia abajo); e: metros por cuadrito
+const LETRA = { a: T.am, n: T.na, r: T.ro, k: N, b: T.bl };
+const DIEZ = ['...........', '...kkkkk...', '..kbbbbbk..', '.kbbbbbbbk.', 'kbbkbbkkkbk', 'kbkkbbkbkbk', 'kbbkbbkbkbk', 'kbbkbbkbkbk', 'kbkkkbkkkbk', '.kbbbbbbbk.', '..kbbbbbk..', '...kkkkk...'];
+const CORAZON = ['......k......', '...k.kak.k...', '..kakanakak..', '..kannnnnak..', '.kkkrrkrrkkk.', 'krrrrrrrrrrrk', 'krbbrrrrrrrrk', 'krbrrrrrrrrrk', '.krrrrrrrrrk.', '..krrrrrrrk..', '...krrrrrk...', '....krrrk....', '.....krk.....', '......k......'];
+const cuadritos = (M, x, y, e) => { const f = M[Math.floor(y / e + M.length / 2)], c = f && f[Math.floor(x / e + f.length / 2)]; return c ? LETRA[c] || 0 : 0; };
+const estampa = (M, e) => (z, a, b, lado = 1) => (z === 0 ? cuadritos(M, (a + 0.02) * lado, 0.34 - b * 0.62, e) : z === 2 ? cuadritos(M, b, (-0.25 - a) / 1.7, e * 1.1) : z === 1 ? cuadritos(M, b, ((a > 0 ? 1.45 : -1.45) - a) / 1.7, e * 1.15) : 0); // en la cola la taparían las luces
+const rayo = (a, v, j) => Math.abs(v - 0.1 - j * 0.17 - 0.1 * tri(a * 1.3 + j * 0.37) - 0.045 * tri(a * 4.1 + j * 0.6)); // qué tan lejos queda de la descarga j
+const CALCA = [null,
+  fuego([T.am, T.na, T.ro, N]),
+  (z, a, b) => { const [u, v, e] = corre(z, a, b), d = lenguas(u * 0.98, v, e * 1.35, 1.7, 21 + z); return d > 0 && (d < 0.07 || d > 0.105) ? N : 0; },
+  (z, a, b) => { const [p, q] = z === 0 ? [(b - 0.5) / 0.46, a + 0.75 + (b - 0.5) * 0.6] : z === 3 ? [(b - 0.36) / 0.36, a - 0.45 - (b - 0.36) * 0.7] : z === 2 ? [a / 0.75, b - a * 0.22] : [(a - (a > 0 ? 1.4 : -1.4)) / 0.62, b - (a > 0 ? 0.2 : -0.2) - (a - (a > 0 ? 1.4 : -1.4)) * 0.3]; if (Math.abs(p) > 1) return 0; const i = Math.max(-1, Math.min(1, Math.round(q / 0.17))), g = 0.062 * (1 - p * p) - Math.abs(q - i * 0.17); return g <= 0 ? 0 : g < 0.02 ? N : T.ro; },
+  estampa(DIEZ, 0.052),
+  fuego([T.bl, T.tu, T.az, N]), fuego([T.bl, T.am, T.ve, N]), fuego([T.bl, T.rs, T.mo, N]),
+  estampa(CORAZON, 0.044),
+  fuego([N, N, N, T.ro], 1.2, 0.034),
+  (z, a, b) => { // serpiente emplumada: cuerpo que ondula, cabeza adelante y plumas en la nuca
+    const x = z === 3 ? -2.2 - (0.72 - b) : a, v = z === 0 ? b * 0.62 : z === 3 ? a : b, c = z === 0 ? 0.35 + 0.1 * Math.sin(x * 3.6 + 0.6) : 0.34 * Math.sin(x * 2.7), g = z === 0 ? 0.035 + 0.05 * Math.max(0, Math.min(1, (x + 1.9) / 1.6)) : 0.11, d = Math.abs(v - c); if (z === 0 && x > 0.2) { // cabeza: hocico, ojo, lengua y cresta de plumas
+      const X = x - 0.62, Y = v - 0.36, h = Math.hypot(X / (X > 0 ? 1.9 : 1.15), Y * (X > 0 ? 1 + X * 1.6 : 1)); if (Math.hypot(X + 0.02, Y - 0.035) < 0.034) return Math.hypot(X, Y - 0.035) < 0.017 ? N : T.bl; if (h < 0.125) return h > 0.102 || (X > 0.02 && Math.abs(Y + 0.03) < 0.013) ? N : Y < -0.03 ? T.am : T.ve; if (X > 0.2 && X < 0.42 && Math.abs(Y + 0.03 - (X > 0.33 ? Math.abs(Y + 0.03) * 0.8 : 0)) < 0.014) return T.ro;
+      const r = Math.hypot(X + 0.06, Y), an = Math.atan2(Y, -X - 0.06); if (X < 0.02 && an > -0.5 && r < 0.27 + 0.05 * Math.sin(an * 14)) return [T.ro, T.am, T.tu][Math.floor(an * 4.4 + 12) % 3]; if (X > -0.1) return 0; }
+    if (d > g) return 0; if (d > g - 0.022) return N; const i = Math.floor(x * 7 + Math.abs(v - c) * 9 + 60); return i % 4 === 0 ? T.am : i & 1 ? T.ve : T.tu;
+  },
+  (z, a, b) => { // huesos: columna y costillas
+    if (z === 0) { const v = b * 0.62; if (a < -1.7 || a > 1.5) return 0; const s = Math.abs(v - 0.53) - (((a * 6) % 1 + 1) % 1 < 0.7 ? 0.045 : 0.02); if (s < 0) return s > -0.016 ? N : T.lb; const p = (((a - 0.35 * (0.53 - v) ** 1.4 * 2) / 0.23) % 1 + 1) % 1, g = 0.3 - Math.abs(p - 0.5); return v < 0.5 && v > 0.1 + 0.05 * Math.abs(a) && g > 0 ? (g < 0.09 ? N : T.lb) : 0; }
+    const q = Math.abs(z === 3 ? a : b), x = z === 3 ? -b * 1.3 : a, s = q - (((x * 5.4) % 1 + 1) % 1 < 0.68 ? 0.085 : 0.035); if (s < 0) return s > -0.02 ? N : T.lb; const p = (((x + q * 0.42) / 0.25) % 1 + 1) % 1, g = 0.27 - Math.abs(p - 0.5); return q < 0.66 && g > 0 ? (g < 0.08 ? N : T.lb) : 0;
+  },
+  (z, a, b) => { const [u, v, e] = corre(z, a, b), d = lenguas(u * 0.96, v, e, 1, 40 + z); return d <= 0 ? 0 : d < 0.034 ? E + 4 + (Math.floor(u * 11 + 40) & 3) : ES; },
+  (z, a, b) => { const x = z === 3 ? a : z === 0 ? a : b, v = z === 0 ? b * 0.62 : z === 3 ? b * 0.85 : ((((a * 0.42) % 0.55) + 0.55) % 0.55) + 0.02; for (let j = 0; j < 3; j += 1) { const d = rayo(x + (z === 1 || z === 2 ? Math.floor(a * 0.42 / 0.55 + 9) * 1.7 : 0), v, j); if (d < 0.026) return ES + (j & 1); } return 0; },
+  (z, a, b, lado = 1) => { const x = z === 0 ? a * lado : z === 3 ? a : b, y = z === 0 ? 0.62 - b * 0.62 : z === 3 ? 0.78 - b : -a / 1.9, e = z === 3 ? 0.44 : 0.5, f = Math.floor(y / 0.5 + 20), i = Math.floor(x / e + (f & 1) * 0.5 + 20), X = (x / e + (f & 1) * 0.5 + 20 - i - 0.5) * e + (h2(i, f) - 0.5) * 0.1, Y = (y / 0.5 + 20 - f - 0.5) * 0.5; if (h2(f, i + 3) < 0.16) return 0; const w = 0.15 * Math.min(1, 1.15 - Y * 0.9), abajo = 0.15 + 0.035 * Math.sin(X * 42); if (Y > abajo || Y < -0.2 || Math.abs(X) > (Y < -0.05 ? Math.sqrt(Math.max(0, 0.0225 - (Y + 0.05) ** 2)) : w)) return 0; if (Math.abs(Math.abs(X) - 0.055) < 0.028 && Math.abs(Y + 0.045) < 0.042) return N; if (Math.hypot(X, Y - 0.055) < 0.03) return N; return E + (Math.floor((Y + 0.2) * 11 + i * 3) & 7); }, // almas en pena
+  (z, a, b) => { const [u, v, e] = corre(z, a, b), d = lenguas(u * 0.9, v, e * 1.05, 1, 60 + z); return d <= 0 ? 0 : d < 0.02 ? N : E + (Math.floor(u * 13 - d * 26 + 64) & 7); },
+  (z, a, b) => { // fénix: alas abiertas en los costados y en la cajuela, cola en abanico
+    const [x, y, R] = z === 0 ? [1.15 - a, b * 0.62 - 0.12, 2.7] : z === 3 ? [0.86 - b, Math.abs(a), 1.02] : [a > -0.3 || z === 2 ? (z === 2 ? 1 : 2.2) - a : -0.35 - a, Math.abs(b), z === 2 ? 2.2 : 1.95], an = Math.atan2(y + 0.02, Math.max(0.01, x)), r = Math.hypot(x, y), n = z === 0 ? 17 : z === 3 ? 6 : 5, k = an * n, i = Math.floor(k), f = k - i; if (x < 0 || y < -0.02 || r > R * (0.72 + 0.28 * h2(i, 5)) - Math.abs(f - 0.5) * 0.22) return 0; if (f < 0.13) return N; return E + (Math.floor(r * 4.4 - i * 1.5 + 80) & 7); },
+];
+export const calca = (c, zona, a, b, lado) => (CALCA[c] ? CALCA[c](zona, a, b, lado) : 0);
+const ida = (...l) => [...l, ...l.slice(1, -1).reverse()], RONDA = { 12: ida([214, 255, 255], [110, 230, 255], [70, 130, 255]), 14: ida([236, 255, 244], [150, 255, 210], [80, 236, 190], [44, 180, 170], [30, 120, 140]), 15: ida([255, 250, 206], [255, 222, 90], [255, 168, 36], [255, 100, 18], [214, 40, 14]), 16: [[255, 246, 196], [255, 210, 74], [255, 146, 40], [255, 76, 84], [236, 52, 176], [156, 74, 255], [255, 72, 130], [255, 168, 60]] };
+const entre = (a, b, u) => a.map((v, k) => v + (b[k] - v) * u), gira = (l, k) => { const n = l.length, i = ((k % n) + n) % n, j = Math.floor(i); return entre(l[j], l[(j + 1) % n], i - j); };
+function vivos(pon, c, t, p) { // los 8 colores de las que se mueven, en el paso t. p: rampa de la pintura del auto
+  if (c === 13) { for (let j = 0; j < 2; j += 1) { const h = h2(Math.floor(t / 4) + j * 31, j + 3), on = h > 0.5; for (let k = 0; k < 4; k += 1) pon(116 + j * 4 + k, on ? h > 0.72 ? [225, 246, 255] : [130, 170, 255] : p[1 + k * 2], on); } return; } // apagada, la descarga es del color de la pintura
+  const l = RONDA[c]; if (c === 12) { const u = 0.34 + 0.16 * Math.sin(t * 0.07); for (let k = 0; k < 4; k += 1) { pon(116 + k, entre(p[1 + k * 2], [70, 150 + 25 * k, 255], u)); pon(120 + k, gira(l, k - t * 0.09), true); } return; }
+  for (let k = 0; k < 8; k += 1) pon(116 + k, gira(l, k - t * (c === 14 ? 0.07 : c === 16 ? 0.1 : 0.17)), true);
+}
 
 // ---------- piezas sueltas
 const DV = Math.PI * 2;

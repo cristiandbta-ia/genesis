@@ -1,4 +1,4 @@
-// Ruta Neón · horizontes del SALAR, el VOLCÁN y la FERIA, y lo que pasa en su cielo: Vía Láctea, erupción, farolillos y fuegos artificiales.
+// Persever Z · horizontes del SALAR, el VOLCÁN y la FERIA, y lo que pasa en su cielo: Vía Láctea, erupción, farolillos y fuegos artificiales.
 import * as M from './marco.js';
 import { TRAMA, azarFijo, mod, rgb, luz, brilla, sprite, limite } from './marco.js';
 import { K } from './colores.js';

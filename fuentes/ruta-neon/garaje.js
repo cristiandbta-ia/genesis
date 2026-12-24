@@ -1,10 +1,13 @@
-// Ruta Neón · garaje: neones (el dinero del juego), autos comprados, adornos, cajas, misiones y trofeos. Funciones puras: las usan igual
+// Persever Z · garaje: neones (el dinero del juego), autos comprados, adornos, cajas, misiones y trofeos. Funciones puras: las usan igual
 // el teléfono y el servidor, que vuelve a jugar cada partida y paga el premio en la cuenta. Nada se compra con dinero real.
 // Tiempos medidos con el piloto (unos 13 campeonatos por hora): OCELOTE a la media hora, JABALÍ a la hora, MAMUT a las 2 h
 // (con su descuento) y QUETZAL entre 8 h (con descuento) y 9.5 h.
 import { azar } from '../motor.js';
 import { AUTOS, COPAS, MAPAS } from './datos.js';
 
+// Temporada del garaje. Al subirla, todos empiezan de cero: cuenta y teléfono usan un lugar nuevo para guardar. Lo de antes no se borra (sirve de respaldo).
+// 1: estreno (23-dic-2026) · 2: puntos de 30 a 1, solo COLIBRÍ gratis (24-dic-2026).
+export const TEMPORADA = 2, LUGAR = `garaje${TEMPORADA}`;
 export const RAREZAS = ['COMÚN', 'POCO COMÚN', 'RARA', 'ESPECIAL', 'ÚNICA', 'MAGNÍFICA'];
 export const REPETIDA = [20, 40, 80, 150, 300, 600]; // neones que da una pieza que ya tenías
 // Adornos por ranura, en el orden en que viajan en la partida. [nombre, rareza]; rareza -1 = de todos desde el principio. El número de cada uno es su lugar en la lista: solo se agregan al final.
@@ -18,14 +21,17 @@ export const RANURAS = [
   { id: 'neon', nombre: 'LUZ DE PISO', cosas: [['APAGADA', -1], ['CIAN', 0], ['MAGENTA', 0], ['LIMA', 0], ['ÁMBAR', 0], ['VIOLETA', 1], ['ROJA', 1], ['HIELO', 1], ['DORADA', 2], ['LATIDO', 3], ['ARCOÍRIS', 4]] },
   { id: 'flama', nombre: 'FLAMA', cosas: [['AZUL', -1], ['NARANJA', 0], ['VERDE', 1], ['ROSA', 1], ['VIOLETA', 2], ['DORADA', 3], ['ARCOÍRIS', 5]] },
   { id: 'humo', nombre: 'HUMO', cosas: [['BLANCO', -1], ['ROSA', 0], ['CIAN', 0], ['AMARILLO', 0], ['VIOLETA', 1], ['VERDE', 1], ['ATARDECER', 2], ['ARCOÍRIS', 3]] },
+  { id: 'calca', nombre: 'CALCOMANÍA', cosas: [['NINGUNA', -1], ['HOT ROD', 0], ['TRIBAL', 0], ['GARRAS', 0], ['NÚMERO 10', 0], ['FUEGO AZUL', 1], ['FUEGO VERDE', 1], ['FUEGO ROSA', 1], ['CORAZÓN', 1], ['FUEGO NEGRO', 2], ['SERPIENTE', 2], ['HUESOS', 2], ['FUEGO FANTASMA', 3], ['TORMENTA', 3], ['ÁNIMAS', 4],
+    ['FUEGO VIVO', 4], ['FÉNIX', 5]] }, // de la 12 en adelante se mueven solas
 ];
 export const N_ADORNOS = RANURAS.reduce((s, r) => s + r.cosas.filter((c) => c[1] >= 0).length, 0);
 
-// Precio de cada auto. Los dos primeros son tuyos desde el principio. mision: qué contador da el descuento, cuánto pide y cuánto baja.
-export const PRECIOS = { colibri: 0, neon: 0, ocelote: 2000, jabali: 5000, mamut: 15000, quetzal: 130000 };
+// Precio de cada auto. El primero es tuyo desde el principio. Misiones: qué contadores pide cada una (todos) y cuánto baja el precio.
+export const PRECIOS = { colibri: 0, neon: 900, ocelote: 2000, jabali: 5000, mamut: 15000, quetzal: 130000 };
 export const MISIONES = [
-  { id: 'rebases', auto: 'mamut', nombre: 'REBASA', meta: 1800, baja: 20 }, // unas 2 h de juego
-  { id: 'rebufos', auto: 'quetzal', nombre: 'USA EL REBUFO', meta: 1300, baja: 25 }, // unas 8 h de juego
+  { id: 'primeros', auto: 'neon', nombre: 'PRIMEROS PASOS', pide: { rebases: 100, rebufos: 100 }, baja: 10 },
+  { id: 'rebases', auto: 'mamut', nombre: 'REBASA', pide: { rebases: 1800 }, baja: 20 }, // unas 2 h de juego
+  { id: 'rebufos', auto: 'quetzal', nombre: 'USA EL REBUFO', pide: { rebufos: 1300 }, baja: 25 }, // unas 8 h de juego
 ];
 // Premio en neones por lugar en el campeonato (con 30, 25 y 20 autos: del 21.º al 30.º son los eliminados) y extra por podio en cada carrera.
 export const PREMIOS = [1000, 750, 600, 500, 440, 390, 350, 320, 290, 270, 250, 235, 220, 205, 190, 175, 160, 150, 140, 130, 90, 85, 80, 75, 70, 55, 50, 45, 40, 35];
@@ -44,7 +50,7 @@ const idAuto = (id) => AUTOS.some((a) => a.id === id), ent = (x, max = 1e9) => M
 export const CONTADORES = ['campeonatos', 'titulos', 'leyendas', 'podios', 'carreras', 'ganadas', 'rebases', 'rebufos', 'embestidas', 'ganados'];
 const lookVacio = (id) => { const l = new Array(RANURAS.length).fill(0); l[0] = (AUTOS.find((a) => a.id === id) || AUTOS[0]).color; return l; };
 export function nuevo() {
-  return { v: 1, neones: 0, auto: 'neon', autos: ['colibri', 'neon'], look: {}, cosas: RANURAS.map(() => []), cajas: [], casco: 0, copa: 0, cont: Object.fromEntries(CONTADORES.map((k) => [k, 0])), mejor: {}, semillas: [] };
+  return { v: TEMPORADA, neones: 0, auto: 'colibri', autos: ['colibri'], look: {}, cosas: RANURAS.map(() => []), cajas: [], casco: 0, copa: 0, cont: Object.fromEntries(CONTADORES.map((k) => [k, 0])), mejor: {}, semillas: [] };
 }
 // Deja un garaje guardado en forma: campos completos, solo cosas que existen y nada puesto que no sea tuyo.
 export function normalizar(x) {
@@ -62,7 +68,8 @@ export function normalizar(x) {
 export const tieneAuto = (p, id) => p.autos.includes(id);
 export const tiene = (p, ranura, n) => { const c = RANURAS[ranura] && RANURAS[ranura].cosas[n]; return Boolean(c) && (c[1] < 0 || p.cosas[ranura].includes(n)); };
 export const lookDe = (p, id) => p.look[id] || lookVacio(id);
-export const mision = (p, m) => ({ ...m, lleva: Math.min(m.meta, p.cont[m.id]), lista: p.cont[m.id] >= m.meta });
+// Cómo va una misión: partes = [contador, lleva, meta] de cada cosa que pide; va = de 0 a 1.
+export function mision(p, m, cont = p.cont) { const partes = Object.entries(m.pide).map(([k, meta]) => [k, Math.min(meta, Math.floor(cont[k])), meta]); return { ...m, partes, va: partes.reduce((s, q) => s + q[1] / q[2], 0) / partes.length, lista: partes.every((q) => q[1] >= q[2]) }; }
 export function precio(p, id) { // lo que cuesta hoy, con su descuento si ya cumpliste la misión
   const base = PRECIOS[id] || 0, m = MISIONES.find((q) => q.auto === id), baja = m && mision(p, m).lista ? m.baja : 0; return { base, baja, cuesta: Math.round((base * (100 - baja)) / 100) };
 }
@@ -116,5 +123,5 @@ export const abreLeyenda = (p) => p.cont.titulos > 0;
 // Un garaje jugado sin cuenta pasa a una cuenta nueva solo si cuadra: nadie pudo gastar más de lo que dan sus campeonatos.
 export function cuadra(p) {
   const c = p.cont, gastado = p.autos.reduce((s, id) => s + Math.round((PRECIOS[id] || 0) * 0.75), 0), tope = c.campeonatos * (PREMIOS[0] + 3 * EXTRA_PODIO[0]) * 2 + cuantasCosas(p) * 600;
-  return c.ganados <= tope && p.neones + gastado <= c.ganados && cuantasCosas(p) + p.cajas.length <= c.campeonatos + p.autos.length - 2 && c.titulos <= c.campeonatos && c.carreras <= c.campeonatos * 3 + 4000 && c.rebases <= c.carreras * 60 && c.rebufos <= c.carreras * 40 && (!p.casco || c.titulos > 0);
+  return c.ganados <= tope && p.neones + gastado <= c.ganados && cuantasCosas(p) + p.cajas.length <= c.campeonatos + p.autos.length - 1 && c.titulos <= c.campeonatos && c.carreras <= c.campeonatos * 3 + 4000 && c.rebases <= c.carreras * 60 && c.rebufos <= c.carreras * 40 && (!p.casco || c.titulos > 0);
 }

@@ -1,6 +1,6 @@
 # Guía de diseño de juegos (nivel profesional)
 
-Método para juegos móviles de Genesis y para otros proyectos propios. Sale de construir Ruta Neón (dic 2026): cada regla tiene un porqué y, cuando existe, un ejemplo real.
+Método para juegos móviles de Genesis y para otros proyectos propios. Sale de construir Persever Z, antes Ruta Neón (dic 2026): cada regla tiene un porqué y, cuando existe, un ejemplo real.
 
 ---
 
@@ -74,6 +74,8 @@ El menú es la primera pantalla de juego, no un trámite.
 - Lo de puro control (volante, nitro) responde al instante.
 - Probar los dos errores: «no pude entrar» y «entré sin querer».
 
+**Un botón, un significado a la vez.** Si el mismo botón sirve para dos cosas en momentos distintos, cambia de nombre, de color y de medidor. El arranque se tocaba con NITRO y se entendía como acelerador; ahora en la cuenta dice ARRANCA, en verde, con su propia aguja.
+
 **Riesgo y recompensa.** Lo valioso se gana arriesgando: rebufo pegado al de enfrente, rebase al ras, salida perfecta.
 
 **Extremos.** Probar el mejor y el peor uso de cada mecánica. La salida perfecta provocaba un choque con el auto de enfrente hasta que se limitó el arranque.
@@ -89,7 +91,10 @@ El menú es la primera pantalla de juego, no un trámite.
 - **Un recurso se mide en lo que el jugador cuenta.** La gasolina en «vueltas» no servía si una vuelta normal gastaba 1.2: el cuadro debe valer lo que pasa en una vuelta típica, nitro incluido.
 - Un cambio de claridad también mueve la dificultad. Al gastar menos gasolina, la parada se acortó 0.3 s y un auto pasó de ganar 33 % a 47 % de los campeonatos. Se vuelve a medir siempre.
 - Para lo que no debe pasar, medir con pilotos que no lo quieren: 576 carreras sin una entrada accidental a pits dicen más que diez pruebas a mano.
-- Todo recurso que se agota obliga a usarlo: ninguna estrategia gana sin cargar.
+- Todo recurso que se agota obliga a usarlo: ninguna estrategia gana sin cargar. Al agregar una manera de ahorrar, medir el caso extremo (ahorrar el 100 % del tiempo) y mover el gasto base si hace falta.
+- **Rivales con carácter, no solo con velocidad.** Siempre malos, parejos, inconstantes y pocos que siempre van bien. El jugador aprende sus nombres y sabe a quién hay que ganarle.
+- Un rival rápido que sale atrás no llega adelante solo por ser rápido: necesita saber rebasar. Y si muchos saben, tapan el camino del jugador. Dar esa habilidad a pocos y medir cuántas veces se cierra la pista.
+- Los puntos parejos (30, 29, 28…) premian la constancia: ganar una carrera y fallar otra no alcanza. También hay más empates, así que la regla de desempate se escribe desde el principio.
 
 ## 6. Progresión y economía
 

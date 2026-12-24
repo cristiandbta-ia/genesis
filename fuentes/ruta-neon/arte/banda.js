@@ -1,4 +1,4 @@
-// Ruta Neón · la banda: toca los temas de musica.js con los instrumentos de sintes.js. Programa las notas un cuarto de segundo antes, así no se corta aunque el dibujo se retrase.
+// Persever Z · la banda: toca los temas de musica.js con los instrumentos de sintes.js. Programa las notas un cuarto de segundo antes, así no se corta aunque el dibujo se retrase.
 // La música sigue la carrera: arranca justo en el «¡YA!», se apaga por dentro en pits, suma capas si vas adelante y en la última vuelta sube de tono y corre más.
 import * as B from './almacen.js';
 import { TEMAS, compas, pasoSeg, instrumentosDe } from '../musica.js';

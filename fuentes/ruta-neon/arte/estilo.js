@@ -1,4 +1,4 @@
-// Ruta Neón · colores de los adornos que no van pintados en el auto: luz de piso, flama del nitro y humo. El número es el de garaje.js; t: pasos (algunos cambian mientras corres).
+// Persever Z · colores de los adornos que no van pintados en el auto: luz de piso, flama del nitro y humo. El número es el de garaje.js; t: pasos (algunos cambian mientras corres).
 import { rgb } from './marco.js';
 import { matiz } from './adornos.js';
 

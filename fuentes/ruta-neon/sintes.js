@@ -1,4 +1,4 @@
-// Ruta Neón · instrumentos hechos con cuentas: cada función devuelve el sonido de una nota (muestras de -1 a 1). No hay ningún archivo de audio.
+// Persever Z · instrumentos hechos con cuentas: cada función devuelve el sonido de una nota (muestras de -1 a 1). No hay ningún archivo de audio.
 // Se fabrican en el otro hilo la primera vez que un tema los necesita; después solo se tocan más agudos o más graves.
 const DV = Math.PI * 2;
 export const hz = (m) => 440 * 2 ** ((m - 69) / 12);

@@ -1,4 +1,4 @@
-// Ruta Neón · el malecón de la portada, el letrero y el auto de exhibición (portada, garaje, podio y premios usan el mismo).
+// Persever Z · el malecón de la portada, el letrero y el auto de exhibición (portada, garaje, podio y premios usan el mismo).
 import * as M from './marco.js';
 import { rgb, mez32, mod, TRAMA, luz } from './marco.js';
 import * as B from './almacen.js';
@@ -43,7 +43,7 @@ function lucesDelanteras(s) { if (s.ld) return s.ld; const g = []; for (let y = 
 // id: modelo; look: adornos (pintura, vinil, rines…). previo: modelo que se deja puesto mientras se forja el nuevo.
 export function exhibe(id, look, grados, cx, cy, t, { ancho: an = ANCHO_GARAJE(), cab = CABECEO, amb = [0.86, 0.8, 1], luces = true, salto = 0, previo = null, sombra = true, espejo = 0, quema = -1 } = {}) {
   let s = B.vuelta(id, grados, an, cab); if (!s && previo) { B.pedir([pideVuelta(id, an, cab, grados)], true); s = B.vuelta(previo, grados, an, cab); } if (!s) { const j = pideVuelta(id, an, cab, grados); B.enSincronia(true); B.pedir([j]); B.enSincronia(false); s = B.listo(j.k); }
-  const S = M.S, x = Math.round(cx * S - s.ax), y = Math.round((cy - salto) * S - s.ay), pal = paletaAuto(COLOR[look[0]], COLOR2[look[0]], { amb, luces: 0.8, freno: false, rin: look[2] || 0, t }, PAL), a = s.w * 0.46, yy = cy * S, piso = luzPiso(look[5], t), q = an / (104 * S), e = 9 * q * S; if (piso) luz(cx * S, yy, s.w * 0.72, piso, 0.7);
+  const S = M.S, x = Math.round(cx * S - s.ax), y = Math.round((cy - salto) * S - s.ay), pal = paletaAuto(COLOR[look[0]], COLOR2[look[0]], { amb, luces: 0.8, freno: false, rin: look[2] || 0, cal: look[8] || 0, t }, PAL), a = s.w * 0.46, yy = cy * S, piso = luzPiso(look[5], t), q = an / (104 * S), e = 9 * q * S; if (piso) luz(cx * S, yy, s.w * 0.72, piso, 0.7);
   if (sombra) for (let j = -e * 0.8; j < e; j += 1) { const k = 1 - (j / e) ** 2; if (k > 0) { const d = a * Math.sqrt(k); M.rectA(cx * S - d + (s.w / 2 - s.ax), yy + j - e / 3, d * 2, 1, piso ? mez32(0xff18060c, piso, 9) : 0xff18060c, 21); } }
   if (espejo) reflejo(s, x, Math.round(cy * S) + 1, s.w, s.h, pal, M.H, 0, espejo); M.pinta(s, x, y, s.w, s.h, pal); if (piso) luz(cx * S, yy + e * 0.6, s.w * 0.4, piso, 0.4); if (quema >= 0) faros(s).e.forEach(([ex, ey], i) => flamaEn(x + ex, y + ey, an, t, i * 2, quema)); if (luces) for (const [lx, ly] of lucesDelanteras(s)) { const z = an / 104; luz(x + lx, y + ly, 25 * z, rgb(255, 240, 190), 0.92); luz(x + lx, y + ly, 9 * z, rgb(255, 255, 240), 1); M.rectA(x + lx - 32 * z, y + ly - 0.5 * S, 64 * z, Math.max(1, S), 0xffe0f4ff, 9); }
   return s;

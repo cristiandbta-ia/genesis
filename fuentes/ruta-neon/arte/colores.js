@@ -1,4 +1,4 @@
-// Ruta Neón · paleta maestra del escenario: 256 colores fijos en rampas. La hora del día y la niebla se aplican a la paleta, no a los sprites.
+// Persever Z · paleta maestra del escenario: 256 colores fijos en rampas. La hora del día y la niebla se aplican a la paleta, no a los sprites.
 // Las entradas de luz (ventanas, neón, faroles) tienen un color de día y otro encendido de noche.
 import { rgb, mez32 } from './marco.js';
 

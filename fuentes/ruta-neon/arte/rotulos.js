@@ -1,4 +1,4 @@
-// Ruta Neón · letras para letreros y anuncios: escribe sobre un pincel de números de color con los mismos trazos de letras.js.
+// Persever Z · letras para letreros y anuncios: escribe sobre un pincel de números de color con los mismos trazos de letras.js.
 import { trazosDe } from './letras.js';
 export const VOLTEO = { si: false }; // las cosas que se espejan (del otro lado de la ruta) escriben sus letras al revés: al voltearlas se leen bien
 export function letrasEn(L, t, x, y, alto, c, { al = 'i', g = 0.18, i = 0 } = {}) {

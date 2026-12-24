@@ -1,4 +1,4 @@
-// Ruta Neón · letras propias. Cada letra son trazos sobre una cuadrícula de 8×12 (esquinas en chaflán, estilo tablero de carreras).
+// Persever Z · letras propias. Cada letra son trazos sobre una cuadrícula de 8×12 (esquinas en chaflán, estilo tablero de carreras).
 // Una pluma cuadrada los recorre, así salen nítidas en cualquier tamaño y grosor; inclinadas, con borde, sombra y degradado por filas.
 import { S, W, H, px, sprite, pinta, rect } from './marco.js';
 

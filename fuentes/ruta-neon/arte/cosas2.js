@@ -1,4 +1,4 @@
-// Ruta Neón · cosas del SALAR, el VOLCÁN y la FERIA, dibujadas por código con el mismo pincel que las demás (cosas.js).
+// Persever Z · cosas del SALAR, el VOLCÁN y la FERIA, dibujadas por código con el mismo pincel que las demás (cosas.js).
 import { azarFijo, TRAMA } from './marco.js';
 import { K } from './colores.js';
 import { pincel } from './cosas.js';

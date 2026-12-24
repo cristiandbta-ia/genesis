@@ -1,4 +1,4 @@
-// Ruta Neón · lienzo por software. Todo el juego se pinta en una sola lista de pixeles (como en una consola de 16 bits) y al final
+// Persever Z · lienzo por software. Todo el juego se pinta en una sola lista de pixeles (como en una consola de 16 bits) y al final
 // se pasa de un golpe a la pantalla: rápido, parejo y sin depender de la tarjeta gráfica del teléfono.
 // S = finura: 1.5 (540×960) en teléfonos normales y rápidos, 1 (360×640) en los lentos. Las medidas de la interfaz van en 360×640 y se multiplican por S.
 // Los sprites guardan números de color (0 = transparente) y el color sale de una paleta: así la misma imagen sirve de día, de noche, con niebla o de otro color.

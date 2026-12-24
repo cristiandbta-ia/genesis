@@ -1,9 +1,9 @@
-// Ruta Neón · autos. Siete carrocerías propias modeladas por código (curvas a lo largo del auto) y forjadas como pixel art.
+// Persever Z · autos. Siete carrocerías propias modeladas por código (curvas a lo largo del auto) y forjadas como pixel art.
 // Números de color: 1-8 pintura · 9-12 franja · 13-18 vidrio · 19-23 negro · 24-27 metal · 29-31 luz roja · 32 ámbar · 34 blanca · 35-36 placa
 // 38-40 llanta · 41-42 rin · 43 escape · 46 sombra · 47-49 faro · 50-53 pintura iluminada por las luces · 45 contorno · 64 en adelante: colores fijos de los adornos (adornos.js).
-// Un modelo es la carrocería y, si lleva adornos que cambian su forma, «cuerpo~vinil.alerón.techo».
+// Un modelo es la carrocería y, si lleva adornos que cambian su dibujo, «cuerpo~vinil.alerón.techo.calcomanía».
 import { curva, malla, forjar } from './forja.js';
-import { MATS_ADORNO, vinil, ponerAleron, ponerTecho, coloresAdorno, matiz } from './adornos.js';
+import { MATS_ADORNO, vinil, calca, ponerAleron, ponerTecho, coloresAdorno, matiz } from './adornos.js';
 import { rgb, comp, TRAMA, mez32 } from './marco.js';
 
 const P = 1, FR = 2, V = 3, N = 4, MT = 5, RJ = 6, NU = 7, RO = 8, AM = 9, BL = 10, PL = 11, PT = 12, LL = 13, RI = 14, ES = 15, SO = 16, FO = 17, FN = 18, LN = 19, NC = 21, VC = 22;
@@ -118,14 +118,14 @@ const DISENOS = {
 };
 export const CARROCERIAS = Object.keys(DISENOS);
 
-// Modelo de un auto con los adornos que cambian su forma (vinil, alerón y techo)
-export const modeloDe = (cuerpo, look) => (look && (look[1] || look[3] || look[4]) ? `${cuerpo}~${look[1]}.${look[3]}.${look[4]}` : cuerpo);
+// Modelo de un auto con los adornos que cambian su dibujo (vinil, alerón, techo y calcomanía)
+export const modeloDe = (cuerpo, look) => (look && (look[1] || look[3] || look[4] || look[8]) ? `${cuerpo}~${look[1]}.${look[3]}.${look[4]}.${look[8] || 0}` : cuerpo);
 const MALLAS = new Map();
 function mallaAuto(modelo) {
   if (MALLAS.has(modelo)) return MALLAS.get(modelo);
-  const [id, extra] = modelo.split('~'), [vin, ale, tec] = (extra || '0.0.0').split('.').map(Number), pinta = vin ? (zona, a, b) => vinil(vin, zona, a, b) || P : () => P;
+  const [id, extra] = modelo.split('~'), [vin, ale, tec, cal] = (extra || '0.0.0.0').split('.').map(Number), pinta = vin || cal ? (zona, a, b, lado) => calca(cal, zona, a, b, lado) || vinil(vin, zona, a, b) || P : () => P;
   const d = DISENOS[id], M = malla(), c = {}, sube = d.sube || 0; for (const k of ['aB', 'yB', 'aM', 'yM', 'aH', 'yH', 'aT', 'yT', 'yC']) c[k] = curva(d[k]);
-  const zA = d.aB[0][0], zF = d.aB[d.aB.length - 1][0], rl = d.llanta || 0.335, yl = rl - sube, ejes = [zA * 0.64, zF * 0.63], fr = vin ? 0 : d.franja || 0;
+  const zA = d.aB[0][0], zF = d.aB[d.aB.length - 1][0], rl = d.llanta || 0.335, yl = rl - sube, ejes = [zA * 0.64, zF * 0.63], fr = vin || cal ? 0 : d.franja || 0;
   const seccion = (z, w) => { const p = [[c.aB(z), c.yB(z)], [c.aM(z), c.yM(z)], [c.aH(z), c.yH(z)], [c.aT(z), c.yT(z)], [0, c.yC(z)]], q = w * 4, i = Math.min(3, Math.floor(q)), u = q - i, a = p[Math.max(0, i - 1)], b = p[i], e = p[i + 1], f = p[Math.min(4, i + 2)], h = (k) => 0.5 * (2 * b[k] + (e[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * e[k] - f[k]) * u * u + (3 * b[k] - a[k] - 3 * e[k] + f[k]) * u * u * u); return [Math.max(0, h(0)), h(1)]; };
   // costados y tapas. El material conoce z y w (0 = zócalo, 0.5 = hombro, 0.75 = orilla de la tapa, 1 = centro): con eso pone llantas, puertas, tomas y franjas
   const eje = ejes.map((z) => [z, c.yB(z), c.yM(z), c.yH(z)]), altura = (e, w) => (w < 0.25 ? e[1] + (e[2] - e[1]) * w * 4 : e[2] + (e[3] - e[2]) * (w - 0.25) * 4);
@@ -135,7 +135,7 @@ function mallaAuto(modelo) {
         for (let k = 0; k < 2; k += 1) { const e = eje[k], dz = z - e[0]; if (dz < rl + 0.115 && dz > -rl - 0.115) { const dy = altura(e, w) - yl, r = rl + 0.075; if (dz * dz + dy * dy < r * r) return SO; } }
         if (w < 0.07) return N; if (w > 0.1 && ((z > 0.6 && z < 0.636) || (z > -0.636 && z < -0.6))) return LN;
         if (d.tomas && z > -1.0 && z < -0.55 && w > 0.2 && w < 0.42 && z + 1.0 > (0.42 - w) * 1.3) return N;
-        return pinta(0, z, w * 2);
+        return pinta(0, z, w * 2, s);
       }
       const x = (1 - w) * 2.8;
       if (d.tomas && z > -1.86 && z < -1.5 && x < 0.5) return ((z + 1.86) * 11) % 1 < 0.45 ? N : P; // rejilla del motor
@@ -228,7 +228,7 @@ export const PINTURAS = [[24, 196, 214], [255, 186, 20], [236, 32, 110], [226, 3
 export const PINTURAS2 = [[250, 250, 255], [30, 24, 52], [250, 250, 255], [255, 220, 90], [60, 240, 230], [230, 40, 60], [30, 24, 52], [250, 250, 255], [255, 255, 255], [90, 30, 110], [255, 90, 60], [30, 40, 90], [220, 40, 60], [255, 210, 120],
   [36, 22, 40], [40, 18, 84], [250, 250, 255], [255, 220, 110], [255, 60, 190], [226, 34, 60], [30, 240, 200], [40, 20, 30], [120, 250, 255], [255, 255, 255]];
 // Paleta de un auto. amb: luz del ambiente [r, g, b] (1 = día), noche 0 a 1, freno: luces encendidas, niebla: color y cantidad (0 a 32)
-export function paletaAuto(color, color2, { amb = [1, 1, 1], freno = false, luces = 0.6, niebla = 0, tinte = 0, giroLlanta = 0, rin = 0, t = 0 } = {}, sal = new Uint32Array(128)) {
+export function paletaAuto(color, color2, { amb = [1, 1, 1], freno = false, luces = 0.6, niebla = 0, tinte = 0, giroLlanta = 0, rin = 0, t = 0, cal = 0 } = {}, sal = new Uint32Array(128)) {
   const pon = (i, c, em = false) => { const v = em ? rgb(c[0], c[1], c[2]) : rgb(c[0] * amb[0], c[1] * amb[1], c[2] * amb[2]); sal[i] = tinte ? mez32(v, niebla, em ? tinte >> 1 : tinte) : v; };
   const r = color.vivo ? color.vivo(t) : color.r8 || (color.r8 = rampa(color)), r2 = color2.r4 || (color2.r4 = rampa(color2, 4));
   for (let i = 0; i < 8; i += 1) pon(1 + i, r[i]); for (let i = 0; i < 4; i += 1) pon(9 + i, r2[i]);
@@ -236,7 +236,7 @@ export function paletaAuto(color, color2, { amb = [1, 1, 1], freno = false, luce
   [[14, 10, 24], [26, 20, 40], [42, 34, 60], [66, 56, 88], [98, 88, 124]].forEach((c, i) => pon(19 + i, c)); [[52, 48, 76], [112, 108, 142], [178, 178, 206], [246, 246, 255]].forEach((c, i) => pon(24 + i, c));
   const f = freno ? 1 : luces; pon(29, [110 + 60 * f, 14, 30], true); pon(30, freno ? [255, 54, 62] : [170 + 70 * f, 18 + 18 * f, 40 + 10 * f], true); pon(31, freno ? [255, 236, 214] : [255, 96 + 70 * f, 96 + 50 * f], true);
   pon(32, [255, 150, 40], true); pon(34, freno ? [255, 255, 250] : [214, 214, 230], true); pon(35, [214, 214, 226]); pon(36, [52, 48, 96]);
-  const g = giroLlanta & 1; pon(38, g ? [30, 26, 40] : [20, 17, 30]); pon(39, g ? [22, 19, 32] : [38, 34, 50]); pon(40, [54, 48, 68]); coloresAdorno(pon, rin, t);
+  const g = giroLlanta & 1; pon(38, g ? [30, 26, 40] : [20, 17, 30]); pon(39, g ? [22, 19, 32] : [38, 34, 50]); pon(40, [54, 48, 68]); coloresAdorno(pon, rin, t, cal, r);
   pon(43, [10, 8, 16]); pon(45, [16, 8, 30]); pon(46, [12, 8, 22]); pon(47, [120, 120, 140]); pon(48, [190, 200, 226], true); pon(49, [255, 252, 224], true);
   const k = 0.35 + 0.65 * f; for (let i = 0; i < 4; i += 1) { const b = r[1 + i * 2]; pon(50 + i, [Math.min(255, b[0] * 0.55 + (120 + i * 40) * k), Math.min(255, b[1] * 0.5 + (18 + i * 26) * k), Math.min(255, b[2] * 0.42 + (16 + i * 8) * k)], true); }
   return sal;

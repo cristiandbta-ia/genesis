@@ -1,4 +1,4 @@
-// Ruta Neón · cómo se ve cada pista: relieve, escenarios, horas del día y qué hay a los lados. No cambia las reglas.
+// Persever Z · cómo se ve cada pista: relieve, escenarios, horas del día y qué hay a los lados. No cambia las reglas.
 // La hora avanza con la carrera: cada vuelta el cielo, la luz y las sombras son otras.
 import { largoMapa, zonaEn } from '../datos.js';
 import { azarFijo } from './marco.js';

@@ -1,4 +1,4 @@
-// Ruta Neón · datos de pistas, autos, copas y pilotos. Solo números y nombres: agregar una pista, un auto o un piloto no toca las reglas.
+// Persever Z · datos de pistas, autos, copas y pilotos. Solo números y nombres: agregar una pista, un auto o un piloto no toca las reglas.
 // Pista: tramos [largo, curva]. La curva va de -60 (izquierda) a 60 (derecha) y empuja al auto hacia afuera. Todas miden 20000 y son de dificultad media.
 // pits: lista de [entrada, caja, salida] en la recta que sigue a la curva 3 (la meta está en 0). El carril se abre por la derecha.
 // zonas: [desde (fracción de la vuelta), escenario]. El dibujo arma cada escenario.
@@ -45,7 +45,19 @@ export const COPAS = [
 ];
 export const CARRERAS = 3, ELIMINA = 5; // carreras por campeonato y cuántos salen después de cada una
 
-// Los 29 rivales. nivel (0 a 1): qué tan rápido corre; cada carrera lo mueve un poco el azar.
+// Carácter de los rivales. dias: rangos de ritmo (0 a 1); en cada carrera toca uno al azar: el que tiene tres, a veces brilla, a veces cumple y a veces no da una.
+// fino: sabe rebasar entre el tráfico y contesta cuando lo rebasas (el inconstante, solo en su buen día). vaiven y cada: cuánto aprieta y afloja dentro de la carrera, y cada
+// cuántos pasos. falla: qué tan seguido se despista solo. para: cuánto puede alargarse su parada en pits (pasos).
+export const CARACTER = {
+  as: { fino: 1, dias: [[0.95, 1.05]], vaiven: 0.01, cada: 600, falla: 0, para: 14 },
+  inconstante: { fino: 1, dias: [[0.84, 1], [0.2, 0.5], [0.45, 0.8]], vaiven: 0.045, cada: 1500, falla: 0.00003, para: 56 },
+  alto: { dias: [[0.6, 0.86]], vaiven: 0.018, cada: 600, falla: 0.000008, para: 56 },
+  bajo: { dias: [[0.34, 0.6]], vaiven: 0.018, cada: 600, falla: 0.00001, para: 56 },
+  malo: { dias: [[0.02, 0.22]], vaiven: 0.018, cada: 600, falla: 0.00003, para: 56 },
+};
+// Los 29 rivales, por carácter: 3 ases, 6 inconstantes, 7 promedio a la alta, 7 a la baja y 6 siempre malos. Los ases salen siempre del mismo lugar (sale) y, para que los tres
+// peleen la copa, el que sale más atrás corre un poco más (extra). nivel: lo usa la versión 1 de las reglas.
+export const ASES = 3; const ES = (k) => (k < ASES ? 'as' : k < 9 ? 'inconstante' : k < 16 ? 'alto' : k < 23 ? 'bajo' : 'malo'), DEL_AS = [[5, -0.055], [10, -0.01], [19, 0.12]];
 export const PILOTOS = [
   ['VALERIA', 'COL', 0.98], ['EL RAYO', 'MEX', 0.95], ['MATEO', 'ARG', 0.92], ['CAMILA', 'CHL', 0.89], ['GALLO', 'PRI', 0.86],
   ['XIMENA', 'PER', 0.83], ['BETO', 'BRA', 0.8], ['LUPITA', 'MEX', 0.77], ['NACHO', 'URY', 0.74], ['RENATA', 'BRA', 0.71],
@@ -53,7 +65,7 @@ export const PILOTOS = [
   ['LUNA', 'VEN', 0.53], ['MEMO', 'SLV', 0.5], ['ABRIL', 'GTM', 0.47], ['PANCHO', 'CUB', 0.44], ['JULIA', 'ECU', 0.41],
   ['RAMIRO', 'BOL', 0.38], ['INÉS', 'PAN', 0.35], ['CHEMA', 'HND', 0.32], ['FLOR', 'PRY', 0.29], ['TATO', 'PRI', 0.26],
   ['ALMA', 'NIC', 0.23], ['QUIQUE', 'CHL', 0.2], ['NINA', 'PER', 0.17], ['OSO', 'MEX', 0.14],
-].map(([nombre, pais, nivel]) => ({ nombre, pais, nivel }));
+].map(([nombre, pais, nivel], k) => ({ nombre, pais, nivel, es: ES(k), ...(k < ASES ? { sale: DEL_AS[k][0], extra: DEL_AS[k][1] } : {}) }));
 
 const modL = (d, L) => ((d % L) + L) % L;
 export const largoMapa = (m) => { if (!m.largo) m.largo = m.tramos.reduce((s, t) => s + t[0], 0); return m.largo; };

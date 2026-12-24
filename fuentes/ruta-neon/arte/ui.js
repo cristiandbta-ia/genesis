@@ -1,4 +1,4 @@
-// Ruta Neón · piezas de la interfaz: paneles, botones, barras, banderas e iconos. Medidas en 360×640.
+// Persever Z · piezas de la interfaz: paneles, botones, barras, banderas e iconos. Medidas en 360×640.
 import * as M from './marco.js';
 import { rgb, mez32, TRAMA, rect, rectA, poligono, circulo, anillo, suave } from './marco.js';
 import { texto, ancho } from './letras.js';
@@ -37,6 +37,8 @@ export function boton(x, y, w, h, t, { c = C.mag, sel = false, tam = 13, fase = 
   R(x + 6, y + hundido + 2, w - 12, 1, mez32(c, C.blanco, 20)); const an = ic ? tam * 0.8 : 0; texto(t, x + w / 2 + an, y + hundido + (h - tam) / 2, { t: tam, g: 0.2, al: 'c', c: claro, so: mez32(c, C.tinta, 24), sf: 1.4 }); if (ic) icono(ic, x + w / 2 + an - ancho(t, { t: tam, g: 0.2 }) / 2 - tam * 1.1, y + hundido + h / 2, tam * 0.62, claro);
   if (sel) marco(x, y, w, h + 2, C.blanco, fase);
 }
+// Texto que nunca se sale de su lugar: si mide más de max, se achica
+export function cabe(t, x, y, max, o) { const w = ancho(t, o); texto(t, x, y + (w > max ? (o.t - (o.t * max) / w) / 2 : 0), w > max ? { ...o, t: (o.t * max) / w } : o); }
 // Barra con segmentos. v: 0 a 1
 export function barra(x, y, w, h, v, c, n = 10, fondo = C.tinta) { const p = w / n; for (let k = 0; k < n; k += 1) { const on = v * n > k + 0.02, u = Math.min(1, v * n - k); R(x + k * p, y, p - 1.4, h, mez32(fondo, C.morado, 12)); if (on) { R(x + k * p, y, (p - 1.4) * Math.max(0.2, u), h, c); R(x + k * p, y, (p - 1.4) * Math.max(0.2, u), Math.max(0.7, h * 0.28), mez32(c, C.blanco, 15)); } } }
 
@@ -62,6 +64,7 @@ export function icono(k, x, y, t, c = C.blanco, c2 = C.tinta) {
   else if (k === 'lista') { for (let q = 0; q < 3; q += 1) { O(x - t * 0.7, y - t * 0.62 + q * t * 0.62, t * 0.17, c); R(x - t * 0.36, y - t * 0.72 + q * t * 0.62, t * 1.2, t * 0.2, c); } }
   else if (k === 'brocha') { P([x + t * 0.95, y - t * 0.95, x + t * 0.6, y - t, x - t * 0.24, y + t * 0.06, x + t * 0.06, y + t * 0.36], c); P([x - t * 0.32, y + t * 0.14, x, y + t * 0.44, x - t * 0.3, y + t * 0.86, x - t * 0.95, y + t * 0.95, x - t * 0.76, y + t * 0.4], c); }
   else if (k === 'bien') { L(x - t * 0.7, y, x - t * 0.16, y + t * 0.6, c, t * 0.32); L(x - t * 0.16, y + t * 0.6, x + t * 0.8, y - t * 0.62, c, t * 0.32); }
+  else if (k === 'flama') { P([x - t * 0.06, y - t, x + t * 0.34, y - t * 0.38, x + t * 0.56, y - t * 0.66, x + t * 0.8, y + t * 0.24, x + t * 0.52, y + t * 0.84, x, y + t, x - t * 0.52, y + t * 0.84, x - t * 0.8, y + t * 0.24, x - t * 0.52, y - t * 0.3, x - t * 0.32, y + t * 0.02], c); P([x + t * 0.06, y - t * 0.1, x + t * 0.4, y + t * 0.44, x + t * 0.2, y + t * 0.8, x - t * 0.2, y + t * 0.8, x - t * 0.38, y + t * 0.42], c2); }
   else if (k === 'estrella') { const l = []; for (let q = 0; q < 10; q += 1) { const a = (q * Math.PI) / 5, r = q % 2 ? t * 0.44 : t; l.push(x + Math.sin(a) * r, y - Math.cos(a) * r); } P(l, c); }
 }
 

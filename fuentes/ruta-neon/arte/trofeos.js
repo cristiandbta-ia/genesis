@@ -1,4 +1,4 @@
-// Ruta Neón · trofeos torneados: la copa de la celebración, el casco dorado del primer campeonato y la copa de la colección completa.
+// Persever Z · trofeos torneados: la copa de la celebración, el casco dorado del primer campeonato y la copa de la colección completa.
 import * as M from './marco.js';
 import { rgb, limite, TRAMA } from './marco.js';
 import { C, brillo, R, O, P, L, texto } from './ui.js';

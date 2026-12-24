@@ -1,4 +1,4 @@
-// Ruta Neón · cielo y horizonte: degradado tramado que cambia con la hora, sol o luna, nubes, estrellas y capas de ciudad, sierra o mar.
+// Persever Z · cielo y horizonte: degradado tramado que cambia con la hora, sol o luna, nubes, estrellas y capas de ciudad, sierra o mar.
 import * as M from './marco.js';
 import { TRAMA, azarFijo, mod, limite, rgb, luz, circulo } from './marco.js';
 import { K, NIEBLAS } from './colores.js';

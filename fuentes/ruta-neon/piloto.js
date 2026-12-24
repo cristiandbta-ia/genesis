@@ -1,4 +1,4 @@
-// Piloto automático de Ruta Neón: maneja «razonablemente» para que «simular» mida si el juego es justo.
+// Piloto automático de Persever Z: maneja «razonablemente» para que «simular» mida si el juego es justo.
 // No es parte del juego ni lo usa el salón. Lee el estado y devuelve una acción (0 = nada).
 // crearPiloto({ destreza, modo, copa, pista, auto }) hace pilotos de distinto nivel: 1 = muy bueno, 0.5 = jugador normal, 0 = principiante.
 // Usa todo lo que tiene un jugador: esquiva, nitro, freno para seguir a otro auto, puntos de rebufo, pits y salida de pits calculada.
@@ -21,12 +21,12 @@ function libreHasta(e, xT, vel, lado, vista) {
   return t;
 }
 
-export function crearPiloto({ destreza = 0.75, modo = 0, copa = 0, pista = 0, auto = 1, look = [], sigue = true } = {}) {
-  let ult = VOLANTE, meta = 560, espera = 0, ruido = 7, fase = '', pisa = 0, caza = -1, cazaT = 0, descansa = 0; const prep = preparacion({ modo, copa, auto, mapa: pista, look });
+export function crearPiloto({ destreza = 0.75, modo = 0, copa = 0, pista = 0, auto = 0, look = [], sigue = true } = {}) {
+  let ult = VOLANTE, meta = 560, espera = 0, ruido = 7, fase = '', pisa = 0, caza = -1, cazaT = 0, descansa = 0, atorado = 0; const prep = preparacion({ modo, copa, auto, mapa: pista, look });
   const azar = () => { ruido = (ruido * 16807) % 2147483647; return ruido / 2147483647; }; // solo para los errores del piloto
   const reaccion = Math.round(4 + (1 - destreza) * 22), vista = 1500 + 2500 * destreza, error = 300 * (1 - destreza);
   return (e) => {
-    const f = e.fase; if (f !== fase) { fase = f; if (f === 'cuenta') { ult = VOLANTE; meta = 560; pisa = 0; caza = -1; descansa = 0; } }
+    const f = e.fase; if (f !== fase) { fase = f; if (f === 'cuenta') { ult = VOLANTE; meta = 560; pisa = 0; caza = -1; descansa = 0; atorado = 0; } }
     if (f === 'listo') return prep[e.cifras.length] || 0;
     if (f !== 'carrera' && f !== 'cuenta') return e.faseT % 20 !== 19 || f === 'llegada' ? 0 : SEGUIR;
     if (f === 'cuenta') return destreza > 0.6 && e.cuentaT === 8 ? NITRO : 0;
@@ -37,6 +37,7 @@ export function crearPiloto({ destreza = 0.75, modo = 0, copa = 0, pista = 0, au
     const quierePits = ((hay < falta && hay < 1.9) || e.vidas < 2) && d > p[0] - 2600 && d < p[0] + PIT_BOCA[1];
     // rebufo: sigue de cerca a un auto casi tan rápido como tú, junta puntos con el freno y sale por el lado libre
     if (descansa > 0) descansa -= 1;
+    atorado = e.vel < A.vmax * 0.92 && e.rivales.some((q) => q.z - e.dist > 0 && q.z - e.dist < 150 && !q.pit && Math.abs(q.x - e.x) < 330) ? atorado + 1 : 0; // pegado a la defensa de otro y sin poder abrirse: hay que frenar y tomar aire
     if (caza >= 0) {
       const q = e.rivales.find((o) => o.k === caza); cazaT += 1;
       if (!q || q.pit || q.estado || q.z - e.dist > 1500 || q.z - e.dist < -60 || quierePits || cazaT > 300 || e.vidas < 1) { caza = -1; descansa = 60; if (pisa) { pisa = 0; return SUELTA; } }
@@ -45,9 +46,9 @@ export function crearPiloto({ destreza = 0.75, modo = 0, copa = 0, pista = 0, au
         if (lleno) { let mejor = null, m = 26 + 20 * destreza; for (const xT of [q.x - 500, q.x + 500]) { if (Math.abs(xT) > 860) continue; const l = libreHasta(e, xT, A.vmax * 1.15, lado, vista); if (l > m) { m = l; mejor = xT; } } if (mejor !== null) { meta = mejor; if (pisa) { pisa = 0; return SUELTA; } if (Math.abs(q.x - e.x) > 330) { caza = -1; descansa = 20; espera = 12; } } }
         if (!pisa && (!lleno || Math.abs(meta - q.x) < 100) && q.z - e.dist < 1000) { pisa = 1; return FRENO; }
       }
-    } else if (sigue && destreza >= 0.35 && descansa === 0 && !quierePits && e.turboT === 0 && e.resT === 0 && e.carreraT > 260 && e.paso % reaccion === 0) {
+    } else if (sigue && destreza >= 0.35 && descansa === 0 && !quierePits && e.turboT === 0 && e.resT === 0 && (e.carreraT > 260 || atorado > 30) && e.paso % reaccion === 0) {
       let b = null, dz = 1300; for (const q of e.rivales) { const z = q.z - e.dist; if (z > 60 && z < dz && !q.pit && !q.estado) { dz = z; b = q; } }
-      if (b && (b.vel > A.vmax * (1.02 - 0.05 * destreza) || (dz < 500 && b.vel > A.vmax * 0.86 && libreHasta(e, b.x - 560, A.vmax, lado, vista) < 50 && libreHasta(e, b.x + 560, A.vmax, lado, vista) < 50)) && azar() < destreza) { caza = b.k; cazaT = 0; }
+      if (b && (b.vel > A.vmax * (1.02 - 0.05 * destreza) || (dz < 500 && b.vel > A.vmax * 0.86 && libreHasta(e, b.x - 560, A.vmax, lado, vista) < 50 && libreHasta(e, b.x + 560, A.vmax, lado, vista) < 50) || (atorado > reaccion * 2 && dz < 200)) && azar() < destreza) { caza = b.k; cazaT = 0; }
     }
     if (caza < 0 && pisa && !(e.freno && libreHasta(e, e.x, e.vel, lado, 900) < 30)) { pisa = 0; return SUELTA; }
     if (espera <= 0 && caza < 0) { // cada cierto tiempo decide a dónde apuntar: el lugar con más camino libre, sin volantear de más

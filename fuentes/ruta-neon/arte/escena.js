@@ -1,4 +1,4 @@
-// Ruta Neón · arma un cuadro de la carrera: cielo, ruta, cosas, vallas, autos, luces, humo y lluvia, de lo más lejano a lo más cercano.
+// Persever Z · arma un cuadro de la carrera: cielo, ruta, cosas, vallas, autos, luces, humo y lluvia, de lo más lejano a lo más cercano.
 import * as M from './marco.js';
 import { TRAMA, mez32, suma32, rgb, mod, suave, limite, pinta, luz, cono, azarFijo } from './marco.js';
 import { K, paletaMundo } from './colores.js';
@@ -8,6 +8,7 @@ import { V, PJ, mirar, proyectar, muestraDe, tablas, suelo, valla, hora, nieblaE
 import * as B from './almacen.js';
 import { PINTURAS, PINTURAS2, CARROCERIAS, paletaAuto } from './autos.js';
 import { colorFlama, PUNTO_C } from './estilo.js';
+import { VIVA } from './adornos.js';
 import { barrera, inicioCurva, zonaEn } from '../datos.js';
 import { PIT_X } from '../sim.js';
 
@@ -25,11 +26,11 @@ export function ambiente(m, t) {
   paletaMundo(PAL, H.amb, H.noche, H.nb); hora(H); PAL_AUTO.clear(); return A;
 }
 export const paletaActual = () => PAL;
-const VIVAS = new Map(); // pinturas y rines que cambian mientras corres: se rehacen cada 3 pasos sobre la misma lista
-function palAuto(c, freno, n, llanta, luzCerca = 0, rin = 0, t = 0) {
-  const k = (((((c * 2 + (freno ? 1 : 0)) * 17 + n) * 2 + llanta) * 5) + luzCerca) * 10 + rin, viva = COLOR[c].vivo || rin === 8, q3 = Math.floor(t / 3), v = viva ? VIVAS.get(k) : null; let p = viva ? v && v.q === q3 && v.H === A.H ? v.p : null : PAL_AUTO.get(k); if (p) return p;
+const VIVAS = new Map(); // pinturas, rines y calcomanías que cambian mientras corres: se rehacen cada 3 pasos sobre la misma lista
+function palAuto(c, freno, n, llanta, luzCerca = 0, rin = 0, t = 0, cal = 0) {
+  const k = (((((c * 2 + (freno ? 1 : 0)) * 17 + n) * 2 + llanta) * 5 + luzCerca) * 10 + rin) * 32 + (cal >= VIVA ? cal : 0), viva = COLOR[c].vivo || rin === 8 || cal >= VIVA, q3 = Math.floor(t / 3), v = viva ? VIVAS.get(k) : null; let p = viva ? v && v.q === q3 && v.H === A.H ? v.p : null : PAL_AUTO.get(k); if (p) return p;
   const { amb, noche, nb } = A.H, q = luzCerca * 0.12, a = [Math.min(1.12, Math.max(0.5, amb[0]) + q), Math.min(1.1, Math.max(0.48, amb[1]) + q * 0.9), Math.min(1.12, Math.max(0.56, amb[2]) + q * 0.5)];
-  p = paletaAuto(COLOR[c], COLOR2[c], { amb: a, freno, luces: 0.35 + 0.5 * noche, niebla: nb, tinte: n * 2, giroLlanta: llanta, rin, t: q3 * 3 }, v ? v.p : undefined); if (viva) VIVAS.set(k, { q: q3, H: A.H, p }); else PAL_AUTO.set(k, p); return p;
+  p = paletaAuto(COLOR[c], COLOR2[c], { amb: a, freno, luces: 0.35 + 0.5 * noche, niebla: nb, tinte: n * 2, giroLlanta: llanta, rin, t: q3 * 3, cal }, v ? v.p : undefined); if (viva) VIVAS.set(k, { q: q3, H: A.H, p }); else PAL_AUTO.set(k, p); return p;
 }
 
 // ---------- partículas (humo, polvo, chispas, confeti): viven en el mundo y se pintan en su lugar de la fila
@@ -85,7 +86,7 @@ function pintaAuto(c, t) {
   const w = s.w * e, h = s.h * e, ax = esp ? w - s.ax * e : s.ax * e, xx = Math.round(x - ax), yy = Math.round(y - s.ay * e - (c.salto || 0) * p), llanta = c.vel > 1 ? Math.floor(t / 2) & 1 : 0, cerca = Math.round(noche * luzEn(V.T, V.cam + c.z) * 4);
   if (c.trompo !== undefined && c.trompo !== null) charco(x + (w / 2 - s.ax * e), y - an * 0.03, w * 0.94, an * 0.3); else sombra(c);
   if (c.brillo) { luz(x, y - an * 0.02, an * 0.92, c.brillo, 0.4 + 0.4 * noche, tapa); luz(x, y + an * 0.05, an * 0.6, c.brillo, 0.5, tapa); } // neón bajo el auto
-  pinta(s, xx, yy, w, h, palAuto(c.c, c.freno, n, llanta, cerca, c.rin || 0, t), tapa, esp);
+  pinta(s, xx, yy, w, h, palAuto(c.c, c.freno, n, llanta, cerca, c.rin || 0, t, c.cal), tapa, esp);
   const L = faros(s), k = (u) => (esp ? xx + w - 1 - u * e : xx + u * e);
   if ((noche > 0.25 || c.freno) && an > 7) for (const [lx, ly] of L.l) luz(k(lx), yy + ly * e, Math.max(3, an * (c.freno ? 0.24 : 0.16)), ROJA, (c.freno ? 0.85 : 0.5) * (0.35 + 0.65 * noche) * (1 - n / 18), tapa);
   if (c.nitro) L.e.forEach(([lx, ly], i) => { if (an > 26) flama(k(lx), yy + ly * e, an * (L.e.length > 2 ? 0.8 : 1.1), t, i * 2.1 + c.z, c.flama || 0); else luz(k(lx), yy + ly * e, Math.max(3, an * 0.3), rgb(80, 180, 255), 1, tapa); });

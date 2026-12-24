@@ -1,4 +1,4 @@
-// Ruta Neón · hilo aparte que forja autos, edificios y fondos mientras juegas. Recibe un trabajo y devuelve el dibujo.
+// Persever Z · hilo aparte que forja autos, edificios y fondos mientras juegas. Recibe un trabajo y devuelve el dibujo.
 import { hacer } from './almacen.js';
 import { vaciarAutos } from './autos.js';
 self.onmessage = (ev) => {

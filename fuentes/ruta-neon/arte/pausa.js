@@ -1,4 +1,4 @@
-// Ruta Neón · pausa: la partida se detiene, se pueden cambiar los ajustes y se retoma con 3, 2, 1.
+// Persever Z · pausa: la partida se detiene, se pueden cambiar los ajustes y se retoma con 3, 2, 1.
 import * as M from './marco.js';
 import { rgb } from './marco.js';
 import { C, CROMO, HIELO, panel, boton, icono, R, RA, texto, entra } from './ui.js';

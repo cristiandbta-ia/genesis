@@ -1,4 +1,4 @@
-# Ruta Neón · mejoras pedidas por Cristian (aplicadas)
+# Persever Z (antes Ruta Neón) · mejoras pedidas por Cristian (aplicadas)
 
 Pedidas y decididas por Cristian el 22-dic-2026. Aplicadas en la rama `prueba-concepto-carrera`; `main` no cambia hasta que un fundador lo diga.
 Cómo está hecho por dentro: `docs/ruta-neon/como-esta-hecho.md`.
@@ -46,9 +46,8 @@ Son tiempos del piloto automático: una persona puede tardar más. Conviene ajus
 
 ### Queda por decidir (fundadores)
 
-1. **Peso:** 616 KB (unos 220 KB al descargar comprimido) contra una propuesta de 500 KB por juego.
-2. **Cajas al azar y perfiles de niño:** hoy las cajas funcionan igual para todos.
-3. **Gran Tabla:** Ruta Neón no entra (autos comprados serían ventaja) y ya no da insignias de podio.
+1. **Cajas al azar y perfiles de niño:** hoy las cajas funcionan igual para todos.
+2. **Gran Tabla:** el juego no entra (autos comprados serían ventaja) y ya no da insignias de podio.
 
 ### Queda por probar
 
@@ -64,7 +63,56 @@ Son tiempos del piloto automático: una persona puede tardar más. Conviene ajus
 - Un cuadro = una vuelta con un nitro. Antes una vuelta así gastaba cerca de 1.2 rayas y sobraba un pedazo al final del tanque.
 - El tanque se dibuja con 4 cuadros iguales. Debajo de las vueltas, una raya dice hasta dónde llega la gasolina. En pits, una bandera marca cuánto falta cargar.
 - Seco, avanza un 10.1 % de vuelta (unos 4 s con los autos normales) y se detiene.
+- Al día siguiente la vuelta pasó a gastar 0.92 y el nitro 0.08, para dar lugar al ahorro.
 - Medido con el piloto en 600 campeonatos por auto: NEÓN gana 9 % (antes 9 %), OCELOTE 10 % (antes 10 %), JABALÍ 40 % (antes 33 %; en parte porque ya casi nunca se queda sin gasolina). El tiempo para comprar cada auto no cambió.
+
+---
+
+## Puntos, arranque, ahorro, calcomanías y rivales (24-dic-2026)
+
+> 1. Puntuacion del campeonato: los puntos obtenidos deben ajustarse. El primero obtendra 30 puntos, El segundo recibe 29 y así sucesivamente y el último 30mo recibe 1 punto y es eliminado como actualmente se elimina a los últimos 5. Los puntos no cambian en la segunda carrera con 25 participantes, se mantiene el orden entonces el primero gana 30 puntos y el 25to gana 6, los 5 que tengan menos puntos son eliminados y lo mismo en la 3ra carrera donde son solo 20 autos pero el primero sigue ganando 30.
+> Desempates: el desempate se medira con la posicion en la última carrera, luego el lugar de inicio en la última carrera (si empieza en una posición mas atras gana el desempate) y por último al azar.
+>
+> Añadir un aviso para meter la aceleración inicial en el momento adecuado, pero que no parezca el nitro como un acelerador.
+>
+> Añadir ahorros intencionales de gasolina: si estas cargando el rebufo quemas menos gasolina, un 10% menos por distancia mientras estés cargando o frenes para mantenerte atras del rival.
+> Que el nitro se cargue muy ligeramente si vamos en una recta y dejamos recto el auto en su recorrido, esto porque se queda nitro sin usar por no poder completarse.
+> Añade calcomanias de flamas o espectrales o de cualquier tipo como cosmético adorno.
+> 1er auto. Dejemos el auto 1 gratuito y el amarillo que tenga costo pero muy bajo, de solo 900. Con descuento del 10% al completar 100 rebases y 100 rebufos.
+>
+> Reinicia todas las sesiones al principio de todo.
+>
+> Crea rivales mas variables en su desempeño , siempre malos, promedios a la baja, promedios a la alta y buenos pero que no son constantes. solo 3 rivales que siempre jueguen bien pero uno inicia siempre de 5to, el otro empieza siempre de 10mo y el 3ro siempre empieza de 19vo.
+
+| Lo que pidió | Cómo quedó |
+|---|---|
+| Puntos 30, 29, 28… | Igual en las tres carreras. El tablero dice cuántos puntos llevas en tu lugar. |
+| Desempates | Última carrera, luego quién salió más atrás, luego al azar. Los dos últimos casi nunca deciden: dos autos no terminan en el mismo lugar. La tabla marca los empates. |
+| Aviso de arranque | En la cuenta el botón dice ARRANCA, en verde. Una aguja llega a la zona verde: tocar ahí te lanza. Suena, vibra y el motor sube con ella. Fallar no castiga. |
+| Ahorro de gasolina | 10 % menos mientras cargas rebufo o frenas para seguir pegado. Aparece «AHORRAS 10 %». Ni ahorrando todo el camino se termina sin parar. |
+| Nitro en recta | Un cuarto de carga por vuelta si vas derecho en todas las rectas. Aparece «RECTA +». |
+| Calcomanías | 16: flamas de varios colores, tribal, garras, número 10, corazón, serpiente, huesos y las que se mueven (FUEGO FANTASMA, TORMENTA, ÁNIMAS, FUEGO VIVO y FÉNIX). Salen en las cajas. |
+| Autos | COLIBRÍ gratis. NEÓN a 900, u 810 con 100 rebases y 100 rebufos. |
+| Reinicio | Todos empiezan de cero en la temporada 2. Lo anterior no se borró. |
+| Rivales | 6 siempre malos, 7 a la baja, 7 a la alta, 6 inconstantes y 3 ases: VALERIA (5.º), EL RAYO (10.º) y MATEO (19.º). Los ases llevan estrella y luz dorada. |
+
+### Medido con el piloto (600 campeonatos por auto)
+
+| Auto | Gana la copa | Podio | Lugar promedio |
+|---|---|---|---|
+| COLIBRÍ | 3 % | 32 % | 4.2 |
+| NEÓN | 4 % | 39 % | 4.0 |
+| OCELOTE | 22 % | 77 % | 2.6 |
+| JABALÍ | 51 % | 94 % | 1.8 |
+| MAMUT | 89 % | 97 % | 1.3 |
+| QUETZAL | 81 % | 95 % | 2.3 |
+
+- Cuando no gana el piloto, la copa es de un as en más del 95 % de los casos. Los inconstantes se llevan cerca del 15 % de las carreras sueltas.
+- Tiempos para comprar: NEÓN en 2 campeonatos, OCELOTE en 5, JABALÍ en 11, MAMUT en 1.5 h y QUETZAL en 8.3 h.
+
+### Queda por decidir
+
+- **El descuento del NEÓN llega tarde.** Los 100 rebufos toman unos 5 campeonatos y los 900 neones, 2. Con 100 rebases y 40 rebufos llegarían juntos.
 
 ---
 

@@ -1,4 +1,4 @@
-// Ruta Neón · forja: convierte modelos 3D hechos por código en sprites de pixel art, en cualquier ángulo y tamaño.
+// Persever Z · forja: convierte modelos 3D hechos por código en sprites de pixel art, en cualquier ángulo y tamaño.
 // Cada pixel se decide votando 3×3 muestras (material y luz), se reduce a una rampa de pocos tonos con tramado y lleva contorno oscuro.
 // Así un auto se ve de lado cuando lo rebasas, gira de verdad en un trompo y mantiene los faros nítidos aunque esté lejos.
 import { sprite, TRAMA } from './marco.js';

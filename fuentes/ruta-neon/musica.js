@@ -1,4 +1,4 @@
-// Ruta Neón · la música: un tema propio por pista, más menú, garaje y celebración. Todo está escrito aquí con números y suena con sintes.js.
+// Persever Z · la música: un tema propio por pista, más menú, garaje y celebración. Todo está escrito aquí con números y suena con sintes.js.
 // g: volumen del tema. Cada tema tiene secciones; cada sección, acordes por compás y capas. Una capa: [papel, instrumento, octava (semitonos), fuerza, lado, patrón, energía mínima].
 //   papel bat: x golpe, X fuerte, o suave · bajo: 0 raíz, 8 octava, 5 quinta, 3 tercera, 7 séptima, a nota que lleva al acorde que sigue, - sigue sonando
 //   arp: número de nota del acorde hacia arriba · rit: acorde entero en cada x · voz: grado.duración (# sube medio tono, r silencio) · riff: voz que se mueve con el acorde

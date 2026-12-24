@@ -8,7 +8,7 @@ Para quien vaya a cambiarlo. Todo el arte, la música y los sonidos salen del c�
 
 | Archivo | Qué tiene |
 |---|---|
-| `datos.js` | Pistas, autos, copas y pilotos. Solo números y nombres. |
+| `datos.js` | Pistas, autos, copas, pilotos y el carácter de cada rival. Solo números y nombres. |
 | `sim.js` | Las reglas. Solo cuentas exactas: el servidor repite cada partida. |
 | `piloto.js` | Jugador automático para medir. Destreza de 0 a 1. |
 | `garaje.js` | Neones, precios, adornos, cajas, misiones y trofeos. Funciones puras: las usan el teléfono y el servidor. |
@@ -19,34 +19,72 @@ Para quien vaya a cambiarlo. Todo el arte, la música y los sonidos salen del c�
 | `arte/almacen.js` + `obrero.js` | Forja dibujos e instrumentos en otro hilo y los guarda. |
 | `arte/escena.js`, `pista.js`, `cielos.js`, `horizontes.js` | La carrera: autos, ruta, cielo y fondo. |
 | `arte/cosas.js`, `cosas2.js`, `escenarios.js` | Objetos y las zonas donde aparecen. |
-| `arte/autos.js`, `adornos.js`, `estilo.js` | Carrocerías, pinturas, viniles y piezas. |
+| `arte/autos.js`, `adornos.js`, `estilo.js` | Carrocerías, pinturas, viniles, calcomanías y piezas. |
 | `arte/vestibulo.js`, `taller.js`, `portada.js`, `carteles.js`, `toque.js` | Menús, garaje, cajas, sorteo y presentación. |
-| `arte/tablero.js`, `tablas.js`, `fiesta.js`, `trofeos.js`, `pausa.js` | Tablero, tablas, celebración, copas y pausa. |
+| `arte/tablero.js`, `tablas.js`, `fiesta.js`, `trofeos.js`, `pausa.js` | Tablero y arranque, tablas, celebración, copas y pausa. |
 | `arte/banda.js`, `sonido.js` | Toca la música / motor y efectos. |
-| `api/_lib/rutaneon.js` | El garaje en la cuenta (servidor). |
+| `v1/` | Las reglas del estreno, congeladas. |
+| `api/_lib/rutaneon.js` | El garaje en la cuenta (servidor), un lugar por temporada. |
 
 ## Cómo agregar
 
 - **Una pista:** una entrada al final de `MAPAS` (tramos, zonas y pits), su tema en `musica.js` con el mismo `id`, y su color y postal en `carteles.js` (`TINTE`, `VISTA`). Mide que el piloto quede entre 5.5 y 7 en promedio.
 - **Un auto:** una entrada en `AUTOS`, su carrocería en `autos.js`, su precio en `PRECIOS` y su voz de motor en `sonido.js` (`VOZ`).
 - **Un adorno:** al **final** de su lista en `RANURAS`. El número viaja en las partidas guardadas: nunca se reordena.
+- **Una calcomanía:** además de su nombre en `RANURAS`, una función en `CALCA` (`arte/adornos.js`) que dice qué color va en cada punto de la carrocería, y su recorte para la lista en `RECORTE` (`arte/taller.js`). De la 12 en adelante se mueven: su dibujo no cambia, rota la paleta (`RONDA`).
+- **Un rival:** su nombre y país en `PILOTOS`; su lugar en la lista le da el carácter (`ES`).
 - **Un tema:** secciones A, B, C y D con capas. La C es la de espera (tablas y presentación).
 
 ## Reglas que no se rompen
 
 1. `sim.js` no usa seno, coseno, hora ni azar externo.
-2. Lo elegido en el menú viaja como las primeras 20 acciones (`preparacion`), así la repetición sale idéntica.
+2. Lo elegido en el menú viaja como las primeras 22 acciones (`preparacion`), así la repetición sale idéntica.
 3. El teléfono nunca dice cuánto ganó: el servidor vuelve a jugar y paga.
 4. Las pantallas reciben la hora contada desde que se abrieron (`t`). La hora absoluta es `T.t`. No se mezclan.
 
+## Puntos, empates y eliminados
+
+- `puntosDe(e, lugar)`: 30 al primero y uno menos por cada lugar, igual con 30, 25 y 20 autos (el último de la segunda se lleva 6 y el de la tercera, 11).
+- Después de la 1.ª y la 2.ª salen los 5 con menos puntos de la general.
+- Empates: va antes quien llegó mejor en la última carrera; si dos llegaron juntos, quien salió más atrás; si no, al azar. En la práctica decide siempre el primero: dos autos no llegan al mismo punto.
+
+## Rivales
+
+- Cada uno tiene un carácter (`CARACTER` en `datos.js`): 3 ases, 6 inconstantes, 7 promedio a la alta, 7 a la baja y 6 siempre malos. `dias` son los rangos de ritmo; en cada carrera toca uno al azar.
+- La parrilla se ordena por cómo viene cada quien hoy, con algo de azar. Los ases van siempre 5.º (VALERIA), 10.º (EL RAYO) y 19.º (MATEO).
+- Para que los tres peleen la copa, el que sale más atrás corre un poco más (`extra`), y en cada campeonato unos llegan mejor que otros (`RACHA`).
+- Los finos (los ases, y un inconstante en su buen día) rebasan por el centro y vuelven a la orilla. Los demás no se ponen tres a la par. Sin eso, los ases se quedaban atorados o la ruta se tapaba.
+- Si los rebasas, contestan con nitro (`PICA`).
+
+## Arranque
+
+- En la cuenta no hay nitro: el botón se llama ARRANCA y es verde. Una aguja recorre la barra y el anillo del botón; hay que tocar en el verde (`VERDE`: medio segundo alrededor del «¡YA!»).
+- Bien: sales con velocidad y aceleras el triple durante 1.3 s. Antes o después: sales normal, sin castigo. No da ni gasta nitro.
+
 ## Gasolina
 
-- El tanque son **4 cuadros**. Un cuadro rinde **una vuelta con un nitro**: la vuelta gasta 0.85 y cada nitro 0.15 (`GAS_NITRO`). Con más nitros por vuelta dura menos; con ninguno, un poco más.
+- El tanque son **4 cuadros**. Un cuadro rinde **una vuelta con un nitro**: la vuelta gasta 0.92 y cada nitro 0.08 (`GAS_NITRO`). Con más nitros por vuelta dura menos; con ninguno, un poco más.
+- **Ahorro:** mientras cargas rebufo, o frenas para seguir pegado atrás, la vuelta gasta 10 % menos (`AHORRO`, `e.ahorra`).
+- Son 5 vueltas. Con un nitro por vuelta alcanza para 4, sin ninguno para 4.35 y ahorrando el 100 % del camino para 4.93 contando la reserva. Siempre hay que cargar una vez. Por eso la vuelta gasta 0.92: con 0.85 el ahorro permitía terminar sin parar.
 - Se empieza a gastar al cruzar la línea de meta, no desde el lugar en la parrilla. Así la primera vuelta también es un cuadro exacto.
-- Son 5 vueltas: con un nitro por vuelta alcanza para 4 y sin ninguno para 4.7. Siempre hay que cargar una vez.
 - Seco, el auto avanza al 35 % de su velocidad durante un 10 % de vuelta (`RESERVA`, `LENTO`) y se detiene. Si en ese tramo hay pits o está la meta, llega.
 - `cuadros(e)`, `vueltasQueFaltan(e)`, `alcanza(e)` y `pidePits(e)` viven en `sim.js`: el tablero, el piloto y el sonido preguntan ahí. Los pits solo se avisan si la gasolina no llega a la meta o el auto está dañado.
-- El ritmo de carga (`GAS_RITMO`) está puesto para que la parada dure lo mismo que con las reglas anteriores (1 s en la caja). Más rápido hace el campeonato más fácil.
+- El ritmo de carga (`GAS_RITMO`) está puesto para que la parada dure lo mismo que con las reglas del estreno (1 s en la caja). Más rápido hace el campeonato más fácil.
+
+## Nitro en recta
+
+En una recta, con el volante quieto y el auto derecho, el nitro se carga solo muy despacio (`CARGA_RECTA`): un cuarto por vuelta si vas derecho en todas. Sirve para completar lo que falta. El tablero dice «RECTA +».
+
+## Temporadas del garaje
+
+- `TEMPORADA` en `garaje.js` dice en qué lugar se guarda (`garaje2`, en la cuenta y en el teléfono). Al subirla, todos empiezan de cero. Lo de antes no se borra: queda como respaldo en su lugar de siempre.
+- El teléfono manda su temporada en cada pedido. Una página abierta desde antes sigue viendo la suya, y cada partida se paga en la temporada de sus reglas.
+- Volumen, palanca y gráficos no se reinician; los consejos de la primera vez, sí.
+
+| Temporada | Desde | Qué cambió |
+|---|---|---|
+| 1 | 23-dic-2026 | Estreno. COLIBRÍ y NEÓN gratis |
+| 2 | 24-dic-2026 | Solo COLIBRÍ gratis; NEÓN a 900 (810 con 100 rebases y 100 rebufos); calcomanías |
 
 ## Versiones de las reglas
 
@@ -54,18 +92,18 @@ El juego ya es público: cambiar una regla cambia cómo se repiten las partidas 
 
 | Versión | Qué tenía |
 |---|---|
-| 1 (estreno, 23-dic-2026) | Tanque de 4.2 vueltas, el nitro gastaba aparte, el auto se detenía al quedarse seco |
-| 2 (23-dic-2026) | Gasolina por cuadros y avance lento al quedarse seco |
+| 1 (estreno, 23-dic-2026) | Puntos de 100 a 2, tanque de 4.2 vueltas, salida perfecta con NITRO, rivales por nivel fijo |
+| 2 (24-dic-2026) | Puntos de 30 a 1 y desempates, gasolina por cuadros con ahorro, avance lento al quedarse seco, ARRANCA, nitro en recta, ases y caracteres, calcomanías |
 
-- Las viejas viven en `v1/`. Como el cambio fue chico, `v1/sim.js` usa el mismo `sim.js` y marca `e.v = 1`; ahí se respeta lo de antes. No duplica el peso del juego.
+- `v1/sim.js` es una copia congelada (15 KB comprimidos). Comparte `datos.js` y el dibujo; `dibujo.js` y `tablero.js` respetan `e.v === 1` donde hace falta.
 - La prueba guarda resultados del juego publicado: si algo mueve la versión 1, falla.
 - Si cambias números de `datos.js` que usa una versión vieja (velocidad de un auto, una pista), esa versión también se mueve. En ese caso, guarda una copia de los datos en su carpeta.
-- Para el próximo cambio de reglas: sube `version` en `juegos/catalogo.js` y en `catalogo.json`, crea `v2/` y regístrala en `api/_lib/juegos.js`.
+- Para el próximo cambio de reglas: copia `sim.js` a `v2/`, sube `version` en `juegos/catalogo.js` y en `catalogo.json`, y regístrala en `api/_lib/juegos.js`.
 - Una pestaña abierta desde antes del cambio sigue jugando con sus reglas y también cobra: el teléfono dice su versión al pedir la partida (`api/partida/iniciar.js`). Solo en juegos sin Gran Tabla.
 
 ## Cómo se prueba
 
-- `node pruebas/ruta-neon.test.js`: reglas, garaje, servidor con base falsa, dos teléfonos, trampas, todas las pantallas y todo el sonido.
+- `node pruebas/ruta-neon.test.js`: reglas (puntos, empates, ases, arranque, ahorro, nitro en recta), garaje, temporadas, servidor con base falsa, dos teléfonos, trampas, todas las pantallas y todo el sonido.
 - `node kit/genesis-kit.mjs probar ruta-neon` y `simular ruta-neon`.
 - `JSDOM_DIR=/ruta node pruebas/interfaz.test.js`: juega todas las máquinas del salón, incluida esta con su vestíbulo, y compara cada repetición. Correrla cuando cambie `comun/maquina.js`.
 - En un navegador de verdad, siempre. Tres errores del 22-dic solo aparecieron ahí: la caja que no abría (el reloj de la pantalla no empezaba en cero) y dos fallas de sonido que el motor tapa con un `try`. Ya tienen su prueba.

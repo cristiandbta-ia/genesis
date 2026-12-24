@@ -1,4 +1,4 @@
-// Ruta Neón · almacén de dibujos. Forjar autos y edificios toma tiempo: se hace aparte (en otro hilo) mientras ves la portada y los menús,
+// Persever Z · almacén de dibujos. Forjar autos y edificios toma tiempo: se hace aparte (en otro hilo) mientras ves la portada y los menús,
 // y el juego pide aquí lo que ya está listo. Si algo falta, usa lo más parecido: la carrera nunca se detiene a dibujar.
 import * as M from './marco.js';
 import { familia, claveCosa, deTamano, COSAS } from './cosas.js';

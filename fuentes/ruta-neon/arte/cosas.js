@@ -1,4 +1,4 @@
-// Ruta Neón · cosas del escenario, dibujadas por código como pixel art (números de la paleta maestra). Cada una se dibuja una vez en grande
+// Persever Z · cosas del escenario, dibujadas por código como pixel art (números de la paleta maestra). Cada una se dibuja una vez en grande
 // y se reduce a varios tamaños votando colores, para que de lejos se vea nítida y no parpadee.
 import { sprite, reducir, azarFijo, TRAMA } from './marco.js';
 import { K, PESOS } from './colores.js';

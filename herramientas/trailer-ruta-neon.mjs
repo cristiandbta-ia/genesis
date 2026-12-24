@@ -1,4 +1,4 @@
-// Tráiler de Ruta Neón hecho con el propio juego: vuelve a jugar partidas con su semilla y guarda los mejores momentos. Necesita ffmpeg.
+// Tráiler de Persever Z hecho con el propio juego: vuelve a jugar partidas con su semilla y guarda los mejores momentos. Necesita ffmpeg.
 //   node herramientas/trailer-ruta-neon.mjs carpeta [tramos, p. ej. 4,8] [uno de cada N cuadros, para revisar rápido]
 //   python3 herramientas/trailer-ruta-neon.py carpeta        → le pone la música y los efectos del juego (Playwright y scipy)
 // Cada tramo del GUION dice semilla, auto, pista y desde qué paso. Los cortes van cada 1.6 s o múltiplos: un compás del tema de la costa.
@@ -8,10 +8,10 @@ const R = new URL('../juegos/ruta-neon/', import.meta.url).href, S = await impor
 const [dir = '.', solo = '', cada = '1'] = process.argv.slice(2), g = { fillRect() {}, save() {}, restore() {}, fillText() {} }, CADA = +cada; const { C, texto, RA, R: RR } = U;
 // semillas de caja con premio vistoso
 let semCaja = 1; for (let s = 1; s < 4000; s += 1) { const p = G.nuevo(); p.cajas = [[4, s]]; if (G.abrir(p).nombre === 'AJOLOTE') { semCaja = s; break; } }
-const LM = [3, 6, 7, 0, 9, 3, 1, 0], LQ = [11, 10, 5, 6, 0, 1, 3, 2];
+const LM = [3, 6, 7, 0, 9, 3, 1, 0, 0], LQ = [11, 10, 5, 6, 0, 1, 3, 2, 0];
 const GUION = [
   { t: 'menu', p: 'portada', n: 192, tx: '' },
-  { t: 'menu', p: 'garaje', ver: 4, look: LM, n: 96, tx: '6 AUTOS Y 80 ADORNOS' }, { t: 'menu', p: 'garaje', ver: 5, look: LQ, n: 96, tx: '6 AUTOS Y 80 ADORNOS' },
+  { t: 'menu', p: 'garaje', ver: 4, look: LM, n: 96, tx: `6 AUTOS Y ${G.N_ADORNOS} ADORNOS` }, { t: 'menu', p: 'garaje', ver: 5, look: LQ, n: 96, tx: `6 AUTOS Y ${G.N_ADORNOS} ADORNOS` },
   { t: 'juego', sem: 7, conf: { modo: 0, auto: 5, mapa: 0 }, look: LQ, d: 1, en: (e) => e.fase === 'sorteo' && e.faseT === 1, menos: 0, n: 192, quieto: true, tx: '3 DE 6 PISTAS, AL AZAR' },
   { t: 'juego', sem: 3, conf: { modo: 1, auto: 1, mapa: 5 }, d: 1, en: (e) => e.fase === 'carrera' && e.carreraT <= 1, menos: 192, n: 384, tx: '' },
   { t: 'juego', sem: 3, conf: { modo: 1, auto: 1, mapa: 4 }, d: 1, paso: 353, n: 192, tx: 'VOLCÁN' },
@@ -26,7 +26,7 @@ const GUION = [
 mkdirSync(dir, { recursive: true }); const W = M.W, H = M.H, ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', String(60 / CADA), '-i', '-', '-vf', 'scale=1080:1920:flags=neighbor,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', process.env.TASA || '6M', '-maxrate', '10M', '-bufsize', '14M', '-movflags', '+faststart', `${dir}/video.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
 const cola = async (b) => { if (!ff.stdin.write(b)) await new Promise((r) => ff.stdin.once('drain', r)); }; let total = 0; const son = []; let final = null;
 const saca = async (k, n, tx) => { if (tx) { const u = Math.min(1, k / 10, (n - k) / 8); RA(0, 610 + (1 - u) * 30, 360, 30, C.tinta, 24); RR(0, 610 + (1 - u) * 30, 360, 1.4, C.mag); texto(tx, 180, 620 + (1 - u) * 30, { t: 11, g: 0.2, al: 'c', c: C.blanco }); } if (k < 3 && total > 0) for (let i = 0; i < M.px.length; i += 1) M.px[i] = M.mez32(M.px[i], 0xffffffff, [18, 10, 4][k]); if (M.px.length !== W * H) throw new Error('cambió la finura'); if (k % CADA === 0) await cola(Buffer.from(M.px.buffer.slice(0))); total += 1; };
-const lobby = (p) => { const mem = { 'genesis.rutaneon.garaje': p, 'genesis.rutaneon.ajustes': { palanca: 1, musica: 2, efectos: 2, vibra: false, finura: 1, auto: 0, visto: { curva: 1, rebufo: 1, resorte: 1, freno: 1, nitro: 1, gas: 1, golpe: 1 } } }; const v = D.vestibulo({ ninos: false, telefono: { leer: (k, d) => (k in mem ? JSON.parse(JSON.stringify(mem[k])) : d), escribir: (k, q) => { mem[k] = JSON.parse(JSON.stringify(q)); } }, plata: () => 50, cuenta: () => null, pedir: async () => null }); v.abrir(); return v; };
+const lobby = (p) => { const mem = { [`genesis.rutaneon.${G.LUGAR}`]: p, 'genesis.rutaneon.ajustes': { temporada: G.TEMPORADA, palanca: 1, musica: 2, efectos: 2, vibra: false, finura: 1, auto: 0, visto: { curva: 1, rebufo: 1, resorte: 1, freno: 1, nitro: 1, gas: 1, golpe: 1 } } }; const v = D.vestibulo({ ninos: false, telefono: { leer: (k, d) => (k in mem ? JSON.parse(JSON.stringify(mem[k])) : d), escribir: (k, q) => { mem[k] = JSON.parse(JSON.stringify(q)); } }, plata: () => 50, cuenta: () => null, pedir: async () => null }); v.abrir(); return v; };
 const todo = { ...G.nuevo(), autos: ['colibri', 'neon', 'ocelote', 'jabali', 'mamut', 'quetzal'], cosas: G.RANURAS.map((r) => r.cosas.map((c, i) => i).filter((i) => r.cosas[i][1] >= 0)), casco: 5, copa: 5, neones: 24680, cont: { ...G.nuevo().cont, titulos: 3, campeonatos: 40, ganados: 200000 } };
 for (const [k, s] of GUION.entries()) {
   if (solo !== '' && !solo.split(',').includes(String(k))) continue; const t0 = performance.now(), desde = total;

@@ -1,26 +1,26 @@
-// Ruta Neón · dibujo: decide qué pantalla toca, mueve lo que solo se ve (humo, chispas, avisos) y pasa el cuadro terminado al lienzo.
+// Persever Z · dibujo: decide qué pantalla toca, mueve lo que solo se ve (humo, chispas, avisos) y pasa el cuadro terminado al lienzo.
 // Todo se pinta en memoria (arte/marco.js) y se vuelca de una vez. Solo lee la partida: nunca la cambia.
 import * as M from './arte/marco.js';
-import { rgb, mod, limite, suave } from './arte/marco.js';
+import { rgb, limite, suave } from './arte/marco.js';
 import * as B from './arte/almacen.js';
 import { escena, ambiente, soltar, moverPartes, PARTES, libreaDe, mecanicos, listaDe, capasDe, PJ } from './arte/escena.js';
 import { ZONAS } from './arte/escenarios.js';
 import { modeloDe } from './arte/autos.js';
 import { luzPiso, colorHumo, PUNTO_C } from './arte/estilo.js';
-import { tablero } from './arte/tablero.js';
+import { tablero, rotuloNitro, esAs } from './arte/tablero.js';
 import { C, FUEGO, HIELO, FLOR, CROMO, texto, velo } from './arte/ui.js';
 import * as TABLAS from './arte/tablas.js';
 import * as CARTEL from './arte/carteles.js';
 import { fiesta, cierre, pedirCierre, vaciarFiesta } from './arte/fiesta.js';
 import { consejoNuevo, vibrar, guardarAjustes, AJ, CURVA } from './arte/ajustes.js';
 import { MAPAS, AUTOS, largoMapa, zonaEn, curvaEn } from './datos.js';
-import { TABLA, NITRO_PASOS, PARADA_MIN, NITRO, lugarFinal, autosEnPista, filasDe, pidePits, alcanza } from './sim.js';
+import { NITRO_PASOS, NITRO, VERDE, lugarFinal, autosEnPista, filasDe, pidePits, alcanza } from './sim.js';
 export { sonar } from './arte/sonido.js';
 export { vestibulo } from './arte/vestibulo.js';
 export { pausa } from './arte/pausa.js';
 
 // ---------- lo que se ve pero no es parte de las reglas
-const nuevaVista = () => ({ e: null, paso: 0, t: 0, fase: '', vx: 0, giro: 0, atras: 0, freno: 0, x: 0, vel: 0, adel: 0, vuelta: 1, vueltaT: 0, vueltaIni: 0, choqueT: 0, roceT: 0, pit: 0, largada: 0, turboT: 0, resT: 0, pos: 30, posT: 0, vidas: 3, golpe: 0, embiste: 0, aviso: null, consejo: null, ultimoConsejo: -999, flotan: [], riv: new Map(), foto: null, trompo: 0, modelo: 'neon', look: [1, 0, 0, 0, 0, 0, 0, 0], tierra: 0xffc8a090 });
+const nuevaVista = () => ({ e: null, paso: 0, t: 0, fase: '', vx: 0, giro: 0, atras: 0, freno: 0, x: 0, vel: 0, adel: 0, vuelta: 1, vueltaT: 0, vueltaIni: 0, choqueT: 0, roceT: 0, pit: 0, largada: 0, turboT: 0, resT: 0, pos: 30, posT: 0, vidas: 3, golpe: 0, embiste: 0, aviso: null, consejo: null, ultimoConsejo: -999, flotan: [], riv: new Map(), foto: null, trompo: 0, modelo: 'ligero', look: new Array(9).fill(0), tierra: 0xffc8a090 });
 let vis = nuevaVista();
 const avisar = (t1, c, t2 = null, dura = 80, tam = 24) => { vis.aviso = { t1, t2, c, desde: vis.t, dura, tam }; };
 const flotar = (t, c, tam = 9, x = 286, y = 462) => { // globos de texto junto al nitro; los repetidos seguidos se juntan en uno: «¡REBASE! ×3»
@@ -36,11 +36,11 @@ function nube(x, w, vw, c, { n = 11, T = 26, r0 = 50, r1 = 190, h = 30, vh = 3, 
 function paso(e, A) {
   const enRuta = e.fase === 'carrera' || e.fase === 'llegada' || e.fase === 'cuenta';
   vis.posT = Math.max(0, vis.posT - 1); vis.golpe = Math.max(0, vis.golpe - 1); vis.freno = Math.max(0, vis.freno - 1); vis.vueltaT = Math.max(0, vis.vueltaT - 1); vis.embiste = Math.max(0, vis.embiste - 1);
-  const meta = e.fase === 'carrera' ? e.lat * 0.5 + e.vol * 0.7 : 0, lejos = e.turboT > 0 ? 20 : e.resT > 0 ? 17 : e.rebufo > 15 ? 7 : e.freno ? -4 : 0; vis.giro += (meta - vis.giro) * 0.2; vis.atras += (lejos - vis.atras) * (lejos > 9 ? 0.1 : 0.05); moverPartes(1);
+  const meta = e.fase === 'carrera' ? e.lat * 0.5 + e.vol * 0.7 : 0, lejos = e.turboT > 0 ? 20 : e.resT > 0 ? 17 : e.arranqueT > 0 ? 13 : e.rebufo > 15 ? 7 : e.freno ? -4 : 0; vis.giro += (meta - vis.giro) * 0.2; vis.atras += (lejos - vis.atras) * (lejos > 9 ? 0.1 : 0.05); moverPartes(1);
   if (!enRuta) return; const w = e.dist, v = e.vel * 0.55, humo = () => colorHumo(e.look[7], vis.t), patina = e.fase === 'carrera' && e.suelo === 0 && Math.abs(e.lat) > A.giro * 0.62 && e.vel > A.vmax * 0.6 && e.pit === 0;
   if (e.fase === 'carrera' && e.suelo === 2 && e.vel > 5) for (const s of [-1, 1]) if (Math.random() < 0.8) nube(e.x + s * 170, w - 12, v, vis.tierra, { n: 13, T: 22, r1: 230, vh: 5 });
   if (patina && vis.t % 2 === 0) for (const s of [-1, 1]) nube(e.x + s * 180, w - 8, v * 1.2, humo(), { n: 8, T: 17, r0: 34, r1: 140 });
-  if ((e.fase === 'carrera' && e.carreraT < 40) || (e.pit === 3 && e.vel < 14)) for (const s of [-1, 1]) nube(e.x + s * 180, w - 8, 0, humo(), { n: 11, T: 30, r1: 240 });
+  if ((e.fase === 'carrera' && (e.carreraT < 40 || e.arranqueT > 0)) || (e.pit === 3 && e.vel < 14)) for (const s of [-1, 1]) nube(e.x + s * 180, w - 8, 0, humo(), { n: 11, T: 30, r1: 240 });
   if (e.vidas <= 2 && e.pit === 0 && vis.t % (e.vidas === 1 ? 4 : 9) === 0) nube(e.x + 60, w + 40, e.vel * 0.8, e.vidas === 1 ? NEGRO : HUMO2, { n: 9, T: 24, h: 230, vh: 9, r0: 40, r1: 150 });
   if (e.fase === 'carrera' && e.gas <= 0 && e.pit === 0 && e.vel > 1 && vis.t % 26 < 5) nube(e.x + 120, w - 10, e.vel * 0.4, vis.t % 52 < 26 ? NEGRO : HUMO2, { n: 11, T: 24, r1: 170, vh: 5 }); // tose
   if (e.suelo === 1 && e.vel > 12 && e.pit === 0 && vis.t % 5 === 0) chispas(e, Math.sign(e.x), 1); if (e.roceT > 12) chispas(e, e.roceLado, vis.embiste ? 4 : 2, vis.embiste ? 1.7 : 1); if (e.choqueT > 20) { chispas(e, e.choqueLado, 3); nube(e.x, w + 20, v, HUMO2, { n: 13, T: 34, r1: 300, h: 80, vh: 7 }); }
@@ -49,11 +49,13 @@ function paso(e, A) {
 
 // ---------- consejos: la primera vez que pasa cada cosa en este teléfono
 const CONSEJOS = [
+  ['arranque', (e) => e.v !== 1 && e.largada !== 3 && e.carreraT > 80 && e.carreraT < 300, 'TOCA ARRANCA CUANDO LA AGUJA ESTÉ EN VERDE', 'volante'],
   ['curva', (e, m) => e.carreraT > 90 && Math.abs(curvaEn(m, e.dist + 500)) > 20, 'EN LA CURVA, LLEVA LA PALANCA HACIA ADENTRO', 'volante'], ['rebufo', (e) => e.rebufo > 14, 'PÉGATE ATRÁS: GUARDAS REBUFO', 'sube'], ['resorte', (e) => e.pts > 0, 'HAZTE A UN LADO Y REBÁSALO: SALES LANZADO', 'sube'],
   ['freno', (e) => e.rebufo > 4 && !e.freno && e.rivales.some((q) => q.z - e.dist > 60 && q.z - e.dist < 330 && Math.abs(q.x - e.x) < 260 && e.vel - q.vel > 2), 'FRENO: IGUALAS SU VELOCIDAD SIN CHOCAR', 'llave'], ['nitro', (e) => e.turbo >= 100 && e.turboT === 0 && e.gas > 0, '¡NITRO LISTO! TÓCALO EN UNA RECTA', 'rayo'],
+  ['recta', (e) => e.recta && e.turbo > 55 && e.carreraT > 500, 'EN RECTA Y SIN GIRAR, EL NITRO CARGA UN POCO', 'rayo'], ['ahorro', (e) => e.ahorra && e.rebufo > 40 && e.carreraT > 700, 'PEGADO ATRÁS GASTAS 10 % MENOS GASOLINA', 'gas'],
   ['cuadro', (e) => e.v !== 1 && e.vuelta > 1 && e.vueltaT > 20 && e.pit === 0, 'UN CUADRO = UNA VUELTA CON UN NITRO', 'gas'], ['gas', (e) => pidePits(e) && !alcanza(e) && AJ.visto.cuadro, 'LA GASOLINA NO ALCANZA: PARA EN PITS', 'gas'], ['golpe', (e) => e.vidas < 3 && e.choqueT === 0 && e.pit === 0, 'CADA CHOQUE TE HACE MÁS LENTO: REPARA EN PITS', 'llave'],
 ];
-function aconsejar(e, m) { if (vis.consejo || vis.t - vis.ultimoConsejo < 200 || e.fase !== 'carrera' || vis.repite) return; for (const [k, f, t, ic] of CONSEJOS) if (!AJ.visto[k] && f(e, m) && consejoNuevo(k)) { vis.consejo = { t, ic, desde: vis.t, dura: 170 }; vis.ultimoConsejo = vis.t + 170; return; } }
+function aconsejar(e, m) { if (vis.consejo || vis.t - vis.ultimoConsejo < 200 || e.fase !== 'carrera' || e.carreraT < 80 || vis.repite) return; for (const [k, f, t, ic] of CONSEJOS) if (!AJ.visto[k] && f(e, m) && consejoNuevo(k)) { vis.consejo = { t, ic, desde: vis.t, dura: 170 }; vis.ultimoConsejo = vis.t + 170; return; } }
 
 const RESORTE = ['', '¡RESORTE!', '¡RESORTE DOBLE!', '¡RESORTE TRIPLE!'];
 function actualizar(e, n) {
@@ -62,13 +64,14 @@ function actualizar(e, n) {
   if (vis.fase !== e.fase) { cambioFase(e, A); vis.fase = e.fase; }
   if (n <= 0) return; vis.vx = e.fase === 'carrera' || e.fase === 'llegada' ? limite((e.x - vis.x) / n, -30, 30) : 0; if ((e.vel < vis.vel - 0.45 * n || e.freno) && e.fase !== 'cuenta') vis.freno = 8; vis.x = e.x; vis.vel = e.vel;
   for (const q of e.rivales) { const r = vis.riv.get(q.k); if (!r) { vis.riv.set(q.k, { x: q.x, vx: 0, vel: q.vel, f: 0 }); continue; } r.vx = limite((q.x - r.x) / n, -18, 18); r.x = q.x; r.f = q.vel < r.vel - 0.3 * n ? 9 : Math.max(0, r.f - n); r.vel = q.vel; }
+  if (e.fase === 'cuenta' && e.v !== 1 && !e.largada && e.cuentaT <= VERDE[0] && e.cuentaT + n > VERDE[0]) vibrar(20);
   if (e.fase === 'carrera' || e.fase === 'llegada') {
     const s = ambiente(m, horaDe(e, m)).H, ac = ZONAS[zonaEn(m, e.dist)].acera[0], ult = e.vuelta === m.vueltas; vis.tierra = rgb(ac[0] * 1.06 * s.amb[0] | 0, ac[1] * 1.03 * s.amb[1] | 0, ac[2] * s.amb[2] | 0);
     if (e.ultimo === 'embestida') { vis.embiste = 22; flotar('¡FUERA! +NITRO', FUEGO, 12); vibrar(40); } else if (e.adel > vis.adel) { const ras = e.ultimo === 'alras'; flotar(ras ? '¡AL RAS! +NITRO' : '¡REBASE!', ras ? FLOR : HIELO, ras ? 11 : 9.5); } if (e.pos !== vis.pos) vis.posT = 14;
     if (e.resT > vis.resT + 5) { flotar(RESORTE[e.resN], [HIELO, HIELO, FLOR, FUEGO][e.resN], 10 + e.resN * 1.6, 180, 372); vibrar(18 * e.resN); }
     if (e.vuelta > vis.vuelta) { const tv = e.carreraT - vis.vueltaIni; vis.vueltaIni = e.carreraT; vis.vueltaT = 40; avisar(ult ? '¡ÚLTIMA VUELTA!' : `VUELTA ${e.vuelta} DE ${m.vueltas}`, ult ? FUEGO : CROMO, tv <= e.mejorV && e.vuelta > 2 ? `${TABLAS.reloj(tv)} · ¡TU MEJOR VUELTA!` : ult ? 'A FONDO HASTA LA META' : TABLAS.reloj(tv), 90, ult ? 30 : 24); }
     if (e.choqueT > vis.choqueT + 5) { vis.golpe = 26; vis.trompo = e.choqueLado; vibrar([60, 40, 90]); avisar('¡CHOQUE!', FUEGO, e.vidas > 0 ? `TE ${e.vidas === 1 ? 'QUEDA 1 VIDA' : `QUEDAN ${e.vidas} VIDAS`}` : null, 60, 30); } if (e.roceT > vis.roceT + 5 && !vis.embiste) { vis.golpe = 6; vibrar(20); }
-    if (e.largada === 3 && vis.largada !== 3) avisar('¡SALIDA PERFECTA!', FUEGO, '+36 DE NITRO', 80, 26); if (e.turboT > vis.turboT + 5) { flotar('¡NITRO!', FUEGO, 14); vibrar(25); } aconsejar(e, m);
+    if (e.largada === 3 && vis.largada !== 3) { vibrar(35); if (e.v === 1) avisar('¡SALIDA PERFECTA!', FUEGO, '+36 DE NITRO', 80, 26); } if (e.turboT > vis.turboT + 5) { flotar('¡NITRO!', FUEGO, 14); vibrar(25); } aconsejar(e, m);
   }
   Object.assign(vis, { adel: e.adel, vuelta: e.vuelta, pos: e.pos, choqueT: e.choqueT, roceT: e.roceT, pit: e.pit, largada: e.largada, turboT: e.turboT, resT: e.resT, vidas: e.vidas }); for (let k = Math.min(n, 6); k > 0; k -= 1) { vis.t += 1; paso(e, A); }
 }
@@ -83,15 +86,15 @@ function cambioFase(e, A) {
 export const horaDe = (e, m) => limite(e.dist / (m.vueltas * largoMapa(m)), 0, 1);
 
 // ---------- la carrera. vuelo (opcional): { dist, sube }, para pasar la cámara sobre la parrilla en la presentación
-const AUTOS_V = [], LIBREA = []; let CALIDAD = 2;
+const AUTOS_V = [], LIBREA = [], ORO_AS = rgb(255, 196, 60); let CALIDAD = 2; // ORO_AS: luz de piso de los tres ases
 function carrera(e, resto, vuelo = null) {
   const m = MAPAS[e.mapa], r = e.fin || vuelo ? 0 : resto, A = AUTOS[e.auto], yo = e.dist + e.vel * r, dist = vuelo ? vuelo.dist : yo, x = e.x + vis.vx * r, t = vis.t + r + (vuelo ? e.faseT : 0), cam = dist - vis.atras - PJ, L = vis.look; AUTOS_V.length = 0; let guia = null;
-  for (const q of e.rivales) { const z = q.z + (q.espera > 0 && e.fase !== 'llegada' ? 0 : q.vel * r) - cam; if (z < 80 || z > 15000) continue; const v = vis.riv.get(q.k), l = LIBREA[q.k] || (LIBREA[q.k] = libreaDe(q.k)), lat = q.x + (v ? v.vx * r : 0); if (q.k === e.presa) guia = { lat, z }; AUTOS_V.push({ z, lat, id: l.id, c: l.c, vel: q.vel, giro: q.estado ? Math.sin(q.t * (q.estado === 3 ? 0.5 : 0.35)) * 36 : v ? v.vx * 0.9 : 0, freno: (v && v.f > 0) || q.pit === 1 || ((e.fase === 'cuenta' || vuelo) && q.vel < 0.5), nitro: q.nit > 0, salto: q.estado === 3 ? Math.abs(Math.sin(q.t * 0.4)) * 40 * Math.min(1, q.t / 40) : q.vel > 2 ? Math.sin(t * 0.9 + q.k * 2) * 3 : 0 }); }
+  for (const q of e.rivales) { const z = q.z + (q.espera > 0 && e.fase !== 'llegada' ? 0 : q.vel * r) - cam; if (z < 80 || z > 15000) continue; const v = vis.riv.get(q.k), l = LIBREA[q.k] || (LIBREA[q.k] = libreaDe(q.k)), lat = q.x + (v ? v.vx * r : 0); if (q.k === e.presa) guia = { lat, z }; AUTOS_V.push({ z, lat, id: l.id, c: l.c, brillo: esAs(e, q.k) ? ORO_AS : 0, vel: q.vel, giro: q.estado ? Math.sin(q.t * (q.estado === 3 ? 0.5 : 0.35)) * 36 : v ? v.vx * 0.9 : 0, freno: (v && v.f > 0) || q.pit === 1 || ((e.fase === 'cuenta' || vuelo) && q.vel < 0.5), nitro: q.nit > 0, salto: q.estado === 3 ? Math.abs(Math.sin(q.t * 0.4)) * 40 * Math.min(1, q.t / 40) : q.vel > 2 ? Math.sin(t * 0.9 + q.k * 2) * 3 : 0 }); }
   const golpe = e.choqueT > 0 ? e.choqueT / 40 : 0, tierra = e.suelo === 2 && e.vel > 4 && e.pit === 0, sacude = golpe * Math.sin(t * 2.1) * 6 + (vis.embiste ? Math.sin(t * 2.4) * vis.embiste * 0.16 : 0) + (tierra ? Math.sin(t * 1.7) * 1.6 : 0) + (e.turboT > 0 ? Math.sin(t * 2.6) * 0.8 : 0), parpadea = e.inv > 0 && e.choqueT <= 0 && e.pit === 0 && Math.floor(t / 4) % 2 === 1, zm = yo - cam;
-  if (!parpadea && zm > 87) AUTOS_V.push({ z: zm, lat: x, id: vis.modelo, c: L[0], rin: L[2], brillo: luzPiso(L[5], t), flama: L[6], mio: true, zoom: vuelo ? PJ / zm : 1, vel: e.vel, giro: vis.giro, ladea: vis.giro * 0.4, freno: vis.freno > 0 || e.pit === 1 || e.pit === 2 || e.fase === 'cuenta', nitro: e.turboT > 0, estela: e.resT > 0 ? M.escala(PUNTO_C[e.resN], Math.min(1, e.resT / 30)) : 0, trompo: golpe > 0.05 ? (1 - golpe) * 360 * -vis.trompo : null, salto: tierra ? Math.abs(Math.sin(t * 0.8)) * 26 : e.suelo === 1 && e.vel > 6 ? Math.abs(Math.sin(t * 1.3)) * 14 : e.gas <= 0 && e.pit === 0 && e.vel > 1 && t % 26 < 6 ? 9 : e.vel > 3 ? Math.sin(t * 0.7) * 2.4 : 0 });
+  if (!parpadea && zm > 87) AUTOS_V.push({ z: zm, lat: x, id: vis.modelo, c: L[0], rin: L[2], brillo: luzPiso(L[5], t), flama: L[6], cal: L[8], mio: true, zoom: vuelo ? PJ / zm : 1, vel: e.vel, giro: vis.giro, ladea: vis.giro * 0.4, freno: vis.freno > 0 || e.pit === 1 || e.pit === 2 || e.fase === 'cuenta', nitro: e.turboT > 0, estela: e.resT > 0 ? M.escala(PUNTO_C[e.resN], Math.min(1, e.resT / 30)) : 0, trompo: golpe > 0.05 ? (1 - golpe) * 360 * -vis.trompo : null, salto: tierra ? Math.abs(Math.sin(t * 0.8)) * 26 : e.suelo === 1 && e.vel > 6 ? Math.abs(Math.sin(t * 1.3)) * 14 : e.gas <= 0 && e.pit === 0 && e.vel > 1 && t % 26 < 6 ? 9 : e.vel > 3 ? Math.sin(t * 0.7) * 2.4 : 0 });
   vis.altoMio = B.mio(vis.modelo, 0).h / M.S;
   if (e.pit) mecanicos(AUTOS_V, e.pitCaja, cam, t, e.pit === 2);
-  const quiere = pidePits(e), nitro = e.turboT > 0 ? Math.min(1, e.turboT / 24, (NITRO_PASOS - e.turboT) / 8 + 0.2) : e.resT > 0 ? Math.min(0.8, e.resT / 26) : e.rebufo > 24 ? 0.3 : 0, final = e.modo === 0 && e.ronda === 2, fuegos = e.fase === 'llegada' ? (e.posFinal <= 3 ? 1 : 0.4) : e.vuelta === m.vueltas && (final || m.id === 'feria') ? 0.6 : 0;
+  const quiere = pidePits(e), nitro = e.turboT > 0 ? Math.min(1, e.turboT / 24, (NITRO_PASOS - e.turboT) / 8 + 0.2) : e.resT > 0 ? Math.min(0.8, e.resT / 26) : e.arranqueT > 0 ? Math.min(0.6, e.arranqueT / 30) : e.rebufo > 24 ? 0.3 : 0, final = e.modo === 0 && e.ronda === 2, fuegos = e.fase === 'llegada' ? (e.posFinal <= 3 ? 1 : 0.4) : e.vuelta === m.vueltas && (final || m.id === 'feria') ? 0.6 : 0;
   escena({ m, dist, x: vuelo ? x * vuelo.lado : x, hora: horaDe(e, m), t, autos: AUTOS_V, sacude, atras: vis.atras, quiere, alerta: quiere, pit: e.pit > 0, vel: e.vel, nitro, rayo: e.turboT > 0 || e.resT <= 0 ? 0 : PUNTO_C[e.resN] & 0xffffff, faros: 1, filas: filasDe(autosEnPista(e)), fuegos, calidad: CALIDAD, sube: (vuelo ? vuelo.sube : 0) + (A.cuerpo === 'monster' ? 80 : 0), aire: guia && e.rebufo > 12 && e.pit === 0 ? { ...guia, k: Math.min(1, (e.rebufo - 12) / 20), n: Math.max(1, e.pts) } : null });
 }
 function presentacion(e, resto) { // la cámara nace adelante de la parrilla y retrocede, fila por fila, hasta quedar detrás de tu auto
@@ -138,8 +141,8 @@ export function dibujar(g, e, colores, fuente, resto = 0) {
 function fondoTabla(e) { // la última imagen de la carrera, quieta y oscura
   if (!vis.foto || vis.foto.length !== M.px.length) { carrera({ ...e, fase: 'llegada', fin: true }, 0); TABLAS.oscurecer(); vis.foto = M.px.slice(); } else M.px.set(vis.foto);
 }
-// En pits, el botón NITRO sirve para salir
-export const rotulos = (e) => (e.fase === 'carrera' && e.pit === 2 && e.pitT >= PARADA_MIN ? { [NITRO]: 'SALIR' } : null);
+// El botón de la derecha cambia de nombre y de color: ARRANCA en la cuenta, NITRO en la carrera y SALIR en pits
+export const rotulos = (e) => { const r = rotuloNitro(e); return r === 'NITRO' ? null : { [NITRO]: r }; };
 export const zonas = (e) => (e.fase === 'cuenta' || e.fase === 'carrera' ? null : [{ x: 0, y: 0, w: 360, h: 640, accion: 138 }]);
 export const sensibilidad = () => CURVA[AJ.palanca]; // curva de la palanca elegida en los ajustes
 const lugar = (n) => `${n}.º`;
@@ -155,4 +158,3 @@ export function clips(e) {
 export function sello(g, e) { // marca del video, chica y sin tapar nada. Solo se llama al repetir: desde ahí se quita el botón de pausa y se dibujan los mandos
   repetida = e; g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 11px Rubik, sans-serif'; g.fillStyle = 'rgba(12,7,28,.55)'; g.fillRect(140, 626, 80, 14); g.fillStyle = '#fff'; g.fillText('PERSEVER Z', 180, 633.5); g.restore();
 }
-export { TABLA, mod };

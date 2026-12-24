@@ -1,4 +1,4 @@
-// Ruta Neón · la ruta en perspectiva, fila por fila: curvas, lomas, asfalto con textura, bordillos, agua que refleja el cielo, luz de los faroles,
+// Persever Z · la ruta en perspectiva, fila por fila: curvas, lomas, asfalto con textura, bordillos, agua que refleja el cielo, luz de los faroles,
 // carril de pits, meta y vallas. Lo que cambia con la distancia se mezcla según cuánto cubre cada fila, así de lejos no parpadea.
 import * as M from './marco.js';
 import { TRAMA, mez32, suma32, rgb, mod, azarFijo, limite } from './marco.js';

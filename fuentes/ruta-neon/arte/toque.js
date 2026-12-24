@@ -1,4 +1,4 @@
-// Ruta Neón · lo que tienen en común las pantallas del menú: zonas que se tocan, botones, encabezado, neones y paso de una pantalla a otra.
+// Persever Z · lo que tienen en común las pantallas del menú: zonas que se tocan, botones, encabezado, neones y paso de una pantalla a otra.
 // Cada pantalla se dibuja completa en cada cuadro y va anotando dónde se puede tocar y qué pasa al tocar.
 import { rgb, mez32, limite } from './marco.js';
 import { C, CROMO, panel, boton, marco, icono, R, RA, texto, ancho, entra } from './ui.js';
