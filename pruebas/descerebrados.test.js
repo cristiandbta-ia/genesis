@@ -18,4 +18,5 @@ r = await pide(null); assert.deepEqual([r.c, r.d.saldo], [200, undefined], 'sin 
 assert.equal((await pide('bueno', 'rebote')).c, 400, 'los demás juegos en línea siguen sin cobro'); assert.ok(!rutas.some((x) => /retos|marcas|progreso/.test(x)), 'no guarda nada');
 const j = multiPorId('descerebrados'); assert.ok(j.costo === 1 && j.sinRegistro && !JUEGOS_CON_XP_EN_LINEA.includes('descerebrados')); assert.ok(existsSync(new URL(`..${j.miniatura}`, import.meta.url)));
 const html = readFileSync(new URL('../multi/descerebrados/index.html', import.meta.url), 'utf8'); for (const [, f] of html.matchAll(/(?:src|href)="(\/[^"#]+\.\w+)"/g)) assert.ok(existsSync(new URL(`..${f}`, import.meta.url)), `falta ${f}`);
+const css = readFileSync(new URL('../multi/descerebrados/css/estilo.css', import.meta.url), 'utf8'); for (const [, f] of css.matchAll(/url\((\.\.\/[^)]+)\)/g)) { assert.ok(existsSync(new URL(`../multi/descerebrados/css/${f}`, import.meta.url)), `falta ${f}`); assert.ok(!f.includes('fuentes/'), 'Vercel no publica carpetas «fuentes»'); }
 console.log('descerebrados ok · 1 moneda por partida, sin saldo no empieza, sin cuenta paga el teléfono y no guarda nada');

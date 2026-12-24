@@ -1,6 +1,6 @@
 /* Descerebrados · estilos. Colores de la maqueta de Cristian: paneles azul marino, marco dorado, botón naranja y tinta gruesa. */
-@font-face { font-family: "Lilita One"; src: url(../fuentes/LilitaOne.woff2) format("woff2"); font-display: block; }
-@font-face { font-family: "Luckiest Guy"; src: url(../fuentes/LuckiestGuy.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "Lilita One"; src: url(../letras/LilitaOne.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "Luckiest Guy"; src: url(../letras/LuckiestGuy.woff2) format("woff2"); font-display: block; }
 :root {
   --tinta: #111a2c; --panel: #1e2a44; --panel2: #2b3a58; --linea: #4a6088; --ranura: #33486a; --oro: #ffc53d; --oro2: #f0932b; --crema: #fff6df; --gris: #a9b7d2;
   --verde: #57c04a; --rojo: #dc4a35; --azul: #3f8df0;
