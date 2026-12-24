@@ -1,7 +1,7 @@
 import { emitirPartida, hayServidorDeFirma, hoy } from '../_lib/firma.js';
 import { cobrarMoneda, usarDorada, aLaBolsa } from '../_lib/monedas.js';
 import { hayBaseDeDatos, sb, usuarioDe } from '../_lib/supabase.js';
-import { SIMS, juegoPorId, idActual, versionActual } from '../_lib/juegos.js';
+import { SIMS, juegoPorId, idActual, versionActual, simDe } from '../_lib/juegos.js';
 
 // Entrega una semilla firmada. La moneda dorada (reto) se usa en la máquina rankeable que elija el jugador.
 export default async function handler(req, res) {
@@ -35,5 +35,8 @@ export default async function handler(req, res) {
       } catch { /* sin base: la partida sigue con las monedas del teléfono; el índice único evita dos doradas guardadas */ }
     }
   }
-  return res.status(200).json({ ...emitirPartida(juego, modo, versionActual(juego), juegoPorId(juego).sinLimite ? 20 : 0), ...(saldo !== undefined ? { saldo } : {}) });
+  // Con qué reglas se valida: las actuales. Un juego sin Gran Tabla respeta las que el teléfono ya tenía cargadas (una pestaña abierta desde antes de un cambio de reglas;
+  // las páginas anteriores al 23-dic-2026 no dicen su versión y son la 1): así esa partida también se puede cobrar.
+  const suya = Number(b.version) || 1, version = !juegoPorId(juego).rankeable && simDe(juego, suya) ? suya : versionActual(juego);
+  return res.status(200).json({ ...emitirPartida(juego, modo, version, juegoPorId(juego).sinLimite ? 20 : 0), ...(saldo !== undefined ? { saldo } : {}) });
 }

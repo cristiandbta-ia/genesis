@@ -27,16 +27,16 @@ export const MAPAS = [
 for (const m of MAPAS) m.vueltas = VUELTAS;
 
 // Autos. puntos: velocidad (100 = 24 por paso; junta velocidad y aceleración). rebufo: cuántos puntos guarda. giro y agarre: manejo.
-// nitro: [cuánto carga, gasolina extra que gasta]. embiste: al restregar de lado saca al otro de la ruta, carga nitro y no pierde velocidad.
+// nitro: [cuánto carga, cuánta gasolina gasta]; 1 es lo normal. embiste: al restregar de lado saca al otro de la ruta, carga nitro y no pierde velocidad.
 export const AUTOS = [
   { id: 'colibri', cuerpo: 'ligero', nombre: 'COLIBRÍ', puntos: 100, rebufo: 1, giro: 21, agarre: 0.155, manejo: 5, color: 0, lema: 'LIVIANO Y FÁCIL DE LLEVAR' },
   { id: 'neon', cuerpo: 'neon', nombre: 'NEÓN', puntos: 100, rebufo: 2, giro: 20, agarre: 0.135, manejo: 4, color: 1, lema: 'EL CLÁSICO DE LA RUTA' },
   { id: 'ocelote', cuerpo: 'sedan', nombre: 'OCELOTE', puntos: 102, rebufo: 2, giro: 20.5, agarre: 0.145, manejo: 4, color: 6, lema: 'DE LA CALLE A LA PISTA' },
   { id: 'jabali', cuerpo: 'pesado', nombre: 'JABALÍ', puntos: 105, rebufo: 2, giro: 20, agarre: 0.13, manejo: 3, color: 3, lema: 'PURO MÚSCULO' },
   { id: 'mamut', cuerpo: 'monster', nombre: 'MAMUT', puntos: 115, rebufo: 2, giro: 20, agarre: 0.13, manejo: 3, color: 7, embiste: true, lema: 'MONSTER: EMBISTE Y CARGA NITRO' },
-  { id: 'quetzal', cuerpo: 'veloz', nombre: 'QUETZAL', puntos: 130, rebufo: 3, giro: 22, agarre: 0.15, manejo: 5, color: 11, nitro: [1.5, 0.2], lema: 'EL MÁS VELOZ DE TODOS' },
+  { id: 'quetzal', cuerpo: 'veloz', nombre: 'QUETZAL', puntos: 130, rebufo: 3, giro: 22, agarre: 0.15, manejo: 5, color: 11, nitro: [1.5, 0.4], lema: 'EL MÁS VELOZ DE TODOS' },
 ];
-for (const a of AUTOS) { a.vmax = (a.puntos * 24) / 100; a.acel = (a.puntos * 42) / 10000; a.nitro = a.nitro || [1, 0.5]; }
+for (const a of AUTOS) { a.vmax = (a.puntos * 24) / 100; a.acel = (a.puntos * 42) / 10000; a.nitro = a.nitro || [1, 1]; }
 
 // Copas: ritmo de los rivales y cuánto multiplica el premio.
 export const COPAS = [

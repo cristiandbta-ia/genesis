@@ -57,6 +57,17 @@ Son tiempos del piloto automático: una persona puede tardar más. Conviene ajus
 
 ---
 
+## Gasolina por cuadros (23-dic-2026)
+
+> Ajusta valores para que sea claro que un cuadro de indicador de gasolina es el equivalente a una vuelta y un turbo activado, eso debe durar un cuadro. Cuando se quede sin gasolina permite que se mueva lento por cerca de un 10% de vuelta antes de parar completamente.
+
+- Un cuadro = una vuelta con un nitro. Antes una vuelta así gastaba cerca de 1.2 rayas y sobraba un pedazo al final del tanque.
+- El tanque se dibuja con 4 cuadros iguales. Debajo de las vueltas, una raya dice hasta dónde llega la gasolina. En pits, una bandera marca cuánto falta cargar.
+- Seco, avanza un 10.1 % de vuelta (unos 4 s con los autos normales) y se detiene.
+- Medido con el piloto en 600 campeonatos por auto: NEÓN gana 9 % (antes 9 %), OCELOTE 10 % (antes 10 %), JABALÍ 40 % (antes 33 %; en parte porque ya casi nunca se queda sin gasolina). El tiempo para comprar cada auto no cambió.
+
+---
+
 ## Texto original
 
 > 1. Entré sin querer al pits, aun esta muy sensible entrar por error.

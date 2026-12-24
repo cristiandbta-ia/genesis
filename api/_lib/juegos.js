@@ -4,6 +4,7 @@ import * as carrera from '../../juegos/carrera/sim.js';
 import * as carrera1 from '../../juegos/carrera/v1/sim.js';
 import * as carrera2 from '../../juegos/carrera/v2/sim.js';
 import * as rutaNeon from '../../juegos/ruta-neon/sim.js';
+import * as rutaNeon1 from '../../juegos/ruta-neon/v1/sim.js';
 import * as salto from '../../juegos/salto/sim.js';
 import * as salto1 from '../../juegos/salto/v1/sim.js';
 import * as torre from '../../juegos/torre/sim.js';
@@ -17,7 +18,7 @@ import * as ritmo3 from '../../juegos/ritmo/v3/sim.js';
 import { juegoPorId, idActual } from '../../juegos/catalogo.js';
 export { JUEGOS, RANKEABLES, juegoPorId, idActual, semanaDe } from '../../juegos/catalogo.js';
 export const SIMS = { carrera, 'ruta-neon': rutaNeon, salto, torre, meteoros, ritmo };
-const VERSIONES = { 'ruta-neon': { 1: rutaNeon }, carrera: { 1: carrera1, 2: carrera2, 3: carrera }, salto: { 1: salto1, 2: salto }, torre: { 1: torre1, 2: torre }, meteoros: { 1: meteoros1, 2: meteoros }, ritmo: { 1: ritmo1, 2: ritmo2, 3: ritmo3, 4: ritmo } };
+const VERSIONES = { 'ruta-neon': { 1: rutaNeon1, 2: rutaNeon }, carrera: { 1: carrera1, 2: carrera2, 3: carrera }, salto: { 1: salto1, 2: salto }, torre: { 1: torre1, 2: torre }, meteoros: { 1: meteoros1, 2: meteoros }, ritmo: { 1: ritmo1, 2: ritmo2, 3: ritmo3, 4: ritmo } };
 export const versionActual = (juego) => (juegoPorId(juego) || {}).version || 1;
 export function simDe(juego, version) {
   const id = idActual(juego);

@@ -4,7 +4,7 @@ import * as M from './marco.js';
 import { rgb, mez32, mod, limite, suave } from './marco.js';
 import { C, CROMO, FUEGO, HIELO, FLOR, panel, R, RA, P, O, A, L, texto, ancho, icono, bandera, brillo, barra, entra, aparece } from './ui.js';
 import { MAPAS, AUTOS, PILOTOS, largoMapa, curvaEn, inicioCurva } from '../datos.js';
-import { TABLA, JUGADOR, CUENTA_PASOS, AVISO_PITS, PIT_BOCA, PARADA_MIN, GAS_PARA_PITS, GAS_BAJA, TANQUE_VUELTAS, NITRO_PASOS, RACHA_PASOS, RESORTE_PASOS, NIVELES, alFrente, autosEnPista, bocaPits } from '../sim.js';
+import { TABLA, JUGADOR, CUENTA_PASOS, AVISO_PITS, PIT_BOCA, PARADA_MIN, CUADROS, RESERVA, NITRO_PASOS, RACHA_PASOS, RESORTE_PASOS, NIVELES, alFrente, autosEnPista, bocaPits, cuadros, vueltasQueFaltan, alcanza, pidePits } from '../sim.js';
 import { proyectar, V, PJ } from './pista.js';
 import { PUNTO_C } from './estilo.js';
 
@@ -42,12 +42,13 @@ function minimapa(m, e, t, quiere) {
 export const PAUSA_B = { x: 6, y: 96, w: 40, h: 32 };
 function botonPausa() { panel(8, 99, 30, 22, { f: C.noche, k: 20, b: mez32(C.sombra, C.tinta, 8), g: 1, c: 4 }); R(17.6, 104.4, 3.6, 11, C.blanco); R(24.8, 104.4, 3.6, 11, C.blanco); }
 
-// ---------- vueltas: arriba al centro, en grande
+// ---------- vueltas: arriba al centro, en grande. La raya de abajo dice hasta qué vuelta llega la gasolina: cada cuadro del tanque cubre un cuadro de vuelta.
 function vueltas(e, m, t, vis) {
   const n = m.vueltas, f = limite(e.dist / largoMapa(m), 0, n), ult = e.vuelta === n, seg = Math.floor(e.carreraT / 60), late = vis.vueltaT > 0 ? Math.sin((vis.vueltaT / 40) * Math.PI) : 0, c = ult ? C.mag : C.cian, x = 172; if (late > 0) brillo(x, 30, 74, c, 0.5 * late);
   panel(101, 8, 142, 52, { f: C.noche, k: 23, b: mez32(c, C.tinta, ult ? 0 : 10), g: ult ? 1.6 : 1, c: 7 }); texto(ult ? '¡ÚLTIMA!' : 'VUELTA', 109, 16, { t: ult ? 11.5 : 12, g: 0.2, c: ult ? C.oro : C.blanco }); texto(`${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`, 109, 33, { t: 8.4, g: 0.18, c: C.gris, tab: true });
   texto(String(e.vuelta), 198, 14 - late * 3, { t: 26 + late * 6, g: 0.21, al: 'c', c: ult ? FUEGO : CROMO, b: C.tinta, bg: 1.8 }); texto(`/${n}`, 210, 22, { t: 17, g: 0.19, c: C.gris, b: C.tinta, bg: 1.4 });
   for (let k = 0; k < n; k += 1) { const a = 109 + k * 25.4, u = limite(f - k, 0, 1); R(a, 47, 23.4, 7, C.tinta); R(a + 0.7, 47.7, 22, 5.6, C.morado); if (u > 0) { R(a + 0.7, 47.7, 22 * u, 5.6, k === n - 1 ? C.mag : C.cian); R(a + 0.7, 47.7, 22 * u, 1.6, mez32(k === n - 1 ? C.mag : C.cian, C.blanco, 18)); } }
+  if (e.pit === 2 || e.fase === 'llegada') return; const xv = (v) => { const k = Math.min(n - 1, Math.floor(v)); return 109.7 + k * 25.4 + (v - k) * 22; }, a = xv(f), b = xv(Math.min(n, f + cuadros(e))); if (b > a + 1) { R(a, 55.4, b - a, 2, colorGas(e)); R(b - 1.6, 54.4, 1.6, 4, colorGas(e)); }
 }
 // ---------- tu lugar, arriba a la derecha. En el campeonato avisa si con ese lugar quedarías eliminado.
 let CORTE = { e: null, q: -1, en: false };
@@ -61,14 +62,16 @@ function posicion(e, t, vis) {
   if (e.fase === 'carrera' && e.vuelta > 1 && enCorte(e)) { const on = Math.floor(t / 16) % 2; panel(262, 66, 90, 15, { f: on ? C.rojo : mez32(C.rojo, C.tinta, 14), k: 30, c: 3 }); texto('TE ELIMINAN', 307, 70, { t: 7, g: 0.19, al: 'c', c: C.blanco }); }
 }
 
-// ---------- daño, gasolina (en vueltas) y velocidad: columna izquierda, arriba del freno
-export function tanque(x, y, w, h, gas, c, t = 0) { // cada raya es una vuelta de gasolina
-  R(x - 1, y - 1, w + 2, h + 2, C.tinta); R(x, y, w, h, C.morado); const u = limite(gas / 100, 0, 1); R(x, y, w * u, h, c); R(x, y, w * u, Math.max(0.8, h * 0.3), mez32(c, C.blanco, 14)); for (let k = 1; k <= 4; k += 1) R(x + (w * k) / TANQUE_VUELTAS - 0.7, y - 1, 1.4, h + 2, C.tinta); return t;
+// ---------- daño, gasolina y velocidad: columna izquierda, arriba del freno
+// El tanque: cuadros iguales y separados. Un cuadro es una vuelta con un nitro.
+export function tanque(x, y, w, h, hay, c, total = CUADROS) {
+  const p = w / total, aire = h > 12 ? 4 : 2; for (let k = 0; k < total; k += 1) { const a = x + k * p, an = Math.min(p, w - k * p) - aire, u = limite(hay - k, 0, 1); if (an <= 0) break; R(a - 0.7, y - 0.7, an + 1.4, h + 1.4, C.tinta); R(a, y, an, h, mez32(C.morado, C.sombra, 6)); if (u > 0) { R(a, y, an * u, h, c); R(a, y, an * u, Math.max(0.8, h * 0.3), mez32(c, C.blanco, 14)); } }
 }
-export const colorGas = (g) => (g > 50 ? C.verde : g <= GAS_BAJA ? C.rojo : C.oro);
+// Verde: llega a la meta o hay de sobra (en los pits: ya cargaste lo que falta) · amarillo: piensa en los pits · rojo: último cuadro y no alcanza
+export const colorGas = (e) => { const n = cuadros(e), bien = e.pit === 2 ? n >= Math.min(CUADROS, vueltasQueFaltan(e)) : n > 2 || (n > 0 && alcanza(e)); return bien ? C.verde : n > 1 ? C.oro : C.rojo; };
 function instrumentos(e, t, v) {
   panel(8, 430, 66, 16, { f: C.tinta, k: 20, c: 3 }); icono('llave', 17, 438, 5.4, e.vidas === 3 ? C.cian : e.vidas === 2 ? C.oro : C.rojo); for (let i = 0; i < 3; i += 1) { const vivo = i < e.vidas, x = 27 + i * 15; R(x, 434.4, 12, 7.4, vivo ? (e.vidas === 1 && Math.floor(t / 10) % 2 ? C.rojo : C.cian) : mez32(C.tinta, C.morado, 12)); if (vivo) R(x, 434.4, 12, 2, mez32(C.cian, C.blanco, 18)); }
-  const baja = e.gas <= GAS_BAJA, on = !baja || Math.floor(t / 12) % 2 === 0, c = on ? colorGas(e.gas) : mez32(C.rojo, C.tinta, 14); if (baja && on) brillo(52, 458, 50, C.rojo, 0.5); panel(8, 449, 92, 19, { f: C.tinta, k: 22, b: baja ? c : null, g: 1, c: 3 }); icono('gas', 17, 458.5, 5.6, c); tanque(27, 454, 68, 9, e.gas, c);
+  const tono = colorGas(e), baja = tono === C.rojo && !e.pit, on = !baja || Math.floor(t / 12) % 2 === 0, c = on ? tono : mez32(C.rojo, C.tinta, 14); if (baja && on) brillo(52, 458, 50, C.rojo, 0.5); panel(8, 449, 92, 19, { f: C.tinta, k: 22, b: baja ? c : null, g: 1, c: 3 }); icono('gas', 17, 458.5, 5.6, c); tanque(28, 454, 72, 9, cuadros(e), c, e.v === 1 ? 4.2 : CUADROS);
   const cx = 52, cy = 508, r = 37, a0 = -2.1, a1 = 2.1, k = limite((v * 9) / 440, 0, 1), n = 24; O(cx, cy, r + 2.5, C.tinta, 17); for (let i = 0; i < n; i += 1) { const u = i / (n - 1), a = a0 + (a1 - a0) * u, q = u < 0.5 ? mez32(C.cian, C.azul, Math.round(u * 46)) : u < 0.74 ? mez32(C.azul, C.mag, Math.round((u - 0.5) * 130)) : mez32(C.mag, C.rojo, Math.round((u - 0.74) * 120)), s = Math.sin(a), o = -Math.cos(a); L(cx + s * (r - 7), cy + o * (r - 7), cx + s * r, cy + o * r, u <= k + 0.001 ? q : mez32(C.morado, C.tinta, 12), 2.2); }
   texto(String(Math.round(v * 9)), cx, cy - 10, { t: 17, g: 0.18, al: 'c', c: e.turboT > 0 ? FUEGO : e.resT > 0 ? FLOR : C.blanco, tab: true }); texto('KM/H', cx, cy + 12, { t: 5.6, g: 0.16, al: 'c', c: C.gris });
 }
@@ -78,7 +81,7 @@ let ANILLO = null; M.alCambiar(() => { ANILLO = null; });
 function segmentos(cx, cy) { const S = M.S, l = [], r0 = 36.6 * S, r1 = 42 * S, X = cx * S, Y = cy * S; for (let y = Math.floor(Y - r1); y <= Y + r1; y += 1) for (let x = Math.floor(X - r1); x <= X + r1; x += 1) { const dx = x + 0.5 - X, dy = y + 0.5 - Y, d = dx * dx + dy * dy; if (d < r0 * r0 || d > r1 * r1 || y < 0 || y >= M.H || x < 0 || x >= M.W) continue; const a = (mod(Math.atan2(dx, -dy), Math.PI * 2) / (Math.PI * 2)) * 30, k = Math.floor(a); if (a - k > 0.18 && a - k < 0.92) l.push(y * M.W + x, k); } return Int32Array.from(l); }
 const TINTE = new Uint32Array(30);
 function anilloNitro(e, t) {
-  const cx = 310, cy = 594, f = e.turboT > 0 ? e.turboT / NITRO_PASOS : e.turbo / 100, lleno = e.turbo >= 100 && e.turboT === 0 && e.pit === 0, u = 0.5 + 0.5 * Math.sin(t * 0.22); if (lleno) brillo(cx, cy, 56, C.nar, 0.45 + 0.35 * u); O(cx, cy, 42, C.tinta, 15);
+  const cx = 310, cy = 594, f = e.turboT > 0 ? e.turboT / NITRO_PASOS : e.turbo / 100, lleno = e.turbo >= 100 && e.turboT === 0 && e.pit === 0 && e.gas > 0, u = 0.5 + 0.5 * Math.sin(t * 0.22); if (lleno) brillo(cx, cy, 56, C.nar, 0.45 + 0.35 * u); O(cx, cy, 42, C.tinta, 15);
   for (let i = 0; i < 30; i += 1) { const on = f > i / 30 + 0.01; TINTE[i] = !on ? mez32(C.morado, C.tinta, 14) : e.turboT > 0 ? mez32(C.cian, C.blanco, (i * 3 + t) % 20 < 6 ? 20 : 0) : lleno ? mez32(C.nar, C.oro, Math.round(u * 32)) : mez32(C.nar, C.mag, Math.round((1 - i / 30) * 22)); }
   if (!ANILLO) ANILLO = segmentos(cx, cy); for (let k = 0; k < ANILLO.length; k += 2) M.px[ANILLO[k]] = TINTE[ANILLO[k + 1]];
   if (lleno) texto('¡LISTO!', cx, 539 - u * 1.5, { t: 10, g: 0.2, al: 'c', c: FUEGO, b: C.tinta, bg: 1.6 });
@@ -110,15 +113,23 @@ function mira(e, t) {
 // ---------- pits: aviso, entrada y tanque llenándose
 function avisoPits(e, m, t) {
   const L0 = largoMapa(m), f = mod(e.dist, L0), p = m.pits[0], falta = p[0] + PIT_BOCA[0] - f, boca = bocaPits(p, f); if (!boca && (falta < 0 || falta > AVISO_PITS)) return false; const on = Math.floor(t / 9) % 2 === 0, y = 88, c = boca ? (on ? C.oro : C.nar) : C.nar;
-  panel(56, y, 248, 44, { f: C.tinta, k: 26, b: c, g: 1.6, c: 6 }); icono('gas', 77, y + 22, 12, c); texto(boca ? '¡CRUZA YA!' : `PITS A ${Math.max(0, Math.round(falta / 100) * 10)} M`, 98, y + 8, { t: 14, g: 0.2, c: boca ? C.blanco : c }); texto('CRUZA EL BORDILLO NARANJA', 98, y + 28, { t: 7.2, g: 0.18, c: C.blanco }); const d = mod(t * 0.6, 10); for (let k = 0; k < 3; k += 1) P([270 + k * 9 + d * 0.3, y + 12, 274 + k * 9 + d * 0.3, y + 12, 282 + k * 9 + d * 0.3, y + 22, 274 + k * 9 + d * 0.3, y + 32, 270 + k * 9 + d * 0.3, y + 32, 278 + k * 9 + d * 0.3, y + 22], (Math.floor(t / 6) + 3 - k) % 3 === 0 ? C.blanco : c);
+  panel(56, y, 248, 44, { f: C.tinta, k: 26, b: c, g: 1.6, c: 6 }); icono(alcanza(e) ? 'llave' : 'gas', 77, y + 22, 12, c); texto(boca ? '¡CRUZA YA!' : `PITS A ${Math.max(0, Math.round(falta / 100) * 10)} M`, 98, y + 8, { t: 14, g: 0.2, c: boca ? C.blanco : c }); texto('CRUZA EL BORDILLO NARANJA', 98, y + 28, { t: 7.2, g: 0.18, c: C.blanco }); const d = mod(t * 0.6, 10); for (let k = 0; k < 3; k += 1) P([270 + k * 9 + d * 0.3, y + 12, 274 + k * 9 + d * 0.3, y + 12, 282 + k * 9 + d * 0.3, y + 22, 274 + k * 9 + d * 0.3, y + 32, 270 + k * 9 + d * 0.3, y + 32, 278 + k * 9 + d * 0.3, y + 22], (Math.floor(t / 6) + 3 - k) % 3 === 0 ? C.blanco : c);
   if (e.pitCruce > 0) { R(56, y + 44, 248 * Math.min(1, e.pitCruce / 9), 3, C.verde); } return true;
 }
-const unDecimal = (n) => { const v = Math.max(0, Math.round(n * 10)); return `${Math.floor(v / 10)}.${v % 10}`; };
-function enPits(e, m, t) { // el tanque, medido en vueltas: tú decides cuándo salir
-  const faltan = m.vueltas - e.dist / largoMapa(m), hay = (e.gas / 100) * TANQUE_VUELTAS, y = 88, listo = e.pit === 2 && e.pitT >= PARADA_MIN, alcanza = hay >= faltan, c = colorGas(e.gas); panel(40, y, 280, e.pit === 2 ? 92 : 46, { f: C.tinta, k: 27, b: alcanza ? C.verde : C.cian, g: 1.6, c: 7 });
+const unDecimal = (n, techo = false) => { const v = Math.max(0, techo ? Math.ceil(n * 10 - 1e-6) : Math.floor(n * 10 + 1e-6)); return `${Math.floor(v / 10)}.${v % 10}`; }; // lo que hay se redondea hacia abajo y lo que falta hacia arriba: si dicen lo mismo, alcanza
+function enPits(e, m, t) { // el tanque en grande y una bandera en lo que te falta: tú decides cuándo salir
+  const faltan = Math.max(0, vueltasQueFaltan(e)), hay = cuadros(e), y = 88, listo = e.pit === 2 && e.pitT >= PARADA_MIN, basta = hay >= Math.min(CUADROS, faltan), c = colorGas(e); panel(40, y, 280, e.pit === 2 ? 96 : 46, { f: C.tinta, k: 27, b: basta ? C.verde : C.cian, g: 1.6, c: 7 });
   if (e.pit !== 2) { texto(e.pit === 1 ? '¡A PITS!' : '¡A LA PISTA!', 180, y + 9, { t: 14, g: 0.21, al: 'c', c: HIELO }); texto(e.pit === 1 ? (e.repT > 0 ? 'AUTO REPARADO: 3 VIDAS' : 'PREPÁRATE PARA CARGAR') : `SALES CON GASOLINA PARA ${unDecimal(hay)} VUELTAS`, 180, y + 30, { t: 7.2, g: 0.18, al: 'c', c: e.repT > 0 ? C.verde : C.blanco }); return; }
-  tanque(56, y + 26, 248, 18, e.gas, c); for (let k = 1; k <= 4; k += 1) texto(String(k), 56 + (248 * k) / TANQUE_VUELTAS, y + 47, { t: 7.4, g: 0.19, al: 'c', c: C.gris }); texto(`HAY ${unDecimal(hay)} VUELTAS`, 56, y + 10, { t: 9.4, g: 0.2, c: C.blanco }); texto(`TE FALTAN ${unDecimal(faltan)}`, 304, y + 10, { t: 9.4, g: 0.2, al: 'd', c: alcanza ? C.verde : C.oro });
-  const on = Math.floor(t / 9) % 2; if (listo) { texto('TOCA «SALIR» CUANDO QUIERAS'.replace(/[«»]/g, ''), 164, y + 67, { t: 10, g: 0.2, al: 'c', c: on ? C.blanco : alcanza ? C.verde : C.cian }); for (let k = 0; k < 2; k += 1) icono('baja', 288 + k * 13, y + 72 + on * 2, 5, alcanza ? C.verde : C.cian); } else texto('CAMBIO DE LLANTAS', 180, y + 67, { t: 10, g: 0.2, al: 'c', c: C.oro });
+  texto(`HAY ${unDecimal(hay)} VUELTAS`, 52, y + 10, { t: 9.4, g: 0.2, c: C.blanco }); texto(`TE FALTAN ${unDecimal(faltan, true)}`, 304, y + 10, { t: 9.4, g: 0.2, al: 'd', c: basta ? C.verde : C.oro }); tanque(52, y + 28, 256, 18, hay, c);
+  if (faltan < CUADROS) { const k = Math.floor(faltan), x = 52 + k * 64 + (faltan - k) * 60; R(x - 1.6, y + 23, 3.2, 26, C.tinta); R(x - 0.8, y + 23.8, 1.6, 24.4, C.blanco); P([x - 2, y + 18.6, x + 11, y + 23.2, x - 2, y + 27.8], C.tinta); P([x - 0.8, y + 20, x + 8.6, y + 23.2, x - 0.8, y + 26.4], basta ? C.verde : C.blanco); }
+  texto('CADA CUADRO ES UNA VUELTA CON UN NITRO', 180, y + 54, { t: 6.8, g: 0.18, al: 'c', c: C.gris });
+  const on = Math.floor(t / 9) % 2; if (listo) { texto(basta ? 'YA ALCANZA: TOCA SALIR' : 'TOCA SALIR CUANDO QUIERAS', 164, y + 72, { t: 10, g: 0.2, al: 'c', c: on ? C.blanco : basta ? C.verde : C.cian }); for (let k = 0; k < 2; k += 1) icono('baja', 288 + k * 13, y + 77 + on * 2, 5, basta ? C.verde : C.cian); } else texto('CAMBIO DE LLANTAS', 180, y + 72, { t: 10, g: 0.2, al: 'c', c: C.oro });
+}
+// Seco: el auto avanza despacio un 10 % de vuelta. Dice cuánto queda y si llega a unos pits o a la meta.
+function sinGas(e, m, t) {
+  const L0 = largoMapa(m), max = RESERVA * L0, queda = Math.max(0, max - e.seco), y = 88, on = Math.floor(t / 9) % 2 === 0, p = m.pits[0], f = mod(e.dist, L0), aPits = p[0] + PIT_BOCA[0] - f, aMeta = m.vueltas * L0 - e.dist, metros = (d) => Math.max(10, Math.round(d / 100) * 10);
+  const tx = bocaPits(p, f) ? '¡CRUZA A LOS PITS YA!' : aPits > 0 && aPits < queda ? `PITS A ${metros(aPits)} M: ¡SÍ LLEGAS!` : aMeta < queda ? `META A ${metros(aMeta)} M: ¡SÍ LLEGAS!` : queda > 0 ? 'EL AUTO SE VA DETENIENDO' : 'HASTA AQUÍ LLEGASTE';
+  panel(56, y, 248, 46, { f: C.tinta, k: 27, b: on ? C.rojo : mez32(C.rojo, C.tinta, 12), g: 1.6, c: 6 }); icono('gas', 77, y + 21, 12, C.rojo); texto('¡SIN GASOLINA!', 98, y + 7, { t: 14, g: 0.2, c: on ? C.blanco : C.rojo }); texto(tx, 98, y + 26, { t: 7.2, g: 0.18, c: C.blanco }); R(98, y + 37, 194, 3.4, C.morado); R(98, y + 37, (194 * queda) / max, 3.4, C.rojo); return true;
 }
 
 // ---------- avisos grandes al centro. vis.avisos: [{ t1, t2, c, desde, dura }]
@@ -144,9 +155,9 @@ function consejo(vis, t) { const a = vis.consejo; if (!a) return; const q = t - 
 
 // Todo el tablero durante la carrera
 export function tablero(e, t, vis, v) {
-  const m = MAPAS[e.mapa], A = AUTOS[e.auto], corre = e.fase === 'carrera', quiere = e.pit === 0 && (e.gas < GAS_PARA_PITS || e.vidas < 3) && e.vuelta < m.vueltas; if (corre) { mira(e, t); rivalCerca(e, vis); rebufo(e, A, t, vis); }
+  const m = MAPAS[e.mapa], A = AUTOS[e.auto], corre = e.fase === 'carrera', quiere = pidePits(e); if (corre) { mira(e, t); rivalCerca(e, vis); rebufo(e, A, t, vis); }
   minimapa(m, e, t, quiere); vueltas(e, m, t, vis); posicion(e, t, vis); instrumentos(e, t, v); anilloNitro(e, t); anilloFreno(e, t); if (vis.repite) mandos(e, t, vis); else botonPausa(); if (e.fase === 'cuenta' || e.carreraT < 50) semaforo(e, t);
-  let ocupado = false; if (corre && quiere) ocupado = avisoPits(e, m, t); if (corre && e.pit) { enPits(e, m, t); ocupado = true; }
+  let ocupado = false; if (corre && e.gas <= 0 && !e.pit && e.v !== 1) ocupado = sinGas(e, m, t); else if (corre && quiere) ocupado = avisoPits(e, m, t); if (corre && e.pit) { enPits(e, m, t); ocupado = true; }
   if (e.racha > 1 && e.rachaT > 0) { const k = e.rachaT / RACHA_PASOS; texto('RACHA', 352, 470, { t: 8, g: 0.2, al: 'd', c: C.gris, b: C.tinta, bg: 1.4 }); texto(`×${e.racha}`, 352, 481, { t: 24, g: 0.21, i: 0.18, al: 'd', c: FLOR, b: C.tinta, bg: 2 }); R(300, 509, 52, 3.4, C.tinta); R(300 + 52 * (1 - k), 509, 52 * k, 3.4, C.mag); }
   for (const p of vis.flotan) { const q = t - p.desde; if (q > 50) continue; const u = q / 50, tam = p.tam || 9; texto(p.t, Math.min(p.x, 349 - ancho(p.t, { t: tam, g: 0.2 }) / 2), p.y - u * 34, { t: tam, g: 0.2, i: 0.16, al: 'c', c: p.c, b: C.tinta, bg: 1.8 }); } vis.flotan = vis.flotan.filter((p) => t - p.desde <= 50);
   if (vis.golpe > 0) { const k = Math.min(9, Math.round(vis.golpe * 0.4)); for (let i = 0; i < 4; i += 1) { const a = i * 13; RA(0, a, 12, 640 - a * 2, C.rojo, k); RA(348, a, 12, 640 - a * 2, C.rojo, k); } RA(0, 0, 360, 640, C.rojo, k >> 1); } if (!ocupado && !(corre && e.carreraT < 46)) avisos(vis, t); if (corre && !e.pit) consejo(vis, t);

@@ -365,7 +365,7 @@ const saldo = (n = bolsa().saldo) => { $('modo').textContent = `${n} de plata`; 
 
 // ---------- Servidor: semilla firmada y Gran Tabla ----------
 async function pedirPartida(m) {
-  const r = await fetch('/api/partida/iniciar', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ juego: id, modo: m, ninos }) });
+  const r = await fetch('/api/partida/iniciar', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ juego: id, modo: m, ninos, version: VERSION }) });
   const j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error || 'Sin respuesta del servidor.'), j);
   return j;
 }

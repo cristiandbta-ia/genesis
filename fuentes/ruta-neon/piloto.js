@@ -2,7 +2,7 @@
 // No es parte del juego ni lo usa el salón. Lee el estado y devuelve una acción (0 = nada).
 // crearPiloto({ destreza, modo, copa, pista, auto }) hace pilotos de distinto nivel: 1 = muy bueno, 0.5 = jugador normal, 0 = principiante.
 // Usa todo lo que tiene un jugador: esquiva, nitro, freno para seguir a otro auto, puntos de rebufo, pits y salida de pits calculada.
-import { VOLANTE, NIVELES, NITRO, FRENO, SUELTA, SEGUIR, PIT_BOCA, TANQUE_VUELTAS, xCarril, preparacion } from './sim.js';
+import { VOLANTE, NIVELES, NITRO, FRENO, SUELTA, SEGUIR, PIT_BOCA, CUADROS, cuadros, vueltasQueFaltan, xCarril, preparacion } from './sim.js';
 import { MAPAS, AUTOS, curvaEn, largoMapa } from './datos.js';
 
 const LUGARES = [-720, -560, -280, 0, 280, 560, 720];
@@ -30,11 +30,11 @@ export function crearPiloto({ destreza = 0.75, modo = 0, copa = 0, pista = 0, au
     if (f === 'listo') return prep[e.cifras.length] || 0;
     if (f !== 'carrera' && f !== 'cuenta') return e.faseT % 20 !== 19 || f === 'llegada' ? 0 : SEGUIR;
     if (f === 'cuenta') return destreza > 0.6 && e.cuentaT === 8 ? NITRO : 0;
-    const M = MAPAS[e.mapa], L = largoMapa(M), A = AUTOS[e.auto], lado = A.giro * (0.5 + 0.2 * destreza), d = ((e.dist % L) + L) % L, p = M.pits[0];
+    const M = MAPAS[e.mapa], L = largoMapa(M), A = AUTOS[e.auto], lado = A.giro * (0.5 + 0.2 * destreza), d = ((e.dist % L) + L) % L, p = M.pits[0], hay = cuadros(e), falta = vueltasQueFaltan(e);
     // pits: sale cuando calcula que le alcanza (el bueno deja menos margen)
-    if (e.pit) { pisa = 0; caza = -1; if (e.pit !== 2) return 0; const falta = ((M.vueltas * L - e.dist) * 100) / (TANQUE_VUELTAS * L); return e.gas >= Math.min(100, falta * (1.1 + 0.25 * (1 - destreza)) + 4) && e.pitT % 4 === 0 ? NITRO : 0; }
+    if (e.pit) { pisa = 0; caza = -1; return e.pit === 2 && hay >= Math.min(CUADROS, falta * (1.02 + 0.25 * (1 - destreza)) + 0.12) && e.pitT % 4 === 0 ? NITRO : 0; }
     espera -= 1;
-    const quierePits = (((e.gas * TANQUE_VUELTAS * L) / 100 < (M.vueltas * L - e.dist) * 1.06 && (e.gas * TANQUE_VUELTAS) / 100 < 1.9) || e.vidas < 2) && d > p[0] - 2600 && d < p[0] + PIT_BOCA[1];
+    const quierePits = ((hay < falta && hay < 1.9) || e.vidas < 2) && d > p[0] - 2600 && d < p[0] + PIT_BOCA[1];
     // rebufo: sigue de cerca a un auto casi tan rápido como tú, junta puntos con el freno y sale por el lado libre
     if (descansa > 0) descansa -= 1;
     if (caza >= 0) {

@@ -86,6 +86,8 @@ El menú es la primera pantalla de juego, no un trámite.
 - El piloto de pruebas debe usar cada mecánica nueva; si no, no la mide.
 - Comprobar que **jugar mejor gana más**. En Ruta Neón, medio y experto llegaban igual hasta que hubo algo que administrar: freno para pegarse atrás, puntos de rebufo que se sueltan al rebasar y pits que decides tú. Con el mismo auto, el lugar promedio pasó a 6.5 (medio), 5.1 (bueno) y 4.0 (experto).
 - Una habilidad profunda sale de **guardar y soltar en el momento justo**, no de sumar botones.
+- **Un recurso se mide en lo que el jugador cuenta.** La gasolina en «vueltas» no servía si una vuelta normal gastaba 1.2: el cuadro debe valer lo que pasa en una vuelta típica, nitro incluido.
+- Un cambio de claridad también mueve la dificultad. Al gastar menos gasolina, la parada se acortó 0.3 s y un auto pasó de ganar 33 % a 47 % de los campeonatos. Se vuelve a medir siempre.
 - Para lo que no debe pasar, medir con pilotos que no lo quieren: 576 carreras sin una entrada accidental a pits dicen más que diez pruebas a mano.
 - Todo recurso que se agota obliga a usarlo: ninguna estrategia gana sin cargar.
 

@@ -1,12 +1,13 @@
-// Ruta Neón: reglas (campeonato, eliminados, freno, rebufo, pits), garaje (compras, cajas, misiones, trofeos), garaje en la cuenta con el
+// Persever Z (ruta-neon): reglas (campeonato, eliminados, freno, rebufo, gasolina, pits) y las de la versión 1, garaje (compras, cajas, misiones, trofeos), garaje en la cuenta con el
 // servidor de verdad (api/progreso.js y api/partida/enviar.js) y una base de datos falsa, y un recorrido por todas las pantallas y sonidos.
 import assert from 'node:assert/strict';
 import * as sim from '../juegos/ruta-neon/sim.js';
+import * as sim1 from '../juegos/ruta-neon/v1/sim.js';
 import { revisar } from '../herramientas/comprimir.mjs';
 import { crearPiloto } from '../juegos/ruta-neon/piloto.js';
 import * as G from '../juegos/ruta-neon/garaje.js';
 import { banco } from '../juegos/ruta-neon/banco.js';
-import { AUTOS, MAPAS } from '../juegos/ruta-neon/datos.js';
+import { AUTOS, MAPAS, largoMapa, curvaEn } from '../juegos/ruta-neon/datos.js';
 import { simular, entradasValidas, foto } from '../juegos/motor.js';
 
 // Juega una partida entera con el piloto y la devuelve con sus entradas, como las guarda el salón.
@@ -37,8 +38,46 @@ function jugar(semilla, op = {}, alPaso = null) {
   const v0 = e.vel; sim.avanzar(e, sim.FRENO); const v = []; for (let k = 0; k < 160; k += 1) { for (const r of e.rivales) r.z = e.dist + 9000; e.x = 0; e.lat = 0; sim.avanzar(e, 0); v.push(e.vel); } assert.ok(v[60] < v0 && v[60] > v0 * 0.6, `freno ligero: de ${v0.toFixed(1)} a ${v[60].toFixed(1)}`); assert.ok(Math.abs(v[150] - v[60]) < 0.6, 'mantenerlo no frena más');
 }
 { // pits: arreglo inmediato y sales cuando quieras
-  let entro = 0, repara = 0, sale = 0, gas = 0; jugar(12, { modo: 1, destreza: 1, pista: 2 }, (q) => { if (q.ultimo === 'pits' && !entro) { entro = q.paso; } if (entro && !repara && q.vidas === 3) repara = q.paso; if (q.ultimo === 'listo' && !sale) { sale = q.paso; gas = q.gas; } });
+  let entro = 0, repara = 0, sale = 0, gas = 0; jugar(12, { modo: 1, destreza: 1, pista: 2 }, (q) => { if ((q.ultimo === 'pits' || q.ultimo === 'reparado') && !entro) { entro = q.paso; } if (entro && !repara && q.vidas === 3) repara = q.paso; if (q.ultimo === 'listo' && !sale) { sale = q.paso; gas = q.gas; } });
   assert.ok(entro && sale, 'el piloto paró en pits'); assert.ok(repara - entro <= 60, 'el arreglo tarda menos de un segundo'); assert.ok(sale - entro < 60 * 5, `la parada es corta: ${((sale - entro) / 60).toFixed(1)} s`); assert.ok(gas > 20);
+}
+// Un auto solo en la pista, siempre al centro. cada(e) dice qué acción manda; termina cuando acaba la carrera.
+function solo(cada, { auto = 1, mapa = 2, alPaso = () => {} } = {}) {
+  const e = sim.crear(77); for (const a of sim.preparacion({ modo: 1, auto, mapa })) sim.avanzar(e, a); while (e.fase !== 'carrera') sim.avanzar(e, e.fase === 'previa' ? sim.SEGUIR : 0);
+  while (e.fase === 'carrera') { for (const q of e.rivales) Object.assign(q, { z: e.dist - 9000, vel: 0, pit: 0, estado: 0 }); if (!e.pit) { e.x = e.x > 1100 ? e.x : 0; e.lat = 0; } const a = cada(e); sim.avanzar(e, a); alPaso(e); } return e;
+}
+{ // gasolina: un cuadro es una vuelta con un nitro, desde la primera hasta la última
+  for (const auto of [0, 1, 3, 4]) { let v = 0, dado = 0; const al = []; solo((e) => { if (e.vuelta !== v) { v = e.vuelta; dado = 0; if (v > 1) al.push(sim.cuadros(e)); } if (e.dist > 0 && !dado) { dado = 1; e.turbo = 100; return sim.NITRO; } return 0; }, { auto }); assert.deepEqual(al.map((x) => Math.round(x * 100) / 100 + 0), [3, 2, 1, 0], `${AUTOS[auto].id}: cada vuelta con un nitro gasta un cuadro (${al})`); }
+  const L = largoMapa(MAPAS[2]); let secoEn = 0, lento = 0, ecos = 0; const e = solo(() => 0, { alPaso: (q) => { if (q.ultimo === 'seco') { secoEn = q.dist; ecos += 1; } if (q.gas <= 0 && q.fase === 'carrera' && q.vel < AUTOS[1].vmax * 0.36) lento += 1; } });
+  assert.equal(e.motivo, 'gasolina', 'ni sin usar nitro se terminan las 5 vueltas sin cargar'); assert.ok(secoEn > L * 4 && secoEn < L * 4.8, `sin nitro el tanque llega a la vuelta ${(secoEn / L).toFixed(2)}`); assert.equal(ecos, 1, 'se avisa una vez');
+  const avance = (e.dist - secoEn) / L; assert.ok(avance > 0.09 && avance < 0.11, `ya seco avanza cerca de un 10 % de vuelta: ${(avance * 100).toFixed(1)} %`); assert.ok(lento > 120, `y lo hace despacio (${(lento / 60).toFixed(1)} s)`); assert.equal(e.posFinal, 30, 'quedarse sin gasolina es el último lugar');
+}
+{ // ya seco se puede llegar a unos pits o a la meta que estén cerca, y seguir
+  const L = largoMapa(MAPAS[2]), p = MAPAS[2].pits[0]; let cargo = 0; const e = solo((q) => { if (q.vuelta === 3 && !cargo && q.gas > 0 && q.dist > L * 2 + p[0] - 900) q.gas = 0.001; if (q.gas <= 0 && !q.pit) { q.x = 1300; q.vol = 0; } if (q.pit === 2) { cargo = 1; return q.gas >= 60 && q.pitT % 4 === 0 ? sim.NITRO : 0; } if (cargo && !q.pit) q.x = 0; return 0; });
+  assert.ok(cargo, 'entró a pits ya sin gasolina'); assert.equal(e.motivo, 'meta', 'y terminó la carrera');
+  const m = solo((q) => { if (q.vuelta < 5) q.gas = 100; else if (q.gas > 0 && q.dist > L * 5 - 1200) q.gas = 0.001; return 0; }); assert.ok(m.motivo === 'meta' && m.gas === 0, 'cruza la meta despacio si estaba cerca');
+}
+{ // los pits se avisan cuando la gasolina no llega a la meta; si ya cargaste lo que falta, no molestan más
+  let antes = 0, despues = 0, primera = 0, cargo = false; jugar(12, { modo: 1, destreza: 1, pista: 2 }, (q) => { if (q.pit === 3) cargo = true; if (q.vidas === 3 && sim.pidePits(q)) { if (q.vuelta === 1) primera += 1; else if (cargo) despues += 1; else antes += 1; } }); assert.ok(antes > 60 && !primera && !despues, `avisos de pits: ${primera} en la primera vuelta, ${antes} antes de cargar, ${despues} después`);
+}
+{ // la versión 1 (las reglas del estreno) da siempre lo mismo: así se ven y se cobran las partidas que se jugaron con ella. Los resultados salieron del juego publicado el 23-dic-2026.
+  const chofer = (semilla, { modo = 1, copa = 0, auto = 1, mapa = 0, para = true, carril = 280 } = {}) => {
+    const S = sim1, e = S.crear(semilla), prep = S.preparacion({ modo, copa, auto, mapa }), ent = []; let ult = 0;
+    while (!e.fin) {
+      let a = 0; const f = e.fase;
+      if (f === 'listo') a = prep[e.cifras.length] || 0; else if (f !== 'carrera' && f !== 'cuenta') a = e.faseT % 25 === 24 && f !== 'llegada' ? S.SEGUIR : 0; else if (f === 'carrera' && e.pit === 2) a = e.gas >= 72 && e.pitT % 5 === 0 ? S.NITRO : 0;
+      else if (f === 'carrera' && !e.pit) {
+        const M = MAPAS[e.mapa], L = largoMapa(M), d = ((e.dist % L) + L) % L, p = M.pits[0], quiere = para && e.gas < 45 && d > p[0] - 1500 && d < p[0] + 1700, meta = quiere ? 1300 : carril, A = AUTOS[e.auto];
+        const vol = Math.round(Math.max(-8, Math.min(8, (meta - e.x) / 45 - e.lat / 3 + ((curvaEn(M, e.dist + e.vel * 3) * e.vel) / 140 / A.giro) * 8))); if (e.turbo >= 100 && e.paso % 40 === 0 && !quiere) a = S.NITRO; else if (vol !== ult && e.paso % 3 === 0) { ult = vol; a = S.VOLANTE + vol; }
+      } else ult = 0;
+      if (a) ent.push([e.paso, a]); S.avanzar(e, a);
+    }
+    return { e, ent };
+  };
+  for (const [s, op, espera] of [[101, { auto: 1, mapa: 0 }, [4929, 24, 22, 'meta', [13], [4450]]], [202, { auto: 0, mapa: 1 }, [5259, 14, 16, 'meta', [18], [4780]]], [303, { auto: 5, mapa: 2 }, [1213, 2, 18, 'vidas', [30], [0]]], [404, { auto: 4, mapa: 3, carril: -280 }, [2111, 2, 17, 'vidas', [30], [0]]], [505, { auto: 3, mapa: 4, para: false }, [3892, 2, 20, 'gasolina', [30], [0]]],
+    [606, { auto: 2, mapa: 5, copa: 1 }, [5148, 5, 10, 'meta', [27], [4669]]], [808, { modo: 0, auto: 1, para: false }, [4579, 2, 12, 'gasolina', [30], [0]]], [1, { modo: 0, auto: 3 }, [15164, 91, 58, 'meta', [12, 8, 12], [4445, 4262, 4485]]], [4, { modo: 0, auto: 4 }, [9195, 62, 47, 'vidas', [7, 25, 20], [4245, 0, 0]]]]) {
+    const { e, ent } = chofer(s, op); assert.deepEqual([e.paso, e.puntos, e.rebases, e.motivo, e.lugares, e.tiempos], espera, `la versión 1 cambió (semilla ${s}): las partidas del estreno ya no se repetirían igual`); assert.equal(foto(simular(sim1, s, ent)), foto(e));
+  }
 }
 assert.deepEqual(AUTOS.map((a) => a.puntos), [100, 100, 102, 105, 115, 130], 'velocidades que pidió Cristian'); assert.deepEqual(AUTOS.filter((a) => a.rebufo === 3).map((a) => a.id), ['quetzal'], 'solo el más caro junta 3 puntos de rebufo'); assert.deepEqual(AUTOS.filter((a) => a.embiste).map((a) => a.id), ['mamut'], 'solo el monster embiste');
 
@@ -71,10 +110,13 @@ const { default: progreso } = await import('../api/progreso.js'), { default: env
 const llamar = async (fn, body, id) => { const r = { code: 0, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = JSON.parse(JSON.stringify(b)); return this; }, setHeader() {} }; await fn({ method: 'POST', headers: id ? { authorization: `Bearer tok-${id}` } : {}, query: {}, body }, r); return r.body; }, pedir = (id, accion, datos = {}) => llamar(progreso, { accion, ...datos }, id);
 {
   const a = await pedir(U1, 'ruta-leer'); assert.ok(a.activo && a.nuevo && a.garaje.neones === 0); assert.ok((await pedir(U1, 'ruta-comprar', { auto: 'quetzal' })).error, 'sin neones no compra');
-  const t = emitirPartida('ruta-neon', 'libre', 1, 20), { e, ent } = jugar(t.semilla, { destreza: 1, auto: 1 }), manda = (id, x = {}) => llamar(enviar, { token: t.token, entradas: ent, puntos: e.puntos, ...x }, id);
+  const t = emitirPartida('ruta-neon', 'libre', 2, 20), { e, ent } = jugar(t.semilla, { destreza: 1, auto: 1 }), manda = (id, x = {}) => llamar(enviar, { token: t.token, entradas: ent, puntos: e.puntos, ...x }, id);
   assert.ok(!(await manda(U1, { puntos: e.puntos + 50 })).valido, 'un puntaje inflado no pasa'); assert.equal((await pedir(U1, 'ruta-leer')).garaje.neones, 0, 'y no cobra'); const v = await manda(U1), gana = v.garaje.r.neones; assert.ok(v.valido && gana > 0, `el servidor paga el campeonato: ${gana} neones`); assert.equal(v.garaje.garaje.cont.rebases, e.rebases); assert.ok(v.progreso.xp > 0 && !v.progreso.insignias.some((i) => i.id === 'podio' || i.id === 'record-semana'), 'sin tabla no hay insignias de podio');
   assert.ok((await manda(U1)).garaje.r.repetida, 'la misma partida no se cobra dos veces'); const g = (await pedir(U1, 'ruta-leer')).garaje; assert.equal(g.neones, gana); assert.equal((await pedir(U2, 'ruta-leer')).garaje.neones, 0, 'cada cuenta tiene su garaje');
-  const tq = emitirPartida('ruta-neon', 'libre', 1, 20), q = jugar(tq.semilla, { destreza: 1, auto: 5 }), vq = await llamar(enviar, { token: tq.token, entradas: q.ent, puntos: q.e.puntos }, U1); assert.ok(vq.garaje.r.error, 'correr con un auto que no tienes no paga');
+  const tq = emitirPartida('ruta-neon', 'libre', 2, 20), q = jugar(tq.semilla, { destreza: 1, auto: 5 }), vq = await llamar(enviar, { token: tq.token, entradas: q.ent, puntos: q.e.puntos }, U1); assert.ok(vq.garaje.r.error, 'correr con un auto que no tienes no paga');
+  { // una partida empezada con las reglas del estreno se valida con ellas aunque ya haya otras
+    const t1 = emitirPartida('ruta-neon', 'libre', 1, 20), x = sim1.crear(t1.semilla), l = []; const prep = sim1.preparacion({ modo: 0, auto: 1 }); while (!x.fin) { const a = x.fase === 'listo' ? prep[x.cifras.length] || 0 : 0; if (a) l.push([x.paso, a]); sim1.avanzar(x, a); } const r = await llamar(enviar, { token: t1.token, entradas: l, puntos: x.puntos }, '44444444-4444-4444-4444-444444444444'); assert.ok(r.valido && r.version === 1 && r.garaje.r.neones > 0, 'la versión 1 también se cobra');
+  }
   if (g.cajas.length) { const c = await pedir(U1, 'ruta-abrir', { caja: 0 }); assert.ok(c.r.nombre && c.garaje.cajas.length === g.cajas.length - 1); const look = [...G.lookDe(c.garaje, 'neon')]; look[c.r.ranura] = c.r.n; assert.deepEqual((await pedir(U1, 'ruta-vestir', { auto: 'neon', look })).garaje.look.neon, look); } assert.ok((await pedir(U1, 'ruta-vestir', { auto: 'neon', look: [23, 11, 8, 7, 12, 10, 6, 7] })).error, 'no viste lo que no tiene');
   const f = filas.find((x) => x.usuario_id === U1); f.datos = JSON.stringify({ ...JSON.parse(f.datos), neones: 9000 }); demora = 3; const dos = await Promise.all([pedir(U1, 'ruta-comprar', { auto: 'ocelote' }), pedir(U1, 'ruta-comprar', { auto: 'jabali' })]); demora = 0; assert.ok(dos.every((x) => !x.error)); const fin = (await pedir(U1, 'ruta-leer')).garaje; assert.equal(fin.neones, 2000, 'dos compras a la vez se cobran las dos'); assert.equal(fin.autos.length, 4);
   let r = null; await nube({ body: { accion: 'nube-escribir', juego: 'ruta-neon', ranura: 'garaje', datos: '{}', base: 0 } }, { status(c) { r = c; return this; }, json() { return this; } }, { id: U1 }); assert.ok(r >= 400, 'el garaje no se puede escribir desde el teléfono');
@@ -104,6 +146,9 @@ class Audio { constructor() { this.currentTime = 0; this.sampleRate = 22050; thi
     const c = D.clips(e); assert.equal(c.length, 1 + e.lugares.length); assert.equal(c[0].desde, e.inicios[0], 'el video del campeonato empieza en la primera carrera'); assert.ok(c.every((x) => x.hasta > x.desde && x.hasta <= e.paso)); assert.ok(D.resumen(e).length > 8); D.dibujar(g, e, {}, '', 0); D.sello(g, e);
     let visto = false; const cobra = v.terminar({ e, semilla: sem, conCuenta: false, envio: Promise.resolve(null) }).then(() => { visto = true; }); await rato(2); cuadros(60); toca(v.V.cobro.r.caja >= 0 ? 280 : 180, 590); await cobra; assert.ok(visto && v.V.pantalla === 'recuerdo'); cuadros(4);
   }
+  { // seco: se dibuja y suena el auto avanzando despacio, con las reglas actuales y con las del estreno
+    for (const S of [sim, sim1]) { let k = 0, visto = 0; const e = S.crear(31); for (const a of S.preparacion({ modo: 1, auto: 1, mapa: 0 })) S.avanzar(e, a); while (e.fase !== 'llegada') { if (e.fase === 'carrera') { e.x = 0; e.lat = 0; if (e.vuelta === 2 && e.gas > 0) e.gas = Math.min(e.gas, 0.01); } S.avanzar(e, e.fase === 'previa' ? S.SEGUIR : 0); au.currentTime += 1 / 60; D.sonar(e, au); if (e.fase === 'carrera' && e.gas <= 0 && (k += 1) % 9 === 0) { D.dibujar(g, e, {}, '', 0.5); visto += 1; } } assert.equal(e.motivo, 'gasolina'); assert.ok(visto > 3); }
+  }
   D.pausa.dibujar(g, sim.crear(1), 1000, 0); AJ.musica = 0; AJ.efectos = 0; D.sonar(jugar(5, { modo: 1, destreza: 0.5 }).e, au); D.sonar(sim.crear(1), null);
 }
 { // música: compases completos y con instrumentos que existen
@@ -111,4 +156,4 @@ class Audio { constructor() { this.currentTime = 0; this.sampleRate = 22050; thi
   for (const [id, T] of Object.entries(TEMAS)) { for (const [i] of instrumentosDe(T)) assert.ok(SINTES[i], `${id}: falta ${i}`); for (let n = 0; n < 48; n += 1) for (const en of [1, 2]) for (const q of compas(T, n, en, n > 30 ? 1 : 0)) { assert.ok(q.p >= 0 && q.p < (T.pasos || 16), `${id}: nota fuera del compás`); assert.ok(SINTES[q.i] && q.v > 0 && (q.m === null || (q.m > 20 && q.m < 110)), `${id}: ${JSON.stringify(q)}`); } }
 }
 assert.equal(revisar('ruta-neon'), '', 'lo publicado corresponde a fuentes/ruta-neon');
-console.log('ruta-neon ok · campeonato, freno, pits, garaje, cajas, misiones, cuenta con dos teléfonos, trampas, pantallas, sonido y música'); process.exit(0);
+console.log('ruta-neon ok · campeonato, freno, gasolina por cuadros, reglas del estreno, pits, garaje, cajas, misiones, cuenta con dos teléfonos, trampas, pantallas, sonido y música'); process.exit(0);

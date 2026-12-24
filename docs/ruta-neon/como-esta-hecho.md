@@ -1,4 +1,4 @@
-# Ruta Neón · cómo está hecho
+# Persever Z (`ruta-neon`) · cómo está hecho
 
 > El código legible vive en `fuentes/ruta-neon/`. Lo que hay en `juegos/ruta-neon/*.js` está comprimido y se genera con `node herramientas/comprimir.mjs ruta-neon`.
 
@@ -39,6 +39,30 @@ Para quien vaya a cambiarlo. Todo el arte, la música y los sonidos salen del c�
 3. El teléfono nunca dice cuánto ganó: el servidor vuelve a jugar y paga.
 4. Las pantallas reciben la hora contada desde que se abrieron (`t`). La hora absoluta es `T.t`. No se mezclan.
 
+## Gasolina
+
+- El tanque son **4 cuadros**. Un cuadro rinde **una vuelta con un nitro**: la vuelta gasta 0.85 y cada nitro 0.15 (`GAS_NITRO`). Con más nitros por vuelta dura menos; con ninguno, un poco más.
+- Se empieza a gastar al cruzar la línea de meta, no desde el lugar en la parrilla. Así la primera vuelta también es un cuadro exacto.
+- Son 5 vueltas: con un nitro por vuelta alcanza para 4 y sin ninguno para 4.7. Siempre hay que cargar una vez.
+- Seco, el auto avanza al 35 % de su velocidad durante un 10 % de vuelta (`RESERVA`, `LENTO`) y se detiene. Si en ese tramo hay pits o está la meta, llega.
+- `cuadros(e)`, `vueltasQueFaltan(e)`, `alcanza(e)` y `pidePits(e)` viven en `sim.js`: el tablero, el piloto y el sonido preguntan ahí. Los pits solo se avisan si la gasolina no llega a la meta o el auto está dañado.
+- El ritmo de carga (`GAS_RITMO`) está puesto para que la parada dure lo mismo que con las reglas anteriores (1 s en la caja). Más rápido hace el campeonato más fácil.
+
+## Versiones de las reglas
+
+El juego ya es público: cambiar una regla cambia cómo se repiten las partidas guardadas. Va por la **versión 2**.
+
+| Versión | Qué tenía |
+|---|---|
+| 1 (estreno, 23-dic-2026) | Tanque de 4.2 vueltas, el nitro gastaba aparte, el auto se detenía al quedarse seco |
+| 2 (23-dic-2026) | Gasolina por cuadros y avance lento al quedarse seco |
+
+- Las viejas viven en `v1/`. Como el cambio fue chico, `v1/sim.js` usa el mismo `sim.js` y marca `e.v = 1`; ahí se respeta lo de antes. No duplica el peso del juego.
+- La prueba guarda resultados del juego publicado: si algo mueve la versión 1, falla.
+- Si cambias números de `datos.js` que usa una versión vieja (velocidad de un auto, una pista), esa versión también se mueve. En ese caso, guarda una copia de los datos en su carpeta.
+- Para el próximo cambio de reglas: sube `version` en `juegos/catalogo.js` y en `catalogo.json`, crea `v2/` y regístrala en `api/_lib/juegos.js`.
+- Una pestaña abierta desde antes del cambio sigue jugando con sus reglas y también cobra: el teléfono dice su versión al pedir la partida (`api/partida/iniciar.js`). Solo en juegos sin Gran Tabla.
+
 ## Cómo se prueba
 
 - `node pruebas/ruta-neon.test.js`: reglas, garaje, servidor con base falsa, dos teléfonos, trampas, todas las pantallas y todo el sonido.
@@ -49,4 +73,4 @@ Para quien vaya a cambiarlo. Todo el arte, la música y los sonidos salen del c�
 
 ## Tráiler
 
-`herramientas/trailer-ruta-neon.mjs` y `.py` arman un video vertical de 52 s con momentos reales del juego, su música y sus efectos. Al cambiar el arte o las reglas se vuelve a generar; si cambian las reglas, hay que buscar momentos nuevos (los tramos dependen de la semilla).
+`herramientas/trailer-ruta-neon.mjs` y `.py` arman un video vertical de 52 s con momentos reales del juego, su música y sus efectos. Al cambiar el arte o las reglas se vuelve a generar; si cambian las reglas, hay que buscar momentos nuevos (los tramos dependen de la semilla). **Pendiente:** los tramos actuales se eligieron con la versión 1 y el nombre anterior.
