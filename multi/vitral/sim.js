@@ -34,6 +34,9 @@ function armar(e) {
   e.objs = []; e.inicioEscena = e.paso;
 }
 
+// En línea (comun/prediccion.js): las canastas de los demás se deslizan de carril en carril en vez de saltar.
+export const enLinea = { suaves: (e, yo) => e.carriles.map((_, j) => [e.carriles, j, 'carril']).filter(([, j]) => j !== yo) };
+
 export function crear(semilla, n) {
   const carriles = Array.from({ length: n }, (_, j) => Math.min(CARRILES - 1, j * 2 + (n === 1 ? 2 : 0)));
   const e = { r: azar(semilla), n, paso: 0, carriles, puntos: 0, escena: 0, panes: [], objs: [], piezas: Array(n).fill(0), celebra: 0, inicioEscena: 0, fin: false, eventos: [], ultimo: null };

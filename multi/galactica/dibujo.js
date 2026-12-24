@@ -93,7 +93,7 @@ const PULSO = 30;
 export function sonar(e, audio, yo = 0) {
   const M = musica(audio); if (!M) return;
   const paso = e.paso - 1; const numero = Math.floor(paso / PULSO);
-  if (paso >= 0 && paso % PULSO === 0) M.pulso(numero, 120, Math.min(3, e.nivel - 1 + (e.lluvia > 0 ? 1 : 0)), e.lluvia > 0);
+  if (e.oir !== 'oficial' && paso >= 0 && paso % PULSO === 0) M.pulso(numero, 120, Math.min(3, e.nivel - 1 + (e.lluvia > 0 ? 1 : 0)), e.lluvia > 0);
   for (const ev of e.eventos || []) {
     const pan = ev.c !== undefined ? (ev.c - 2.5) * 0.25 : 0;
     if (ev.tipo === 'boom') M.nota('taiko', ev.equipo ? 0 : 2, numero, ev.j === yo ? 'exacto' : 'bien', pan);

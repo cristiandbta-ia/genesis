@@ -59,6 +59,12 @@ function caminable(x, y) {
   return [PASILLO_X, Math.max(PASILLO[0] + 4, Math.min(PASILLO[1] - 4, y))];
 }
 
+// En línea (comun/prediccion.js): los demás tripulantes caminan suave y el casco se muestra desde la partida oficial.
+export const enLinea = {
+  suaves: (e, yo) => e.jug.filter((_, j) => j !== yo).flatMap((p) => [[p, 'x'], [p, 'y']]),
+  oficiales: (previa, oficial) => [[previa, 'casco', oficial.casco]],
+};
+
 export function crear(semilla, n) {
   const inicio = ['piloto', 'artilleria', 'electrico', 'mecanico'];
   const jug = Array.from({ length: n }, (_, j) => {

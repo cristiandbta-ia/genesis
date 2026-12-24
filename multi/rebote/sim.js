@@ -6,6 +6,11 @@ export const ACCIONES = [1, 2, 3];
 // Para el jugador de arriba la pantalla se ve girada: su izquierda es la derecha del campo.
 export const controles = (j) => [{ etiqueta: '◀', accion: j === 1 ? 2 : 1, soltar: 3, aria: 'Mover a la izquierda' }, { etiqueta: '▶', accion: j === 1 ? 1 : 2, soltar: 3, aria: 'Mover a la derecha' }];
 
+// En línea (comun/prediccion.js): se suavizan la paleta rival y la bola cuando se corrigen. En la copia que va adelante
+// (e.previa) la paleta rival solo sigue su camino 10 pasos sin noticias, y un punto tuyo espera a confirmarse.
+export const enLinea = { suaves: (e, yo) => [[e.x, 1 - yo], [e.bola, 'x'], [e.bola, 'y']] };
+const ajena = (e, j) => Boolean(e.previa) && j !== e.previa - 1;
+
 function saque(e, hacia) {
   const lado = e.r() < 0.5 ? -1 : 1;
   e.bola = { x: ANCHO / 2, y: ALTO / 2, vx: lado * (1.5 + e.r() * 1.5), vy: hacia * 4.5 };
@@ -22,7 +27,10 @@ export function avanzar(e, acciones) {
   if (e.fin) return;
   e.ultimo = null;
   for (let j = 0; j < 2; j += 1) { const a = acciones[j]; if (a === 1) e.dir[j] = -1; else if (a === 2) e.dir[j] = 1; else if (a === 3) e.dir[j] = 0; }
-  for (let j = 0; j < 2; j += 1) e.x[j] = Math.max(PALETA / 2, Math.min(ANCHO - PALETA / 2, e.x[j] + e.dir[j] * 7));
+  for (let j = 0; j < 2; j += 1) {
+    if (ajena(e, j) && e.dir[j] && e.paso - e.desde >= 10) { e.duda = true; continue; }
+    e.x[j] = Math.max(PALETA / 2, Math.min(ANCHO - PALETA / 2, e.x[j] + e.dir[j] * 7));
+  }
   if (e.espera > 0) { e.espera -= 1; e.paso += 1; return; }
   const b = e.bola;
   b.x += b.vx; b.y += b.vy;
@@ -30,8 +38,8 @@ export function avanzar(e, acciones) {
   const pega = (j, y) => Math.abs(b.y - y) <= 10 && Math.abs(b.x - e.x[j]) <= PALETA / 2 + 8;
   if (b.vy > 0 && pega(0, Y0)) rebota(e, 0, -1);
   else if (b.vy < 0 && pega(1, Y1)) rebota(e, 1, 1);
-  if (b.y > ALTO + 10) punto(e, 1);
-  else if (b.y < -10) punto(e, 0);
+  if (b.y > ALTO + 10) { if (ajena(e, 0)) e.duda = true; else punto(e, 1); }
+  else if (b.y < -10) { if (ajena(e, 1)) e.duda = true; else punto(e, 0); }
   e.paso += 1;
   if (e.paso >= PASOS_MAX && !e.fin) { e.fin = true; e.ganador = e.marcador[0] === e.marcador[1] ? -1 : e.marcador[0] > e.marcador[1] ? 0 : 1; }
 }

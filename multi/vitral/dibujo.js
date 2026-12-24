@@ -89,7 +89,7 @@ export function dibujar(g, e, C, f, yo = 0, nombres = []) {
   // Canastas: un marco de plomo del color de cada quien.
   const usados = {};
   e.carriles.forEach((c, j) => {
-    const k = usados[c] = (usados[c] || 0) + 1; const cx = xCarril(c), cy = CANASTA_Y + (k - 1) * 9;
+    const k = usados[Math.round(c)] = (usados[Math.round(c)] || 0) + 1; const cx = xCarril(c), cy = CANASTA_Y + (k - 1) * 9;
     brillo(g, VIDRIO[j], j === yo ? 18 : 6); g.strokeStyle = VIDRIO[j]; g.lineWidth = 4;
     g.beginPath(); g.moveTo(cx - 24, cy - 14); g.lineTo(cx - 18, cy + 8); g.lineTo(cx + 18, cy + 8); g.lineTo(cx + 24, cy - 14); g.stroke(); sinBrillo(g);
     if (j === yo) texto(g, C, f, nombres[j] ? 'TÚ' : 'TÚ', cx, cy + 12, C.tinta, 10);
@@ -117,7 +117,7 @@ export function sonar(e, audio, yo = 0) {
   const M = musica(audio); if (!M) return;
   const paso = e.paso - 1; const numero = Math.floor(paso / PULSO);
   const avance = e.panes.filter((p) => p.lleno).length / e.panes.length;
-  if (paso >= 0 && paso % PULSO === 0) M.pulso(numero, 3600 / PULSO, Math.min(3, Math.floor(avance * 3.2)), false);
+  if (e.oir !== 'oficial' && paso >= 0 && paso % PULSO === 0) M.pulso(numero, 3600 / PULSO, Math.min(3, Math.floor(avance * 3.2)), false);
   for (const ev of e.eventos || []) {
     const pan = ev.k !== undefined ? (centroPane(e.escena, ev.k).x / ANCHO - 0.5) * 1.2 : 0;
     if (ev.tipo === 'pieza') M.nota(INSTRUMENTO[ev.dueno % 4], 1 + (ev.k % 4), numero, ev.j === yo ? 'exacto' : 'bien', pan);
