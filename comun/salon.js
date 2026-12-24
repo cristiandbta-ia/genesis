@@ -42,8 +42,8 @@ window.addEventListener('hashchange', mostrar);
 function maquina(j, enLinea = false) {
   const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/juegos/${j.id}/` });
   const jugadores = j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores`;
-  a.append(el('span', { className: 'marco' }, portadaJuego(j), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : precio(j.costo || 1)),
-    el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: j.lema || '' }), el('span', { className: 'genero', textContent: j.genero })));
+  a.append(el('span', { className: 'marco' }, portadaJuego(j), enLinea && !j.costo ? el('span', { className: 'costo', textContent: jugadores }) : precio(j.costo || 1)),
+    el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: j.lema || '' }), el('span', { className: 'genero', textContent: enLinea && j.costo ? `${j.genero} · ${jugadores}` : j.genero })));
   a.style.setProperty('--color', `var(${j.color})`);
   return a;
 }
@@ -374,7 +374,7 @@ async function pintarNumeros() {
   }
   const tb = el('table', { className: 'tabla' });
   const cab = tb.insertRow(); ['Máquina', 'Partidas', 'Mejor'].forEach((x) => { const th = el('th', { textContent: x }); cab.append(th); });
-  for (const j of [...JUEGOS, ...MULTI.filter((m) => m.tipo === 'equipo' && !m.prueba)]) { const x = t[j.id] || { partidas: 0, mejor: 0 }; const tr = tb.insertRow(); tr.insertCell().textContent = j.nombre; tr.insertCell().textContent = x.partidas; tr.insertCell().textContent = x.partidas ? x.mejor : '—'; }
+  for (const j of [...JUEGOS, ...MULTI.filter((m) => m.tipo === 'equipo' && !m.prueba && !m.sinRegistro)]) { const x = t[j.id] || { partidas: 0, mejor: 0 }; const tr = tb.insertRow(); tr.insertCell().textContent = j.nombre; tr.insertCell().textContent = x.partidas; tr.insertCell().textContent = x.partidas ? x.mejor : '—'; }
   const srv = await monedasDeCuenta();
   c.textContent = '';
   c.append(el('p', { textContent: `${srv ? srv.saldo : bolsa().saldo} de plata · moneda dorada ${(srv ? srv.dorada : dorada.disponible()) ? 'lista' : 'usada hoy'}` }));

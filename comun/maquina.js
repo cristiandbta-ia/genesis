@@ -414,7 +414,7 @@ async function partidaConVestibulo() {
 async function partidaLibre() {
   await usar(VERSION);
   if (pantalla.vestibulo) { await partidaConVestibulo(); return; }
-  const SIN = ['SIN PLATA', 'Mañana recibes 50 más. Mientras, los juegos en línea son gratis.'];
+  const SIN = ['SIN PLATA', 'Mañana recibes 50 más. Mientras, hay juegos en línea gratis.'];
   // Con cuenta, las monedas viven en la cuenta: se cobran en el servidor al empezar (sin pedir la partida antes).
   const srv = await monedasDeCuenta();
   saldo(srv ? srv.saldo : bolsa().saldo);

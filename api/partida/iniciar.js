@@ -1,6 +1,7 @@
 import { emitirPartida, hayServidorDeFirma, hoy } from '../_lib/firma.js';
-import { cobrarMoneda, usarDorada, aLaBolsa } from '../_lib/monedas.js';
+import { cobrarMoneda, cobrarMonedas, usarDorada, aLaBolsa } from '../_lib/monedas.js';
 import { hayBaseDeDatos, sb, usuarioDe } from '../_lib/supabase.js';
+import { multiPorId } from '../../multi/catalogo.js';
 import { SIMS, juegoPorId, idActual, versionActual, simDe } from '../_lib/juegos.js';
 
 // Entrega una semilla firmada. La moneda dorada (reto) se usa en la máquina rankeable que elija el jugador.
@@ -11,6 +12,18 @@ export default async function handler(req, res) {
   const b = req.body || {};
   const modo = b.modo === 'libre' ? 'libre' : 'reto';
   const juego = idActual(String(b.juego || ''));
+  // Un juego en línea con precio (Descerebrados) solo cobra: sin semilla firmada, sin repetición y sin puntaje que enviar.
+  const enLinea = multiPorId(juego);
+  if (enLinea && enLinea.costo) {
+    const u = hayBaseDeDatos() && !b.ninos ? await usuarioDe(req).catch(() => null) : null;
+    if (!u) return res.status(200).json({ ok: true, juego }); // sin cuenta: paga con las monedas del teléfono
+    try {
+      const c = await cobrarMonedas(u, enLinea.costo);
+      if (!c.cobrada) return res.status(409).json({ error: 'Se acabó tu plata. Mañana recibes 50 más.', sinMonedas: true, saldo: c.saldo });
+      await aLaBolsa('comun', enLinea.costo, 'maquina');
+      return res.status(200).json({ ok: true, juego, saldo: c.saldo });
+    } catch { return res.status(200).json({ ok: true, juego }); }
+  }
   if (!SIMS[juego]) return res.status(400).json({ error: 'Máquina desconocida' });
   if (modo === 'reto' && !juegoPorId(juego).rankeable) return res.status(400).json({ error: 'Esta máquina no entra a la Gran Tabla.' });
   // Con cuenta, las monedas se cuentan en el servidor: las mismas en el teléfono y en la PC.
