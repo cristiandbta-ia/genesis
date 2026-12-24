@@ -29,7 +29,7 @@ export const N_ADORNOS = RANURAS.reduce((s, r) => s + r.cosas.filter((c) => c[1]
 // Precio de cada auto. El primero es tuyo desde el principio. Misiones: qué contadores pide cada una (todos) y cuánto baja el precio.
 export const PRECIOS = { colibri: 0, neon: 900, ocelote: 2000, jabali: 5000, mamut: 15000, quetzal: 130000 };
 export const MISIONES = [
-  { id: 'primeros', auto: 'neon', nombre: 'PRIMEROS PASOS', pide: { rebases: 100, rebufos: 100 }, baja: 10 },
+  { id: 'primeros', auto: 'neon', nombre: 'PRIMEROS PASOS', pide: { rebases: 100, rebufos: 40 }, baja: 10 }, // unos 2 campeonatos, lo mismo que juntar sus 900 neones
   { id: 'rebases', auto: 'mamut', nombre: 'REBASA', pide: { rebases: 1800 }, baja: 20 }, // unas 2 h de juego
   { id: 'rebufos', auto: 'quetzal', nombre: 'USA EL REBUFO', pide: { rebufos: 1300 }, baja: 25 }, // unas 8 h de juego
 ];

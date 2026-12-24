@@ -84,7 +84,7 @@ En una recta, con el volante quieto y el auto derecho, el nitro se carga solo mu
 | Temporada | Desde | Qué cambió |
 |---|---|---|
 | 1 | 23-dic-2026 | Estreno. COLIBRÍ y NEÓN gratis |
-| 2 | 24-dic-2026 | Solo COLIBRÍ gratis; NEÓN a 900 (810 con 100 rebases y 100 rebufos); calcomanías |
+| 2 | 24-dic-2026 | Solo COLIBRÍ gratis; NEÓN a 900 (810 con 100 rebases y 40 rebufos); calcomanías |
 
 ## Versiones de las reglas
 

@@ -92,7 +92,7 @@ Son tiempos del piloto automático: una persona puede tardar más. Conviene ajus
 | Ahorro de gasolina | 10 % menos mientras cargas rebufo o frenas para seguir pegado. Aparece «AHORRAS 10 %». Ni ahorrando todo el camino se termina sin parar. |
 | Nitro en recta | Un cuarto de carga por vuelta si vas derecho en todas las rectas. Aparece «RECTA +». |
 | Calcomanías | 16: flamas de varios colores, tribal, garras, número 10, corazón, serpiente, huesos y las que se mueven (FUEGO FANTASMA, TORMENTA, ÁNIMAS, FUEGO VIVO y FÉNIX). Salen en las cajas. |
-| Autos | COLIBRÍ gratis. NEÓN a 900, u 810 con 100 rebases y 100 rebufos. |
+| Autos | COLIBRÍ gratis. NEÓN a 900, u 810 con 100 rebases y 40 rebufos (pidió 100 y luego los bajó a 40). |
 | Reinicio | Todos empiezan de cero en la temporada 2. Lo anterior no se borró. |
 | Rivales | 6 siempre malos, 7 a la baja, 7 a la alta, 6 inconstantes y 3 ases: VALERIA (5.º), EL RAYO (10.º) y MATEO (19.º). Los ases llevan estrella y luz dorada. |
 
@@ -109,10 +109,7 @@ Son tiempos del piloto automático: una persona puede tardar más. Conviene ajus
 
 - Cuando no gana el piloto, la copa es de un as en más del 95 % de los casos. Los inconstantes se llevan cerca del 15 % de las carreras sueltas.
 - Tiempos para comprar: NEÓN en 2 campeonatos, OCELOTE en 5, JABALÍ en 11, MAMUT en 1.5 h y QUETZAL en 8.3 h.
-
-### Queda por decidir
-
-- **El descuento del NEÓN llega tarde.** Los 100 rebufos toman unos 5 campeonatos y los 900 neones, 2. Con 100 rebases y 40 rebufos llegarían juntos.
+- **Descuento del NEÓN:** con 100 rebufos llegaba en el quinto campeonato, cuando el auto ya se había comprado en el segundo. Con 40 llega antes de la compra en 7 de cada 10 cuentas que usan el rebufo; quien casi no lo usa no lo alcanza a tiempo.
 
 ---
 
