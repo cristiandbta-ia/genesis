@@ -1,12 +1,14 @@
 // Genesis · motor de los juegos en línea (salas en equipo y 1 vs 1).
 // Quien crea la sala es el anfitrión: corre la partida y cada 5 pasos manda a todos los toques de cada jugador.
-// Los demás corren la misma simulación con la misma semilla y esos toques, así todos ven lo mismo.
+// Los demás corren la misma simulación con la misma semilla y esos toques, así todos ven lo mismo. Además, cada
+// invitado se adelanta un poco para ver sus propios toques al instante (ver comun/prediccion.js).
 import { guardado, cuenta, estadisticas } from './genesis.js';
 import { enLinea, mostrarPremios, visitaDelDia } from './progreso-cliente.js';
 import { segundosActivos } from './progreso.js';
 import { actualizarBarra, refrescarBarra, fraccionesDe } from './barra.js';
 import { multiPorId, COLORES } from '../multi/catalogo.js';
 import { conectar } from './tiempo-real.js';
+import { PPS, pasosDe, crearAnfitrion, crearInvitado, crearSuavizador, crearOido, oficiales, prestar } from './prediccion.js';
 
 const $ = (x) => document.getElementById(x);
 const id = document.body.dataset.juego;
@@ -29,7 +31,7 @@ const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n
 const C = { fondo: css('--pantalla'), carrilA: css('--carril-a'), carrilB: css('--carril-b'), linea: css('--linea'), a1: css('--a1'), a2: css('--a2'), a3: css('--a3'), acento: css('--acento'), tinta: css('--tinta'), suave: css('--suave') };
 const fuente = css('--pixel') || 'monospace';
 const lienzo = $('lienzo'); const g = lienzo.getContext('2d');
-const PPS = 60; const CADA_TIC = 5;
+const VERSION_SALA = 2; // cambia cuando los mensajes de la sala dejan de entenderse con los de antes
 const duelo = info.tipo === 'duelo';
 
 document.title = `${info.nombre} · Genesis`;
@@ -69,7 +71,23 @@ function pintarEspera() {
 async function abrirCanal(cod) {
   if (canal) canal.cerrar();
   codigo = cod;
-  canal = await conectar(`genesis-${id}-${cod}`, alMensaje, () => { if (canal) aviso('Se cortó la conexión con la sala. Vuelve a entrar con el código.'); });
+  canal = await conectar(`genesis-${id}-${cod}`, alMensaje, alCorte);
+}
+// Si se corta la conexión se vuelve a entrar sola a la misma sala; la partida pide lo que se perdió y sigue.
+let reconectando = false;
+async function alCorte() {
+  const viejo = canal; if (!viejo || reconectando) return;
+  reconectando = true; viejo.cerrar(); aviso('Se cortó la conexión. Volviendo a la sala…');
+  for (let k = 0; k < 7 && canal === viejo; k += 1) {
+    await new Promise((r) => setTimeout(r, Math.min(4000, 400 * 2 ** k)));
+    if (canal !== viejo) break;
+    try {
+      const nuevo = await conectar(`genesis-${id}-${codigo}`, alMensaje, alCorte);
+      if (canal === viejo) { canal = nuevo; aviso(enJuego ? 'Partida en línea.' : ''); } else nuevo.cerrar();
+      reconectando = false; return;
+    } catch (_) { /* otro intento */ }
+  }
+  reconectando = false; if (canal === viejo) aviso('Se cortó la conexión con la sala. Vuelve a entrar con el código.');
 }
 
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
@@ -112,7 +130,7 @@ function practicar() {
 }
 
 // ---------- Mensajes ----------
-let tics = { paso: 0, entradas: new Map(), controles: new Map(), ultimo: 0, n: -1 };
+let sesion = null; let relojCuadro = 0; // la partida en curso (anfitrión o invitado) y la hora del último cuadro
 function alMensaje(evento, d) {
   if (anfitrion) {
     if (evento === 'hola' && d.id) {
@@ -124,8 +142,9 @@ function alMensaje(evento, d) {
     } else if (evento === 'adios' && d.id) {
       if (!enJuego) { jugadores = jugadores.filter((p) => p.id !== d.id); canal.enviar('sala', { jugadores }); pintarEspera(); }
     } else if (evento === 'in' && d.id) {
-      const j = jugadores.findIndex((p) => p.id === d.id);
-      if (j > 0 && sim.ACCIONES.includes(d.a) && colas[j]) { if (sim.esMira && sim.esMira(d.a)) { colas[j] = colas[j].filter((x) => !sim.esMira(x)); colas[j].push(d.a); } else if (colas[j].length < 6) colas[j].push(d.a); }
+      if (sesion) sesion.recibir(jugadores.findIndex((p) => p.id === d.id), d);
+    } else if (evento === 'falta' && d.id && sesion) {
+      const l = sesion.repetir(d.n); if (l.length) canal.enviar('tics', { id: d.id, l });
     }
     return;
   }
@@ -133,24 +152,21 @@ function alMensaje(evento, d) {
     if (!d.jugadores.some((p) => p.id === miId)) return;
     jugadores = d.jugadores; if (!enJuego) { ver(['espera']); pintarEspera(); }
   } else if (evento === 'llena' && d.id === miId) { aviso(d.motivo || 'No pudiste entrar.'); jugadores = []; }
-  else if (evento === 'empieza' && Array.isArray(d.jugadores) && d.jugadores.some((p) => p.id === miId)) { jugadores = d.jugadores; empezar(d.semilla); }
-  else if (evento === 'tic' && enJuego) {
-    if (d.n !== tics.n + 1) { aviso('Se perdió parte de la partida por la conexión.'); }
-    tics.n = d.n; tics.paso = d.h; tics.ultimo = performance.now(); if (d.f) tics.final = true;
-    for (const [p, j, a] of d.e || []) { if (!tics.entradas.has(p)) tics.entradas.set(p, []); tics.entradas.get(p).push([j, a]); }
-    if (d.c) tics.controles.set(d.h, d.c);
+  else if (evento === 'empieza' && Array.isArray(d.jugadores) && d.jugadores.some((p) => p.id === miId)) {
+    if (d.v !== VERSION_SALA) { aviso('Genesis se actualizó. Recarguen la página los dos y vuelvan a entrar.'); return; }
+    jugadores = d.jugadores; empezar(d.semilla);
+  } else if (evento === 'tic' && enJuego && sesion) sesion.recibir(d, relojCuadro);
+  else if (evento === 'tics' && enJuego && sesion && d.id === miId && Array.isArray(d.l)) { for (const t of d.l) sesion.recibir(t, relojCuadro);
   } else if (evento === 'cierra') { aviso('El anfitrión cerró la sala.'); }
 }
 
 // ---------- Controles ----------
-let colas = []; let jugando = false;
+let jugando = false;
 let misToques = []; // pasos en que tocaste: sirven para contar tus minutos activos
 function tocar(a) {
   if (!jugando || !a) return;
   if (estadoActual && misToques[misToques.length - 1] !== estadoActual.paso && misToques.length < 200000) misToques.push(estadoActual.paso);
-  // Mover la mira: vale la última posición, así que reemplaza la que esperaba en la fila.
-  if (anfitrion && sim.esMira && sim.esMira(a)) { colas[yo] = colas[yo].filter((x) => !sim.esMira(x)); colas[yo].push(a); return; }
-  if (anfitrion) { if (colas[yo].length < 6) colas[yo].push(a); } else canal.enviar('in', { id: miId, a });
+  if (anfitrion) sesion.tocar(yo, a); else sesion.tocar(a, relojCuadro);
 }
 // ---------- Thumbstick (juegos con mira y «palanca», como Tripulación 2) ----------
 // Una palanca circular abajo a la izquierda mueve la mira (más lejos del centro = más rápido) y los botones van
@@ -313,54 +329,55 @@ document.addEventListener('keyup', (ev) => { const c = teclas[ev.key]; if (c && 
 
 // ---------- Partida ----------
 let corrida = 0;
-function reloj() { let previo = null, acumulado = 0; const dt = 1000 / PPS; return (ahora) => { if (previo === null) previo = ahora; acumulado += Math.min(250, ahora - previo); previo = ahora; let n = 0; while (acumulado >= dt) { acumulado -= dt; n += 1; } return n; }; }
-const huella = (e) => `${e.puntos ?? ''}|${e.marcador ? e.marcador.join(',') : ''}`;
+function reloj() { let previo = null, acumulado = 0; const dt = 1000 / PPS; return (ahora) => { if (previo === null) previo = ahora; acumulado += Math.min(250, ahora - previo); previo = ahora; const n = pasosDe(acumulado / dt); acumulado -= n * dt; return n; }; }
 
 function empezar(semillaRecibida) {
   const n = jugadores.length;
   yo = Math.max(0, jugadores.findIndex((p) => p.id === miId));
   const semilla = semillaRecibida || 1 + Math.floor(Math.random() * 2147483646);
-  if (anfitrion && canal) canal.enviar('empieza', { semilla, jugadores });
-  const e = sim.crear(semilla, n); estadoActual = e; miraVista = null; misToques = [];
-  colas = jugadores.map(() => []); tics = { paso: 0, entradas: new Map(), controles: new Map(), ultimo: performance.now(), n: -1 };
-  vistaYo = vistaDe(e); enJuego = true; jugando = true; armarMandos();
+  if (anfitrion && canal) canal.enviar('empieza', { v: VERSION_SALA, semilla, jugadores });
+  const enviar = (evento, datos) => { if (canal) canal.enviar(evento, anfitrion ? datos : { id: miId, ...datos }); };
+  const suave = crearSuavizador(sim, yo); const oido = crearOido(sonar, yo);
+  relojCuadro = performance.now();
+  if (anfitrion) {
+    sesion = crearAnfitrion({ sim, semilla, n, bots: jugadores.map((p) => Boolean(p.bot)), enviar: canal ? enviar : null, alPaso: (e, acciones) => {
+      sonar(e);
+      if (espia) { acciones.forEach((a, j) => { if (a && j > 0 && !jugadores[j].bot) espia('toque-invitado', null); }); espia('anfitrion', e); }
+    } });
+  } else {
+    // Más de 15 pasos seguidos es ponerse al día (volviste a la pestaña): sin sonidos amontonados.
+    sesion = crearInvitado({ sim, semilla, n, yo, enviar,
+      alOficial: (e, faltan) => { if (faltan < 15) oido.oficial(e); if (espia) espia('invitado', e); },
+      alPrevio: (e, faltan) => { if (faltan < 15) oido.previo(e); },
+      alCorregir: suave.corregir,
+      alDesfase: () => aviso('La partida se desincronizó. Vuelvan a la sala.') });
+  }
+  const mia = ++corrida; const pasos = reloj(); let antes = null; let esperando = false;
+  const estado = () => (anfitrion ? sesion.e : sesion.previa); // lo que se dibuja
+  estadoActual = estado(); miraVista = null; misToques = [];
+  vistaYo = vistaDe(estadoActual); enJuego = true; jugando = true; armarMandos();
   ver(['pantalla']); $('mandos').classList.remove('oculto'); aviso(anfitrion && !canal ? '' : 'Partida en línea.');
-  const mia = ++corrida; const pasos = reloj(); let pendientes = []; let seq = 0;
-  const paso = () => {
-    const acciones = jugadores.map(() => 0);
-    if (anfitrion) {
-      jugadores.forEach((p, j) => {
-        acciones[j] = p.bot ? (sim.bot ? sim.bot(e, j) : 0) : (colas[j].shift() || 0);
-        if (acciones[j]) { pendientes.push([e.paso, j, acciones[j]]); if (espia && j > 0 && !p.bot) espia('toque-invitado', null); }
-      });
-    } else {
-      for (const [j, a] of tics.entradas.get(e.paso) || []) acciones[j] = a;
-      tics.entradas.delete(e.paso);
-    }
-    sim.avanzar(e, acciones); sonar(e);
-    if (espia) espia(anfitrion ? 'anfitrion' : 'invitado', e);
-    if (anfitrion && canal && (e.paso % CADA_TIC === 0 || e.fin)) { canal.enviar('tic', { n: seq++, h: e.paso, e: pendientes, c: e.paso % 60 === 0 || e.fin ? huella(e) : undefined, f: e.fin ? 1 : undefined }); pendientes = []; }
-    if (!anfitrion && tics.controles.has(e.paso)) { if (tics.controles.get(e.paso) !== huella(e)) aviso('La partida se desincronizó. Vuelvan a la sala.'); tics.controles.delete(e.paso); }
-  };
+  const nombres = jugadores.map((p) => p.nombre);
   const cuadro = (ahora) => {
     if (mia !== corrida) return;
-    let k = pasos(ahora);
-    if (anfitrion) { for (; k > 0 && !e.fin; k -= 1) paso(); }
+    relojCuadro = ahora; const dt = antes === null ? 0 : ahora - antes; antes = ahora;
+    if (anfitrion) sesion.avanzar(pasos(ahora));
     else {
-      // El invitado va unos pasos detrás del anfitrión; si se atrasa, acelera un poco.
-      const meta = tics.final ? tics.paso : tics.paso - 2; if (meta - e.paso > 12) k += 2;
-      for (; k > 0 && !e.fin && e.paso < meta; k -= 1) paso();
-      if (performance.now() - tics.ultimo > 4000 && !e.fin) aviso('Esperando al anfitrión…');
+      sesion.cuadro(ahora);
+      const tarda = ahora - sesion.esperando > 4000 && !sesion.oficial.fin;
+      if (tarda !== esperando) { esperando = tarda; if (!reconectando) aviso(tarda ? 'Esperando al anfitrión…' : 'Partida en línea.'); }
     }
-    // Tu mira se dibuja donde está tu dedo (la de la partida la alcanza en unos pasos).
+    const real = anfitrion ? sesion.e : sesion.oficial;
+    const e = estadoActual = real.fin ? real : estado();
     // Juegos con vistas: si cambió dónde estás (la nave o los cañones), cambian los controles.
     if (sim.vista && jugando) { const v = vistaDe(e); if (v !== vistaYo) { vistaYo = v; miraVista = null; armarMandos(); } }
-    const p = sim.miraDe ? sim.miraDe(e, yo) : e.jug && e.jug[yo]; const prevista = p && miraVista && typeof p.mx === 'number' && performance.now() < miraVistaHasta && !e.fin;
-    const real = prevista ? [p.mx, p.my] : null;
-    if (prevista) { p.mx = miraVista[0]; p.my = miraVista[1]; }
-    pantalla.dibujar(g, e, C, fuente, yo, jugadores.map((p2) => p2.nombre));
-    if (real) { p.mx = real[0]; p.my = real[1]; }
-    if (e.fin && (anfitrion || e.paso >= tics.paso)) terminar(e); else requestAnimationFrame(cuadro);
+    const cambios = e === real ? [] : oficiales(sim, e, real, yo);
+    if (!real.fin) cambios.push(...suave.cuadro(e, dt));
+    // Tu mira se dibuja donde está tu dedo (la de la partida la alcanza en unos pasos).
+    const p = sim.miraDe ? sim.miraDe(e, yo) : e.jug && e.jug[yo];
+    if (p && miraVista && typeof p.mx === 'number' && performance.now() < miraVistaHasta && !real.fin) cambios.push([p, 'mx', miraVista[0]], [p, 'my', miraVista[1]]);
+    prestar(cambios, () => pantalla.dibujar(g, e, C, fuente, yo, nombres));
+    if (real.fin) terminar(real); else requestAnimationFrame(cuadro);
   };
   requestAnimationFrame(cuadro);
 }

@@ -5,7 +5,9 @@
 // - una acción como máximo por paso, guardada como [paso, accion].
 export function azar(semilla) {
   let s = (semilla >>> 0) || 1;
-  return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+  const r = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+  r.copia = () => azar(s); // otro azar que sigue desde el mismo punto (para copiar una partida a medias)
+  return r;
 }
 
 // entradas: [[paso, accion], ...] con pasos estrictamente crecientes y acciones permitidas por el juego.

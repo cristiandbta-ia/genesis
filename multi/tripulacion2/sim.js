@@ -32,6 +32,7 @@ export function crear(semilla, n) {
   return e;
 }
 
+export const enLinea = N.enLinea; // en línea se suaviza a los demás igual que en La nave
 export const vista = (e, j) => (e.vista && e.vista[j]) || 'nave';
 export const enCanones = (e) => e.vista.filter((v) => v === 'frente').length;
 

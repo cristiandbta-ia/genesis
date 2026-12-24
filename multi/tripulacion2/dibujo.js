@@ -53,5 +53,5 @@ export function sonar(e, audio, yo = 0) {
     else if (ev.tipo === 'oleada-fin') M.efecto('estrella', numero);
     else if (ev.tipo === 'a-los-canones' && ev.j === yo) M.efecto('larga', numero);
   }
-  if (e.fase === 'alerta' && e.paso % 40 === 0) M.efecto('fallo', numero);
+  if (e.oir !== 'oficial' && e.fase === 'alerta' && e.paso % 40 === 0) M.efecto('fallo', numero);
 }
