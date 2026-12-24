@@ -231,7 +231,12 @@ export function oficiales(sim, previa, oficial, yo) {
 // confirma, y también lo que la previa no vio venir. e.oir le dice al juego de cuál de las dos vueltas se trata.
 export function crearOido(sonar, yo) {
   let tocados = []; const VENTANA = 40;
-  const clave = (v) => `${v.tipo}|${v.j ?? ''}|${v.c ?? v.k ?? v.cuarto ?? ''}`;
+  const lugar = (v) => `${v.tipo}|${v.c ?? v.k ?? v.cuarto ?? ''}`;
+  // ¿Ya sonó? El mismo evento o, muy cerca en tiempo y lugar, uno igual que la previa te contó a ti y fue de un compañero.
+  const buscar = (v, paso) => {
+    const i = tocados.findIndex(([q]) => lugar(q) === lugar(v) && q.j === v.j);
+    return i >= 0 ? i : tocados.findIndex(([q, p]) => lugar(q) === lugar(v) && Math.abs(p - paso) <= 12 && Math.abs((q.x ?? 0) - (v.x ?? 0)) < 40);
+  };
   const envolver = (e, oir, pasa) => {
     const w = Object.create(e); w.oir = oir; w.eventos = (e.eventos || []).filter(pasa);
     if (e.f && e.f.eventos) { w.f = Object.create(e.f); w.f.oir = oir; w.f.eventos = e.f.eventos.filter(pasa); }
@@ -239,12 +244,12 @@ export function crearOido(sonar, yo) {
   };
   return {
     previo(e) {
-      const w = envolver(e, 'previa', (v) => { if (v.j !== undefined && v.j !== yo) return false; tocados.push([clave(v), e.paso]); return true; });
+      const w = envolver(e, 'previa', (v) => { if (v.j !== undefined && v.j !== yo) return false; tocados.push([v, e.paso]); return true; });
       w.fin = false; sonar(w);
     },
     oficial(e) {
       tocados = tocados.filter((x) => x[1] > e.paso - VENTANA);
-      sonar(envolver(e, 'oficial', (v) => { const c = clave(v); const i = tocados.findIndex((x) => x[0] === c && Math.abs(x[1] - e.paso) <= VENTANA); if (i < 0) return true; tocados.splice(i, 1); return false; }));
+      sonar(envolver(e, 'oficial', (v) => { const i = buscar(v, e.paso); if (i < 0) return true; tocados.splice(i, 1); return false; }));
     },
   };
 }

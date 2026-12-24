@@ -80,7 +80,7 @@ function partida(juego, sim, red, n, semilla, segundos) {
     exige(g.paso > host.e.paso - 200 || host.e.fin === false, `${juego}: el invitado ${g.j} se quedó en ${g.paso} de ${host.e.paso}`);
     cuenta.correcciones += g.s.correcciones;
     // 5: por cada tipo de evento no suenan más de los que hubo (con los pocos que la previa supuso y no pasaron aparte).
-    const hasta = g.s.oficial.paso; const cuentas = new Map(); const clave = (v) => `${v.tipo}|${v.j ?? ''}`;
+    const hasta = g.s.oficial.paso; const cuentas = new Map(); const clave = (v) => v.tipo;
     for (const [p, v] of eventos) if (p <= hasta) cuentas.set(clave(v), (cuentas.get(clave(v)) || 0) + 1);
     for (const [p, v] of g.sonaron) if (p <= hasta) { cuenta.sonidos += 1; cuentas.set(clave(v), (cuentas.get(clave(v)) || 0) - 1); }
     for (const [k, x] of cuentas) { cuenta.eventos += 1; if (x < 0) { cuenta.repetidos -= x; if (detalle) console.log('   de más', k, -x); } else if (x > 0) { cuenta.falsos += x; if (detalle) console.log('   faltó', k, x); } }
