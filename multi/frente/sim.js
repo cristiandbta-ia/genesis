@@ -5,6 +5,10 @@ export const ACCIONES = [1, 2, 3];
 export const xCarril = (c) => (ANCHO / CARRILES) * (c + 0.5);
 export const controles = (j) => [{ etiqueta: '◀', accion: j === 1 ? 2 : 1, aria: 'Mover a la izquierda' }, { etiqueta: 'FUEGO', accion: 3, aria: 'Disparar' }, { etiqueta: '▶', accion: j === 1 ? 1 : 2, aria: 'Mover a la derecha' }];
 
+// En línea (comun/prediccion.js): la nave rival se desliza entre carriles y, en la copia que va adelante (e.previa),
+// tu disparo no cuenta hasta saber si el rival se movió: así el marcador nunca sube y baja.
+export const enLinea = { suaves: (e, yo) => [[e.carril, 1 - yo, 'carril']] };
+
 export function crear(semilla) {
   const r = azar(semilla);
   const rocas = [];
@@ -32,6 +36,7 @@ export function avanzar(e, acciones) {
     if (b.gastada) continue;
     const otro = 1 - b.j; const y = otro === 0 ? Y0 : Y1;
     if (Math.abs(b.y - y) < 18 && Math.abs(b.x - xCarril(e.carril[otro])) < 22 && e.tocado[otro] === 0) {
+      if (e.previa && otro !== e.previa - 1) { e.duda = true; continue; }
       b.gastada = true; e.marcador[b.j] += 1; e.tocado[otro] = 60; e.ultimo = 'impacto';
       if (e.marcador[b.j] >= META) { e.fin = true; e.ganador = b.j; }
     }

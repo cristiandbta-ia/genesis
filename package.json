@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "probar": "node pruebas/sim.test.js && node pruebas/juegos.test.js && node pruebas/api.test.js && node pruebas/progreso.test.js && node pruebas/tiempo.test.js && node pruebas/revista.test.js && node pruebas/ajedrez.test.js && node pruebas/querencia.test.js && node pruebas/querencia-exportar.test.js && node pruebas/querencia-economia.test.js && node pruebas/nube.test.js && node pruebas/ruta-neon.test.js && node pruebas/descerebrados.test.js"
+    "probar": "node pruebas/sim.test.js && node pruebas/juegos.test.js && node pruebas/prediccion.test.js && node pruebas/api.test.js && node pruebas/progreso.test.js && node pruebas/tiempo.test.js && node pruebas/revista.test.js && node pruebas/ajedrez.test.js && node pruebas/querencia.test.js && node pruebas/querencia-exportar.test.js && node pruebas/querencia-economia.test.js && node pruebas/nube.test.js && node pruebas/ruta-neon.test.js && node pruebas/descerebrados.test.js"
   }
 }

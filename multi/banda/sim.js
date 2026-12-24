@@ -75,6 +75,10 @@ function componer(e) {
   e.secciones.push({ desde: inicio, pulso });
 }
 
+// En línea (comun/prediccion.js): en la copia que va adelante (e.previa) solo tocas tú; el top de los demás sale de la
+// partida oficial, así nadie pierde energía por notas que aún no se sabe si tocó.
+export const enLinea = { oficiales: (previa, oficial, yo) => previa.jug.map((_, j) => [previa.jug, j, oficial.jug[j]]).filter(([, j]) => j !== yo) };
+
 export function crear(semilla, n) {
   const e = { r: azar(semilla), n, paso: 0, secciones: [], seccion: 0, finSeccion: INICIO, puntos: 0, fin: false, jug: [] };
   for (let j = 0; j < n; j += 1) {
@@ -142,6 +146,7 @@ export function avanzar(e, acciones) {
   for (let j = 0; j < e.n; j += 1) {
     const p = e.jug[j]; p.ultimo = null;
     if (p.fuera) continue;
+    if (e.previa && j !== e.previa - 1) { e.duda = true; continue; }
     if (nueva) { p.aviso = 'seccion'; p.avisoPaso = e.paso; }
     const a = acciones[j];
     if (Number.isInteger(a) && a >= 1 && a <= SOLTAR) tocar(e, p, a);
