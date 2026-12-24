@@ -197,5 +197,10 @@ class Audio { constructor() { this.currentTime = 0; this.sampleRate = 22050; thi
   const { TEMAS, compas, instrumentosDe } = await import('../juegos/ruta-neon/musica.js'), { SINTES } = await import('../juegos/ruta-neon/sintes.js'); assert.equal(MAPAS.filter((m) => TEMAS[m.id]).length, 6, 'cada pista tiene su tema');
   for (const [id, T] of Object.entries(TEMAS)) { for (const [i] of instrumentosDe(T)) assert.ok(SINTES[i], `${id}: falta ${i}`); for (let n = 0; n < 48; n += 1) for (const en of [1, 2]) for (const q of compas(T, n, en, n > 30 ? 1 : 0)) { assert.ok(q.p >= 0 && q.p < (T.pasos || 16), `${id}: nota fuera del compás`); assert.ok(SINTES[q.i] && q.v > 0 && (q.m === null || (q.m > 20 && q.m < 110)), `${id}: ${JSON.stringify(q)}`); } }
 }
+{ // código tragado por un comentario puesto a media línea: no da error, solo desaparece algo de la pantalla (24-dic-2026: el título del sorteo)
+  const { readdirSync, readFileSync } = await import('node:fs'), raiz = new URL('../fuentes/ruta-neon/', import.meta.url), malas = [];
+  for (const f of readdirSync(raiz, { recursive: true }).map(String).filter((x) => x.endsWith('.js'))) readFileSync(new URL(f.replaceAll('\\', '/'), raiz), 'utf8').split('\n').forEach((l, i) => { const k = l.search(/\s\/\/ /); if (k > 0 && l.slice(0, k).trim() && /(^|[\s;})])(const|let) \w+ = |\w\([^()]*\);|\)\s*=>\s*[{(]/.test(l.slice(k))) malas.push(`${f}:${i + 1}`); });
+  assert.deepEqual(malas, [], 'hay código dentro de un comentario');
+}
 assert.equal(revisar('ruta-neon'), '', 'lo publicado corresponde a fuentes/ruta-neon');
 console.log('ruta-neon ok · puntos y empates, ases, arranque, nitro en recta, ahorro, freno, gasolina por cuadros, reglas del estreno, pits, garaje, cajas, misiones, cuenta con dos teléfonos, trampas, pantallas, sonido y música'); process.exit(0);
