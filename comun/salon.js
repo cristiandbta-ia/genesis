@@ -42,8 +42,8 @@ window.addEventListener('hashchange', mostrar);
 function maquina(j, enLinea = false) {
   const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/juegos/${j.id}/` });
   const jugadores = j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores`;
-  a.append(el('span', { className: 'marco' }, portadaJuego(j), enLinea && !j.costo ? el('span', { className: 'costo', textContent: jugadores }) : precio(j.costo || 1)),
-    el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: j.lema || '' }), el('span', { className: 'genero', textContent: enLinea && j.costo ? `${j.genero} · ${jugadores}` : j.genero })));
+  a.append(el('span', { className: 'marco' }, portadaJuego(j), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : precio(j.costo || 1)),
+    el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: j.lema || '' }), el('span', { className: 'genero', textContent: j.genero })));
   a.style.setProperty('--color', `var(${j.color})`);
   return a;
 }

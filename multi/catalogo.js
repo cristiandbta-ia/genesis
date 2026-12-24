@@ -15,9 +15,9 @@ export const MULTI = [
     ayuda: 'Toca cada nota cuando llegue a la línea; en las largas, mantén presionado. Aguanta hasta el final de la canción.' },
   { id: 'expedicion', nombre: 'Expedición', tipo: 'equipo', min: 1, max: 4, genero: 'Aventura', lema: 'Un explorador, varios controles', color: '--a3',
     ayuda: 'Entre todos controlan a Kai: saltar, agacharse, disparar y escudo. Haz tu parte a tiempo.' },
-  // Página propia con sus salas por código (hasta 4). Es el único en línea que cobra: costo, 1 moneda por partida y jugador.
+  // Página propia con sus salas por código (hasta 4). En línea es gratis; costoLetal: 1 moneda por la competencia letal contra bots.
   // sinRegistro: no guarda repetición, puntaje ni experiencia. Su código se trae comprimido de su propio repositorio.
-  { id: 'descerebrados', nombre: 'Descerebrados', tipo: 'equipo', min: 1, max: 4, genero: 'Artillería por turnos', lema: 'Apunta, dispara y rompe la tierra', color: '--a3', propia: true, costo: 1, sinRegistro: true, miniatura: '/comun/img/juegos/descerebrados.jpg',
+  { id: 'descerebrados', nombre: 'Descerebrados', tipo: 'equipo', min: 1, max: 4, genero: 'Artillería por turnos', lema: 'Apunta, dispara y rompe la tierra', color: '--a3', propia: true, costoLetal: 1, sinRegistro: true, miniatura: '/comun/img/juegos/descerebrados.jpg',
     ayuda: 'Cuatro animales soldado y 9 armas. Juega contra bots o abre una sala para 4.' },
   // Página propia en 3D (Three.js), con sus salas por código: no usa el motor de multi.js.
   { id: 'ajedrez', nombre: 'Ajedrez contrarreloj', tipo: 'duelo', min: 2, max: 2, genero: 'Estrategia', lema: '30 segundos por jugada', color: '--a3', propia: true,

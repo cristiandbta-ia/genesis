@@ -12,15 +12,15 @@ export default async function handler(req, res) {
   const b = req.body || {};
   const modo = b.modo === 'libre' ? 'libre' : 'reto';
   const juego = idActual(String(b.juego || ''));
-  // Un juego en línea con precio (Descerebrados) solo cobra: sin semilla firmada, sin repetición y sin puntaje que enviar.
+  // La competencia letal de Descerebrados solo cobra (en línea es gratis y no pasa por aquí): sin semilla firmada, sin repetición y sin puntaje que enviar.
   const enLinea = multiPorId(juego);
-  if (enLinea && enLinea.costo) {
+  if (enLinea && enLinea.costoLetal) {
     const u = hayBaseDeDatos() && !b.ninos ? await usuarioDe(req).catch(() => null) : null;
     if (!u) return res.status(200).json({ ok: true, juego }); // sin cuenta: paga con las monedas del teléfono
     try {
-      const c = await cobrarMonedas(u, enLinea.costo);
+      const c = await cobrarMonedas(u, enLinea.costoLetal);
       if (!c.cobrada) return res.status(409).json({ error: 'Se acabó tu plata. Mañana recibes 50 más.', sinMonedas: true, saldo: c.saldo });
-      await aLaBolsa('comun', enLinea.costo, 'maquina');
+      await aLaBolsa('comun', enLinea.costoLetal, 'maquina');
       return res.status(200).json({ ok: true, juego, saldo: c.saldo });
     } catch { return res.status(200).json({ ok: true, juego }); }
   }
