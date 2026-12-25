@@ -62,8 +62,8 @@ let carga = 0;
 async function probarMaquina(j, ruta, carpeta = 'juegos', modulo = 'maquina') {
   const html = readFileSync(new URL(`${carpeta}/${j.id}/index.html`, raiz), 'utf8');
   const w = pagina(ruta, html);
-  const fotos = { juego: [], repeticion: [], anfitrion: [], invitado: [] };
-  w.__espiaGenesis = (m, e) => fotos[m].push(foto(e));
+  const fotos = { juego: [], repeticion: [], anfitrion: [], invitado: [], menu: [] };
+  w.__espiaGenesis = (m, e) => fotos[m].push(e ? foto(e) : 1);
   await import(`${new URL(`comun/${modulo}.js`, raiz)}?c=${carga += 1}`);
   await espera(); await espera();
   return { w, fotos };
@@ -84,11 +84,16 @@ for (const j of JUEGOS) {
   if (botones.length !== j.controles.length || d.querySelectorAll('.palanca-boton').length !== j.controles.filter((c) => c.palanca).length) throw new Error(`${j.id}: faltan botones`);
   let k = 0;
   await bombear(vestibulo ? 4000 : 2000, () => {
-    k += 1; if (vestibulo && k % 12 === 0 && !visible(w, 'mandos')) enter(); // premio y menús de cierre
+    k += 1; if (vestibulo && k % 12 === 0 && !visible(w, 'mandos')) enter(); // premio
     if (k % 3 === 0) botones[k % botones.length].dispatchEvent(new w.Event('pointerdown', { cancelable: true }));
-    return visible(w, 'final');
+    return visible(w, 'final') || fotos.menu.length > 1;
   });
+  if (vestibulo) { // al terminar se queda en el menú del juego; la repetición y el video se abren desde ahí
+    if (fotos.menu.length !== 2 || visible(w, 'final')) throw new Error(`${j.id}: al terminar no volvió al menú del juego`);
+    await bombear(8); for (const key of ['ArrowUp', 'ArrowUp', 'Enter']) { d.dispatchEvent(new w.KeyboardEvent('keydown', { key })); await bombear(2); }
+  }
   if (!visible(w, 'final')) throw new Error(`${j.id}: la partida no terminó`);
+  if (!visible(w, 'otra')) throw new Error(`${j.id}: al terminar no deja jugar otra vez`);
   const guardadas = JSON.parse(w.localStorage.getItem('genesis.repes'));
   const g = guardadas[0];
   if (!g || g.j !== j.id || !g.e.length) throw new Error(`${j.id}: no guardó la repetición con movimientos`);
@@ -123,6 +128,7 @@ for (const j of JUEGOS) {
   for (let k = 0; k < 6; k += 1) await espera();
   await bombear(3000, () => visible(w, 'final'));
   if (!/PARTIDA REGISTRADA/.test(d.getElementById('final-titulo').textContent)) throw new Error('reto: ' + d.getElementById('final-titulo').textContent + ' ' + d.getElementById('final-texto').textContent);
+  if (!visible(w, 'otra')) throw new Error('la moneda dorada no deja seguir jugando al terminar');
   if (navegaciones.includes('/juegos/ritmo/?modo=reto')) throw new Error('la moneda dorada mandó a otra máquina');
   console.log('moneda dorada: se usó en Ritmo y el servidor validó la partida');
 }

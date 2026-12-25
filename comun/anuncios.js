@@ -1,5 +1,6 @@
 // Genesis · capa de anuncios propia. Los juegos y páginas nunca hablan con una red de anuncios:
 // hablan con este módulo. Hoy muestra anuncios de la casa; mañana se conecta una red aquí mismo.
+// Se prenden y se apagan en todo Genesis con «activo» en config/anuncios.json.
 // Nunca se carga en el sitio de niños ni durante el reto de moneda dorada.
 import { cuenta } from './genesis.js';
 let config = null;
@@ -8,6 +9,7 @@ async function leerConfig() {
   if (config) return config;
   try { const r = await fetch('/config/anuncios.json', { cache: 'no-store' }); config = await r.json(); }
   catch (_) { config = { activo: false }; }
+  if (!config.activo) return config;
   // Juegos de colegas en «Promociona tu juego»: entran a la rotación marcados «Promocionado».
   // Si el juego no es para todo público, solo se muestra a cuentas de adulto.
   try {
@@ -22,15 +24,17 @@ async function leerConfig() {
 }
 const elegir = (lista) => lista[Math.floor(Math.random() * lista.length)];
 
+// Devuelve true si puso un anuncio.
 export async function banner(contenedor) {
   const c = await leerConfig();
-  if (!c.activo || !c.banner || !contenedor) return;
+  if (!c.activo || !c.banner || !contenedor) return false;
   const a = elegir(c.casa || []);
-  if (!a) return;
+  if (!a) return false;
   contenedor.textContent = '';
   const t = document.createElement('span'); t.textContent = `${a.promocionado ? 'Promocionado · ' : ''}${a.titulo}: ${a.texto}`;
   contenedor.appendChild(t);
   if (a.enlace) { const l = document.createElement('a'); l.href = a.enlace; l.textContent = a.boton; contenedor.appendChild(l); }
+  return true;
 }
 
 // Pausa comercial entre partidas libres. Devuelve una promesa que se resuelve al cerrarla.

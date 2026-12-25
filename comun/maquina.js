@@ -3,6 +3,7 @@
 import { bolsa, dorada, repeticiones, enlaceRepeticion, leerRepeticionDelEnlace, esNinos, visita, PAUSA_AMABLE_CADA, cuenta, estadisticas, fechaLocal, guardado, monedasDeCuenta } from './genesis.js';
 import { actualizarBarra, refrescarBarra, fraccionesDe } from './barra.js';
 import { partidaLocal, mostrarPremios, actividad, visitaDelDia } from './progreso-cliente.js';
+import { avisarProgreso } from './avisos.js';
 import { juegoPorId } from '../juegos/catalogo.js';
 import { simular } from '../juegos/motor.js';
 
@@ -381,18 +382,19 @@ const prepararSiguiente = () => { proxima = pedirPartida('libre').catch(() => se
 // Vestíbulo (opcional): si dibujo.js exporta vestibulo(ctx), el juego trae sus propias pantallas antes de pagar la moneda (portada, menú, garaje, opciones)
 // y después de la partida (premio). Devuelve { abrir(), pagando(), sinPlata(), terminar(datos), dibujar(g, ms), sonar(audio), puntero(tipo, x, y, dedo), tecla(k) }.
 //   abrir() → promesa con la preparación: las acciones con que empieza la partida · terminar(datos) → promesa que se cumple cuando el jugador ya vio su premio.
-let plata = 0;
+//   volver() → regresa a su menú · ctx.verVideo() enseña debajo la repetición y el video de la última partida; se cierra con «Volver al menú».
+let plata = 0; let enVideo = false;
 const mostrarVestibulo = () => { enVestibulo = true; animar((ahora) => { vestibulo.dibujar(g, ahora); if (audio) try { vestibulo.sonar(audio); } catch (_) { /* sin sonido */ } return true; }).catch(() => {}); };
 async function pedirDelJuego(accionJuego, datos = {}) { // para lo que el juego guarda en la cuenta; null = sin cuenta o sin señal; { sinServidor } = el servidor no guarda cuentas (vista previa sin base)
   if (!cuenta.actual()) return null;
   try { const r = await fetch('/api/progreso', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ accion: accionJuego, ...datos }) }); const j = await r.json(); return !j || j.sinCuenta ? null : j.activo === false && !j.error ? { sinServidor: true } : j.activo ? j : null; } catch (_) { return null; }
 }
 async function partidaConVestibulo() {
-  if (!vestibulo) vestibulo = pantalla.vestibulo({ ninos, telefono: guardado, plata: () => plata, cuenta: () => { const s = cuenta.actual(); return s && s.perfil ? { id: s.perfil.id, nombre: s.perfil.nombre_visible || s.perfil.nombre || '' } : null; }, pedir: pedirDelJuego });
+  if (!vestibulo) vestibulo = pantalla.vestibulo({ ninos, telefono: guardado, plata: () => plata, cuenta: () => { const s = cuenta.actual(); return s && s.perfil ? { id: s.perfil.id, nombre: s.perfil.nombre_visible || s.perfil.nombre || '' } : null; }, pedir: pedirDelJuego, verVideo });
   for (const x of ['final', 'clip', 'inicio']) $(x).classList.add('oculto');
   $('aviso').textContent = ''; plata = bolsa().saldo;
   const monedas = monedasDeCuenta().then((srv) => { plata = srv ? srv.saldo : bolsa().saldo; saldo(plata); if (!srv && !proxima) prepararSiguiente(); return srv; });
-  const lista = vestibulo.abrir(); mostrarVestibulo(); let p = null, preparacion = null;
+  const lista = vestibulo.abrir(); mostrarVestibulo(); if (espia) espia('menu', null); let p = null, preparacion = null;
   for (let espera = lista; !p; espera = vestibulo.sinPlata()) {
     preparacion = await espera; vestibulo.pagando(); const srv = await monedas;
     if (srv) { try { p = await pedirPartida('libre'); } catch (err) { if (err.sinMonedas) { plata = 0; saldo(0); continue; } p = null; } }
@@ -404,12 +406,18 @@ async function partidaConVestibulo() {
   if (salio) { partidaLibre(); return; }
   const n = guardarPartida(p.semilla, entradas, e, false), conCuenta = Boolean(p.token && cuenta.actual()), sinMonedas = plata === 0; if (!conCuenta) prepararSiguiente();
   const envio = conCuenta ? enviarPartida(p.token, entradas, e.puntos, sinMonedas).then((v) => (v && v.valido ? v : null)).catch(() => null) : Promise.resolve(null);
-  const visto = vestibulo.terminar({ e, semilla: p.semilla, conCuenta, envio }); mostrarVestibulo(); await visto; enVestibulo = false; vestibulo.callar?.();
+  const visto = vestibulo.terminar({ e, semilla: p.semilla, conCuenta, envio }); mostrarVestibulo();
   mostrarFinal('FIN DE LA PARTIDA', `${resumen(e)}${e.puntos} puntos.${n.mejor === e.puntos && n.partidas > 1 ? ' ¡Tu mejor puntaje!' : ''}`, true); $('otra').textContent = 'Volver al menú';
-  if (conCuenta) envio.then((v) => { if (v) premios(v.progreso); }); else premios(partidaLocal(id, e, 'libre', sinMonedas, entradas));
+  for (const x of ['final', 'clip']) $(x).classList.add('oculto'); // quedan listos para cuando el jugador los pida desde el menú
+  await visto; enVestibulo = false;
+  const premiar = (r) => { premios(r); try { avisarProgreso(r); } catch (_) {} };
+  if (conCuenta) envio.then((v) => { if (v) premiar(v.progreso); }); else premiar(partidaLocal(id, e, 'libre', sinMonedas, entradas));
   const k = visita.sumar();
   if (k % PAUSA_AMABLE_CADA === 0) await pausaAmable(k); else if (!ninos) { const { pausaComercial } = await import('./anuncios.js'); await pausaComercial(k); }
+  partidaLibre(); // al terminar se queda dentro del juego, en su menú
 }
+function verVideo() { if (!ultima) return; enVideo = true; enVestibulo = false; vestibulo.callar?.(); for (const x of ['final', 'clip']) $(x).classList.remove('oculto'); }
+async function cerrarVideo() { for (const x of ['final', 'clip']) $(x).classList.add('oculto'); $('aviso').textContent = ''; corrida += 1; await usar(VERSION); enVideo = false; vestibulo.volver(); mostrarVestibulo(); }
 
 async function partidaLibre() {
   await usar(VERSION);
@@ -460,7 +468,7 @@ async function partidaReto() {
   await esperarToque(`MONEDA DORADA · ${info.nombre.toUpperCase()}`, `Tienes una sola partida y cuenta para la Gran Tabla. ${info.ayuda}`, 'Usar moneda dorada');
   $('aviso').textContent = 'Preparando tu partida…';
   let reto;
-  try { reto = await pedirPartida('reto'); } catch (err) { mostrarFinal('NO DISPONIBLE', String(err.message || err), false); $('aviso').textContent = ''; return; }
+  try { reto = await pedirPartida('reto'); } catch (err) { mostrarFinal('NO DISPONIBLE', String(err.message || err), true); $('aviso').textContent = ''; return; }
   dorada.usar(); actualizarBarra({ doradas: 0 });
   $('aviso').textContent = 'Partida con moneda dorada';
   const { e, entradas } = await jugar(reto.semilla);
@@ -469,9 +477,9 @@ async function partidaReto() {
   try {
     const v = await enviarPartida(reto.token, entradas, e.puntos);
     const extra = v.guardado ? 'Ya estás en la Gran Tabla.' : ({ invitado: 'Crea tu cuenta para entrar a la Gran Tabla.', ya_jugaste: 'Ya habías usado tu moneda dorada de hoy.', sin_base: 'La Gran Tabla no está disponible ahora.' }[v.aviso] || 'No se pudo guardar en la Gran Tabla.');
-    mostrarFinal(v.valido ? '¡PARTIDA REGISTRADA!' : 'PARTIDA NO REGISTRADA', v.valido ? `${v.puntos} puntos. ${extra}` : (v.motivo || 'No se pudo registrar.'), false);
+    mostrarFinal(v.valido ? '¡PARTIDA REGISTRADA!' : 'PARTIDA NO REGISTRADA', v.valido ? `${v.puntos} puntos. ${extra}` : (v.motivo || 'No se pudo registrar.'), true);
     if (v.progreso) premios(v.progreso); else if (v.valido && v.aviso === 'invitado') premios(partidaLocal(id, e, 'reto', false, entradas));
-  } catch (_) { mostrarFinal('SIN CONEXIÓN', `Hiciste ${e.puntos} puntos, pero no se pudieron guardar.`, false); }
+  } catch (_) { mostrarFinal('SIN CONEXIÓN', `Hiciste ${e.puntos} puntos, pero no se pudieron guardar.`, true); }
   $('aviso').textContent = '';
 }
 
@@ -498,7 +506,7 @@ async function verGuardada() {
   conPrecio($('otra'), 'Jugar');
 }
 
-$('otra').addEventListener('click', () => { $('final').classList.add('oculto'); partidaLibre(); });
+$('otra').addEventListener('click', () => { if (enVideo) { cerrarVideo(); return; } $('final').classList.add('oculto'); partidaLibre(); });
 $('ver').addEventListener('click', () => ultima && verRepeticion(ultima));
 $('grabar').addEventListener('click', () => { if (ultima) { grabarClip(ultima); actividad('clip').catch(() => {}); } });
 $('compartir').addEventListener('click', async () => {
