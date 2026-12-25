@@ -32,7 +32,7 @@ export function pagina({ titulo, descripcion, ruta, origen, cuerpo, jsonld, acti
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>${esc(tituloCompleto)}</title>
 <meta name="description" content="${esc(descripcion || LEMA)}">
@@ -49,6 +49,11 @@ export function pagina({ titulo, descripcion, ruta, origen, cuerpo, jsonld, acti
 <meta name="theme-color" content="#5B3A8C">
 <link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/comun/img/icono-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Genesis">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">

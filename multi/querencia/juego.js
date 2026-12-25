@@ -653,7 +653,7 @@ const HOW = [
 function casaR(t) {
   if (t === 'cocina') return makerR(S.ents.find(e => e.type === 'casa'), 'Prepara aquí tus productos. Un granjero trae los ingredientes.');
   if (t === 'alacena') return `<div class="card how">${icon('calabaza')}<div><b>Cultivar calabazas grandes</b><span class="muted">Siémbrala lejos de otras calabazas y junto a un girasol maduro para que crezca más. La lavanda la achica. Las abejas ayudan.</span></div></div><div class="card"><b>Alacena · ${S.alacena.length}/${L.CAL.pantry} calabazas</b><span class="muted">Guarda aquí tus mejores calabazas para el concurso.</span><button class="btn g" data-a="calTabC">Abrir calabazas</button></div>`;
-  if (t === 'como') return HOW.map(([ic, h, p]) => `<div class="card how">${icon(ic)}<div><b>${h}</b><span class="muted">${p}</span></div></div>`).join('') + `<div class="card"><div class="row sp"><span class="muted">¿Mejor en horizontal?</span><button class="btn q" data-a="horizontal">Pantalla completa horizontal</button></div></div>`;
+  if (t === 'como') return HOW.map(([ic, h, p]) => `<div class="card how">${icon(ic)}<div><b>${h}</b><span class="muted">${p}</span></div></div>`).join('') + `<div class="card"><div class="row sp"><span class="muted">¿Mejor en horizontal?</span><button class="btn q" data-a="horizontal" data-llena-aparte>Pantalla completa horizontal</button></div></div>`;
   const st = S.stats;
   return `<div class="card"><b>Tu granja</b><div class="row" style="gap:14px"><span>Cosechas: ${st.harvests}</span><span>Doradas: ${st.golden}</span><span>Pedidos: ${st.orders}</span><span>Barcos: ${st.ships}</span><span>Monedas ganadas: ${st.coinsEarned}</span><span>Encanto: ${L.charm(S)} (+${Math.round(L.charmBonus(L.charm(S)) * 100)} % en pedidos)</span></div></div>
   <div class="card"><b>Logros (${S.logros.length})</b><div class="row">${S.logros.length ? S.logros.map(k => `<span class="need ok">${logroName(k)}</span>`).join('') : '<span class="muted">Aún no tienes logros. Cosecha algo.</span>'}</div></div>
@@ -661,7 +661,7 @@ function casaR(t) {
   <div class="card gnow">${GRANJA_IC}<div class="gtx"><b>${S.granja ? esc(S.granja.nombre) : 'Granja sin nombre'}</b><span class="muted">${S.granja ? 'Guardada en Mis granjas' : `Al minuto 1:30 te pediremos su nombre para guardarla`}</span></div><button class="btn" data-a="misGranjas">Mis granjas</button></div>
   <div class="card"><div class="row sp"><span class="muted">${S.granja ? 'Empezar otra granja (esta sigue en Mis granjas)' : 'Empezar la partida desde cero'}</span><button class="btn q" data-a="reinicio">${resetArm ? '¿Seguro? Toca otra vez' : 'Granja nueva'}</button></div></div>`;
 }
-ACT.horizontal = () => goLandscape();
+ACT.horizontal = () => (window.genesisLlena?.falta ? window.genesisLlena.ayuda() : goLandscape());
 ACT.calTabC = () => openCalabazas('alacena');
 const LOGROS = { recetario: 'Recetario de pasteles', calgigante: 'Calabaza gigante', concurso: 'Primer concurso de calabazas', top10: 'Top 10 del concurso', campeon: 'Campeón de calabazas', oro: 'Botín dorado', festival: 'Festival de pasteles', tienda: 'Primera venta en la tienda', mercado: 'Primera compra al barco', carretilla: 'Carretilla nueva', chuy: 'Llegó Chuy', pezdorado: 'Pez dorado', pescado: 'Primer pescado', lana: 'Primera lana', huevo: 'Primer huevo', leche: 'Primera leche', pedido: 'Primer pedido', pedido10: '10 pedidos', barco: 'Primer barco', deco: 'Primera decoración', r_muelle: 'Muelle reparado' };
 const logroName = k => LOGROS[k] || (k.startsWith('h_') ? 'Primera cosecha de ' + nameOf(k.slice(2)).toLowerCase() : k.startsWith('r_') ? nameOf(k.slice(2)) + ' reparado' : k.startsWith('g_') ? 'Primera vez: ' + nameOf(k.slice(2)).toLowerCase() : L.ITEMS[k] ? 'Primera cosecha de ' + lower(k) : k);
@@ -1230,7 +1230,7 @@ async function goLandscape() {
   const el = document.documentElement;
   try { if (!document.fullscreenElement && el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { }
   try { if (screen.orientation?.lock) { await screen.orientation.lock('landscape'); return true; } } catch (e) { }
-  if (innerWidth < innerHeight) toast('Gira tu teléfono. Si no gira, activa la rotación automática en los ajustes rápidos.', 4500);
+  if (innerWidth < innerHeight) toast('Gira tu teléfono. Si no gira, activa la rotación automática.', 4500);
   return false;
 }
 function orient() { document.body.classList.toggle('land', innerWidth > innerHeight && innerHeight < 560); }

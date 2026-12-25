@@ -9,7 +9,8 @@
 html,body{margin:0;color:var(--tinta);font-family:var(--texto)}
 /* Cielo pixelado de fondo: estrellas de un píxel que se repiten cada 160 */
 html{background:var(--fondo) url(/comun/img/cielo.svg) 50% 0/160px 160px;image-rendering:pixelated}
-body{min-height:100vh;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+/* Abierto desde el ícono de Inicio del iPhone, la página llega hasta la hora y la cámara: se deja ese espacio. En el navegador vale 0. */
+body{min-height:100vh;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 a{color:var(--a1)} a:hover{color:var(--a2)}
 .barra{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:2px solid var(--linea)}
 .marca{margin:0;font-family:var(--pixel);font-size:26px;letter-spacing:2px;color:var(--a1);text-decoration:none;text-shadow:0 0 12px var(--a1)}
@@ -46,7 +47,7 @@ p{margin:0;line-height:1.45}
 .tabla td{padding:6px 4px;border-bottom:1px solid var(--linea)}
 .tabla td:last-child{text-align:right;font-weight:700;color:var(--a1)}
 .banner{min-height:56px;padding:6px 12px;margin:0 16px 10px;border:1px solid var(--linea);background:color-mix(in srgb,var(--panel) 35%,var(--fondo));border-radius:8px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--suave);text-align:center;padding:0 10px}
-nav.menu{display:flex;border-top:2px solid var(--linea);background:var(--panel);padding:6px 4px 14px;position:sticky;bottom:0}
+nav.menu{display:flex;border-top:2px solid var(--linea);background:var(--panel);padding:6px 4px max(14px,env(safe-area-inset-bottom));position:sticky;bottom:0}
 nav.menu a{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:13px;font-weight:600;color:var(--suave)}
 nav.menu a.activo{color:var(--a1)}
 .error-global{position:fixed;left:8px;right:8px;bottom:8px;background:#B3261E;color:#fff;padding:10px;border-radius:8px;font-size:13px;z-index:99}
@@ -131,7 +132,7 @@ nav.menu a.activo{color:var(--a1)}
 .hud-nombre{flex:0 1 auto;min-width:0;max-width:124px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tinta);text-decoration:none}
 @media (max-width:360px){.hud{gap:7px;font-size:14px}.hud-nombre{max-width:92px}}
 /* Avisos pequeños arriba: XP, insignias y nivel */
-.avisos{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:max-content;max-width:calc(100vw - 24px)}
+.avisos{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:50;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:max-content;max-width:calc(100vw - 24px)}
 .aviso-chico{display:flex;align-items:center;gap:8px;padding:7px 12px;border:2px solid var(--a1);border-radius:10px;background:var(--fondo);color:var(--tinta);font-weight:700;font-size:14px;box-shadow:0 0 14px color-mix(in srgb,var(--a1) 45%,transparent);animation:aviso-entra .3s ease-out}
 .aviso-insignia{border-color:var(--a2);box-shadow:0 0 14px color-mix(in srgb,var(--a2) 45%,transparent)}
 .aviso-nivel{border-color:var(--a3);box-shadow:0 0 18px color-mix(in srgb,var(--a3) 55%,transparent);font-size:15px}
@@ -165,9 +166,9 @@ body.leyendo{overflow:hidden}
 .lector-cargando{position:absolute;inset:auto 0 50% 0;text-align:center;color:#ddd}
 .lector-menu{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
 .lector-arriba,.lector-abajo{pointer-events:auto;background:rgba(10,10,16,.92);color:#eee;padding:12px 14px;display:flex;gap:10px}
-.lector-arriba{align-items:center}
+.lector-arriba{align-items:center;padding-top:calc(12px + env(safe-area-inset-top))}
 .lector-arriba strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lector-abajo{flex-direction:column}
+.lector-abajo{flex-direction:column;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 .lector-datos{display:flex;justify-content:space-between;font-size:14px}
 #lector-avance{width:100%;accent-color:var(--a1)}
 .lector-flujo-caja{position:absolute;inset:0;transition:transform .17s ease,opacity .17s ease}

@@ -2,13 +2,18 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Persever Z · Genesis</title>
 <meta name="description" content="Rebasa a 30 autos y gana la copa">
 <meta name="theme-color" content="#5B3A8C">
 <link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/comun/img/icono-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Genesis">
 <meta property="og:site_name" content="Genesis">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
@@ -24,6 +29,12 @@
 <style>
 /* La pantalla ocupa todo lo que cabe: los controles van encima (freno, palanca y nitro) y los menús se tocan en el lienzo. */
 main.juego{padding:4px 4px 4px;gap:4px}
+html{--seg-arriba:env(safe-area-inset-top,0px);--seg-abajo:env(safe-area-inset-bottom,0px)}
+/* En pantalla completa la imagen llega a los lados y queda centrada. */
+html.llena main.juego{padding:4px 0 calc(4px + var(--seg-abajo));justify-content:center}
+html.llena main.juego:has(#final:not(.oculto)){padding:4px 4px calc(4px + var(--seg-abajo));justify-content:flex-start}
+#b-llena{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-8px -8px -8px 0;padding:0;border:0;background:none;color:var(--suave)}
+#b-llena[hidden]{display:none}#b-llena svg{width:22px;height:22px}
 #aviso:empty{display:none}
 html:has(#final.oculto),body:has(#final.oculto){overscroll-behavior:none}
 #titulo,.mandos{display:none!important}
@@ -45,10 +56,10 @@ main.juego:has(#final:not(.oculto)) .pantalla{width:min(100vw - 8px,(100vh - 300
 </script>
 <script>
 // Ancho de la pantalla: lo que quepa. Si sale casi un múltiplo de la resolución del juego, se ajusta para que cada pixel quede parejo.
-(() => { const medir = () => { const d = devicePixelRatio || 1, m = Math.min(innerWidth - 8, (innerHeight - 74) * 0.5625, 520) * d, k = Math.floor(m / 540) * 540; document.documentElement.style.setProperty('--ancho', `${(k && k / m > 0.92 ? k : m) / d}px`); }; medir(); addEventListener('resize', medir); })();
+(() => { const raiz = document.documentElement, medir = () => { const d = devicePixelRatio || 1, est = getComputedStyle(raiz), seg = (n) => parseFloat(est.getPropertyValue(n)) || 0, lados = document.fullscreenElement || navigator.standalone ? 0 : 8, m = Math.min(innerWidth - lados, (innerHeight - 74 - seg('--seg-arriba') - seg('--seg-abajo')) * 0.5625, 520) * d, k = Math.floor(m / 540) * 540; raiz.style.setProperty('--ancho', `${(k && k / m > 0.92 ? k : m) / d}px`); }; medir(); addEventListener('resize', medir); document.addEventListener('fullscreenchange', medir); })();
 </script>
 </head>
-<body data-juego="ruta-neon">
+<body data-juego="ruta-neon" data-llena-giro="portrait">
 <header class="barra">
 <a class="marca-g" id="volver" href="/#genesis" aria-label="Genesis: ver todo lo que hay">G</a>
 <div class="hud">
@@ -58,6 +69,7 @@ main.juego:has(#final:not(.oculto)) .pantalla{width:min(100vw - 8px,(100vh - 300
 <a class="hud-nombre" id="hud-nombre" href="/#perfil">Invitado</a>
 </div>
 <span id="modo" class="oculto"></span>
+<button type="button" id="b-llena" data-llena-boton hidden aria-label="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
 </header>
 <main class="juego">
 <p class="etiqueta" id="titulo">PERSEVER Z</p>
@@ -94,5 +106,6 @@ main.juego:has(#final:not(.oculto)) .pantalla{width:min(100vw - 8px,(100vh - 300
 </main>
 <script type="module" src="/comun/maquina.js"></script>
 <script type="module" src="/comun/barra.js"></script>
+<script type="module" src="/comun/pantalla-completa.js"></script>
 </body>
 </html>

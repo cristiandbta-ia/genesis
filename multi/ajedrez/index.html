@@ -8,6 +8,11 @@
 <meta name="theme-color" content="#5B3A8C">
 <link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/comun/img/icono-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Genesis">
 <meta property="og:site_name" content="Genesis">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
@@ -66,6 +71,7 @@ button.sel{border-color:var(--gold);background:rgba(232,180,90,.22)}
 button.soon{opacity:.6}
 button.soon em{font-style:normal;font-size:13px;color:var(--dim)}
 button svg{width:20px;height:20px;flex:none}
+button[hidden]{display:none}
 @media (max-width:420px){#bar{gap:6px}#bar button{padding:0 10px;font-size:15px}}
 #msg{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.8);text-align:center;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;padding:12px 24px;max-width:90vw}
 #msg.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -132,6 +138,7 @@ input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
   <button id="mOnline">Partida en línea</button>
   <button id="mBot" class="hot">Probar solo</button>
   <div class="lvl">Nivel <button id="lvF">Fácil</button><button id="lvN" class="sel">Normal</button></div>
+  <button type="button" data-llena-boton hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>Pantalla completa</button>
   <a href="/#salon" class="volver">Volver al salón</a>
   <small>Una moneda decide quién empieza. Toca una pieza y luego la casilla a la que va. Arrastra para girar o inclinar la vista y pellizca para acercar.</small>
 </div></div>
@@ -1044,5 +1051,6 @@ requestAnimationFrame(t => { last = t; frame(t); });
 window.__chess = { tapSquare, startGame, newMatch, crearSala, unirse, get sala() { return salaCodigo; }, get color() { return human; }, get rival() { return rival; }, view, get G() { return G; }, get state() { return { mode, over, busy, remain, color: human, turn: G.turn, plies: G.log.length, sel: selected, moves: G.log.map(l => l.san).join(' ') }; } };
 }
 </script>
+<script type="module" src="/comun/pantalla-completa.js"></script>
 </body>
 </html>

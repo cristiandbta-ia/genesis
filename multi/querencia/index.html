@@ -2,12 +2,17 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no, viewport-fit=cover">
 <title>Querencia · Genesis</title>
 <meta name="description" content="Haz crecer tu granja junto al mar.">
 <meta name="theme-color" content="#5B3A8C">
 <link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/comun/img/icono-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Genesis">
 <meta property="og:site_name" content="Genesis">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
@@ -47,6 +52,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #fps{font-size:11px;font-weight:500;padding:3px 9px;opacity:.85;pointer-events:auto}
 #side{position:fixed;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
 #side button{width:44px;height:44px;border:0;border-radius:14px;background:var(--pill);box-shadow:0 3px 0 rgba(90,50,20,.2);display:grid;place-items:center}
+#side button[hidden]{display:none}
 #side svg{width:22px;height:22px}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:10px;padding-bottom:max(12px,env(safe-area-inset-bottom));z-index:3}
 #bar>button{border:0;background:var(--pill);border-radius:18px;min-width:70px;height:60px;padding:4px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:600;font-size:13px;box-shadow:0 4px 0 rgba(90,50,20,.22);position:relative}
@@ -162,22 +168,22 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #start .go .btn{font-size:16px}
 #start small{display:block;opacity:.7;margin-top:8px;font-size:12.5px}
 /* Horizontal en teléfono: barra compacta y paneles a la derecha */
-body.land #top{padding:6px 10px}
+body.land #top{padding:6px 10px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
 body.land #lvn{width:30px;height:30px;font-size:16px}
 body.land .res{font-size:15px;padding:4px 10px}
 body.land #fps{display:none}
-body.land #side{right:auto;left:10px;top:auto;bottom:10px;transform:none;flex-direction:row}
+body.land #side{right:auto;left:max(10px,env(safe-area-inset-left));top:auto;bottom:max(10px,env(safe-area-inset-bottom));transform:none;flex-direction:row}
 body.land #side button{width:40px;height:40px}
-body.land #bar{left:auto;right:0;bottom:0;padding:8px;gap:6px}
+body.land #bar{left:auto;right:0;bottom:0;padding:8px;padding-right:max(8px,env(safe-area-inset-right));padding-bottom:max(8px,env(safe-area-inset-bottom));gap:6px}
 body.land #bar>button{height:52px;min-width:62px;font-size:12px}
-body.land #tray{bottom:68px;left:auto;right:0;width:min(62vw,600px);justify-content:flex-start;padding:6px 10px}
+body.land #tray{bottom:calc(60px + max(8px,env(safe-area-inset-bottom)));left:auto;right:0;width:min(62vw,600px);justify-content:flex-start;padding:6px 10px;padding-right:max(10px,env(safe-area-inset-right))}
 body.land .seed{padding:4px 8px;gap:5px;font-size:12px}
 body.land .seed .ic{width:24px;height:24px}
 body.land .seed small{font-size:10.5px}
 body.land #hint{top:8px;font-size:13px;max-width:44vw}
-body.land #toast{bottom:76px;left:auto;right:12px;transform:none;max-width:46vw}
-body.land #build{bottom:70px;justify-content:flex-end}
-body.land #sheet{left:auto;top:0;bottom:0;width:min(46vw,420px);max-height:none;border-radius:24px 0 0 24px;transform:translateX(105%)}
+body.land #toast{bottom:calc(68px + max(8px,env(safe-area-inset-bottom)));left:auto;right:max(12px,env(safe-area-inset-right));transform:none;max-width:46vw}
+body.land #build{bottom:calc(62px + max(8px,env(safe-area-inset-bottom)));justify-content:flex-end;padding-right:max(10px,env(safe-area-inset-right))}
+body.land #sheet{left:auto;top:0;bottom:0;width:calc(min(46vw,420px) + env(safe-area-inset-right));padding-right:env(safe-area-inset-right);max-height:none;border-radius:24px 0 0 24px;transform:translateX(105%)}
 body.land #sheet.open{transform:none}
 body.land #mcard{width:min(78vw,600px);padding:14px 18px;gap:8px}body.land #mcard h2{font-size:26px}body.land .unl{grid-template-columns:repeat(4,1fr)}body.land .unl>span>.ic{width:24px;height:24px}
 @media (prefers-reduced-motion:reduce){.fl,.bub,#bar>button.pulse{animation:none}#sheet{transition:none}}
@@ -242,6 +248,7 @@ body.land .gname .gic{width:52px;height:52px}body.land .gname{gap:6px}
   <button id="rr" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>
   <button id="pausa" aria-label="Pausa"><svg viewBox="0 0 24 24" fill="currentColor"><g id="pz1"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g><path id="pz2" d="M7 5l12 7-12 7z" style="display:none"/></svg></button>
   <button id="snd" aria-label="Sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="w1" d="M16 9a4 4 0 0 1 0 6"/><path id="w2" d="M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+  <button data-llena-boton hidden aria-label="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
 </div>
 <div id="tray" hidden></div>
 <div id="build" hidden></div>
@@ -254,12 +261,13 @@ body.land .gname .gic{width:52px;height:52px}body.land .gname{gap:6px}
 <div id="toast" class="pill" style="opacity:0"></div>
 <div id="sheet" role="dialog" aria-modal="false"><div id="sh"><b id="stt"></b><button id="sx" aria-label="Cerrar">×</button></div><div id="stabs"></div><div id="sb"></div></div>
 <div id="modal" hidden><div id="mcard"></div></div>
-<div id="start"><div><b>Querencia</b><span>Se juega mejor con el teléfono en horizontal</span><div class="go"><button class="btn g" id="goLand">Jugar en horizontal</button><button class="btn q">Jugar así</button></div><small>Si no gira sola, activa la rotación automática del teléfono.</small></div></div>
+<div id="start"><div><b>Querencia</b><span>Se juega mejor con el teléfono en horizontal</span><div class="go"><button class="btn g" id="goLand" data-llena-aparte>Jugar en horizontal</button><button class="btn q">Jugar así</button></div><small>Si no gira sola, activa la rotación automática del teléfono.</small></div></div>
 <pre id="err"></pre>
 <script>
 addEventListener('error',e=>{const p=document.getElementById('err');p.style.display='block';p.textContent+=(e.message||e)+' '+(e.filename||'')+':'+(e.lineno||'')+'\n'});
 addEventListener('unhandledrejection',e=>{const p=document.getElementById('err');p.style.display='block';p.textContent+=String(e.reason&&e.reason.stack||e.reason)+'\n'});
 </script>
 <script type="module" src="./juego.js"></script>
+<script type="module" src="/comun/pantalla-completa.js"></script>
 </body>
 </html>
