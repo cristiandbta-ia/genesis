@@ -51,7 +51,10 @@ Para quien vaya a cambiarlo. Todo el arte, la música y los sonidos salen del c�
 ## Rivales
 
 - Cada uno tiene un carácter (`CARACTER` en `datos.js`): 3 ases, 6 inconstantes, 7 promedio a la alta, 7 a la baja y 6 siempre malos. `dias` son los rangos de ritmo; en cada carrera toca uno al azar.
-- La parrilla se ordena por cómo viene cada quien hoy, con algo de azar. Los ases van siempre 5.º (VALERIA), 10.º (EL RAYO) y 19.º (MATEO).
+- La parrilla se ordena por cómo viene cada quien hoy, con algo de azar. Los ases van siempre 5.º, 10.º y 19.º (VALERIA, EL RAYO y MATEO; en la Copa Leyenda, DAKOTA, KENJI y ZION).
+- Cada carrera se sortea el día de cada rival (`caracterDe` en `datos.js`): un as corre muy bien 3 de cada 5 veces y tiene un día malo de cada 5; un promedio a la alta hace una gran carrera de cada 6. Hacerlos más variables facilita la copa al jugador, porque el que es parejo suma más puntos: por eso los días buenos ahora son más rápidos.
+- La Copa Leyenda tiene sus 29 pilotos (`LEYENDAS`). Un piloto nuevo necesita su bandera en `BANDERAS` (`arte/ui.js`).
+- Las reglas van en la versión 3. `v2/` usa el mismo `sim.js` con los rivales de antes. Si cambias otra cosa de las reglas, congela antes una copia, como `v1/`.
 - Para que los tres peleen la copa, el que sale más atrás corre un poco más (`extra`), y en cada campeonato unos llegan mejor que otros (`RACHA`).
 - Los finos (los ases, y un inconstante en su buen día) rebasan por el centro y vuelven a la orilla. Los demás no se ponen tres a la par. Sin eso, los ases se quedaban atorados o la ruta se tapaba.
 - Si los rebasas, contestan con nitro (`PICA`).

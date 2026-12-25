@@ -127,6 +127,24 @@ Son tiempos del piloto automático: una persona puede tardar más. Conviene ajus
 - Medido con el piloto (6 cuentas, abriendo todas las cajas): la misión del QUETZAL se cumple en 1.7 h (antes 4.6) y el auto se compra en 6.6 h (antes 7.0). Lo que tarda es juntar el dinero.
 - **Por decidir:** con las monedas de las cajas el MAMUT se compra en 1.3 h, antes de cumplir sus 1800 rebases (1.5 h). En las 6 cuentas el descuento llegó tarde.
 
+## Ronda del 25 de diciembre de 2026, segunda parte (rivales)
+
+> Agrega un poco mas de variación entre el top 3. Casi siempre ya dedde la primera carrera esta 1 2 y 3 los mismos 3 personajes. Haz que ellos tengan varianza , con carreras buenas y unas que se queden mas atras. Además agregar a jugadores promedios medio alto que puedan quedar en el top en una que otra vez. Casi siempre queda primero uno de los 3 excelentes corredores.
+> En la copa avanzada haz que sean nuevos nombres y banderas diferentes a los de la copa normal. Agrega de todo el mundo. Pero primordialmente de América.
+
+| Entre los rivales (piloto con OCELOTE) | Antes | Ahora |
+|---|---|---|
+| Carreras que gana un as | 81 % | 46 % |
+| Copas que gana un as | 99 % | 80 % |
+| Los tres ases quedan 1-2-3 en una carrera | 25 % | 2 % |
+| Los tres ases son el trío de arriba al final | 79 % | 20 % |
+| Mismo trío tras la primera y la tercera carrera | 26 % | 5 % |
+| Carreras que gana un promedio a la alta | 0 % | 19 % |
+
+- La dificultad casi no cambió. Copas que gana el piloto, antes y ahora: NEÓN 6 % y 3 %, OCELOTE 16 % y 22 %, JABALÍ 51 % y 52 %, QUETZAL en Copa Leyenda 89 % y 93 %.
+- Copa Leyenda: 29 pilotos nuevos, 16 de América (Estados Unidos, Canadá, el Caribe, Belice, Guyana y Surinam) y 13 del resto del mundo. Ninguna bandera se repite con la copa normal, que ya usa casi toda Latinoamérica.
+- Las reglas pasan a la versión 3. 60 partidas de la versión 2 se repitieron idénticas a las del sitio oficial.
+
 ---
 
 ## Texto original

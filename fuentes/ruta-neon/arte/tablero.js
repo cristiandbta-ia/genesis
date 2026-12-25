@@ -3,7 +3,7 @@
 import * as M from './marco.js';
 import { rgb, mez32, mod, limite, suave } from './marco.js';
 import { C, CROMO, FUEGO, HIELO, FLOR, panel, R, RA, P, O, A, L, texto, ancho, icono, bandera, brillo, barra, entra, aparece } from './ui.js';
-import { MAPAS, AUTOS, PILOTOS, largoMapa, curvaEn, inicioCurva } from '../datos.js';
+import { MAPAS, AUTOS, pilotosDe, largoMapa, curvaEn, inicioCurva } from '../datos.js';
 import { puntosDe, JUGADOR, CUENTA_PASOS, VERDE, AHORRO, AVISO_PITS, PIT_BOCA, PARADA_MIN, CUADROS, RESERVA, NITRO_PASOS, RACHA_PASOS, RESORTE_PASOS, NIVELES, alFrente, autosEnPista, bocaPits, cuadros, vueltasQueFaltan, alcanza, pidePits } from '../sim.js';
 import { proyectar, V, PJ } from './pista.js';
 import { PUNTO_C } from './estilo.js';
@@ -25,7 +25,7 @@ export function dibujaTrazo(m, x, y, w, { g = 3, c = C.blanco, borde = C.tinta, 
 }
 export const puntoTrazo = enTrazo;
 
-export const esAs = (e, k) => e.v !== 1 && k !== JUGADOR && Boolean(PILOTOS[k].sale); // los tres que siempre corren bien (la versión 1 no los tenía)
+export const esAs = (e, k) => e.v !== 1 && k !== JUGADOR && Boolean(pilotosDe(e)[k].sale); // los tres favoritos (la versión 1 no los tenía)
 
 // El mapa quieto se guarda ya pintado para no trazarlo en cada cuadro
 let MAPA = null; M.alCambiar(() => { MAPA = null; });
@@ -167,7 +167,7 @@ export function semaforo(e, t) {
 
 // Nombre del auto que llevas adelante, sobre su techo
 function rivalCerca(e, vis) {
-  let b = null, dz = 2600; for (const q of e.rivales) { const d = q.z - e.dist; if (d > 40 && d < dz) { dz = d; b = q; } } if (!b || e.pit) return; const z = b.z - V.cam, r = proyectar(b.x, z); if (!r || r.y > r.tapa + 2) return; const p = PILOTOS[b.k], S = M.S, x = limite(r.x / S, 60, 300), y = r.y / S - 330 * (r.p / S) - 15, tx = `${e.pos - 1}º ${p.nombre}`, as = esAs(e, b.k), w = ancho(tx, { t: 7, g: 0.18 }) + (as ? 35 : 24); if (y < 128 || (e.freno && e.sigue)) return;
+  let b = null, dz = 2600; for (const q of e.rivales) { const d = q.z - e.dist; if (d > 40 && d < dz) { dz = d; b = q; } } if (!b || e.pit) return; const z = b.z - V.cam, r = proyectar(b.x, z); if (!r || r.y > r.tapa + 2) return; const p = pilotosDe(e)[b.k], S = M.S, x = limite(r.x / S, 60, 300), y = r.y / S - 330 * (r.p / S) - 15, tx = `${e.pos - 1}º ${p.nombre}`, as = esAs(e, b.k), w = ancho(tx, { t: 7, g: 0.18 }) + (as ? 35 : 24); if (y < 128 || (e.freno && e.sigue)) return;
   panel(x - w / 2, y - 3, w, 13, { f: C.tinta, k: as ? 26 : 20, b: as ? C.oro : null, g: 1, c: 3 }); if (as) icono('estrella', x + w / 2 - 8, y + 3.6, 4.6, C.oro); bandera(p.pais, x - w / 2 + 4, y - 0.2, 11, 7.4); texto(tx, x - w / 2 + 19, y, { t: 7, g: 0.18, c: C.blanco });
 }
 

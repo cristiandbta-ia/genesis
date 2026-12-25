@@ -46,26 +46,44 @@ export const COPAS = [
 export const CARRERAS = 3, ELIMINA = 5; // carreras por campeonato y cuántos salen después de cada una
 
 // Carácter de los rivales. dias: rangos de ritmo (0 a 1); en cada carrera toca uno al azar: el que tiene tres, a veces brilla, a veces cumple y a veces no da una.
-// fino: sabe rebasar entre el tráfico y contesta cuando lo rebasas (el inconstante, solo en su buen día). vaiven y cada: cuánto aprieta y afloja dentro de la carrera, y cada
+// fino: en cuántos de sus días, contando desde el primero, sabe rebasar entre el tráfico y contesta cuando lo rebasas. vaiven y cada: cuánto aprieta y afloja dentro de la carrera, y cada
 // cuántos pasos. falla: qué tan seguido se despista solo. para: cuánto puede alargarse su parada en pits (pasos).
-export const CARACTER = {
+const CARACTER_2 = { // versión 2 de las reglas
   as: { fino: 1, dias: [[0.95, 1.05]], vaiven: 0.01, cada: 600, falla: 0, para: 14 },
   inconstante: { fino: 1, dias: [[0.84, 1], [0.2, 0.5], [0.45, 0.8]], vaiven: 0.045, cada: 1500, falla: 0.00003, para: 56 },
   alto: { dias: [[0.6, 0.86]], vaiven: 0.018, cada: 600, falla: 0.000008, para: 56 },
   bajo: { dias: [[0.34, 0.6]], vaiven: 0.018, cada: 600, falla: 0.00001, para: 56 },
   malo: { dias: [[0.02, 0.22]], vaiven: 0.018, cada: 600, falla: 0.00003, para: 56 },
 };
+// Versión 3 (25-dic-2026): los ases también tienen carreras malas, y los promedio a la alta, de vez en cuando, una carrera de podio.
+const CARACTER_3 = { ...CARACTER_2,
+  as: { fino: 4, dias: [[1.07, 1.17], [1.07, 1.17], [1.07, 1.17], [0.9, 1], [0.68, 0.86]], vaiven: 0.01, cada: 600, falla: 0, para: 40 }, // 3 de cada 5 días, muy bien; uno regular y uno malo
+  inconstante: { ...CARACTER_2.inconstante, dias: [[0.95, 1.1], [0.2, 0.55], [0.55, 0.82]] },
+  alto: { ...CARACTER_2.alto, fino: 1, dias: [[0.95, 1.06], [0.6, 0.86], [0.6, 0.86], [0.6, 0.86], [0.6, 0.86], [0.6, 0.86]] }, // 1 de cada 6 carreras, la de su vida
+};
+export const caracterDe = (e) => (e.v === 2 ? CARACTER_2 : CARACTER_3);
 // Los 29 rivales, por carácter: 3 ases, 6 inconstantes, 7 promedio a la alta, 7 a la baja y 6 siempre malos. Los ases salen siempre del mismo lugar (sale) y, para que los tres
-// peleen la copa, el que sale más atrás corre un poco más (extra). nivel: lo usa la versión 1 de las reglas.
-export const ASES = 3; const ES = (k) => (k < ASES ? 'as' : k < 9 ? 'inconstante' : k < 16 ? 'alto' : k < 23 ? 'bajo' : 'malo'), DEL_AS = [[5, -0.055], [10, -0.01], [19, 0.12]];
-export const PILOTOS = [
+// peleen la copa, el que sale más atrás corre un poco más (mas; en la versión 2, extra). nivel: lo usa la versión 1 de las reglas.
+export const ASES = 3; const ES = (k) => (k < ASES ? 'as' : k < 9 ? 'inconstante' : k < 16 ? 'alto' : k < 23 ? 'bajo' : 'malo'), DEL_AS = [[5, -0.055, -0.1], [10, -0.01, 0.01], [19, 0.12, 0.125]];
+const lista = (l) => l.map(([nombre, pais, nivel], k) => ({ nombre, pais, nivel, es: ES(k), ...(k < ASES ? { sale: DEL_AS[k][0], extra: DEL_AS[k][1], mas: DEL_AS[k][2] } : {}) }));
+export const PILOTOS = lista([
   ['VALERIA', 'COL', 0.98], ['EL RAYO', 'MEX', 0.95], ['MATEO', 'ARG', 0.92], ['CAMILA', 'CHL', 0.89], ['GALLO', 'PRI', 0.86],
   ['XIMENA', 'PER', 0.83], ['BETO', 'BRA', 0.8], ['LUPITA', 'MEX', 0.77], ['NACHO', 'URY', 0.74], ['RENATA', 'BRA', 0.71],
   ['CHUCHO', 'MEX', 0.68], ['CATA', 'COL', 0.65], ['PIBE', 'ARG', 0.62], ['SOFÍA', 'CRI', 0.59], ['TITO', 'DOM', 0.56],
   ['LUNA', 'VEN', 0.53], ['MEMO', 'SLV', 0.5], ['ABRIL', 'GTM', 0.47], ['PANCHO', 'CUB', 0.44], ['JULIA', 'ECU', 0.41],
   ['RAMIRO', 'BOL', 0.38], ['INÉS', 'PAN', 0.35], ['CHEMA', 'HND', 0.32], ['FLOR', 'PRY', 0.29], ['TATO', 'PRI', 0.26],
   ['ALMA', 'NIC', 0.23], ['QUIQUE', 'CHL', 0.2], ['NINA', 'PER', 0.17], ['OSO', 'MEX', 0.14],
-].map(([nombre, pais, nivel], k) => ({ nombre, pais, nivel, es: ES(k), ...(k < ASES ? { sale: DEL_AS[k][0], extra: DEL_AS[k][1] } : {}) }));
+]);
+// La Copa Leyenda es internacional: otros 29, con el mismo reparto de caracteres y ninguna bandera de la copa normal. 16 son de América y 13 del resto del mundo.
+export const LEYENDAS = lista([
+  ['DAKOTA', 'USA'], ['KENJI', 'JPN'], ['ZION', 'JAM'], ['CHIARA', 'ITA'], ['OLIVIER', 'CAN'],
+  ['MARISE', 'HTI'], ['KEON', 'TTO'], ['GRETA', 'DEU'], ['ANIKA', 'GUY'], ['POPPY', 'GBR'],
+  ['SHANI', 'BRB'], ['AINARA', 'ESP'], ['DEVON', 'BHS'], ['BASTIEN', 'FRA'], ['ELÍAS', 'SUR'],
+  ['HANA', 'KOR'], ['TYRELL', 'ATG'], ['AINO', 'FIN'], ['KIRA', 'BLZ'], ['JOOST', 'NLD'],
+  ['CURTIS', 'LCA'], ['AMARA', 'NGA'], ['YOUSSEF', 'MAR'], ['DESMOND', 'GRD'], ['RUBY', 'AUS'],
+  ['CELIA', 'DMA'], ['ARJUN', 'IND'], ['WINSTON', 'VCT'], ['JADE', 'KNA'],
+]);
+export const pilotosDe = (e) => (e.copa && e.v > 2 ? LEYENDAS : PILOTOS); // quiénes corren en esta partida
 
 const modL = (d, L) => ((d % L) + L) % L;
 export const largoMapa = (m) => { if (!m.largo) m.largo = m.tramos.reduce((s, t) => s + t[0], 0); return m.largo; };

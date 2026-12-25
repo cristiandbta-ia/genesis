@@ -2,10 +2,12 @@
 // Carrera: 5 vueltas. Parrilla de filas de 2 que sale de a dos durante la cuenta, tú al final; los rivales nunca van tres a la par.
 // Campeonato: 30, 25 y 20 autos. El 1.º se lleva 30 puntos y cada lugar de atrás, uno menos, igual en las tres carreras. Después de la 1.ª y la 2.ª salen los 5 con menos
 // puntos; si eres uno de ellos, ahí termina. Empates: va antes quien llegó mejor en la última carrera; si llegaron juntos, quien salió más atrás; si no, al azar.
-// Rivales: cada uno tiene su carácter (datos.js). Tres ases corren siempre bien y salen siempre 5.º, 10.º y 19.º; los demás cambian de una carrera a otra.
+// Rivales: cada uno tiene su carácter (datos.js) y cada carrera se sortea su día. Tres ases son los favoritos y salen siempre 5.º, 10.º y 19.º, pero también tienen carreras malas;
+// en las suyas, los inconstantes y los promedio a la alta pelean el podio. La Copa Leyenda tiene sus propios pilotos.
 // Gasolina: el tanque son 4 cuadros y un cuadro rinde justo una vuelta con un nitro (la vuelta gasta 0.92 y cada nitro 0.08). Pegado atrás de otro gastas 10 % menos. Son 5 vueltas:
 // ni ahorrando todo el camino alcanza para todas (4 / 0.828 + la reserva = 4.93). Una sola parada basta; los rivales también paran. Al quedarte seco avanzas despacio un 10 % de vuelta más.
-// Versiones: esta es la 2. La 1 está congelada en v1/ para las partidas que se jugaron con ella.
+// Versiones: esta es la 3. La 1 está congelada en v1/. La 2 son estas mismas reglas con los rivales de antes: crear(semilla, 2), que es lo que usa v2/. Solo cambian los días
+// de los rivales y quiénes corren la Copa Leyenda (caracterDe y pilotosDe); si algo más cambia, pruebas/ruta-neon.test.js avisa que las partidas de la 2 ya no se repiten igual.
 // Reglas de Genesis: todo el azar sale de azar(semilla); solo sumas, restas, multiplicaciones, divisiones y Math.floor/ceil/min/max/abs;
 // una acción como máximo por paso; 0 es «no hizo nada».
 // Acciones: 102…118 = posición del volante (110 al centro), como la manda la palanca; -1 y 1 = volante casi a tope (botones, teclas y mitades; al soltar mandan 110);
@@ -15,7 +17,7 @@
 // Conducir: el volante da velocidad de lado con inercia; las curvas empujan hacia afuera. Afuera del asfalto hay bordillo
 // (frena un poco), tierra (frena mucho) y una barrera: llegar fuerte es choque, rozarla es raspón.
 import { azar } from '../motor.js';
-import { MAPAS, AUTOS, COPAS, CARRERAS, ELIMINA, PILOTOS, CARACTER, ASES, curvaEn, largoMapa, barrera, formaPits, pitsEn, PIT_IN } from './datos.js';
+import { MAPAS, AUTOS, COPAS, CARRERAS, ELIMINA, PILOTOS, ASES, caracterDe, pilotosDe, curvaEn, largoMapa, barrera, formaPits, pitsEn, PIT_IN } from './datos.js';
 
 export const VOLANTE = 110, NIVELES = 8, NITRO = 2, FRENO = 3, SUELTA = 4, SEGUIR = 138, CIFRA = 200;
 export const ID = 'ruta-neon', ACCIONES = [-1, 1, NITRO, FRENO, SUELTA, SEGUIR];
@@ -81,8 +83,8 @@ export const ADORNOS = 9, CIFRAS = 4 + ADORNOS * 2, PREPARA_PASOS = 90; // cifra
 const DE_CARRERA = () => ({ cuentaT: 0, carreraT: 0, vol: 0, lat: 0, suelo: 0, carril: 1, x: 0, vel: 0, dist: -700, vidas: 3, gas: 100, seco: 0, turbo: 0, turboT: 0, inv: 0, freno: 0, adel: 0, racha: 0, rachaT: 0, largada: 0, arranqueT: 0, ahorra: 0, recta: 0,
   rebufo: 0, pts: 0, carga: 0, presa: -1, sinPresa: 0, resT: 0, resN: 0, sigue: 0, posFinal: 0, motivo: null, vuelta: 1, vueltaT: 0, mejorV: 0,
   pit: 0, pitT: 0, pitCaja: 0, pitSal: 0, pitCruce: 0, repT: 0, roceT: 0, roceLado: 0, choqueT: 0, choqueLado: 0 });
-export function crear(semilla) {
-  return { v: 2, r: azar(semilla), paso: 0, puntos: 0, fin: false, ultimo: null, fase: 'listo', faseT: 0, cifras: [],
+export function crear(semilla, v = 3) {
+  return { v, r: azar(semilla), paso: 0, puntos: 0, fin: false, ultimo: null, fase: 'listo', faseT: 0, cifras: [],
     modo: 0, copa: 0, ronda: 0, mapas: [0, 1, 2], mapa: 0, auto: 0, look: new Array(ADORNOS).fill(0), // modo 0 = campeonato, 1 = carrera rápida
     ...DE_CARRERA(), rivales: [], pos: RIVALES + 1,
     forma: [], vivos: PILOTOS.map((_, k) => k), fuera: [], // rivales que siguen en el campeonato y eliminados, del peor al mejor
@@ -108,7 +110,7 @@ function preparar(e, a) {
   // sorteo: 3 pistas distintas de las 6
   const bolsa = MAPAS.map((_, k) => k), sale = [];
   while (sale.length < CARRERAS) sale.push(bolsa.splice(Math.floor(e.r() * bolsa.length), 1)[0]);
-  e.mapas = e.modo === 0 ? sale : [e.mapa]; e.forma = PILOTOS.slice(0, ASES).map(() => (e.r() - 0.5) * RACHA); // cada campeonato, unos ases llegan mejor que otros
+  e.mapas = e.modo === 0 ? sale : [e.mapa]; e.forma = PILOTOS.slice(0, ASES).map(() => (e.r() - 0.5) * (e.v === 2 ? RACHA : 0.06)); // cada campeonato, unos ases llegan mejor que otros
   if (e.modo === 0) { ir(e, 'sorteo'); e.ultimo = 'sorteo'; } else { empezarCarrera(e); e.ultimo = 'elegir'; }
 }
 
@@ -131,12 +133,12 @@ const seguir = (e, a, tope) => e.faseT >= tope || ((a === NITRO || a === SEGUIR)
 
 // Parrilla: filas de 2, en escalón, detrás de la meta. Tú sales último. Salen de a dos: la primera fila arranca al empezar la cuenta
 // y cada fila 0.2 s después; tú, con el «¡YA!». Así el pelotón se estira y el carril del centro queda libre para rebasar.
-// Cada carrera se sortea cómo viene hoy cada rival, según su carácter; por eso sale más adelante o más atrás. Los ases vienen siempre bien y salen siempre de su lugar.
+// Cada carrera se sortea cómo viene hoy cada rival, según su carácter; por eso sale más adelante o más atrás. Los ases salen siempre de su lugar.
 // La velocidad de nadie depende de tu auto. Cada uno para en pits en la vuelta 2, 3 o 4.
 export const ENTRE_FILAS = 300, ESCALON = 120, SALE_CADA = 12, filasDe = (n) => Math.ceil(n / 2);
 export const RITMO = [18.4, 25.6], SORPRESA = 0.16, RACHA = 0.2; // velocidad de un rival en su peor y en su mejor día; cuánto mueve el azar los lugares de salida
 function parrilla(e) {
-  const hoy = e.vivos.map((k) => { const C = CARACTER[PILOTOS[k].es], h = Math.floor(e.r() * C.dias.length), D = C.dias[h], dia = D[0] + (D[1] - D[0]) * e.r() + (PILOTOS[k].extra || 0) + (e.forma[k] || 0); return { k, dia, fino: C.fino && !h ? 1 : 0, sale: PILOTOS[k].sale || 0, n: dia + (e.r() - 0.5) * SORPRESA }; });
+  const T = caracterDe(e), hoy = e.vivos.map((k) => { const C = T[PILOTOS[k].es], h = Math.floor(e.r() * C.dias.length), D = C.dias[h], dia = D[0] + (D[1] - D[0]) * e.r() + ((e.v === 2 ? PILOTOS[k].extra : PILOTOS[k].mas) || 0) + (e.forma[k] || 0); return { k, dia, fino: h < (C.fino || 0) ? 1 : 0, sale: PILOTOS[k].sale || 0, n: dia + (e.r() - 0.5) * SORPRESA }; });
   const orden = hoy.filter((o) => !o.sale).sort((a, b) => b.n - a.n || a.k - b.k); for (const o of hoy.filter((q) => q.sale).sort((a, b) => a.sale - b.sale)) orden.splice(o.sale - 1, 0, o); // los ases, a su lugar
   const ultima = filasDe(orden.length + 1) - 1, copa = COPAS[e.copa].ritmo;
   e.rivales = orden.map((o, i) => {
@@ -162,9 +164,9 @@ function raspon(e, lado, frena = 85) { // rozar de costado a otro auto frena poc
 export const PICA = [0.0026, 0.008, 2600, 1.06];
 const tapa = [0, 0, 0], ocupa = [0, 0, 0], justo = [0, 0, 0], pega = [0, 0, 0]; // carriles con alguien: cerca o adelante · en el tramo · donde cabría un as · al lado mismo
 function moverRivales(e, M) {
-  const L = largoMapa(M), R = e.rivales, n = R.length, copa = COPAS[e.copa].ritmo, acel = 0.34 * copa;
+  const L = largoMapa(M), R = e.rivales, n = R.length, copa = COPAS[e.copa].ritmo, acel = 0.34 * copa, T = caracterDe(e), P0 = pilotosDe(e);
   for (let i = 0; i < n; i += 1) {
-    const q = R[i], C = CARACTER[PILOTOS[q.k].es];
+    const q = R[i], C = T[P0[q.k].es];
     if (q.espera > 0) { q.espera -= 1; continue; } // en la parrilla, esperando su turno
     // pits de los rivales: entran en su vuelta, se detienen en su caja (cada uno un poco corrido) y salen
     if (q.pit === 0 && q.estado === 0) {
