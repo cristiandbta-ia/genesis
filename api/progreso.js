@@ -11,7 +11,8 @@ import { sumarMonedas, pagarConDorada, aLaBolsa, cobrarMonedas, leerMonedas } fr
 import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
 import { grupos } from './_lib/grupos.js';
-import { exportarCalabaza, decorativosDe, conColeccion } from './_lib/querencia.js';
+import { exportarCalabaza, conColeccion } from './_lib/querencia.js';
+import { coleccionDe } from './_lib/coleccion.js';
 import { nube } from './_lib/nube.js';
 import { rutaNeon } from './_lib/rutaneon.js';
 import { JUEGOS } from '../juegos/catalogo.js';
@@ -93,7 +94,7 @@ export default async function handler(req, res) {
       const n = nivelDe(s.xp);
       // Título: el que dio el equipo. Élite: el nivel que ganó jugando (C, B, A o S).
       const permisos = await permisosDe(u);
-      const sv = conColeccion(s, await decorativosDe(u.id)); // tus coleccionables también van en la repisa
+      const sv = conColeccion(s, await coleccionDe(u.id)); // tus coleccionables también van en la repisa
       return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), guia: guiaDeRoles(s) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
@@ -138,7 +139,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ activo: true, ok: true, avatar: s.avatar });
     } else if (b.accion === 'vitrina') {
       // Repisa y arma del perfil: solo objetos que tienes.
-      const extra = await decorativosDe(u.id);
+      const extra = await coleccionDe(u.id);
       s.vitrina = normalizarVitrina(b, conColeccion(s, extra));
       await guardar(u, s);
       return res.status(200).json({ activo: true, ok: true, vitrina: vitrinaDe(conColeccion(s, extra)) });

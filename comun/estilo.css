@@ -427,7 +427,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .gamer-icono{width:28px;height:28px;padding:5px;border-radius:50%;border:2px solid var(--linea);background:rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .gamer-icono svg{width:100%;height:100%;fill:none;stroke:#F3EAFF;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .vitrina-huecos{display:grid;grid-template-columns:repeat(3,52px);gap:8px;justify-content:center;margin:6px 0 8px}
-.vitrina-hueco{height:52px;border:2px solid var(--linea);border-bottom-width:4px;border-radius:6px;background:rgba(0,0,0,.25);font-size:26px;cursor:pointer}
+.vitrina-hueco{height:52px;padding:0;border:2px solid var(--linea);border-bottom-width:4px;border-radius:6px;background:rgba(0,0,0,.25);font-size:26px;cursor:pointer}
 .vitrina-hueco.elegido,.vitrina-objeto.elegido{border-color:#fff;box-shadow:0 0 0 2px var(--a1)}
 .vitrina-objetos{display:flex;flex-wrap:wrap;gap:6px}
 .vitrina-objeto{border:2px solid var(--linea);border-radius:999px;background:rgba(0,0,0,.25);color:inherit;padding:6px 10px;cursor:pointer}
@@ -568,8 +568,8 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* Coleccionables con dibujo (calabazas de Querencia con su medalla) */
-.gamer-hueco.con-dibujo svg{width:100%;height:auto;max-height:40px}
-.vitrina-hueco svg,.vitrina-dibujo svg{display:block;margin:auto}
+.gamer-hueco.con-dibujo svg,.gamer-hueco.con-dibujo img{width:100%;height:auto;max-height:40px;object-fit:contain}
+.vitrina-hueco svg,.vitrina-dibujo svg,.vitrina-hueco img,.vitrina-dibujo img{display:block;margin:auto}
 .vitrina-dibujo{display:inline-block;vertical-align:middle}
 
 /* Bazar: tarjeta de objeto con imagen, datos y pie con precio */

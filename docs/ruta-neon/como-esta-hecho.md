@@ -78,6 +78,8 @@ En una recta, con el volante quieto y el auto derecho, el nitro se carga solo mu
 ## Temporadas del garaje
 
 - `TEMPORADA` en `garaje.js` dice en qué lugar se guarda (`garaje2`, en la cuenta y en el teléfono). Al subirla, todos empiezan de cero. Lo de antes no se borra: queda como respaldo en su lugar de siempre.
+- El casco y la copa salen al perfil de Genesis: `llevar()` en `garaje.js` anota el día en `perfil`, `trofeosDe()` en `api/_lib/rutaneon.js` los da como objetos de la repisa y `api/_lib/coleccion.js` los junta con los de otros juegos. Su imagen está en `comun/img/trofeos/`, sacada del mismo dibujo del juego.
+- Ninguna caja se queda en nada: si sale repetida paga por rareza más un bono, y las de oro y leyenda dan neones siempre (`CAJAS` en `garaje.js`).
 - El teléfono manda su temporada en cada pedido. Una página abierta desde antes sigue viendo la suya, y cada partida se paga en la temporada de sus reglas.
 - Volumen, palanca y gráficos no se reinician; los consejos de la primera vez, sí.
 

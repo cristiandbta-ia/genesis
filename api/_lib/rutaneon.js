@@ -9,8 +9,11 @@
 //   POST /api/progreso { accion: 'ruta-elegir', auto }
 //   POST /api/progreso { accion: 'ruta-vestir', auto, look }
 //   POST /api/progreso { accion: 'ruta-abrir', caja }
+//   POST /api/progreso { accion: 'ruta-perfil', trofeo }                → lleva el casco o la copa al perfil de Genesis (y a la repisa, si hay lugar)
 //   POST /api/progreso { accion: 'ruta-adoptar', garaje }               → lo jugado sin cuenta en este teléfono, una vez y solo si cuadra
 import { sb } from './supabase.js';
+import { cambiarProgresoDe } from './progreso.js';
+import { HUECOS } from '../../comun/vitrina.js';
 import * as G from '../../juegos/ruta-neon/garaje.js';
 import { lugarFinal } from '../../juegos/ruta-neon/sim.js';
 
@@ -34,14 +37,31 @@ async function cambiar(u, t, f) {
   throw new Error('El garaje está ocupado.');
 }
 
+// Pone el trofeo en el primer lugar vacío de la repisa del perfil. Si está llena, queda entre tus objetos y lo acomodas tú.
+async function aLaRepisa(u, id) {
+  let puesto = false;
+  try {
+    await cambiarProgresoDe(u.id, (s) => { const v = s.vitrina || {}, d = Array.from({ length: HUECOS }, (_, k) => (Array.isArray(v.decoracion) && v.decoracion[k]) || null), k = d.indexOf(null); puesto = d.includes(id); if (!puesto && k >= 0) { d[k] = id; puesto = true; s.vitrina = { ...v, decoracion: d }; } return { xp: 0, insignias: [], detalle: [] }; });
+  } catch { return false; }
+  return puesto;
+}
+// Trofeos que alguien llevó a su perfil, como objetos de la repisa. Valen los de todas las temporadas. No se venden: son de la cuenta que los ganó.
+export async function trofeosDe(uid) {
+  try {
+    const filas = await sb(`guardados?select=datos&usuario_id=eq.${uid}&juego=eq.ruta-neon`), hay = new Set();
+    for (const f of filas) { let x = null; try { x = JSON.parse(f.datos); } catch { continue; } for (const k of Object.keys(G.normalizar(x).perfil)) hay.add(k); }
+    return Object.keys(G.TROFEOS).filter((k) => hay.has(k)).map((k) => ({ id: `ruta-${k}`, nombre: G.TROFEOS[k][0], icono: '', dibujo: { tipo: `ruta-${k}` }, descripcion: G.TROFEOS[k][1] }));
+  } catch { return []; }
+}
+
 export async function rutaNeon(req, res, u) {
   const b = req.body || {}, t = Number(b.temporada) === G.TEMPORADA ? G.TEMPORADA : 1, bien = (x) => res.status(200).json({ activo: true, ...x });
   try {
     if (b.accion === 'ruta-leer') { const { p, version } = await leer(u, t); return bien({ garaje: p, nuevo: !version }); }
     const hacer = { 'ruta-comprar': (p) => G.comprar(p, String(b.auto || ''), hoy()), 'ruta-elegir': (p) => G.elegir(p, String(b.auto || '')), 'ruta-vestir': (p) => G.vestir(p, String(b.auto || ''), b.look), 'ruta-abrir': (p) => G.abrir(p, Math.max(0, Math.floor(Number(b.caja) || 0))),
-      'ruta-adoptar': (p, version) => { if (version) return { error: 'Tu cuenta ya tiene garaje.' }; const x = G.normalizar(b.garaje); if (!G.cuadra(x)) return { error: 'Ese garaje no cuadra.' }; Object.assign(p, x); return { adoptado: true }; } }[b.accion];
+      'ruta-adoptar': (p, version) => { if (version) return { error: 'Tu cuenta ya tiene garaje.' }; const x = G.normalizar(b.garaje); if (!G.cuadra(x)) return { error: 'Ese garaje no cuadra.' }; Object.assign(p, x, { perfil: {} }); return { adoptado: true }; }, 'ruta-perfil': (p) => G.llevar(p, String(b.trofeo || ''), hoy()) }[b.accion];
     if (!hacer) return res.status(400).json({ error: 'Acción desconocida.' });
-    const { r, garaje } = await cambiar(u, t, hacer); return bien({ garaje, r, ...(r.error ? { error: r.error } : {}) });
+    const { r, garaje } = await cambiar(u, t, hacer); if (r.trofeo) r.puesto = await aLaRepisa(u, `ruta-${r.trofeo}`); return bien({ garaje, r, ...(r.error ? { error: r.error } : {}) });
   } catch { return res.status(200).json({ activo: false, error: 'No se pudo usar tu garaje.' }); }
 }
 

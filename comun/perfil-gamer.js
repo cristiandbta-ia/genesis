@@ -6,7 +6,7 @@ import { etiquetaDe, ROLES, PERSONAJES, INTERESES, etapaDe } from './progreso.js
 import { COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { portadaJuego } from './arte.js';
 import { avatarSVG } from './avatar.js';
-import { calabazaSVG } from '../multi/querencia/calabaza-svg.js';
+import { dibujoObjeto } from './dibujo-objeto.js';
 import { abrirEditorAvatar, abrirEditorVitrina } from './avatar-editor.js';
 import { nombreRed } from './redes.js';
 import { JUEGOS } from '../juegos/catalogo.js';
@@ -20,7 +20,7 @@ const el = (tag, props = {}, ...hijos) => {
 };
 const svg = (html, clase) => { const s = el('span', { className: clase }); s.innerHTML = html; return s; };
 
-// Repisa de 6 lugares (objetos decorativos) a la izquierda y el lugar del arma a la derecha. Aún no hay objetos ni armas: van vacíos.
+// Repisa de 6 lugares (objetos decorativos) a la izquierda y el lugar del arma a la derecha. Los objetos se ganan en los juegos; aún no hay armas.
 const ESPADA = '<svg viewBox="0 0 40 150" aria-hidden="true"><path d="M20 2 L25 12 L25 100 L15 100 L15 12 Z" /><path d="M4 100 H36 Q38 104 36 108 H4 Q2 104 4 100 Z" /><rect x="17" y="108" width="6" height="26" rx="2" /><circle cx="20" cy="140" r="6" /></svg>';
 // Íconos chicos para editar (solo en tu propio perfil).
 const BOLSA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none"/></svg>';
@@ -30,7 +30,7 @@ const vitrina = (p, editable = false) => {
   const repisa = el('div', { className: 'gamer-repisa', title: 'Tu repisa de objetos' },
     ...Array.from({ length: 6 }, (_, k) => {
       const o = objetos[k];
-      if (o && o.dibujo && o.dibujo.tipo === 'calabaza') { const h = el('span', { className: 'gamer-hueco lleno con-dibujo', title: o.descripcion || o.nombre }); h.innerHTML = calabazaSVG(o.dibujo, 40); return h; }
+      if (o && o.dibujo) { const h = el('span', { className: 'gamer-hueco lleno con-dibujo', title: o.descripcion || o.nombre }); h.innerHTML = dibujoObjeto(o.dibujo, 40); return h; }
       return el('span', { className: `gamer-hueco${o ? ' lleno' : ''}`, title: o?.descripcion || o?.nombre || 'Lugar vacío', textContent: o?.icono || '' });
     }));
   const arma = p.arma

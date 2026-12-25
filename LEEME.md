@@ -86,6 +86,7 @@ Arcade, monedas semanales, moneda dorada, repeticiones guardadas como acciones y
 ## Arte
 - Miniaturas: `node herramientas/miniaturas.mjs` dibuja la de cada juego en `comun/img/juegos/<id>.png` (640 × 480). Un juego puede traer la suya con `miniatura` en el catálogo. Después corre `node herramientas/paginas.mjs`: la misma imagen sale al compartir el enlace.
 - Persever Z (`ruta-neon`) se publica comprimido: el código que se edita está en `fuentes/ruta-neon/`. Después de cambiarlo corre `node herramientas/comprimir.mjs ruta-neon`. Nunca edites los `.js` de `juegos/ruta-neon/`.
+- Los premios de un juego que van a la repisa del perfil se suman en `api/_lib/coleccion.js` (hoy: calabazas de Querencia y casco y copa de Persever Z). Su dibujo sale de `comun/dibujo-objeto.js`.
 - Dentro de los juegos: `juegos/texturas.js` tiene fondos, figuras y naves en pixel art que usan los `dibujo.js`. Solo cambia lo que se ve, nunca las reglas.
 - Textos: cortos, de tú, y solo lo que el jugador necesita para jugar. En el catálogo, `lema` es la frase de la tarjeta y `ayuda` la del inicio de la partida.
 Paleta arcade propia, distinta del canal «Latinos juegan» y de los libros de Pixi. Neón violeta (elegida el 10 dic 2026): fondo #2A1A4A, panel #5B3A8C, magenta #FF3DCB, cian #2EE6E6, lima #7CFF4F, naranja #FF8A1F, texto #F3EAFF. Todo vive en variables de `comun/estilo.css`.
