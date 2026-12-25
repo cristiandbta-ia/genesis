@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Genesis",
+  "short_name": "Genesis",
+  "description": "Juegos arcade para jugar solo, en equipo o 1 contra 1.",
+  "lang": "es-MX",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#2A1A4A",
+  "theme_color": "#5B3A8C",
+  "icons": [
+    { "src": "/comun/img/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/comun/img/icono-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

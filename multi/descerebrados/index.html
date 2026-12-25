@@ -7,6 +7,11 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/comun/img/icono-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Genesis">
 <meta property="og:site_name" content="Genesis">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
@@ -19,7 +24,7 @@
 <meta name="theme-color" content="#121829">
 <link rel="stylesheet" href="/multi/descerebrados/css/estilo.css">
 </head>
-<body>
+<body data-llena="propia">
 <canvas id="escena" aria-label="Campo de batalla"></canvas>
 
 <!-- Íconos -->
@@ -100,5 +105,6 @@
 <div id="aviso" role="status" aria-live="polite"></div>
 <noscript>Este juego necesita JavaScript.</noscript>
 <script type="module" src="/multi/descerebrados/js/juego.js"></script>
+<script type="module" src="/comun/pantalla-completa.js"></script>
 </body>
 </html>
