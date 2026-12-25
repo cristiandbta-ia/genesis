@@ -1,5 +1,5 @@
 {
-  "activo": true,
+  "activo": false,
   "proveedor": "casa",
   "cada_partidas": 5,
   "banner": true,

@@ -88,7 +88,8 @@ body.rv{max-width:760px}
 .rv-etiquetas{display:flex;flex-wrap:wrap;gap:6px;margin:0}
 .rv-etiquetas span{font-size:13px;padding:4px 10px;border-radius:14px;background:var(--pantalla);color:var(--suave)}
 /* Publicidad: siempre marcada, nunca tapa el contenido. */
-.rv-anuncio{display:flex;flex-direction:column;gap:4px}
+.rv-anuncio{display:none} /* el espacio solo aparece cuando hay un anuncio que mostrar */
+.rv-anuncio.con-anuncio{display:flex;flex-direction:column;gap:4px}
 .rv-anuncio-etq{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave)}
 .rv-anuncio-cuerpo{min-height:72px;border:2px dashed var(--linea);border-radius:10px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:10px;text-align:center;font-size:14px;color:var(--suave)}
 .rv-anuncio-cuerpo a{font-weight:700}
