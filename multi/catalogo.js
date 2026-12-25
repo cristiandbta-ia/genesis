@@ -18,7 +18,7 @@ export const MULTI = [
   // Página propia con sus salas por código (hasta 4). En línea es gratis; costoLetal: 1 moneda por la competencia letal contra bots.
   // sinRegistro: no guarda repetición, puntaje ni experiencia. Su código se trae comprimido de su propio repositorio.
   { id: 'descerebrados', nombre: 'Descerebrados', tipo: 'equipo', min: 1, max: 4, genero: 'Artillería por turnos', lema: 'Apunta, dispara y rompe la tierra', color: '--a3', propia: true, costoLetal: 1, sinRegistro: true, miniatura: '/comun/img/juegos/descerebrados.jpg',
-    ayuda: 'Cuatro animales soldado y 9 armas. Juega contra bots o abre una sala para 4.' },
+    ayuda: 'Cuatro animales soldado y 9 armas. Juega contra bots, abre una sala para 4 o compite en el campeonato letal de 7 batallas.' },
   // Página propia en 3D (Three.js), con sus salas por código: no usa el motor de multi.js.
   { id: 'ajedrez', nombre: 'Ajedrez contrarreloj', tipo: 'duelo', min: 2, max: 2, genero: 'Estrategia', lema: '30 segundos por jugada', color: '--a3', propia: true,
     ayuda: 'Ajedrez clásico en 3D. Tienes 30 segundos por jugada.' },
