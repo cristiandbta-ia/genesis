@@ -119,13 +119,13 @@ Son tiempos del piloto automático: una persona puede tardar más. Conviene ajus
 
 | Pedido | Cómo quedó |
 |---|---|
-| Misión del QUETZAL | 1500 rebases y 500 rebufos (antes 1300 rebufos). Baja 25 %. La del MAMUT sigue en 1800 rebases. |
+| Misión del QUETZAL | 1500 rebases y 500 rebufos (antes 1300 rebufos). Baja 25 %. La del MAMUT bajó a 1200 rebases (antes 1800), porque el descuento llegaba tarde. |
 | Monedas en las dos mejores cajas | Oro: de 150 a 300 neones. Leyenda: de 400 a 800. Siempre, además del adorno. |
 | Si sale repetida | Paga según la rareza (20, 40, 80, 150, 300 o 600) más un bono según la caja (40, 80, 150, 250 o 500). Ninguna caja se queda en nada. |
 | Casco y copa al perfil | En MISIONES Y VITRINA, «LLEVAR A MI PERFIL». Va al primer lugar vacío de la repisa; si está llena, queda entre tus objetos. En el juego también se queda. Pide cuenta, y el servidor revisa que lo hayas ganado. No se vende en el Bazar. |
 
 - Medido con el piloto (6 cuentas, abriendo todas las cajas): la misión del QUETZAL se cumple en 1.7 h (antes 4.6) y el auto se compra en 6.6 h (antes 7.0). Lo que tarda es juntar el dinero.
-- **Por decidir:** con las monedas de las cajas el MAMUT se compra en 1.3 h, antes de cumplir sus 1800 rebases (1.5 h). En las 6 cuentas el descuento llegó tarde.
+- **Misión del MAMUT:** Cristian aprobó bajarla a 1200 rebases («Si, baja a 1200 y aplica a oficial»). Se cumple en 1.1 h y el auto se compra en 1.3 h: el descuento llega a tiempo en las 6 cuentas. Con los rivales nuevos, el QUETZAL se compra en 6.4 h.
 
 ## Ronda del 25 de diciembre de 2026, segunda parte (rivales)
 

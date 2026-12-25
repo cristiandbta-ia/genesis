@@ -30,7 +30,7 @@ export const N_ADORNOS = RANURAS.reduce((s, r) => s + r.cosas.filter((c) => c[1]
 export const PRECIOS = { colibri: 0, neon: 900, ocelote: 2000, jabali: 5000, mamut: 15000, quetzal: 130000 };
 export const MISIONES = [
   { id: 'primeros', auto: 'neon', nombre: 'PRIMEROS PASOS', pide: { rebases: 100, rebufos: 40 }, baja: 10 }, // unos 2 campeonatos, lo mismo que juntar sus 900 neones
-  { id: 'rebases', auto: 'mamut', nombre: 'REBASA', pide: { rebases: 1800 }, baja: 20 }, // unas 2 h de juego
+  { id: 'rebases', auto: 'mamut', nombre: 'REBASA', pide: { rebases: 1200 }, baja: 20 }, // cerca de 1 h de juego
   { id: 'rebufos', auto: 'quetzal', nombre: 'DOMINA LA RUTA', pide: { rebases: 1500, rebufos: 500 }, baja: 25 }, // 25-dic-2026: antes, 1300 rebufos
 ];
 // Premio en neones por lugar en el campeonato (con 30, 25 y 20 autos: del 21.º al 30.º son los eliminados) y extra por podio en cada carrera.
