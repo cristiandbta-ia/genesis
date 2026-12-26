@@ -72,7 +72,7 @@ function escena(e, f, pasoVivo) {
     const x = enX(o.x), y = Y(o.z) + Math.round(Math.sin(t / 14 + o.x / 40) * 1.4); if (x < -20 || x > ANCHO + 20 || o.tomada) continue;
     if (o.escudo) { brilla(x, y, 26, '#2ee6e6', 0.7); b.drawImage(escudoQ(), x - 13, y - 14); continue; }
     if (o.valor > 1) { brilla(x, y, 20, '#ff5ac8', 0.6); const q = gemaQ(Math.floor(t / 7) % 4); b.drawImage(q, x - 10, y - 10); continue; }
-    if (o.guia === 'salta' || o.guia === 'doble') { b.strokeStyle = o.guia === 'doble' ? '#7af6f6' : '#ffffff'; b.lineWidth = 2; const r = 11 + Math.round(Math.sin(t / 7) * 1.4); b.beginPath(); b.arc(x, y, r, 0, 7); b.stroke(); }
+    if (o.guia === 'salta' || o.guia === 'doble') flechas(b, x, y - 13 + Math.round(Math.sin(t / 7) * 1.4), o.guia === 'doble' ? 2 : 1);
     b.drawImage(fichaQ(Math.floor(t / 6 + o.x / 50) % 6), x - 8, y - 8);
   }
   // Habitantes
@@ -132,6 +132,12 @@ function sucesos(e, t, X, Y) {
 function ampliar(g) { g.imageSmoothingEnabled = false; g.drawImage(lona, 0, 0, ANCHO, ALTO); g.imageSmoothingEnabled = true; }
 
 // ---------- Números y letreros (nítidos) ----------
+// Guía de salto: flecha verde hacia arriba (dos si toca doble salto). Sin anillo, para que no se confunda con los bordes de los obstáculos.
+function flechas(g, x, y, n) {
+  for (let k = 0; k < n; k += 1) for (const [borde, color] of [[1, '#120a26'], [0, '#7cff4f']]) {
+    g.fillStyle = color; for (let i = 0; i < 8; i += 1) { const yy = y - k * 9 - 8 + i; g.fillRect(x - i - 1 - borde, yy - borde, 3 + borde * 2, 3 + borde * 2); g.fillRect(x + i - 1 - borde, yy - borde, 3 + borde * 2, 3 + borde * 2); }
+  }
+}
 function letra(g, f, t, x, y, tam, color, al = 'left', borde = 4) { g.font = `${tam}px ${f}`; g.textAlign = al; g.textBaseline = 'top'; g.lineJoin = 'round'; g.lineWidth = borde; g.strokeStyle = '#120a26'; if (borde) g.strokeText(t, x, y); g.fillStyle = color; g.fillText(t, x, y); g.textAlign = 'left'; }
 function tablero(g, e, C, f) {
   letra(g, f, String(e.puntos), 14, 12, 24, '#eaff8a');
