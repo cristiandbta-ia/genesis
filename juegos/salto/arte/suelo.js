@@ -2,7 +2,7 @@
 import { Lamina, trama, luz, mezcla, tinte, azarEn, limite, ruido, halo } from './pincel.js';
 import { ESCENARIOS, piezasDe } from './escenarios.js';
 import { nivelEn } from '../sim.js';
-export const ANCHO_T = 64; const HONDO = 200, N = tinte('#120a26');
+export const ANCHO_T = 64; const HONDO = 320, N = tinte('#120a26');
 
 // ---------- Láminas de cada mundo, listas una sola vez ----------
 const LISTOS = {};
@@ -45,11 +45,13 @@ function columnas(e, m, x0, n) {
   }
   return { H, C, D, U };
 }
-function forjar(e, m, idx) {
+// Se forja por partes (12 columnas por cuadro) para que correr nunca se trabe; si hace falta ya, se termina de un jalón.
+function* forjar(e, m, idx) {
   const M = 5, n = ANCHO_T + M * 2, x0 = idx * ANCHO_T - M, { H, C, D, U } = columnas(e, m, x0, n);
   let lo = 1e9, hi = -1e9, tun = false; for (let k = 0; k < n; k += 1) { lo = Math.min(lo, U[k]); hi = Math.max(hi, U[k]); if (C[k]) tun = true; }
   const arriba = Math.ceil(tun ? hi + 640 : hi + 12), abajo = Math.floor(lo - HONDO), alto = arriba - abajo, L = new Lamina(ANCHO_T, alto), px = L.px, { roca, costra, muro } = m, T = m.E.tunel, filoL = luzDe(m, 1.35), raya = m.E.linea ? tinte(m.E.linea) : N;
   for (let c = 0; c < ANCHO_T; c += 1) {
+    if (c && c % 12 === 0) yield null;
     const k = c + M, x = x0 + k, h = H[k], hr = Math.round(h), u = ((x % 256) + 256) % 256;
     // Piso
     if (h > -9000) {
@@ -90,11 +92,16 @@ function forjar(e, m, idx) {
 const luzDe = (m) => tinte(m.E.tunel.luz);
 const CACHES = new WeakMap();
 const cacheDe = (e) => { let c = CACHES.get(e); if (!c || c.mundo !== e.mundo) { c = { mundo: e.mundo, t: new Map(), islas: new WeakMap() }; CACHES.set(e, c); } return c; };
+function labrar(e, m, c, i, ya) {
+  if (!c.obra || c.obra.i !== i) c.obra = { i, g: forjar(e, m, i) };
+  let p; do p = c.obra.g.next(); while (ya && !p.done); if (!p.done) return null;
+  c.obra = null; c.t.set(i, p.value); return p.value;
+}
 // Dibuja el camino visible. X: posición del mundo en el borde izquierdo; Y(z): altura → pantalla.
 export function camino(g, e, m, X, Y) {
   const c = cacheDe(e), a = Math.floor(X / ANCHO_T), b = Math.floor((X + 360) / ANCHO_T);
-  for (let i = a; i <= b; i += 1) { let t = c.t.get(i); if (!t) { t = forjar(e, m, i); c.t.set(i, t); } g.drawImage(t.q, i * ANCHO_T - X, Y(t.arriba)); }
-  if (!c.t.has(b + 1) && e.hasta > (b + 2) * ANCHO_T + 8) c.t.set(b + 1, forjar(e, m, b + 1)); // el que sigue, por adelantado
+  for (let i = a; i <= b; i += 1) { let t = c.t.get(i); if (!t) t = labrar(e, m, c, i, true); g.drawImage(t.q, i * ANCHO_T - X, Y(t.arriba)); }
+  for (let i = b + 1; i <= b + 2; i += 1) if (!c.t.has(i)) { if (e.hasta > (i + 1) * ANCHO_T + 8) labrar(e, m, c, i, false); break; } // los que siguen, por adelantado
   for (const i of c.t.keys()) if (i < a - 1 || i > b + 3) c.t.delete(i);
 }
 // Islas y plataformas: la misma costra y roca, con la base redondeada.

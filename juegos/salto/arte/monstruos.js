@@ -31,6 +31,10 @@ export const MONSTRUOS = {
       L.bola(24, 22, 11, 8, R.metal, B); L.bola(14, 16, 6.6, 6.2, R.metal, B); L.poli([[9, 16], [2, 18.5], [9, 20]], R.oro, 0.7, B); L.r(9, 13, 6, 3, T('#ff3d6a')); L.r(9, 13, 2, 1, T('#ffd0dc')); L.l(16, 10, 18, 5, R.metal[1]); L.bola(18, 5, 1.6, 1.6, R.baya);
       L.hueso(23, 19, 33, 19 + a * 12, 4.4, 1.6, R.metal, B); L.r(20, 27, 6, 2, R.cian[2]); L.l(22, 30, 21, 34, R.nar[1]); L.l(27, 30, 26, 34, R.nar[1]);
     }),
+    rasante: () => forma(46, 34, 6, (L, f) => { // foco con hélice que ronda las azoteas
+      const s = Math.sin(f * TAU) * 1.4, a = Math.abs(Math.cos(f * TAU)) * 13 + 3; L.r(22, 5 + s, 2, 6, R.metal[1]); L.poli([[23 - a, 4 + s], [23, 3 + s], [23 + a, 4 + s], [23, 6 + s]], R.metal, 0.85, B); L.poli([[34, 17 + s], [43, 12 + s], [43, 24 + s], [34, 21 + s]], R.mag, 0.4, B);
+      L.bola(23, 19 + s, 13.4, 9.6, R.negro, B); L.bola(23, 16.6 + s, 11, 5.4, R.metal); L.bola(14, 20 + s, 7, 6.6, R.cian, B); L.bola(13, 19.4 + s, 4, 3.8, [R.cian[3], T('#ffffff')]); L.r(11, 18 + s, 3, 4, N); ceja(L, 9, 12 + s, 8, 2); L.r(26, 23 + s, 7, 2, R.mag[2]);
+    }),
     bajo: () => forma(38, 40, 1, (L) => { // cono de obra
       L.poli([[3, 39], [6, 33], [32, 33], [35, 39]], R.nar, 0.5, B); L.poli([[8, 34], [16, 6], [22, 6], [30, 34]], R.nar, (x) => 0.86 - (x - 8) / 34, B); L.poli([[11.2, 26], [13.6, 18], [24.6, 18], [26.8, 26]], R.crema, (x) => 1 - (x - 10) / 34); L.poli([[15, 12], [16, 8], [22, 8], [23.2, 12]], R.crema, 0.7); L.bola(19, 6, 3, 2.6, R.baya, B); L.r(18, 5, 1, 1, T('#ffffff'));
     }),
@@ -83,6 +87,14 @@ export const MONSTRUOS = {
     colgante: (h) => forma(34, h + 2, 1, (L) => { cristal2(L, 9, 12, h * 0.55); cristal2(L, 25, 12, h * 0.7); cristal2(L, 17, 17, h); }),
   },
   dunas: {
+    andante: () => forma(48, 42, 6, (L, f) => { // escarabajo de turquesa y oro
+      const b = Math.abs(Math.sin(f * TAU)) * 1.4; patas(L, [14, 23, 33], 41, f, R.madera, 5, 2); L.bola(28, 24 - b, 15.4, 12.6, R.turq, B); L.poli([[13, 28 - b], [43, 28 - b], [40, 34 - b], [16, 34 - b]], R.madera, 0.5, B); L.l(21, 13 - b, 24, 27 - b, R.turq[0]); L.l(34, 13 - b, 34, 27 - b, R.turq[0]);
+      for (const [x, y, r] of [[28, 17, 2.6], [39, 21, 2.2], [28, 24, 2]]) L.bola(x, y - b, r, r, R.oro, B); L.bola(12, 25 - b, 7.4, 7, R.oro, B); L.hueso(9, 19 - b, 3, 11 - b, 2.4, 1.6, R.oro, B); L.hueso(3, 11 - b, 7, 7 - b, 1.6, 1.2, R.oro, B); ojo(L, 9.6, 23 - b, 2.8); ojo(L, 15.6, 23 - b, 2.8); ceja(L, 7, 19 - b, 4, 1.6); ceja(L, 18, 19 - b, -4, 1.6); L.r(9, 29 - b, 6, 2, N);
+    }),
+    rasante: () => forma(50, 36, 6, (L, f, k) => { // chapulín planeador
+      const a = k % 2 ? 1 : -1; for (const [x, v] of [[27, 0.45], [23, 0.75]]) L.poli([[x, 15], [x + 8, 12 - a * 9], [x + 20, 9 - a * 7], [x + 17, 15 - a * 2]], R.rosa, v, B); L.hueso(20, 19, 42, 22, 5, 2, R.cactus, B); for (let q = 0; q < 4; q += 1) L.l(24 + q * 4, 16 + q * 0.6, 23 + q * 4, 23, R.cactus[1]); L.hueso(26, 22, 33, 30, 2.2, 1.6, R.cactus, B); L.hueso(33, 30, 43, 27, 1.6, 1.2, R.cactus, B);
+      L.bola(14, 17, 7, 6.6, R.cactus, B); ojo(L, 11, 14.6, 3.4, '#fff0a0'); L.l(16, 11, 21, 4, R.cactus[3]); L.l(13, 11, 14, 3, R.cactus[3]); L.l(9, 21, 14, 21, N);
+    }),
     rodante: () => forma(38, 38, 8, (L, f) => { // armadillo hecho bola
       const g = -f * TAU; L.bola(19, 20, 16.6, 16.4, R.arena, B); for (let k = 0; k < 7; k += 1) { const a = g + (k / 7) * TAU; L.l(19 + Math.cos(a) * 6, 20 + Math.sin(a) * 6, 19 + Math.cos(a + 0.35) * 15.6, 20 + Math.sin(a + 0.35) * 15.6, R.arena[0]); L.p(19 + Math.cos(a + 0.6) * 12, 20 + Math.sin(a + 0.6) * 12, R.arena[4]); L.p(20 + Math.cos(a + 0.6) * 12, 20 + Math.sin(a + 0.6) * 12, R.arena[4]); } L.bola(19 + Math.cos(g) * 5, 20 + Math.sin(g) * 5, 6, 6, R.crema, B); L.r(18 + Math.cos(g - 0.5) * 6, 19 + Math.sin(g - 0.5) * 6, 2, 2, N); L.poli([[19 + Math.cos(g + 0.9) * 8, 20 + Math.sin(g + 0.9) * 8], [19 + Math.cos(g + 1.3) * 12, 20 + Math.sin(g + 1.3) * 12], [19 + Math.cos(g + 1.6) * 8, 20 + Math.sin(g + 1.6) * 8]], R.rosa, 0.7, B);
     }),
@@ -102,6 +114,10 @@ export const MONSTRUOS = {
     andante: () => forma(46, 44, 6, (L, f) => { // Tizón
       const b = Math.abs(Math.sin(f * TAU)) * 2; patas(L, [16, 29], 43, f, R.roca, 5, 3); for (let k = 0; k < 5; k += 1) { const x = 12 + k * 5.4, h = 7 + Math.sin(f * TAU * 2 + k * 2) * 3.4 + (k % 2) * 3; L.poli([[x - 3.4, 13 - b], [x + 1, 12 - b - h], [x + 4, 13 - b]], R.lava, 0.72); L.poli([[x - 1.6, 13 - b], [x + 0.8, 13 - b - h * 0.5], [x + 2.4, 13 - b]], R.lava, 0.95); }
       L.bola(22, 24 - b, 15.4, 13.4, R.roca, B); for (const p of [[[28, 14], [31, 21], [27, 26], [32, 33]], [[17, 34], [21, 30], [25, 35]], [[31, 21], [37, 23]]]) for (let k = 0; k + 1 < p.length; k += 1) L.l(p[k][0], p[k][1] - b, p[k + 1][0], p[k + 1][1] - b, R.lava[2]); L.poli([[8, 21 - b], [16, 23 - b], [15, 27 - b], [9, 26 - b]], R.lava, 0.9, B); L.poli([[19, 23 - b], [27, 20 - b], [27, 25 - b], [20, 27 - b]], R.lava, 0.9, B); L.r(11, 24 - b, 2, 2, N); L.r(22, 23 - b, 2, 2, N); L.poli([[11, 30 - b], [23, 30 - b], [20, 33 - b], [13, 33 - b]], R.lava, 0.6, B);
+    }),
+    volador: () => forma(56, 42, 6, (L, f) => { // pájaro de brasa
+      const a = Math.sin(f * TAU), ala = (d, v) => { L.poli([[24, 21], [33, 20 - d * 13], [45, 17 - d * 17], [40, 23 - d * 9], [46, 25 - d * 8], [34, 27]], R.roca, v, B); L.l(27, 21, 41, 19 - d * 14, R.lava[1]); L.l(29, 24, 42, 24 - d * 8, R.lava[2]); }; ala(a, 0.35); L.poli([[34, 22], [51, 17 + a * 2], [47, 23 + a], [54, 27 + a * 2], [35, 28]], R.lava, (x) => 0.95 - (x - 34) / 30, B);
+      L.bola(26, 24, 11, 7.8, R.roca, B); L.bola(15, 17, 7, 6.6, R.roca, B); L.poli([[10, 16], [2, 20], [10, 21]], R.lava, 0.8, B); L.poli([[14, 11], [17, 3 - a], [19, 11]], R.lava, 0.75, B); L.r(11, 14, 4, 3, R.lava[3]); L.r(11, 15, 2, 2, N); L.l(21, 27, 30, 29, R.lava[2]); ala(-a, 0.8);
     }),
     rodante: () => forma(42, 42, 8, (L, f) => { const g = -f * TAU; for (let k = 0; k < 6; k += 1) L.bola(26 + k * 2, 18 - k * 1.4 + Math.sin(f * TAU * 2 + k) * 1.6, 13 - k * 1.7, 11 - k * 1.5, R.lava.slice(0, 5 - Math.min(3, k >> 1)), { base: 0.75 - k * 0.1 }); L.bola(19, 24, 15.6, 15.4, R.roca, B); for (let k = 0; k < 5; k += 1) { const a = g + k * 1.26; L.l(19 + Math.cos(a) * 3, 24 + Math.sin(a) * 3, 19 + Math.cos(a + 0.4) * 9, 24 + Math.sin(a + 0.4) * 9, R.lava[3]); L.l(19 + Math.cos(a + 0.4) * 9, 24 + Math.sin(a + 0.4) * 9, 19 + Math.cos(a) * 14, 24 + Math.sin(a) * 14, R.lava[2]); } }),
     rasante: () => forma(48, 34, 6, (L, f) => { // chispa
@@ -129,7 +145,7 @@ export const MONSTRUOS = {
     alto: () => forma(40, 68, 1, (L) => { // castillo de fuegos artificiales
       for (const x of [8, 31]) L.l(x, 66, 19 + (x > 19 ? 2 : 0), 8, R.madera[2], 2); for (let y = 14; y < 66; y += 9) { const w = (y - 6) * 0.2; L.l(19 - w, y, 21 + w, y, R.madera[1], 1); L.l(19 - w, y, 21 + w, y + 8, R.madera[1]); } const rueda = (y, r, c) => { L.bola(20, y, r, r, R[c], B); L.bola(20, y, r - 3, r - 3, R.negro); for (let k = 0; k < 8; k += 1) { const a = k * 0.785; L.l(20, y, 20 + Math.cos(a) * (r - 1), y + Math.sin(a) * (r - 1), R[k % 2 ? 'oro' : c][3]); } L.bola(20, y, 2, 2, R.crema); }; rueda(50, 12, 'rosa'); rueda(29, 9.4, 'turq'); rueda(12, 7, 'oro'); L.r(19, 1, 2, 5, R.nar[2]);
     }),
-    resorte: () => forma(46, 34, 3, (L, f, k) => { const a = [0, 6, -3][k]; for (const [x, r] of [[10, 8], [36, 8], [23, 10]]) L.bola(x, 25 + a * 0.4, r, r * 0.8, R.nube, B); L.bola(23, 16 + a, 18, 8 - a * 0.3, R.nube, B); L.bola(14, 14 + a, 7, 5, R.nube); L.poli([[8, 14 + a], [38, 14 + a], [36, 18 + a], [10, 18 + a]], R.rosa, (i) => (Math.floor(i / 4) % 2 ? 0.7 : 0.95)); L.r(16, 22 + a * 0.5, 2, 3, N); L.r(27, 22 + a * 0.5, 2, 3, N); L.r(20, 25 + a * 0.5, 5, 1, N); }),
+    resorte: () => forma(46, 34, 3, (L, f, k) => { const a = [0, 6, -3][k]; for (const [x, r] of [[10, 8], [36, 8], [23, 10]]) L.bola(x, 25 + a * 0.4, r, r * 0.8, R.turq, B); L.bola(23, 16 + a, 18, 8 - a * 0.3, R.nube, B); L.bola(14, 14 + a, 7, 5, R.nube); L.poli([[8, 14 + a], [38, 14 + a], [36, 18 + a], [10, 18 + a]], R.rosa, (i) => (Math.floor(i / 4) % 2 ? 0.7 : 0.95)); L.r(16, 22 + a * 0.5, 2, 3, N); L.r(27, 22 + a * 0.5, 2, 3, N); L.r(20, 25 + a * 0.5, 5, 1, N); }),
     colgante: (h) => forma(34, h + 2, 1, (L) => { L.r(16, 0, 2, h - 30, R.rosa[1]); L.poli([[17, h - 33], [29, h - 24], [29, h - 11], [17, h - 5], [5, h - 11], [5, h - 24]], R.rosa, (x, y) => 0.3 + (Math.floor((y - h) / 4) % 2 ? 0.45 : 0.15), B); L.bola(17, h - 18, 5, 5, R.oro, B); for (const x of [8, 13, 18, 23]) L.r(x, h - 7, 2, 7, R.turq[2]); }),
   },
 };
