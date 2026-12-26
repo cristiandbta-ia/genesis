@@ -52,7 +52,7 @@ const menuAbierto = () => (jugando && enCurso && pantalla.zonas && pantalla.zona
 function accion(a, seguro = false) { if (jugando && a && (cola.length < 4 || seguro)) cola.push(a); } // seguro: soltar un botón nunca se pierde
 for (const c of info.controles) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'boton secundario'; b.textContent = c.etiqueta; b.setAttribute('aria-label', c.aria);
-  b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (c.soltar) try { b.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } accion(c.accion); });
+  b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (pausa) return; if (c.soltar) try { b.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } accion(c.accion); });
   // Botones que se mantienen presionados (notas largas de Ritmo): al soltar avisan al juego. El dedo puede moverse un poco
   // fuera del botón sin cortar la nota (el botón captura el dedo hasta que lo levantas).
   if (c.soltar) for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => accion(c.soltar));
@@ -96,7 +96,7 @@ document.addEventListener('keydown', (ev) => {
   if (pantalla.pausa && jugando && (ev.key === 'Escape' || ev.key === 'p')) { ev.preventDefault(); if (pausa) seguirPausa(); else pausar(); return; }
   const zonas = menuAbierto();
   const a = zonas ? zonas.find((z) => z.tecla === ev.key)?.accion ?? TECLAS_MENU[ev.key] : TECLAS[info.toque][ev.key];
-  if (a !== undefined && jugando) { ev.preventDefault(); if (!ev.repeat) accion(a); }
+  if (a !== undefined && jugando) { ev.preventDefault(); if (!ev.repeat && !pausa) accion(a); } // en pausa nada se guarda para después
 });
 document.addEventListener('keyup', (ev) => { const a = TECLAS[info.toque][ev.key]; const c = info.controles.find((x) => x.accion === a); if (c?.soltar && jugando) accion(c.soltar, true); });
 
@@ -309,7 +309,7 @@ function esperarToque(titulo, texto, boton, conDorada = false, doradaLibre = dor
     $('inicio').classList.remove('oculto'); $('final').classList.add('oculto'); $('clip').classList.add('oculto');
     $('empezar').onclick = () => { $('inicio').classList.add('oculto'); encenderSonido(); listo(); };
     // Portada animada (opcional): el juego la dibuja detrás del botón hasta que empieza la partida.
-    if (pantalla.portada) { $('inicio').classList.add('con-portada'); animar((ahora) => { pantalla.portada(g, C, fuente, ahora); return true; }).catch(() => {}); }
+    if (pantalla.portada) { $('inicio').classList.add('con-portada'); $('inicio-titulo').classList.toggle('solo-lector', titulo === info.nombre.toUpperCase()); animar((ahora) => { pantalla.portada(g, C, fuente, ahora); return true; }).catch(() => {}); }
     // La moneda dorada se puede usar en cualquier máquina rankeable.
     let b = $('usar-dorada');
     if (conDorada && info.rankeable && !ninos && doradaLibre) {
@@ -353,15 +353,15 @@ function resumen(e) {
   return '';
 }
 // Un botón con precio: el texto, el ícono de la plata y el número (sin la palabra «de plata»).
-function conPrecio(nodo, texto, n = 1) {
-  nodo.textContent = `${texto} · `;
+function conPrecio(nodo, texto, n = 1) { nodo.textContent = `${texto} · `; nodo.append(cifraDePlata(n)); }
+function cifraDePlata(n) {
   const c = document.createElement('span'); c.className = 'cifra-moneda';
   const i = document.createElement('span'); i.className = 'ico-moneda'; i.setAttribute('aria-hidden', 'true');
   const b = document.createElement('b'); b.textContent = String(n);
   const l = document.createElement('span'); l.className = 'solo-lector'; l.textContent = ' de plata';
-  c.append(i, b, l); nodo.append(c);
+  c.append(i, b, l); return c;
 }
-const saldo = (n = bolsa().saldo) => { $('modo').textContent = `${n} de plata`; actualizarBarra({ monedas: n }); };
+const saldo = (n = bolsa().saldo) => { $('modo').replaceChildren(cifraDePlata(n)); actualizarBarra({ monedas: n }); };
 
 // ---------- Servidor: semilla firmada y Gran Tabla ----------
 async function pedirPartida(m) {

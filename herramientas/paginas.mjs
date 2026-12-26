@@ -39,7 +39,7 @@ for (const j of JUEGOS.filter((x) => !x.propia)) { // propia: la página del jue
 <main class="juego">
 <p class="etiqueta" id="titulo">${j.nombre.toUpperCase()}</p>
 <div class="pantalla">
-<canvas id="lienzo" width="360" height="640" role="img" aria-label="Juego ${j.nombre}"></canvas>
+<canvas id="lienzo" width="${j.nitido ? 720 : 360}" height="${j.nitido ? 1280 : 640}" role="img" aria-label="Juego ${j.nombre}"></canvas>
 <div class="inicio oculto" id="inicio">
 <p class="etiqueta" id="inicio-titulo"></p>
 <p id="inicio-texto"></p>
