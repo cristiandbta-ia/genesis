@@ -122,14 +122,20 @@ function avatar(nombre, juego) {
   else a.style.background = `hsl(${tono(nombre)} 70% 45%)`;
   a.setAttribute('aria-hidden', 'true'); return a;
 }
-function premioTexto(p) {
-  if (!p) return '';
-  const n = (x) => x.toLocaleString('es-MX');
-  return [p.monedas && `${n(p.monedas)} de plata`, `${n(p.xp)} XP`, p.doradas && `${p.doradas} ${p.doradas === 1 ? 'dorada' : 'doradas'}`].filter(Boolean).join(' · ');
+// El premio de un lugar, en cifras con su moneda (plata, XP y doradas). «clase»: cómo se acomoda.
+function premioCifras(p, clase) {
+  if (!p) return null;
+  const cifra = (n, icono, nombre) => el('span', { className: 'premio-cifra' }, ...(icono ? [el('span', { className: icono })] : []), n.toLocaleString('es-MX'), icono ? el('span', { className: 'solo-lector', textContent: ` ${nombre}` }) : ` ${nombre}`);
+  const lista = [p.monedas && cifra(p.monedas, 'ico-moneda', 'de plata'), p.xp && cifra(p.xp, '', 'XP'), p.doradas && cifra(p.doradas, 'dorada', p.doradas === 1 ? 'dorada' : 'doradas')].filter(Boolean);
+  return lista.length ? el('span', { className: clase }, el('span', { className: 'solo-lector', textContent: 'Premio: ' }), ...lista) : null;
 }
+const PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7-4.5z" fill="currentColor"/></svg>';
+// Fechas de la base (2026-12-01) como se leen: 1 de diciembre de 2026.
+const fechaLarga = (f) => new Date(`${String(f).slice(0, 10)}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
 function verPartida(t, f, juego) {
   if (!(f.id && (f.de || t.de))) return null;
-  const ver = el('a', { href: `/juegos/${juego}/?modo=ver&de=${f.de || t.de}&id=${f.id}`, textContent: 'Ver', className: 'ver' });
+  const ver = el('a', { href: `/juegos/${juego}/?modo=ver&de=${f.de || t.de}&id=${f.id}`, className: 'ver' });
+  ver.innerHTML = PLAY; ver.append(el('span', { textContent: 'Ver' }));
   ver.setAttribute('aria-label', `Ver la partida de ${t.tipo === 'personal' ? nombreDe(juego) : f.nombre_visible || 'Jugador'}`);
   return ver;
 }
@@ -144,45 +150,55 @@ function filasTabla(c, t, vacio) {
     c.append(v); return;
   }
   const personal = t.tipo === 'personal'; const yo = personal ? null : miNombre();
-  const meta = (f, juego) => {
-    const partes = [];
-    if (!personal && etiquetaDe(f.titulo, f.elite)) partes.push(etiquetaDe(f.titulo, f.elite));
-    if (f.creado) partes.push(new Date(f.creado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: '2-digit' }));
-    if ((f.version || 1) < ((juegoPorId(juego) || {}).version || 1)) partes.push('reglas anteriores');
-    return partes.join(' · ');
+  // Una partida con reglas de antes lleva un asterisco y la nota va al final de la tabla.
+  let deAntes = false;
+  const fecha = (f, juego) => {
+    const antes = (f.version || 1) < ((juegoPorId(juego) || {}).version || 1); if (antes) deAntes = true;
+    const d = f.creado ? new Date(f.creado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: '2-digit' }) : '';
+    return antes ? `${d}*` : d;
   };
+  const etiqueta = (f) => (personal ? '' : etiquetaDe(f.titulo, f.elite).replace(/Élite /, 'Élite\u00a0'));
   const nombre = (f, juego) => (personal ? nombreDe(juego) : f.nombre_visible || 'Jugador');
+  const cifra = (n) => Number(n).toLocaleString('es-MX');
   let mio = null;
-  // Podio: 1º al centro, 2º a la izquierda, 3º a la derecha.
+  // Podio: 1º al centro y más alto, 2º a la izquierda, 3º a la derecha. Los premios quedan alineados abajo.
   if (!personal) {
     const podio = el('div', { className: 'podio' });
     t.filas.slice(0, 3).forEach((f, i) => {
       const juego = f.juego || t.juego; const esMio = yo && f.nombre_visible === yo; if (esMio) mio = { pos: i + 1, f };
+      const puntos = el('span', { className: 'podio-puntos', textContent: cifra(f.puntos) }); puntos.style.setProperty('--n', String(cifra(f.puntos).length));
       const lugar = el('div', { className: `podio-lugar lugar-${i + 1}${esMio ? ' mia' : ''}` },
-        el('span', { className: 'medalla', textContent: `${i + 1}º` }), avatar(nombre(f, juego)),
-        el('strong', { className: 'podio-nombre', textContent: nombre(f, juego) }),
-        el('span', { className: 'podio-puntos', textContent: Number(f.puntos).toLocaleString('es-MX') }));
-      if (meta(f, juego)) lugar.append(el('span', { className: 'podio-meta', textContent: meta(f, juego) }));
-      if (premioTexto(f.premio)) lugar.append(el('span', { className: 'premio-lugar', textContent: premioTexto(f.premio) }));
-      const ver = verPartida(t, f, juego); if (ver) lugar.append(ver);
+        el('span', { className: 'podio-cara' }, avatar(nombre(f, juego)), el('span', { className: 'podio-puesto', textContent: `${i + 1}º` })),
+        el('strong', { className: 'podio-nombre', textContent: nombre(f, juego) }), puntos);
+      if (etiqueta(f)) lugar.append(el('span', { className: 'podio-titulo', textContent: etiqueta(f) }));
+      if (fecha(f, juego)) lugar.append(el('span', { className: 'podio-meta', textContent: fecha(f, juego) }));
+      const pie = el('span', { className: 'podio-pie' });
+      const premio = premioCifras(f.premio, 'podio-premio'); if (premio) pie.append(premio);
+      const ver = verPartida(t, f, juego); if (ver) pie.append(ver);
+      if (pie.children.length) lugar.append(pie);
       podio.append(lugar);
     });
     // Lugares del podio aún libres: así el 1º queda siempre al centro.
-    for (let i = Math.min(3, t.filas.length); i < 3; i += 1) podio.append(el('div', { className: `podio-lugar lugar-${i + 1} vacio` }, el('span', { className: 'medalla', textContent: `${i + 1}º` }), el('span', { className: 'avatar' }), el('span', { className: 'podio-meta', textContent: 'Lugar libre' })));
+    for (let i = Math.min(3, t.filas.length); i < 3; i += 1) podio.append(el('div', { className: `podio-lugar lugar-${i + 1} vacio` }, el('span', { className: 'podio-cara' }, el('span', { className: 'avatar' }), el('span', { className: 'podio-puesto', textContent: `${i + 1}º` })), el('span', { className: 'podio-meta', textContent: 'Lugar libre' })));
     c.append(podio);
   }
-  const lista = el('ol', { className: 'ranking' });
+  const lista = el('ol', { className: `ranking${personal ? ' personal' : ''}` });
   t.filas.forEach((f, i) => {
     if (!personal && i < 3) return;
     const juego = f.juego || t.juego; const esMio = yo && f.nombre_visible === yo; if (esMio && !mio) mio = { pos: i + 1, f };
-    const li = el('li', { className: `rank-fila${esMio ? ' mia' : ''}` },
-      el('span', { className: 'rank-pos', textContent: personal ? '' : String(i + 1) }), avatar(nombre(f, juego), personal ? juego : null),
-      el('span', { className: 'rank-quien' }, el('strong', { textContent: nombre(f, juego) }), meta(f, juego) || premioTexto(f.premio) ? el('small', { textContent: [meta(f, juego), premioTexto(f.premio)].filter(Boolean).join(' · ') }) : ''),
-      el('span', { className: 'rank-puntos', textContent: Number(f.puntos).toLocaleString('es-MX') }));
-    const ver = verPartida(t, f, juego); li.append(ver || el('span', { className: 'ver vacio' }));
+    const detalle = [etiqueta(f), fecha(f, juego)].filter(Boolean);
+    const puntos = el('span', { className: 'rank-puntos', textContent: cifra(f.puntos) }); puntos.style.setProperty('--n', String(cifra(f.puntos).length));
+    const li = el('li', { className: `rank-fila${esMio ? ' mia' : ''}` });
+    if (!personal) li.append(el('span', { className: 'rank-pos', textContent: String(i + 1) }));
+    li.append(avatar(nombre(f, juego), personal ? juego : null),
+      el('span', { className: 'rank-quien' }, el('strong', { textContent: nombre(f, juego) }), detalle.length ? el('small', {}, ...detalle.map((x) => el('span', { textContent: x }))) : ''), puntos);
+    const ver = verPartida(t, f, juego); if (ver) li.append(ver);
+    const premio = premioCifras(f.premio, 'rank-premio'); if (premio) li.append(premio);
     lista.append(li);
   });
+  lista.classList.toggle('con-ver', Boolean(lista.querySelector('.ver')));
   if (lista.children.length) c.append(lista);
+  if (deAntes) c.append(el('p', { className: 'tabla-nota', textContent: '* Se jugó con las reglas anteriores.' }));
   // Tu lugar, fijo abajo mientras ves la tabla.
   if (!personal && yo) {
     c.append(el('div', { className: `tu-lugar${mio ? '' : ' fuera'}` }, mio
@@ -210,6 +226,7 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
   $('tabla-titulo').textContent = modo === 'personal' ? titulo : `${titulo} · ${nombreDe(juego).toUpperCase()}`;
   $('tabla-sub').textContent = sub; $('tabla-lista').textContent = 'Cargando…';
   if (modo === 'personal') {
+    $('tabla-semanas').classList.add('oculto'); $('tabla-temporadas').classList.add('oculto');
     actividad('personal').catch(() => {});
     let t = null;
     try { t = await fetch('/api/tabla?tipo=personal', { headers: await cuenta.cabeceras() }).then((r) => r.json()); } catch (_) { t = null; }
@@ -232,7 +249,7 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
   if (modo === 'competitivo' && t && t.temporada) {
     selector($('tabla-temporadas'), 'Temporada', t.temporadas.map((x) => [String(x.id), `${x.nombre}${x.cerrada ? '' : ' (actual)'}`]), String(t.temporada.id), (v) => { temporadaElegida = v; cargarTabla(tablaElegida, 'competitivo'); });
     $('tabla-titulo').textContent = `${t.temporada.nombre.toUpperCase()} · ${nombreDe(juego).toUpperCase()}`;
-    $('tabla-sub').textContent = t.temporada.cerrada ? `Cerró el ${t.temporada.fin}.` : t.temporada.cierre_oficial ? `Top 100 del ${t.temporada.inicio} al ${t.temporada.cierre_corte}. Premios el ${new Date(t.temporada.cierre_oficial).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}.` : `Top 100 desde el ${t.temporada.inicio}.`;
+    $('tabla-sub').textContent = t.temporada.cerrada ? `Cerró el ${fechaLarga(t.temporada.fin)}.` : t.temporada.cierre_oficial ? `Top 100 del ${fechaLarga(t.temporada.inicio)} al ${fechaLarga(t.temporada.cierre_corte)}. Premios el ${new Date(t.temporada.cierre_oficial).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}.` : `Top 100 desde el ${fechaLarga(t.temporada.inicio)}.`;
   }
   const vacio = { competitivo: 'Esta tabla está vacía. ¡Estrénala!', libre: 'Esta tabla está vacía. ¡Estrénala!', semana: cualSemana === 'pasada' ? 'Nadie jugó aquí la semana pasada.' : 'Nadie ha jugado aquí esta semana. ¡Estrénala!' }[modo];
   filasTabla($('tabla-lista'), t, vacio);
