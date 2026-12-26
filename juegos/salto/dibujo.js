@@ -1,10 +1,10 @@
 // Salto · dibujo. Todo se pinta en un lienzo de 360 × 640 pixeles parejos y se amplía al final; los números van nítidos encima.
 import { musica } from '../../comun/musica.js';
 import { ANCHO, ALTO, JX, JW, META_PASOS, ENTRA_PASOS, crear, avanzar, velocidad, avance, nivelEn } from './sim.js';
-import { MUNDOS, mundoDe } from './mundos.js';
+import { MUNDOS, mundoDe, CIERRE } from './mundos.js';
 import { azarEn, halo, limite, suave } from './arte/pincel.js';
 import { heroe, POSES, AX, AY } from './arte/heroe.js';
-import { monstruo, MONSTRUOS } from './arte/monstruos.js';
+import { monstruo, MONSTRUOS, colorDe } from './arte/monstruos.js';
 import { camino, isla, adornos, mundoListo, pedir, listo, sinTaller } from './arte/suelo.js';
 import { fichaQ, gemaQ, escudoQ, portal, logo } from './arte/objetos.js';
 
@@ -50,13 +50,14 @@ for (const p of Object.keys(POSES)) for (let k = 0; k < POSES[p].length; k += 1)
 const forja = () => { const f = PENDIENTES.shift(); if (f) f(); };
 
 // ---------- Escena ----------
+const ALZA = 168; // en la portada la escena sube: el corredor queda arriba del texto
 function escena(e, f, pasoVivo) {
   abrir(); const M = mundoDe(e.mundo), m = mundoListo(M.id), quieto = e.fase === 'cae' || e.fin, t = e.paso + (quieto ? 0 : f), vel = velocidad(e), dist = e.dist + (quieto ? 0 : vel * f);
   // Al cruzar la meta la cámara se detiene poco a poco y el corredor entra solo a la puerta.
   const d0 = e.meta - CX, pasada = e.fase === 'meta' ? Math.max(0, dist - d0) : 0, X = Math.round(e.fase === 'meta' ? d0 + 74 * (1 - Math.exp(-pasada / 74)) : dist);
   const z = e.z + (e.piso || e.fin ? 0 : e.vz * f), alto = Math.max(0, z - e.cam - 310), cam = e.cam + alto, sacude = e.fase === 'cae' && e.tf < 12 ? Math.round(Math.sin(e.tf * 2.4) * (12 - e.tf) * 0.5) : 0;
   const base = Math.round(cam), Y = (h) => PISO_Y - Math.round(h) + base + sacude, enX = (x) => Math.round(x) - X;
-  fondo(m, X, cam); abajo(e, m, X, Y, t);
+  fondo(m, X, cam); b.drawImage(veloDe(M.id), 0, Math.min(330, Y(nivelEn(e, X + 200)) - 190), ANCHO, 640); abajo(e, m, X, Y, t);
   camino(b, e, m, X, Y);
   adornos(e, m, X, (q, x, h) => b.drawImage(q, x - X, Y(h) - q.height + 1));
   // Lámparas de los túneles
@@ -80,8 +81,7 @@ function escena(e, f, pasoVivo) {
     const q = monstruo(M.id, o.tipo, o.tipo === 'colgante' ? Math.round(o.h) : 0), n = q.q.length, y = o.tipo === 'colgante' ? Y(o.z + o.h) : o.tipo === 'volador' || o.tipo === 'rasante' ? Y(o.z - 7 + Math.sin(t / 12 + o.n) * 2) : Y(o.z);
     if (o.roto === 'pisado') { const k = e.paso - o.uso; if (k > 26) continue; b.save(); b.translate(x, Y(o.z) + 1); b.scale(1.25, k < 8 ? 0.35 : 0.3); b.globalAlpha = k > 16 ? (k % 4 < 2 ? 0.25 : 0.8) : 1; b.drawImage(q.q[0], -q.ax, -q.ay); b.restore(); continue; }
     if (o.tipo === 'resorte') { const k = o.uso ? e.paso - o.uso : 99; b.drawImage(q.q[k < 6 ? 1 : k < 14 ? 2 : 0], x - q.ax, y - q.ay); continue; }
-    if (o.tipo === 'colgante') { b.drawImage(q.q[0], x - q.ax, y); continue; }
-    if (M.id === 'volcan' || M.id === 'cueva') { if (o.tipo !== 'bajo' && o.tipo !== 'alto') brilla(x, y - 16, 26, M.id === 'volcan' ? '#ff7a1a' : '#5ae0ff', 0.45); }
+    if (o.tipo === 'colgante') { b.drawImage(q.q[0], x - q.ax, y - 4); continue; }
     const lento = o.tipo === 'rodante' ? 3 : o.tipo === 'andante' ? 5 : 4; b.drawImage(q.q[Math.floor(t / lento + o.n) % n], x - q.ax, y - q.ay + (o.tipo === 'andante' || o.tipo === 'rodante' || o.tipo === 'bajo' || o.tipo === 'alto' ? 2 : 0));
   }
   // Corredor
@@ -94,13 +94,30 @@ function escena(e, f, pasoVivo) {
   }
   if (hayPuerta) { const q = portal(sig.id); b.drawImage(q.frente, px - 50, Y(nivelEn(e, e.meta + 200)) - 118); }
   sucesos(e, t, X, Y);
-  CLIMA[m.E.clima](t, X);
+  CLIMA[m.E.clima](t, X); cierre(e, t, X); if (pasoVivo) avisos(e, X, Y, vel);
   // Cortinilla redonda entre mundos
   let r = -1, ix = hx, iy = hy - 22; if (e.fase === 'meta') { const k = (e.tf + f - 44) / 26; if (k > 0) r = Math.max(0, 1 - suave(limite(k))) * 460; ix = px; iy = Y(nivelEn(e, e.meta)) - 40; } else if (e.fase === 'entra' && !e.sinCortina) { const k = (e.tf + f) / 34; if (k < 1) r = suave(limite(k)) * 560; }
-  if (r >= 0) { b.fillStyle = '#0b0518'; b.beginPath(); b.rect(0, 0, ANCHO, ALTO); b.arc(ix, iy, Math.max(0.1, r), 0, TAU, true); b.fill('evenodd'); }
+  if (r >= 0) { b.fillStyle = '#0b0518'; b.beginPath(); b.rect(0, 0, ANCHO, ALTO + ALZA); b.arc(ix, iy, Math.max(0.1, r), 0, TAU, true); b.fill('evenodd'); }
   if (e.fase === 'cae' && e.tf < 4) { b.fillStyle = 'rgba(255,255,255,.55)'; b.fillRect(0, 0, ANCHO, ALTO); }
   // El mundo que sigue se pinta en el taller mientras corres.
   if (pasoVivo && e.t > 30) pedir(sig.id);
+}
+// Neblina suave detrás de lo que importa: baja el contraste del fondo justo a la altura del camino.
+const VELOS = {};
+function veloDe(id) {
+  if (VELOS[id]) return VELOS[id]; const c = document.createElement('canvas'); c.width = 8; c.height = 260; const g = c.getContext('2d'), [r, v, a, f] = { barrio: [58, 30, 120, 0.5], selva: [150, 214, 170, 0.4], cueva: [24, 24, 92, 0.42], dunas: [255, 176, 110, 0.36], volcan: [92, 24, 36, 0.42], cielo: [236, 226, 255, 0.5] }[id];
+  for (let y = 0; y < 260; y += 1) { g.fillStyle = `rgba(${r},${v},${a},${(f * suave(limite(y / 150))).toFixed(3)})`; g.fillRect(0, y, 8, 1); } VELOS[id] = c; return c;
+}
+// En el cierre: rayas de velocidad.
+const enCierre = (e) => (e.fase === 'corre' ? limite((avance(e) - CIERRE) / 0.08) : 0);
+function cierre(e, t, X) {
+  const k = enCierre(e); if (k <= 0) return;
+  for (let i = 0; i < 16; i += 1) { const y = 70 + azarEn(i, 5) * 500, v = 9 + azarEn(i, 6) * 9, w = 30 + azarEn(i, 7) * 70, x = 420 - ((azarEn(i, 8) * 560 + t * v) % 560); b.fillStyle = `rgba(255,255,255,${(0.1 + azarEn(i, 9) * 0.22) * k})`; b.fillRect(Math.round(x), Math.round(y), Math.round(w), i % 3 ? 1 : 2); }
+}
+// Con velocidad, un aviso en la orilla dice qué viene antes de que se vea.
+function avisos(e, X, Y, vel) {
+  if (vel < 7 || e.fase !== 'corre') return; const hasta = X + ANCHO + 8 + vel * 17; let puesto = -99;
+  for (const o of e.obs) { if (o.tipo === 'resorte' || o.roto || o.x < X + ANCHO + 4 || o.x > hasta || o.x - puesto < 40) continue; puesto = o.x; const c = colorDe(o.tipo), y = Y(o.z + (o.tipo === 'colgante' ? 24 : Math.min(o.h, 40) / 2)), p = e.paso % 8 < 4 ? 1 : 0; b.fillStyle = '#120a26'; b.fillRect(332 - p, y - 13, 24, 26); b.fillStyle = c; b.fillRect(334 - p, y - 11, 20, 22); b.fillStyle = '#d01c3c'; b.fillRect(342 - p, y - 8, 4, 9); b.fillRect(342 - p, y + 4, 4, 4); }
 }
 function sucesos(e, t, X, Y) {
   for (const s of e.sucesos) {
@@ -132,11 +149,15 @@ function cartel(g, e, C, f) {
   letra(g, f, `MUNDO ${(e.mundo % MUNDOS.length) + 1}${v ? ` · VUELTA ${v + 1}` : ''}`, 180, 168, 13, '#7af6f6', 'center', 0); let tam = 27; g.font = `${tam}px ${f}`; while (g.measureText(M.nombre).width > 330 && tam > 14) { tam -= 1; g.font = `${tam}px ${f}`; } letra(g, f, M.nombre, 180, 186, tam, '#ffffff', 'center', 0);
   g.font = '15px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffe08a'; g.fillText(M.lema, 180, 223); g.restore(); g.textAlign = 'left';
 }
+function rectaFinal(g, e, f) {
+  if (e.fase !== 'corre') return; const k = (avance(e) - CIERRE) / 0.11; if (k <= 0 || k >= 1) return; const a = suave(limite(k * 6)) * (1 - suave(limite((k - 0.8) * 5)));
+  g.save(); g.globalAlpha = a; g.translate((1 - suave(limite(k * 6))) * 90 - suave(limite((k - 0.8) * 5)) * 90, 0); letra(g, f, '¡RECTA FINAL!', 180, 74, 25, e.paso % 16 < 8 ? '#ffe04a' : '#ffffff', 'center', 7); g.restore();
+}
 function logrado(g, e, f) { if (e.fase !== 'meta' || e.tf < 4 || e.tf > 62) return; const k = suave(limite((e.tf - 4) / 10)); g.save(); g.translate(180, 190); g.scale(0.6 + k * 0.4, 0.6 + k * 0.4); g.globalAlpha = k; letra(g, f, '¡META!', 0, -30, 40, '#7cff4f', 'center', 8); letra(g, f, '+25', 0, 18, 20, '#ffffff', 'center', 6); g.restore(); }
 
 export function dibujar(g, e, C, fuente, f = 0) {
   if (e.fase === 'entra' || e.fase === 'meta') { encargar(mundoDe(e.mundo).id); encargar(mundoDe(e.mundo + 1).id); forja(); }
-  escena(e, f, true); ampliar(g); tablero(g, e, C, fuente); cartel(g, e, C, fuente); logrado(g, e, fuente);
+  escena(e, f, true); ampliar(g); tablero(g, e, C, fuente); cartel(g, e, C, fuente); rectaFinal(g, e, fuente); logrado(g, e, fuente);
 }
 
 // Texto del final: hasta dónde llegaste.
@@ -158,7 +179,7 @@ let P = null, esperando = 0;
 export function portada(g, C, fuente, ahora) {
   if (!P && !listo(MUNDOS[0].id) && !sinTaller()) { // el primer mundo se pinta en el taller; mientras, el logo sobre la noche
     pedir(MUNDOS[0].id); forja(); esperando = esperando || ahora;
-    if (ahora - esperando < 6000) { const c = g.createLinearGradient(0, 0, 0, ALTO); c.addColorStop(0, '#120a2e'); c.addColorStop(1, '#5b2a8c'); g.fillStyle = c; g.fillRect(0, 0, ANCHO, ALTO); g.imageSmoothingEnabled = false; g.drawImage(logo(), 180 - Math.round(logo().width / 2), 54); g.imageSmoothingEnabled = true; return; }
+    if (ahora - esperando < 6000) { const c = g.createLinearGradient(0, 0, 0, ALTO); c.addColorStop(0, '#120a2e'); c.addColorStop(1, '#5b2a8c'); g.fillStyle = c; g.fillRect(0, 0, ANCHO, ALTO); g.imageSmoothingEnabled = false; g.drawImage(logo(), 180 - Math.round(logo().width / 2), 22); g.imageSmoothingEnabled = true; return; }
   }
   if (!P || ahora - P.ahora > 1500) { P = { n: P ? P.n : 0, e: null, ahora, resto: 0 }; }
   const nuevo = () => { const e = crear(77 + P.n * 13); e.mundo = P.n % MUNDOS.length; if (!P.e) e.sinCortina = true; P.e = arranque(e); };
@@ -166,7 +187,7 @@ export function portada(g, C, fuente, ahora) {
   P.resto += Math.min(60, ahora - P.ahora) / (1000 / 60); P.ahora = ahora;
   while (P.resto >= 1) { P.resto -= 1; const e = P.e, cx = e.dist + CX, v = velocidad(e); e.intocable = 3; e.escudos = 0; let a = 0; for (const m of e.monedas) if ((m.guia === 'salta' || m.guia === 'doble') && !m.uso && m.x - cx < v * 0.6) { m.uso = true; if (cx - m.x < 20) a = 1; } avanzar(e, a); if (e.t > 520 && listo(MUNDOS[(P.n + 1) % MUNDOS.length].id)) { P.n += 1; nuevo(); } else if (e.fase === 'cae' || e.fase === 'meta') nuevo(); }
   for (const w of MUNDOS) { encargar(w.id); } pedir(MUNDOS[(P.n + 1) % MUNDOS.length].id); forja();
-  P.e.intocable = 0; escena(P.e, P.resto, false); b.drawImage(logo(), 180 - Math.round(logo().width / 2), 54 + Math.round(Math.sin(ahora / 700) * 3)); ampliar(g);
+  P.e.intocable = 0; abrir(); b.save(); b.translate(0, -ALZA); escena(P.e, P.resto, false); b.restore(); b.drawImage(logo(), 180 - Math.round(logo().width / 2), 22 + Math.round(Math.sin(ahora / 700) * 3)); ampliar(g);
 }
 // Entra al mundo que toque sin pasar por los anteriores (solo para la portada).
 function arranque(e) { const n = e.mundo; e.mundo = Math.max(0, n - 1); if (n > 0) { e.fase = 'meta'; e.tf = META_PASOS - 1; avanzar(e, 0); } return e; }
@@ -176,7 +197,7 @@ const estados = new WeakMap(); const VOZ = { barrio: 'bajo', selva: 'shaku', cue
 export function sonar(e, audio) {
   const M = musica(audio); if (!M || e.paso <= 0) return;
   const paso = e.paso - 1; let st = estados.get(e); if (!st) { st = { pulso: 0, siguiente: 0 }; estados.set(e, st); }
-  const k = avance(e), id = mundoDe(e.mundo).id, largo = Math.max(15, Math.round(23 - k * 5 - Math.floor(e.mundo / MUNDOS.length) * 2));
+  const k = avance(e), id = mundoDe(e.mundo).id, largo = Math.max(13, Math.round(23 - k * 5 - (k > CIERRE ? 3 : 0) - Math.floor(e.mundo / MUNDOS.length) * 2));
   if (paso >= st.siguiente && e.fase !== 'cae') { M.pulso(st.pulso, 3600 / largo, Math.min(3, Math.floor(k * 3) + (e.mundo ? 1 : 0)), id === 'cueva' || id === 'cielo'); st.pulso += 1; st.siguiente = paso + largo; }
   switch (e.ultimo) {
     case 'salto': M.nota(VOZ[id], 1, st.pulso, 'bien', -0.2); break;

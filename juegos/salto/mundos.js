@@ -1,5 +1,5 @@
 // Salto · los seis mundos: ritmo, largo, piezas del camino y habitantes. Lo leen las reglas (sim.js) y el dibujo.
-// v0 → v1: velocidad al entrar y al llegar a la meta (px por paso). pasos: cuánto dura si no te detienen.
+// v0 → v1: velocidad al entrar y antes del cierre (px por paso). pasos: su largo aproximado.
 // piezas: qué aparece en el camino y con qué frecuencia (ver PIEZAS en sim.js). tunel: en qué partes del mundo hay túnel (0 a 1).
 export const MUNDOS = [
   { id: 'barrio', nombre: 'BARRIO NEÓN', lema: 'Azoteas y metro', v0: 4.2, v1: 6.4, pasos: 2000, tunel: [0.55],
@@ -15,5 +15,6 @@ export const MUNDOS = [
   { id: 'cielo', nombre: 'CIELO DE PAPEL', lema: 'La fiesta en las nubes', v0: 5, v1: 8.3, pasos: 2700, tunel: [0.62],
     piezas: { bajo: 2, alto: 1, andante: 3, volador: 3, rasante: 2, resorte: 3, islas: 5, hueco: 3, alta: 3, escalera: 1, colina: 1 } },
 ];
+export const CIERRE = 0.62, EMPUJON = 0.28, V_MAX = 10.8; // desde qué parte del mundo empieza el cierre, cuánto suma al llegar a la meta y el tope
 export const VUELTA_EXTRA = 1.1; // cada vuelta completa empieza más rápido
 export const mundoDe = (n) => MUNDOS[n % MUNDOS.length];

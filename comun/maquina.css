@@ -6,8 +6,10 @@ main.juego{align-items:center;gap:10px;padding:10px 12px}
 .inicio .etiqueta{color:var(--a2);text-shadow:0 0 8px var(--a2);font-size:18px}
 .inicio p{font-size:15px}
 /* Portada animada: el juego se ve detrás y el texto queda abajo, sobre una sombra. */
-.inicio.con-portada{background:linear-gradient(rgba(18,10,38,0) 56%,rgba(18,10,38,.92) 72%);justify-content:flex-end;gap:10px;padding:16px 18px 20px}
-.inicio.con-portada p{font-size:14px;line-height:1.35}
+/* La pantalla mide min(66vh,640px): el texto y los botones se achican con ella para no tapar al corredor. */
+.inicio.con-portada{background:linear-gradient(rgba(18,10,38,0) 46%,rgba(18,10,38,.92) 60%);justify-content:flex-end;gap:clamp(6px,1.1vh,10px);padding:10px 12px clamp(8px,1.6vh,18px)}
+.inicio.con-portada p{font-size:clamp(12px,1.75vh,15px);line-height:1.32}
+.inicio.con-portada .boton{min-height:42px;padding:6px 14px;font-size:clamp(13px,1.9vh,16px)}
 .mandos{display:flex;gap:10px;width:100%;max-width:400px}
 .mandos .boton{flex:1;min-height:60px;font-size:20px;font-family:var(--pixel);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #aviso{min-height:22px;text-align:center;font-size:14px;color:var(--suave)}

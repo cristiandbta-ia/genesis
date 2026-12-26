@@ -1,10 +1,10 @@
-// Salto · corredor, versión 4: seis mundos con meta. Toca para saltar; en el aire, una vez más para el doble salto.
+// Salto · corredor, versión 5: seis mundos con meta. Toca para saltar; en el aire, una vez más para el doble salto.
 // Novedades de la v4: la partida solo termina si pierdes (antes se cortaba a los 90 s); el camino sube y baja (rampas,
 // escalones, huecos, islas y túneles); cada mundo tiene sus habitantes y al entrar la velocidad vuelve a empezar;
-// algunos monstruos se vencen cayéndoles encima. Aquí no se dibuja nada.
+// algunos monstruos se vencen cayéndoles encima. v5: el último tercio de cada mundo es un cierre a toda velocidad. Aquí no se dibuja nada.
 import { azar } from '../motor.js';
-import { mundoDe, MUNDOS, VUELTA_EXTRA } from './mundos.js';
-export const ID = 'salto', VERSION = 4, ACCIONES = [1];
+import { mundoDe, MUNDOS, VUELTA_EXTRA, CIERRE, EMPUJON, V_MAX } from './mundos.js';
+export const ID = 'salto', VERSION = 5, ACCIONES = [1];
 export const ANCHO = 360, ALTO = 640, PASOS_POR_SEGUNDO = 60, PASOS_MAX = 60 * 60 * 20; // tope de seguridad del servidor: 20 min
 export const JX = 64, JW = 28, JH = 40, MAX_ESCUDOS = 3, TECHO = 172;
 export const META_PASOS = 84, ENTRA_PASOS = 70, CAE_PASOS = 56; // cruzar la meta, entrar al mundo, caída final
@@ -30,10 +30,14 @@ export const TIPOS = {
 };
 
 // ---------- Velocidad y mundo ----------
+// La velocidad depende de cuánto llevas del mundo: sube parejo de v0 a v1 y, desde CIERRE, se suma el empujón final.
 const v0De = (n) => mundoDe(n).v0 + Math.floor(n / MUNDOS.length) * VUELTA_EXTRA;
-const acelDe = (n) => (mundoDe(n).v1 - mundoDe(n).v0) / mundoDe(n).pasos;
-export const velocidad = (e) => v0De(e.mundo) + Math.min(e.t, mundoDe(e.mundo).pasos + 200) * acelDe(e.mundo);
-export const largoDe = (n) => Math.floor(v0De(n) * mundoDe(n).pasos + (acelDe(n) * mundoDe(n).pasos * mundoDe(n).pasos) / 2);
+export const largoDe = (n) => Math.floor((v0De(n) + (mundoDe(n).v1 - mundoDe(n).v0) / 2) * mundoDe(n).pasos);
+function ritmo(n, d) {
+  const M = mundoDe(n), k = Math.max(0, Math.min(1, d / largoDe(n))), u = Math.max(0, (k - CIERRE) / (1 - CIERRE));
+  return Math.min(V_MAX, v0De(n) + (M.v1 - M.v0) * k + M.v1 * EMPUJON * u * (2 - u));
+}
+export const velocidad = (e) => ritmo(e.mundo, e.dist);
 export const avance = (e) => (e.fase === 'meta' ? 1 : Math.max(0, Math.min(1, e.dist / (e.meta - JX - JW / 2)))); // 0 a 1 dentro del mundo
 
 export function crear(semilla) {
@@ -65,7 +69,7 @@ function apoyo(e, x, z, holgura) {
 }
 
 // Velocidad que llevarás cuando llegues a x: las piezas se miden con ella para que siempre sean justas.
-function vEn(e, x) { const v = velocidad(e); return Math.min(v + (acelDe(e.mundo) * Math.max(0, x - e.dist - JX)) / v, v0De(e.mundo) + (mundoDe(e.mundo).v1 - mundoDe(e.mundo).v0)); }
+const vEn = (e, x) => ritmo(e.mundo, x - JX);
 // Pasos libres antes de cada reto: más al entrar al mundo, menos cerca de la meta.
 const respiro = (e, v) => v * (64 - 12 * Math.min(1, e.hasta / e.meta) + e.r() * 34);
 
