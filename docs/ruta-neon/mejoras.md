@@ -208,6 +208,20 @@ La velocidad, los montos, el nombre y las suertes los propuso Claude; Cristian p
 | 29.º | 40 | 80 | **100** | ninguna | ninguna |
 | 30.º | 35 | 70 | **85** | ninguna | ninguna |
 
+## Ronda del 26 de diciembre de 2026, segunda parte (ruedas y la Z de la portada)
+
+> No se ve que rueden las ruedas y parece que flota. Los rines parecen salirse de la rueda.
+
+> Mira lo del rin aquí y tambien mejora la Z conforme a la pantalla de carga
+
+Solo cambia el dibujo: las reglas siguen en la versión 4 y las repeticiones no se tocan.
+
+- **Por qué no rodaban:** la llanta solo alternaba dos tonos casi iguales. Ahora el labrado (en flecha) y los rayos del rin se dibujan en 6 pasos con números de color propios (128 a 157) y `rodar()` los corre en la paleta. No se forja nada de más. Gira según la velocidad, con un tope para que no parezca ir al revés, y se detiene en los pits.
+- **Por qué flotaba:** la sombra era una caja calculada aparte y, al ladearse el auto en las curvas, también se alzaban las ruedas. Ahora la carrocería se ladea y las ruedas no (`M.firme`), y la sombra sale del mismo dibujo (`huella`): una para el auto y una bajo cada rueda. La luz de piso queda debajo del chasis.
+- **Por qué se salía el rin:** era un disco pintado sobre la cara de la llanta, y además dos de las cuatro se veían volteadas. Ahora cada rueda tiene hombro, costado y el rin hundido.
+- **En qué autos:** la causa era la misma en los siete, así que se corrigió en todos, y también en portada, garaje y celebración.
+- **La Z:** copia la de `carga.webp`: bloque con canto, marco de cromo, vidrio magenta y rayos rosas y cian que se mueven.
+
 ---
 
 ## Texto original

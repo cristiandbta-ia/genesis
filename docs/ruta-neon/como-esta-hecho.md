@@ -19,7 +19,7 @@ Para quien vaya a cambiarlo. Todo el arte, la música y los sonidos salen del c�
 | `arte/almacen.js` + `obrero.js` | Forja dibujos e instrumentos en otro hilo y los guarda. |
 | `arte/escena.js`, `pista.js`, `cielos.js`, `horizontes.js` | La carrera: autos, ruta, cielo y fondo. |
 | `arte/cosas.js`, `cosas2.js`, `escenarios.js` | Objetos y las zonas donde aparecen. |
-| `arte/autos.js`, `adornos.js`, `estilo.js` | Carrocerías, pinturas, viniles, calcomanías y piezas. |
+| `arte/autos.js`, `adornos.js`, `estilo.js` | Carrocerías, ruedas (`llanta`, `rodar`), pinturas, viniles, calcomanías y piezas. |
 | `arte/vestibulo.js`, `taller.js`, `portada.js`, `carteles.js`, `toque.js` | Menús, garaje, cajas, sorteo y presentación. |
 | `arte/tablero.js`, `tablas.js`, `fiesta.js`, `trofeos.js`, `pausa.js` | Tablero y arranque, tablas, celebración, copas y pausa. |
 | `arte/banda.js`, `sonido.js` | Toca la música / motor y efectos. |
