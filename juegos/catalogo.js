@@ -11,7 +11,7 @@ export const JUEGOS = [
     toque: 'mitades', controles: [{ etiqueta: '◀', accion: -1, aria: 'Mover a la izquierda' }, { etiqueta: '▶', accion: 1, aria: 'Mover a la derecha' }],
   },
   {
-    id: 'salto', nombre: 'Salto', genero: 'Corredor', lema: 'Salta sin tropezar', color: '--a2', version: 2, rankeable: true,
+    id: 'salto', nombre: 'Salto', genero: 'Corredor', lema: 'Salta sin tropezar', color: '--a2', version: 3, rankeable: true, sinLimite: true,
     ayuda: 'Toca para saltar y toca otra vez en el aire para el doble salto. Las monedas con aro te dicen cuándo.',
     toque: 'uno', controles: [{ etiqueta: 'SALTAR', accion: 1, aria: 'Saltar' }],
   },

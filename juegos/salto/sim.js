@@ -1,9 +1,10 @@
-// Salto · corredor, versión 2. Toca para saltar; en el aire, una vez más para el doble salto.
+// Salto · corredor, versión 3: igual que la 2, pero la partida ya no se corta a los 90 s; solo termina cuando chocas.
+// Toca para saltar; en el aire, una vez más para el doble salto.
 // Novedades de la v2: filas de monedas que dibujan el salto correcto (y el doble salto ante dos cajas; por el suelo
 // bajo las aves), y escudos que se recogen en el aire, se acumulan hasta 3 y te salvan de un golpe cada uno.
 import { azar } from '../motor.js';
-export const ID = 'salto', VERSION = 2, ACCIONES = [1];
-export const ANCHO = 360, ALTO = 640, PASOS_POR_SEGUNDO = 60, PASOS_MAX = 60 * 90;
+export const ID = 'salto', VERSION = 3, ACCIONES = [1];
+export const ANCHO = 360, ALTO = 640, PASOS_POR_SEGUNDO = 60, PASOS_MAX = 60 * 60 * 20; // tope de seguridad del servidor: 20 min
 export const SUELO = 540, JX = 64, JW = 28, JH = 40, MAX_ESCUDOS = 3;
 const SUBE = -11.6, SUBE2 = -9.4, GRAVEDAD = 0.55, DOBLE_EN = 16;
 

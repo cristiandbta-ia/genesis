@@ -49,7 +49,7 @@ Salón arcade latino para celular y tableta: máquinas para la Gran Tabla, juego
 | Meteoros (v2) | Disparos | izquierda / derecha / bomba | meteoro 1 / 3 / 5; bomba guardable (hasta 3); oleadas de 18 s de calma y 7 s de lluvia; triple disparo al empezar la lluvia; sin corte por tiempo; 3 escudos |
 | Ritmo (v3) | Ritmo | toca la nota en la línea o directo en el tablero; notas largas que se mantienen | exacto +3, bien +1, tomada +1, monedas +5, estrella ×2 por 10 s; la canción sigue y se acelera por secciones; la energía baja con cada nota que se escapa y desde la sección 16 se gasta sola. Con música (koto y acompañamiento) |
 
-Salto y Torre duran 90 s como máximo; Carrera y Meteoros siguen mientras aguantes (tope de 20 min). Para agregar una: crear `juegos/<id>/sim.js` y `dibujo.js`, sumarla a `juegos/catalogo.js` y a `api/_lib/juegos.js`, y correr `node herramientas/paginas.mjs`. Si cambian las reglas de una máquina, guarda las anteriores en `juegos/<id>/v<n>/` y sube su `version`.
+Torre dura 90 s como máximo; Carrera, Salto y Meteoros siguen mientras aguantes (tope de 20 min). Para agregar una: crear `juegos/<id>/sim.js` y `dibujo.js`, sumarla a `juegos/catalogo.js` y a `api/_lib/juegos.js`, y correr `node herramientas/paginas.mjs`. Si cambian las reglas de una máquina, guarda las anteriores en `juegos/<id>/v<n>/` y sube su `version`.
 
 ## Juegos en línea
 | Juego | Tipo | Jugadores |
