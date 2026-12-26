@@ -44,7 +44,7 @@ Salón arcade latino para celular y tableta: máquinas para la Gran Tabla, juego
 | Máquina | Género | Control | Puntos |
 |---|---|---|---|
 | Carrera (antes Fichas, v2) | Carreras | izquierda / derecha | ficha +1; escudo, imán y ×2; nivel cada 20 s con algo nuevo (autos que cambian de carril, camiones, aceite); sin corte por tiempo; 3 choques y se acaba |
-| Salto | Corredor | un toque (doble salto en el aire) | seis mundos con meta; obstáculo +1, moneda +1, pisotón +3, gema +5, meta +25 y un escudo; un golpe sin escudo y se acaba |
+| Salto | Corredor | un toque (doble salto en el aire) | seis mundos con meta y cierre a toda velocidad; obstáculo +1, moneda +1, pisotón +3, gema +5, meta +25 y un escudo; un golpe sin escudo y se acaba |
 | Torre | Apilar | un toque | piso +1, exacto +3; tres exactos ensanchan |
 | Meteoros (v2) | Disparos | izquierda / derecha / bomba | meteoro 1 / 3 / 5; bomba guardable (hasta 3); oleadas de 18 s de calma y 7 s de lluvia; triple disparo al empezar la lluvia; sin corte por tiempo; 3 escudos |
 | Ritmo (v3) | Ritmo | toca la nota en la línea o directo en el tablero; notas largas que se mantienen | exacto +3, bien +1, tomada +1, monedas +5, estrella ×2 por 10 s; la canción sigue y se acelera por secciones; la energía baja con cada nota que se escapa y desde la sección 16 se gasta sola. Con música (koto y acompañamiento) |
