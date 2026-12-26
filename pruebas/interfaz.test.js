@@ -28,7 +28,7 @@ function pagina(ruta, html) {
   vc.on('error', (e) => errores.push(`${ruta}: ${e}`));
   const dom = new JSDOM(html, { url: `https://genesis.prueba${ruta}`, runScripts: 'outside-only', virtualConsole: vc });
   const w = dom.window; w.scrollTo = () => {};
-  const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (t[k] = () => ({ addColorStop() {} }))), set: (t, k, v) => { t[k] = v; return true; } });
+  const ctx = new Proxy({ createImageData: (a, b) => ({ width: a, height: b, data: new Uint8ClampedArray(a * b * 4) }) }, { get: (t, k) => (k in t ? t[k] : (t[k] = () => ({ addColorStop() {} }))), set: (t, k, v) => { t[k] = v; return true; } });
   w.HTMLCanvasElement.prototype.getContext = () => ctx;
   w.requestAnimationFrame = (f) => { cuadros.push(f); return cuadros.length; };
   w.addEventListener('error', (ev) => errores.push(`${ruta}: ${ev.message}`));
