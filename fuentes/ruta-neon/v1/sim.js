@@ -2,7 +2,7 @@
 // con ellas: puntos de 100 a 2, tanque de 4.2 vueltas, rivales más rápidos mientras más adelante salen, 8 adornos y el NEÓN de entrada.
 // Usa los datos.js actuales (pistas, autos y pilotos): si un número de ahí cambia, esta versión también se movería y pruebas/ruta-neon.test.js lo avisa.
 import { azar } from '../../motor.js';
-import { MAPAS, AUTOS, COPAS, CARRERAS, ELIMINA, PILOTOS, curvaEn, largoMapa, barrera, formaPits, pitsEn, PIT_IN } from '../datos.js';
+import { MAPAS, AUTOS_3 as AUTOS, COPAS, CARRERAS, ELIMINA, PILOTOS, curvaEn, largoMapa, barrera, formaPits, pitsEn, PIT_IN } from '../datos.js';
 
 export const VOLANTE = 110, NIVELES = 8, NITRO = 2, FRENO = 3, SUELTA = 4, SEGUIR = 138, CIFRA = 200;
 export const ID = 'ruta-neon', ACCIONES = [-1, 1, NITRO, FRENO, SUELTA, SEGUIR];

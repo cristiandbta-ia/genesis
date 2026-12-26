@@ -24,6 +24,7 @@ Para quien vaya a cambiarlo. Todo el arte, la música y los sonidos salen del c�
 | `arte/tablero.js`, `tablas.js`, `fiesta.js`, `trofeos.js`, `pausa.js` | Tablero y arranque, tablas, celebración, copas y pausa. |
 | `arte/banda.js`, `sonido.js` | Toca la música / motor y efectos. |
 | `v1/` | Las reglas del estreno, congeladas. |
+| `v2/`, `v3/` | Las reglas de ahora con los rivales (2) o el MAMUT (2 y 3) de antes. |
 | `api/_lib/rutaneon.js` | El garaje en la cuenta (servidor), un lugar por temporada. |
 
 ## Cómo agregar
@@ -82,7 +83,9 @@ En una recta, con el volante quieto y el auto derecho, el nitro se carga solo mu
 
 - `TEMPORADA` en `garaje.js` dice en qué lugar se guarda (`garaje2`, en la cuenta y en el teléfono). Al subirla, todos empiezan de cero. Lo de antes no se borra: queda como respaldo en su lugar de siempre.
 - El casco y la copa salen al perfil de Genesis: `llevar()` en `garaje.js` anota el día en `perfil`, `trofeosDe()` en `api/_lib/rutaneon.js` los da como objetos de la repisa y `api/_lib/coleccion.js` los junta con los de otros juegos. Su imagen está en `comun/img/trofeos/`, sacada del mismo dibujo del juego.
-- Ninguna caja se queda en nada: si sale repetida paga por rareza más un bono, y las de oro y leyenda dan neones siempre (`CAJAS` en `garaje.js`).
+- Ninguna caja se queda en nada: si sale repetida paga por rareza más un bono, y las de oro, leyenda y mítica dan neones siempre (`CAJAS` en `garaje.js`).
+- Lo que paga cada copa son tres listas en `garaje.js`, una fila por copa: `PREMIOS` (por lugar), `EXTRA_PODIO` y `PUESTOS` (qué caja toca). La prueba revisa que la Leyenda pague más del doble que la Neón en los 30 lugares.
+- Una caja ganada se guarda como `[número, semilla]`. La mítica va como `[4, semilla, 1]`: la oficial de antes la lee como una de leyenda y no la borra, porque la vista previa y la oficial comparten la base. Para saber cuál es, usa `tipoCaja(c)`, nunca `c[0]`.
 - El teléfono manda su temporada en cada pedido. Una página abierta desde antes sigue viendo la suya, y cada partida se paga en la temporada de sus reglas.
 - Volumen, palanca y gráficos no se reinician; los consejos de la primera vez, sí.
 
@@ -93,17 +96,19 @@ En una recta, con el volante quieto y el auto derecho, el nitro se carga solo mu
 
 ## Versiones de las reglas
 
-El juego ya es público: cambiar una regla cambia cómo se repiten las partidas guardadas. Va por la **versión 2**.
+El juego ya es público: cambiar una regla cambia cómo se repiten las partidas guardadas. Va por la **versión 4**.
 
 | Versión | Qué tenía |
 |---|---|
 | 1 (estreno, 23-dic-2026) | Puntos de 100 a 2, tanque de 4.2 vueltas, salida perfecta con NITRO, rivales por nivel fijo |
 | 2 (24-dic-2026) | Puntos de 30 a 1 y desempates, gasolina por cuadros con ahorro, avance lento al quedarse seco, ARRANCA, nitro en recta, ases y caracteres, calcomanías |
+| 3 (25-dic-2026) | Ases con carreras malas, promedios que a veces brillan y 29 pilotos propios en la Copa Leyenda |
+| 4 (26-dic-2026) | MAMUT con velocidad 124 (antes 115) y 3 puntos de rebufo (antes 2) |
 
 - `v1/sim.js` es una copia congelada (15 KB comprimidos). Comparte `datos.js` y el dibujo; `dibujo.js` y `tablero.js` respetan `e.v === 1` donde hace falta.
 - La prueba guarda resultados del juego publicado: si algo mueve la versión 1, falla.
-- Si cambias números de `datos.js` que usa una versión vieja (velocidad de un auto, una pista), esa versión también se mueve. En ese caso, guarda una copia de los datos en su carpeta.
-- Para el próximo cambio de reglas: copia `sim.js` a `v2/`, sube `version` en `juegos/catalogo.js` y en `catalogo.json`, y regístrala en `api/_lib/juegos.js`.
+- Si cambias números de `datos.js` que usa una versión vieja (velocidad de un auto, una pista), esa versión también se mueve. Para los autos está `AUTOS_3`, los de las versiones 1 a 3: en las reglas y al dibujar una partida se piden con `autosDe(e)`, nunca directo de `AUTOS`.
+- Para el próximo cambio de reglas: crea `v4/` (basta con `crear(semilla, 4)` si el cambio se puede elegir por `e.v`; si no, una copia de `sim.js`), sube `version` en `juegos/catalogo.js` y en `catalogo.json`, y regístrala en `api/_lib/juegos.js`.
 - Una pestaña abierta desde antes del cambio sigue jugando con sus reglas y también cobra: el teléfono dice su versión al pedir la partida (`api/partida/iniciar.js`). Solo en juegos sin Gran Tabla.
 
 ## Cómo se prueba

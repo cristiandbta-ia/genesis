@@ -1,9 +1,9 @@
 // Persever Z · garaje: neones (el dinero del juego), autos comprados, adornos, cajas, misiones y trofeos. Funciones puras: las usan igual
 // el teléfono y el servidor, que vuelve a jugar cada partida y paga el premio en la cuenta. Nada se compra con dinero real.
 // Tiempos medidos con el piloto (unos 13 campeonatos por hora): OCELOTE a los 20 min, JABALÍ a los 40, MAMUT a la hora y cuarto
-// y QUETZAL a las 6.6 h (con su descuento). Medido el 25-dic-2026, abriendo todas las cajas.
+// y QUETZAL entre las 4 y las 5 h (con su descuento y corriendo la Copa Leyenda con el MAMUT). Medido el 26-dic-2026, abriendo todas las cajas.
 import { azar } from '../motor.js';
-import { AUTOS, COPAS, MAPAS } from './datos.js';
+import { AUTOS, MAPAS } from './datos.js';
 
 // Temporada del garaje. Al subirla, todos empiezan de cero: cuenta y teléfono usan un lugar nuevo para guardar. Lo de antes no se borra (sirve de respaldo).
 // 1: estreno (23-dic-2026) · 2: puntos de 30 a 1, solo COLIBRÍ gratis (24-dic-2026).
@@ -33,19 +33,26 @@ export const MISIONES = [
   { id: 'rebases', auto: 'mamut', nombre: 'REBASA', pide: { rebases: 1200 }, baja: 20 }, // cerca de 1 h de juego
   { id: 'rebufos', auto: 'quetzal', nombre: 'DOMINA LA RUTA', pide: { rebases: 1500, rebufos: 500 }, baja: 25 }, // 25-dic-2026: antes, 1300 rebufos
 ];
-// Premio en neones por lugar en el campeonato (con 30, 25 y 20 autos: del 21.º al 30.º son los eliminados) y extra por podio en cada carrera.
-export const PREMIOS = [1000, 750, 600, 500, 440, 390, 350, 320, 290, 270, 250, 235, 220, 205, 190, 175, 160, 150, 140, 130, 90, 85, 80, 75, 70, 55, 50, 45, 40, 35];
-export const EXTRA_PODIO = [150, 100, 60];
-// Cajas: mejores mientras más arriba terminas (hasta el lugar 20). suerte: de cada 100, cuántas salen de cada rareza. monedas: las dos mejores traen además neones,
+// Lo que paga cada copa. PREMIOS: neones por lugar en el campeonato (con 30, 25 y 20 autos: del 21.º al 30.º son los eliminados). EXTRA_PODIO: por cada podio en una carrera.
+// PUESTOS: qué caja toca, [hasta qué lugar, número de caja]. La primera lista es la Copa Neón y la segunda, la Leyenda: cada lugar paga más del doble que el mismo en la Neón, y más mientras más arriba.
+export const PREMIOS = [[1000, 750, 600, 500, 440, 390, 350, 320, 290, 270, 250, 235, 220, 205, 190, 175, 160, 150, 140, 130, 90, 85, 80, 75, 70, 55, 50, 45, 40, 35],
+  [3500, 2500, 1900, 1550, 1320, 1150, 1000, 900, 800, 730, 670, 620, 570, 530, 490, 450, 410, 380, 350, 325, 225, 210, 200, 185, 175, 135, 125, 110, 100, 85]];
+export const EXTRA_PODIO = [[150, 100, 60], [450, 300, 180]], PUESTOS = [[[1, 3], [3, 2], [10, 1], [20, 0]], [[1, 5], [3, 4], [6, 3], [10, 2], [20, 1]]];
+// Cajas: mejores mientras más arriba terminas (hasta el lugar 20). suerte: de cada 100, cuántas salen de cada rareza. monedas: las tres mejores traen además neones,
 // de tantos a tantos. bono: lo que se suma a REPETIDA cuando la caja no trae nada nuevo.
 export const CAJAS = [
-  { id: 'madera', nombre: 'CAJA DE MADERA', hasta: 20, suerte: [60, 28, 10, 2, 0, 0], bono: 40 },
-  { id: 'bronce', nombre: 'CAJA DE BRONCE', hasta: 10, suerte: [40, 34, 18, 6, 2, 0], bono: 80 },
-  { id: 'plata', nombre: 'CAJA DE PLATA', hasta: 3, suerte: [18, 34, 28, 14, 5, 1], bono: 150 },
-  { id: 'oro', nombre: 'CAJA DE ORO', hasta: 1, suerte: [0, 24, 36, 24, 12, 4], bono: 250, monedas: [150, 300] },
-  { id: 'leyenda', nombre: 'CAJA DE LEYENDA', hasta: 0, suerte: [0, 0, 36, 34, 20, 10], bono: 500, monedas: [400, 800] }, // solo en la Copa Leyenda, con podio
+  { id: 'madera', nombre: 'CAJA DE MADERA', suerte: [60, 28, 10, 2, 0, 0], bono: 40 },
+  { id: 'bronce', nombre: 'CAJA DE BRONCE', suerte: [40, 34, 18, 6, 2, 0], bono: 80 },
+  { id: 'plata', nombre: 'CAJA DE PLATA', suerte: [18, 34, 28, 14, 5, 1], bono: 150 },
+  { id: 'oro', nombre: 'CAJA DE ORO', suerte: [0, 24, 36, 24, 12, 4], bono: 250, monedas: [150, 300] },
+  { id: 'leyenda', nombre: 'CAJA DE LEYENDA', suerte: [0, 0, 36, 34, 20, 10], bono: 500, monedas: [400, 800] }, // solo en la Copa Leyenda, 2.º y 3.º
+  { id: 'mitica', nombre: 'CAJA MÍTICA', suerte: [0, 0, 0, 40, 35, 25], bono: 1000, monedas: [1000, 1600] }, // solo para quien gana la Copa Leyenda
 ];
-export const cajaDe = (lugar, copa = 0) => { let n = -1; CAJAS.forEach((c, k) => { if (lugar <= c.hasta) n = k; }); if (n >= 0 && copa && lugar <= 3) n = 4; return n; };
+export const cajaDe = (lugar, copa = 0) => (PUESTOS[copa].find(([hasta]) => lugar <= hasta) || [0, -1])[1]; // -1: no te toca
+export const material = (n) => CAJAS[n].nombre.replace(/^CAJA (DE )?/, ''); // «ORO», «MÍTICA»: para rótulos chicos
+// Una caja ganada se guarda como [número, semilla]. La MÍTICA va como [4, semilla, 1]: una página o un servidor de antes, que no la conocen, la leen como de LEYENDA en vez de borrarla.
+const MITICA = 5, guardada = (n, semilla) => (n === MITICA ? [4, semilla, 1] : [n, semilla]);
+export const tipoCaja = ([n, , mejor]) => (n === 4 && mejor ? MITICA : n);
 
 // Los dos trofeos, con lo que dice de ellos el perfil de Genesis. perfil: { casco: día, copa: día } = cuándo lo llevaste a tu perfil.
 export const TROFEOS = { casco: ['Casco dorado', 'Casco dorado de Persever Z: ganó su primer campeonato.'], copa: ['Copa de la colección', 'Copa de la colección de Persever Z: tiene los 6 autos.'] };
@@ -61,7 +68,7 @@ export function normalizar(x) {
   p.neones = ent(x.neones); p.casco = ent(x.casco); p.copa = ent(x.copa); for (const k of CONTADORES) p.cont[k] = ent(x.cont && x.cont[k]);
   for (const id of Array.isArray(x.autos) ? x.autos : []) if (idAuto(id) && !p.autos.includes(id)) p.autos.push(id);
   RANURAS.forEach((r, k) => { const l = x.cosas && Array.isArray(x.cosas[k]) ? x.cosas[k] : []; p.cosas[k] = [...new Set(l.map((n) => ent(n, 99)))].filter((n) => r.cosas[n] && r.cosas[n][1] >= 0).sort((a, b) => a - b); });
-  for (const c of (Array.isArray(x.cajas) ? x.cajas : []).slice(0, 60)) if (Array.isArray(c) && CAJAS[ent(c[0])]) p.cajas.push([ent(c[0], CAJAS.length - 1), ent(c[1], 4294967295) || 1]);
+  for (const c of (Array.isArray(x.cajas) ? x.cajas : []).slice(0, 60)) if (Array.isArray(c) && CAJAS[ent(c[0])]) p.cajas.push(guardada(tipoCaja([ent(c[0]), 0, c[2]]), ent(c[1], 4294967295) || 1));
   for (const m of MAPAS) { const r = x.mejor && x.mejor[m.id]; if (Array.isArray(r)) p.mejor[m.id] = [ent(r[0], 30), ent(r[1], 99999), ent(r[2], 99999)]; } // [mejor lugar, mejor tiempo, mejor vuelta]
   for (const k of Object.keys(TROFEOS)) if (p[k] && x.perfil && ent(x.perfil[k])) p.perfil[k] = ent(x.perfil[k]);
   p.semillas = (Array.isArray(x.semillas) ? x.semillas : []).map((n) => ent(n, 4294967295)).slice(-80);
@@ -96,9 +103,9 @@ export function vestir(p, id, look) { if (!Array.isArray(look)) return { error: 
 // Lleva un trofeo tuyo al perfil de Genesis; en la vitrina del juego se queda.
 export function llevar(p, k, dia = 1) { if (!Object.hasOwn(TROFEOS, k) || !p[k]) return { error: 'Todavía no ganas ese trofeo.' }; if (!p.perfil[k]) p.perfil[k] = dia; return { trofeo: k }; }
 
-// Abre la caja número i. Si aún te falta algo de la rareza que salió, siempre es algo nuevo; si ya lo tienes todo, da neones y un bono. ORO y LEYENDA dan monedas siempre.
+// Abre la caja número i. Si aún te falta algo de la rareza que salió, siempre es algo nuevo; si ya lo tienes todo, da neones y un bono. ORO, LEYENDA y MÍTICA dan monedas siempre.
 export function abrir(p, i = 0) {
-  const caja = p.cajas[i]; if (!caja) return { error: 'No tienes cajas.' }; const [tipo, semilla] = caja, r = azar(semilla); r(); r();
+  const caja = p.cajas[i]; if (!caja) return { error: 'No tienes cajas.' }; const tipo = tipoCaja(caja), r = azar(caja[1]); r(); r();
   let s = r() * 100, rareza = 0; const suerte = CAJAS[tipo].suerte; while (rareza < 5 && s >= suerte[rareza]) { s -= suerte[rareza]; rareza += 1; }
   const todas = []; RANURAS.forEach((q, k) => q.cosas.forEach((c, n) => { if (c[1] === rareza) todas.push([k, n]); })); const faltan = todas.filter(([k, n]) => !tiene(p, k, n)), de = faltan.length ? faltan : todas, [ranura, n] = de[Math.min(de.length - 1, Math.floor(r() * de.length))];
   p.cajas.splice(i, 1); const sale = { tipo, ranura, n, rareza, nombre: RANURAS[ranura].cosas[n][0], repetida: !faltan.length, monedas: 0, paga: 0, bono: 0, neones: 0 }, { monedas, bono } = CAJAS[tipo];
@@ -110,8 +117,8 @@ export function abrir(p, i = 0) {
 export function deLaPartida(e, lugar) {
   return { modo: e.modo, copa: e.copa, auto: AUTOS[e.auto].id, lugar, lugares: [...e.lugares], pistas: e.mapas.slice(0, e.lugares.length).map((k) => MAPAS[k].id), tiempos: [...e.tiempos], vuelta: e.mejorV || 0, campeon: Boolean(e.campeon), eliminado: Boolean(e.eliminado), rebases: e.rebases, rebufos: e.rebufos, embestidas: e.embestidas };
 }
-// Neones de un campeonato: por el lugar final y por cada podio en sus carreras; la Copa Leyenda paga doble.
-export function premioDe(lugar, lugares, copa = 0) { const mult = COPAS[copa].premio; let extra = 0; for (const n of lugares) if (n <= 3) extra += EXTRA_PODIO[n - 1] * mult; return { base: (PREMIOS[lugar - 1] || 0) * mult, extra }; }
+// Neones de un campeonato: por el lugar final y por cada podio en sus carreras.
+export function premioDe(lugar, lugares, copa = 0) { let extra = 0; for (const n of lugares) if (n <= 3) extra += EXTRA_PODIO[copa][n - 1]; return { base: PREMIOS[copa][lugar - 1] || 0, extra }; }
 // Cobra una partida: neones y caja (solo campeonatos), contadores, marcas, casco del primer título y misiones que se acaban de cumplir.
 export function cobrar(p, x, semilla, dia = 1) {
   if (!tieneAuto(p, x.auto)) return { error: 'Ese auto no es tuyo.' }; if (p.semillas.includes(semilla)) return { error: 'Esa partida ya se cobró.', repetida: true };
@@ -120,7 +127,7 @@ export function cobrar(p, x, semilla, dia = 1) {
   x.lugares.forEach((n, k) => { const id = x.pistas[k], m = p.mejor[id] || [30, 0, 0], t = x.tiempos[k] || 0, v = k === x.lugares.length - 1 ? x.vuelta : 0, nv = [Math.min(m[0], n), t && (!m[1] || t < m[1]) ? t : m[1], v && (!m[2] || v < m[2]) ? v : m[2]]; if (p.mejor[id] && (nv[0] < m[0] || nv[1] < m[1])) r.marcas.push(id); p.mejor[id] = nv; });
   if (x.modo === 0) {
     const { base, extra } = premioDe(x.lugar, x.lugares, x.copa); c.campeonatos += 1; r.desglose.push(['LUGAR', x.lugar, base]); if (extra) r.desglose.push(['PODIOS', x.lugares.filter((n) => n <= 3).length, extra]);
-    r.neones = base + extra; p.neones += r.neones; c.ganados += r.neones; r.caja = cajaDe(x.lugar, x.copa); if (r.caja >= 0) p.cajas = [...p.cajas, [r.caja, ((semilla ^ (c.campeonatos * 2654435761)) >>> 0) || 1]].slice(-60);
+    r.neones = base + extra; p.neones += r.neones; c.ganados += r.neones; r.caja = cajaDe(x.lugar, x.copa); if (r.caja >= 0) p.cajas = [...p.cajas, guardada(r.caja, ((semilla ^ (c.campeonatos * 2654435761)) >>> 0) || 1)].slice(-60);
     if (x.campeon) { c.titulos += 1; if (x.copa) c.leyendas += 1; if (!p.casco) { p.casco = dia; r.casco = true; } }
   }
   MISIONES.forEach((m, k) => { if (!antes[k] && mision(p, m).lista) r.misiones.push(m.id); }); return r;
@@ -128,9 +135,10 @@ export function cobrar(p, x, semilla, dia = 1) {
 // La Copa Leyenda se abre al ganar tu primer campeonato.
 export const abreLeyenda = (p) => p.cont.titulos > 0;
 
-const CAJA_TOPE = CAJAS[4].monedas[1] + CAJAS[4].bono + REPETIDA[5]; // lo más que puede dar una caja
+const CAJA_TOPE = Math.max(...CAJAS.map((c) => (c.monedas ? c.monedas[1] : 0) + c.bono)) + REPETIDA[5]; // lo más que puede dar una caja
+const COPA_TOPE = Math.max(...PREMIOS.map((l, k) => l[0] + 3 * EXTRA_PODIO[k][0])); // y un campeonato
 // Un garaje jugado sin cuenta pasa a una cuenta nueva solo si cuadra: nadie pudo gastar más de lo que dan sus campeonatos.
 export function cuadra(p) {
-  const c = p.cont, gastado = p.autos.reduce((s, id) => s + Math.round((PRECIOS[id] || 0) * 0.75), 0), tope = c.campeonatos * (PREMIOS[0] + 3 * EXTRA_PODIO[0]) * 2 + c.campeonatos * CAJA_TOPE;
+  const c = p.cont, gastado = p.autos.reduce((s, id) => s + Math.round((PRECIOS[id] || 0) * 0.75), 0), tope = c.campeonatos * (COPA_TOPE + CAJA_TOPE);
   return c.ganados <= tope && p.neones + gastado <= c.ganados && cuantasCosas(p) + p.cajas.length <= c.campeonatos + p.autos.length - 1 && c.titulos <= c.campeonatos && c.carreras <= c.campeonatos * 3 + 4000 && c.rebases <= c.carreras * 60 && c.rebufos <= c.carreras * 40 && (!p.casco || c.titulos > 0);
 }
