@@ -6,8 +6,8 @@
 // en las suyas, los inconstantes y los promedio a la alta pelean el podio. La Copa Leyenda tiene sus propios pilotos.
 // Gasolina: el tanque son 4 cuadros y un cuadro rinde justo una vuelta con un nitro (la vuelta gasta 0.92 y cada nitro 0.08). Pegado atrás de otro gastas 10 % menos. Son 5 vueltas:
 // ni ahorrando todo el camino alcanza para todas (4 / 0.828 + la reserva = 4.93). Una sola parada basta; los rivales también paran. Al quedarte seco avanzas despacio un 10 % de vuelta más.
-// Versiones: esta es la 3. La 1 está congelada en v1/. La 2 son estas mismas reglas con los rivales de antes: crear(semilla, 2), que es lo que usa v2/. Solo cambian los días
-// de los rivales y quiénes corren la Copa Leyenda (caracterDe y pilotosDe); si algo más cambia, pruebas/ruta-neon.test.js avisa que las partidas de la 2 ya no se repiten igual.
+// Versiones: esta es la 4. La 1 está congelada en v1/. La 3 son estas mismas reglas con el MAMUT de antes (autosDe) y la 2, además, con los rivales de antes (caracterDe y pilotosDe):
+// crear(semilla, 3) y crear(semilla, 2), que es lo que usan v3/ y v2/. Si algo más cambia, pruebas/ruta-neon.test.js avisa que las partidas viejas ya no se repiten igual.
 // Reglas de Genesis: todo el azar sale de azar(semilla); solo sumas, restas, multiplicaciones, divisiones y Math.floor/ceil/min/max/abs;
 // una acción como máximo por paso; 0 es «no hizo nada».
 // Acciones: 102…118 = posición del volante (110 al centro), como la manda la palanca; -1 y 1 = volante casi a tope (botones, teclas y mitades; al soltar mandan 110);
@@ -17,7 +17,7 @@
 // Conducir: el volante da velocidad de lado con inercia; las curvas empujan hacia afuera. Afuera del asfalto hay bordillo
 // (frena un poco), tierra (frena mucho) y una barrera: llegar fuerte es choque, rozarla es raspón.
 import { azar } from '../motor.js';
-import { MAPAS, AUTOS, COPAS, CARRERAS, ELIMINA, PILOTOS, ASES, caracterDe, pilotosDe, curvaEn, largoMapa, barrera, formaPits, pitsEn, PIT_IN } from './datos.js';
+import { MAPAS, AUTOS, COPAS, CARRERAS, ELIMINA, PILOTOS, ASES, autosDe, caracterDe, pilotosDe, curvaEn, largoMapa, barrera, formaPits, pitsEn, PIT_IN } from './datos.js';
 
 export const VOLANTE = 110, NIVELES = 8, NITRO = 2, FRENO = 3, SUELTA = 4, SEGUIR = 138, CIFRA = 200;
 export const ID = 'ruta-neon', ACCIONES = [-1, 1, NITRO, FRENO, SUELTA, SEGUIR];
@@ -83,7 +83,7 @@ export const ADORNOS = 9, CIFRAS = 4 + ADORNOS * 2, PREPARA_PASOS = 90; // cifra
 const DE_CARRERA = () => ({ cuentaT: 0, carreraT: 0, vol: 0, lat: 0, suelo: 0, carril: 1, x: 0, vel: 0, dist: -700, vidas: 3, gas: 100, seco: 0, turbo: 0, turboT: 0, inv: 0, freno: 0, adel: 0, racha: 0, rachaT: 0, largada: 0, arranqueT: 0, ahorra: 0, recta: 0,
   rebufo: 0, pts: 0, carga: 0, presa: -1, sinPresa: 0, resT: 0, resN: 0, sigue: 0, posFinal: 0, motivo: null, vuelta: 1, vueltaT: 0, mejorV: 0,
   pit: 0, pitT: 0, pitCaja: 0, pitSal: 0, pitCruce: 0, repT: 0, roceT: 0, roceLado: 0, choqueT: 0, choqueLado: 0 });
-export function crear(semilla, v = 3) {
+export function crear(semilla, v = 4) {
   return { v, r: azar(semilla), paso: 0, puntos: 0, fin: false, ultimo: null, fase: 'listo', faseT: 0, cifras: [],
     modo: 0, copa: 0, ronda: 0, mapas: [0, 1, 2], mapa: 0, auto: 0, look: new Array(ADORNOS).fill(0), // modo 0 = campeonato, 1 = carrera rápida
     ...DE_CARRERA(), rivales: [], pos: RIVALES + 1,
@@ -295,7 +295,7 @@ export function alFrente(e) {
 
 // Un paso de carrera (o de la llegada, cuando el auto ya va solo).
 function correr(e, a) {
-  const enCarrera = e.fase === 'carrera', A = AUTOS[e.auto], M = MAPAS[e.mapa], L = largoMapa(M);
+  const enCarrera = e.fase === 'carrera', A = autosDe(e)[e.auto], M = MAPAS[e.mapa], L = largoMapa(M);
   if (enCarrera) leerControles(e, a); else e.vol = 0;
   if (enCarrera && e.carreraT < VERDE[1] && a === NITRO && !e.largada) e.largada = 1;
   if (e.largada === 1 && enCarrera && e.carreraT <= VERDE[1]) { e.largada = 3; e.vel = Math.max(e.vel, A.vmax * ARRANQUE_VEL); e.arranqueT = ARRANQUE_PASOS; e.ultimo = 'largada'; }

@@ -10,7 +10,7 @@ import { confeti, pista } from './tablas.js';
 import { exhibe, CABECEO } from './portada.js';
 import { copa, destello, caja, neon } from './trofeos.js';
 import { MAPAS, AUTOS, pilotosDe, ELIMINA, largoMapa } from '../datos.js';
-import { CAJAS, cajaDe, premioDe } from '../garaje.js';
+import { cajaDe, material, premioDe } from '../garaje.js';
 import { JUGADOR, lugarFinal } from '../sim.js';
 
 function rayosLuz(cx, cy, t, k) { // siete rayos que giran: triángulos de luz tramada
@@ -74,6 +74,6 @@ export function podio(e, t, vis) {
     exhibe(l.id, l.look, [205, 160, 215][i], x, y - 6, t, { ancho: Math.round(54 * S), amb: [0.98, 0.94, 1.08] }); });
   R(0, 402, 360, 2, C.oro); copa(180, 214 - (1 - entra(t, 34, 22)) * 260, 0.62, t * 0.03); if (t > 40) destello(158 + ((Math.floor(t / 24) * 17) % 44), 132 + ((Math.floor(t / 24) * 29) % 50), 7 * Math.sin(((t % 24) / 24) * Math.PI));
   const p = e.ordenG.indexOf(JUGADOR) + 1, falta = e.gral[e.ordenG[0]] - e.gral[JUGADOR], y = 416 + (1 - entra(t, 30, 20)) * 240; panel(14, y, 332, 192, { f: [C.panel, C.noche], k: 31, b: p <= 3 ? C.oro : C.cian, g: 1.8, c: 8 }); texto(p <= 3 ? '¡SUBISTE AL PODIO!' : 'TERMINASTE', 180, y + 12, { t: 12, g: 0.2, al: 'c', c: C.blanco }); texto(`${p}º`, 92, y + 36, { t: 54, g: 0.21, i: 0.14, al: 'c', c: p <= 3 ? FLOR : HIELO, b: C.tinta, bg: 3, so: C.morado, sf: 3 }); texto(`${e.gral[JUGADOR]} PUNTOS`, 166, y + 36, { t: 16, g: 0.21, c: C.oro }); cabe(falta ? `A ${falta} ${falta === 1 ? 'PUNTO' : 'PUNTOS'} DE LA COPA` : 'EMPATE: DECIDIÓ LA ÚLTIMA CARRERA', 166, y + 60, 170, { t: 7.4, g: 0.18, c: C.cian });
-  const k = premio(e, 212, y + 78, t); texto(k >= 0 ? CAJAS[k].nombre.replace('CAJA DE ', '') : `${e.rebases} REBASES`, 334, y + 81, { t: 7, g: 0.18, al: 'd', c: C.gris });
+  const k = premio(e, 212, y + 78, t); texto(k >= 0 ? material(k) : `${e.rebases} REBASES`, 334, y + 81, { t: 7, g: 0.18, al: 'd', c: C.gris });
   e.lugares.forEach((n, i) => { const x = 26 + i * 104; panel(x, y + 112, 98, 40, { f: C.noche, k: 32, b: C.sombra, g: 1, c: 4 }); texto(MAPAS[e.mapas[i]].nombre, x + 49, y + 118, { t: 7.4, g: 0.18, al: 'c', c: C.gris }); texto(`${n}º`, x + 49, y + 131, { t: 14, g: 0.21, al: 'c', c: n <= 3 ? C.oro : C.blanco }); }); texto(`${e.rebases} REBASES · ${e.rebufos} REBUFOS EN TOTAL`, 180, y + 168, { t: 8, g: 0.18, al: 'c', c: C.nar }); if (t > 90) pista('TOCA PARA COBRAR TU PREMIO', t, 618);
 }

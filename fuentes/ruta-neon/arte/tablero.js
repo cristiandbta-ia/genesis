@@ -3,7 +3,7 @@
 import * as M from './marco.js';
 import { rgb, mez32, mod, limite, suave } from './marco.js';
 import { C, CROMO, FUEGO, HIELO, FLOR, panel, R, RA, P, O, A, L, texto, ancho, icono, bandera, brillo, barra, entra, aparece } from './ui.js';
-import { MAPAS, AUTOS, pilotosDe, largoMapa, curvaEn, inicioCurva } from '../datos.js';
+import { MAPAS, autosDe, pilotosDe, largoMapa, curvaEn, inicioCurva } from '../datos.js';
 import { puntosDe, JUGADOR, CUENTA_PASOS, VERDE, AHORRO, AVISO_PITS, PIT_BOCA, PARADA_MIN, CUADROS, RESERVA, NITRO_PASOS, RACHA_PASOS, RESORTE_PASOS, NIVELES, alFrente, autosEnPista, bocaPits, cuadros, vueltasQueFaltan, alcanza, pidePits } from '../sim.js';
 import { proyectar, V, PJ } from './pista.js';
 import { PUNTO_C } from './estilo.js';
@@ -176,7 +176,7 @@ function consejo(vis, t) { const a = vis.consejo; if (!a) return; const q = t - 
 
 // Todo el tablero durante la carrera
 export function tablero(e, t, vis, v) {
-  const m = MAPAS[e.mapa], A = AUTOS[e.auto], corre = e.fase === 'carrera', quiere = pidePits(e); if (corre) { mira(e, t); rivalCerca(e, vis); rebufo(e, A, t, vis); }
+  const m = MAPAS[e.mapa], A = autosDe(e)[e.auto], corre = e.fase === 'carrera', quiere = pidePits(e); if (corre) { mira(e, t); rivalCerca(e, vis); rebufo(e, A, t, vis); }
   minimapa(m, e, t, quiere); vueltas(e, m, t, vis); posicion(e, t, vis); instrumentos(e, t, v, vis); if (arrancando(e)) anilloArranque(e, t, vis); else anilloNitro(e, t, vis); anilloFreno(e, t); if (vis.repite) mandos(e, t, vis); else botonPausa(); if (e.fase === 'cuenta' || e.carreraT < 50) semaforo(e, t); if (e.v !== 1 && (e.fase === 'cuenta' || e.carreraT < 64)) arranque(e, t - vis.t, t);
   let ocupado = false; if (corre && e.gas <= 0 && !e.pit && e.v !== 1) ocupado = sinGas(e, m, t); else if (corre && quiere) ocupado = avisoPits(e, m, t); if (corre && e.pit) { enPits(e, m, t); ocupado = true; }
   if (e.racha > 1 && e.rachaT > 0) { const k = e.rachaT / RACHA_PASOS; texto('RACHA', 352, 470, { t: 8, g: 0.2, al: 'd', c: C.gris, b: C.tinta, bg: 1.4 }); texto(`×${e.racha}`, 352, 481, { t: 24, g: 0.21, i: 0.18, al: 'd', c: FLOR, b: C.tinta, bg: 2 }); R(300, 509, 52, 3.4, C.tinta); R(300 + 52 * (1 - k), 509, 52 * k, 3.4, C.mag); }

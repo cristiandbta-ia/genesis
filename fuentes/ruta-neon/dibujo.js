@@ -13,7 +13,7 @@ import * as TABLAS from './arte/tablas.js';
 import * as CARTEL from './arte/carteles.js';
 import { fiesta, cierre, pedirCierre, vaciarFiesta } from './arte/fiesta.js';
 import { consejoNuevo, vibrar, guardarAjustes, AJ, CURVA } from './arte/ajustes.js';
-import { MAPAS, AUTOS, largoMapa, zonaEn, curvaEn } from './datos.js';
+import { MAPAS, AUTOS, autosDe, largoMapa, zonaEn, curvaEn } from './datos.js';
 import { NITRO_PASOS, NITRO, VERDE, lugarFinal, autosEnPista, filasDe, pidePits, alcanza } from './sim.js';
 export { sonar } from './arte/sonido.js';
 export { vestibulo } from './arte/vestibulo.js';
@@ -88,7 +88,7 @@ export const horaDe = (e, m) => limite(e.dist / (m.vueltas * largoMapa(m)), 0, 1
 // ---------- la carrera. vuelo (opcional): { dist, sube }, para pasar la cámara sobre la parrilla en la presentación
 const AUTOS_V = [], LIBREA = [], ORO_AS = rgb(255, 196, 60); let CALIDAD = 2; // ORO_AS: luz de piso de los tres ases
 function carrera(e, resto, vuelo = null) {
-  const m = MAPAS[e.mapa], r = e.fin || vuelo ? 0 : resto, A = AUTOS[e.auto], yo = e.dist + e.vel * r, dist = vuelo ? vuelo.dist : yo, x = e.x + vis.vx * r, t = vis.t + r + (vuelo ? e.faseT : 0), cam = dist - vis.atras - PJ, L = vis.look; AUTOS_V.length = 0; let guia = null;
+  const m = MAPAS[e.mapa], r = e.fin || vuelo ? 0 : resto, A = autosDe(e)[e.auto], yo = e.dist + e.vel * r, dist = vuelo ? vuelo.dist : yo, x = e.x + vis.vx * r, t = vis.t + r + (vuelo ? e.faseT : 0), cam = dist - vis.atras - PJ, L = vis.look; AUTOS_V.length = 0; let guia = null;
   for (const q of e.rivales) { const z = q.z + (q.espera > 0 && e.fase !== 'llegada' ? 0 : q.vel * r) - cam; if (z < 80 || z > 15000) continue; const v = vis.riv.get(q.k), l = LIBREA[q.k] || (LIBREA[q.k] = libreaDe(q.k)), lat = q.x + (v ? v.vx * r : 0); if (q.k === e.presa) guia = { lat, z }; AUTOS_V.push({ z, lat, id: l.id, c: l.c, brillo: esAs(e, q.k) ? ORO_AS : 0, vel: q.vel, giro: q.estado ? Math.sin(q.t * (q.estado === 3 ? 0.5 : 0.35)) * 36 : v ? v.vx * 0.9 : 0, freno: (v && v.f > 0) || q.pit === 1 || ((e.fase === 'cuenta' || vuelo) && q.vel < 0.5), nitro: q.nit > 0, salto: q.estado === 3 ? Math.abs(Math.sin(q.t * 0.4)) * 40 * Math.min(1, q.t / 40) : q.vel > 2 ? Math.sin(t * 0.9 + q.k * 2) * 3 : 0 }); }
   const golpe = e.choqueT > 0 ? e.choqueT / 40 : 0, tierra = e.suelo === 2 && e.vel > 4 && e.pit === 0, sacude = golpe * Math.sin(t * 2.1) * 6 + (vis.embiste ? Math.sin(t * 2.4) * vis.embiste * 0.16 : 0) + (tierra ? Math.sin(t * 1.7) * 1.6 : 0) + (e.turboT > 0 ? Math.sin(t * 2.6) * 0.8 : 0), parpadea = e.inv > 0 && e.choqueT <= 0 && e.pit === 0 && Math.floor(t / 4) % 2 === 1, zm = yo - cam;
   if (!parpadea && zm > 87) AUTOS_V.push({ z: zm, lat: x, id: vis.modelo, c: L[0], rin: L[2], brillo: luzPiso(L[5], t), flama: L[6], cal: L[8], mio: true, zoom: vuelo ? PJ / zm : 1, vel: e.vel, giro: vis.giro, ladea: vis.giro * 0.4, freno: vis.freno > 0 || e.pit === 1 || e.pit === 2 || e.fase === 'cuenta', nitro: e.turboT > 0, estela: e.resT > 0 ? M.escala(PUNTO_C[e.resN], Math.min(1, e.resT / 30)) : 0, trompo: golpe > 0.05 ? (1 - golpe) * 360 * -vis.trompo : null, salto: tierra ? Math.abs(Math.sin(t * 0.8)) * 26 : e.suelo === 1 && e.vel > 6 ? Math.abs(Math.sin(t * 1.3)) * 14 : e.gas <= 0 && e.pit === 0 && e.vel > 1 && t % 26 < 6 ? 9 : e.vel > 3 ? Math.sin(t * 0.7) * 2.4 : 0 });

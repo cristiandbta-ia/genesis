@@ -145,6 +145,69 @@ Son tiempos del piloto automático: una persona puede tardar más. Conviene ajus
 - Copa Leyenda: 29 pilotos nuevos, 16 de América (Estados Unidos, Canadá, el Caribe, Belice, Guyana y Surinam) y 13 del resto del mundo. Ninguna bandera se repite con la copa normal, que ya usa casi toda Latinoamérica.
 - Las reglas pasan a la versión 3. 60 partidas de la versión 2 se repitieron idénticas a las del sitio oficial.
 
+## Ronda del 26 de diciembre de 2026 (MAMUT, premios y caja nueva)
+
+> El mamut le falta mas velocidad base, no logra alcanzar a los primero de la copa avanzada, ademas añade 3 cargas de rebufo. En la copa avanzada has que se gane mas monedas por los primeros lugares y ademas añade en el escalafón una caja mas avanzada para el primero así mejora las recompensas en los siguientes puestos de la pool position
+>
+> Monedas: mejora toda la escalera en general y asegúrate de si dar mínimo el doble de lo que se gana en la copa basica.
+
+| Pedido | Cómo quedó |
+|---|---|
+| MAMUT más veloz | Velocidad 124 (antes 115). El QUETZAL sigue en 130. |
+| 3 cargas de rebufo | Ahora las juntan el MAMUT y el QUETZAL. |
+| Más monedas en la Copa Leyenda | Los 30 lugares pagan entre 2.4 y 3.5 veces lo de la Copa Neón. Podio en carrera: 450, 300 y 180 (antes 300, 200 y 120; en la Neón, 150, 100 y 60). La Neón no cambia. |
+| Caja más avanzada | CAJA MÍTICA, solo para quien gana la Copa Leyenda: 40 % especial, 35 % única y 25 % magnífica, de 1000 a 1600 neones y bono de 1000 si sale repetida. Las demás bajan un puesto en la Copa Leyenda. |
+
+La velocidad, los montos, el nombre y las suertes los propuso Claude; Cristian puede cambiarlos.
+
+### MAMUT en la Copa Leyenda (300 campeonatos por fila)
+
+| Manejo del piloto | Gana la copa | Podio final | Lugar promedio |
+|---|---|---|---|
+| Normal (0.5), antes | 0 % | 3 % | 7.7 |
+| Normal (0.5), ahora | 22 % | 67 % | 3.4 |
+| Bueno (0.75), antes | 1 % | 13 % | 7.2 |
+| Bueno (0.75), ahora | 41 % | 82 % | 3.4 |
+
+- El QUETZAL gana cerca del 80 % de esas mismas copas: sigue siendo el mejor.
+- Con velocidad 122 ganaba 8 % con manejo normal; con 125, cerca de 33 %.
+- **Efecto en el QUETZAL:** como la Copa Leyenda ya conviene más que la Neón, se compra a las 4 o 5 h de juego (antes, 6.5 h).
+
+### Copa Leyenda, lugar por lugar
+
+| Lugar | Copa Neón | Leyenda antes | Leyenda ahora | Caja antes | Caja ahora |
+|---|---|---|---|---|---|
+| 1.º | 1000 | 2000 | **3500** | Leyenda | Mítica |
+| 2.º | 750 | 1500 | **2500** | Leyenda | Leyenda |
+| 3.º | 600 | 1200 | **1900** | Leyenda | Leyenda |
+| 4.º | 500 | 1000 | **1550** | Bronce | Oro |
+| 5.º | 440 | 880 | **1320** | Bronce | Oro |
+| 6.º | 390 | 780 | **1150** | Bronce | Oro |
+| 7.º | 350 | 700 | **1000** | Bronce | Plata |
+| 8.º | 320 | 640 | **900** | Bronce | Plata |
+| 9.º | 290 | 580 | **800** | Bronce | Plata |
+| 10.º | 270 | 540 | **730** | Bronce | Plata |
+| 11.º | 250 | 500 | **670** | Madera | Bronce |
+| 12.º | 235 | 470 | **620** | Madera | Bronce |
+| 13.º | 220 | 440 | **570** | Madera | Bronce |
+| 14.º | 205 | 410 | **530** | Madera | Bronce |
+| 15.º | 190 | 380 | **490** | Madera | Bronce |
+| 16.º | 175 | 350 | **450** | Madera | Bronce |
+| 17.º | 160 | 320 | **410** | Madera | Bronce |
+| 18.º | 150 | 300 | **380** | Madera | Bronce |
+| 19.º | 140 | 280 | **350** | Madera | Bronce |
+| 20.º | 130 | 260 | **325** | Madera | Bronce |
+| 21.º | 90 | 180 | **225** | ninguna | ninguna |
+| 22.º | 85 | 170 | **210** | ninguna | ninguna |
+| 23.º | 80 | 160 | **200** | ninguna | ninguna |
+| 24.º | 75 | 150 | **185** | ninguna | ninguna |
+| 25.º | 70 | 140 | **175** | ninguna | ninguna |
+| 26.º | 55 | 110 | **135** | ninguna | ninguna |
+| 27.º | 50 | 100 | **125** | ninguna | ninguna |
+| 28.º | 45 | 90 | **110** | ninguna | ninguna |
+| 29.º | 40 | 80 | **100** | ninguna | ninguna |
+| 30.º | 35 | 70 | **85** | ninguna | ninguna |
+
 ---
 
 ## Texto original
