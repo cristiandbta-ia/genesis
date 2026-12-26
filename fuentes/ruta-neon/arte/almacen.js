@@ -47,7 +47,7 @@ export function trabajar(ms) {
 // ---------- autos: tamaños maestros forjados y tamaños intermedios sacados de ellos
 const MAESTROS = [12, 19, 30, 47, 75, 112, 146, 190], GIROS = [[0, 15], [0, 10, 20], [0, 7.5, 15, 22.5], [0, 5, 10, 15, 20, 27.5], [0, 5, 10, 15, 20, 27.5, 35], [0, 5, 10, 15, 20, 27.5, 35], [0, 5, 10, 15, 20, 25, 32, 40], [0, 5, 10, 15, 20, 25, 32, 40]], DIRECTO = 96; // de este ancho en adelante se escala directo del maestro: pasa rápido y no vale la pena afinarlo
 const claveAuto = (id, m, g) => `A|${id}|${m}|${g}`, trabajoAuto = (id, m, g) => ({ k: claveAuto(id, m, g), t: 'auto', id, g, a: MAESTROS[m] });
-const PESO = new Float32Array(128).fill(1); for (const c of [29, 30, 31, 32]) PESO[c] = 2.4; PESO[45] = 0.7;
+const PESO = new Float32Array(192).fill(1); for (const c of [29, 30, 31, 32]) PESO[c] = 2.4; PESO[45] = 0.7;
 const INTER = new Map(); let gasto = 0;
 export const nuevoCuadro = () => { gasto = 0; };
 const cercano = (l, g) => { let b = 0; for (let i = 1; i < l.length; i += 1) if (Math.abs(l[i] - g) < Math.abs(l[b] - g)) b = i; return b; };
@@ -60,7 +60,7 @@ export function auto(id, giro, ancho) {
   if (!s) { const j = trabajoAuto(id, 0, 0); s = hacer(j); guardar(j, s); M0 = 0; G0 = 0; }
   const am = MAESTROS[M0]; if (ancho > am * 0.93 || am < 14 || ancho > DIRECTO) { SAL.s = s; SAL.e = ancho / am; return SAL; }
   let t = am; while (t > ancho * 1.03) t *= 0.915; t = Math.round(t); const k = `${id}|${M0}|${G0}|${t}`; let r = INTER.get(k);
-  if (!r) { if (gasto > 12000) { SAL.s = s; SAL.e = ancho / am; return SAL; } gasto += s.w * s.h; r = M.reducir(s, (s.w * t) / am, (s.h * t) / am, 0.42, PESO); if (INTER.size > 1600) INTER.clear(); INTER.set(k, r); }
+  if (!r) { if (gasto > 12000) { SAL.s = s; SAL.e = ancho / am; return SAL; } gasto += s.w * s.h; r = M.reducir(s, (s.w * t) / am, (s.h * t) / am, 0.42, PESO); if (s.huella) r.huella = s.huella.map((q) => q.map((v, i) => (i & 1 ? (v * r.h) / s.h : (v * r.w) / s.w))); if (INTER.size > 1600) INTER.clear(); INTER.set(k, r); }
   SAL.s = r; SAL.e = ancho / t; return SAL;
 }
 
