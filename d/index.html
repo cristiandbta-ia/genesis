@@ -25,7 +25,7 @@
 </head>
 <body>
 <header class="barra">
-<a class="marca-g" href="/#genesis" aria-label="Genesis: ver todo lo que hay">G</a>
+<a class="marca-g" href="/#genesis" aria-label="Genesis: ver todo lo que hay"><span class="marca-icono">G</span><span class="marca-palabra" aria-hidden="true">GENESIS</span></a>
 <div class="hud">
 <span class="hud-item" title="Tu plata (50 más cada día que entras)"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">50</b><span class="oculto"> de plata</span></span>
 <span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
@@ -116,8 +116,9 @@
 <h1 class="oculto" id="t-salon">Salón</h1>
 <section class="tarjeta reto" aria-labelledby="t-reto">
 <p class="etiqueta" id="t-reto">MONEDA DORADA DE HOY</p>
-<p id="reto-texto">Elige una máquina y juega por un lugar en la Gran Tabla.</p>
-<div class="elegir-dorada" id="reto-maquinas"></div>
+<p id="reto-texto">Elige una máquina. Tienes una partida para subir en la Gran Tabla.</p>
+<div class="elegir-dorada" id="reto-maquinas" role="radiogroup" aria-labelledby="t-reto"></div>
+<a class="reto-jugar oculto" id="reto-jugar" href="/juegos/carrera/?modo=reto"></a>
 </section>
 <div id="ultimos-caja" class="oculto"><p class="etiqueta">ÚLTIMOS JUEGOS</p>
 <div class="maquinas ultimos" id="ultimos"></div></div>

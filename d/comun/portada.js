@@ -15,7 +15,7 @@ const ICONOS = {
 function dibujar(filas) {
   const ancho = Math.max(...filas.map((f) => f.length));
   let r = '';
-  filas.forEach((f, y) => { for (const m of f.matchAll(/#+|o+/g)) r += `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1" fill="var(${m[0][0] === '#' ? '--p-1' : '--p-2'})"/>`; });
+  filas.forEach((f, y) => { for (const m of f.matchAll(/#+|o+/g)) r += `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1" fill="var(${m[0][0] === '#' ? '--tinta' : '--p-2'})"/>`; });
   return `<svg viewBox="0 0 ${ancho} ${filas.length}" width="${ancho * 3}" height="${filas.length * 3}" shape-rendering="crispEdges">${r}</svg>`;
 }
 
