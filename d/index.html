@@ -341,9 +341,10 @@ const p={id:'prueba',nombre:q.get('perfil')||'PLAYER2',nivel:21,titulo:'fundador
 location.hash='#perfil';const c=document.getElementById('perfil-gamer');const pon=()=>{c.textContent='';const a=document.createElement('div');a.innerHTML='<div class="acciones"><a class="boton secundario">Ver mi perfil público</a></div>';c.append(tarjetaGamer(p,{propio:true,acciones:a}));c.classList.remove('oculto')};pon();setTimeout(pon,900);
 setTimeout(()=>{const b=q.get('y');if(b)scrollTo(0,+b)},1300)}
 if(q.has('g')){location.hash='#genesis'}
-if(q.has('hud')){setTimeout(()=>{document.getElementById('hud-monedas').textContent='9321';document.getElementById('hud-nivel').textContent='Nv 28';document.getElementById('hud-nombre').innerHTML='<span class="hud-titulo">Fundador · Élite A</span>PLAYER2'},1000)}
-if(q.has('jade'))setTimeout(()=>document.querySelector('[data-acento=jade]')?.click(),600);else setTimeout(()=>document.querySelector('[data-acento=morado]')?.click(),600);
+if(q.has('hud')){setTimeout(()=>{document.getElementById('hud-monedas').textContent=q.get('hud')=='2'?'128,450':'9,321';document.getElementById('hud-nivel').textContent='Nv 28';document.getElementById('hud-nombre').innerHTML='<span class="hud-titulo">Fundador · Élite A</span>PLAYER2'},1000)}
+if(q.has('ult'))setTimeout(()=>{const u=document.getElementById('ultimos'),m=document.getElementById('maquinas');u.append(m.children[0].cloneNode(true),m.children[2].cloneNode(true));document.getElementById('ultimos-caja').classList.remove('oculto')},1000)
+setTimeout(()=>document.querySelector(q.has('antes')?'[data-acento=antes]':'[data-acento=jade]')?.click(),600);
 if(q.has('sin'))setTimeout(()=>document.querySelectorAll('[aria-label="Comparar acentos"]').forEach(x=>x.remove()),700);
-if(q.has('g')&&q.get('y'))setTimeout(()=>scrollTo(0,+q.get('y')),1300);
+if(!q.has('perfil')&&q.get('y'))setTimeout(()=>scrollTo(0,+q.get('y')),1300);
 </script></body>
 </html>

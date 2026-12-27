@@ -1,5 +1,5 @@
 // Genesis · el salón: pestañas Salón, Gran Tabla, Repeticiones y Perfil (con su menú de servicios).
-import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, monedasDeCuenta } from './genesis.js';
+import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, monedasDeCuenta, guardado } from './genesis.js';
 import { refrescarBarra } from './barra.js';
 import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, prepararCanje, esDelEquipo, pintarEquipo } from './mercado.js';
 import { portadaJuego, miniaturaDe } from './arte.js';
@@ -46,9 +46,8 @@ window.addEventListener('hashchange', mostrar);
 function maquina(j, enLinea = false) {
   const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/juegos/${j.id}/` });
   const jugadores = j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores`;
-  a.append(el('span', { className: 'marco' }, portadaJuego(j), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : precio(j.costo || 1)),
-    el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: j.lema || '' }), el('span', { className: 'genero', textContent: j.genero })));
-  a.style.setProperty('--color', `var(${j.color})`);
+  a.append(el('span', { className: 'marco' }, portadaJuego(j)),
+    el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : precio(j.costo || 1)));
   return a;
 }
 // Costo de una máquina: la moneda plateada y cuántas cuesta.
@@ -61,11 +60,23 @@ async function pintarSalon() {
   const srv = await monedasDeCuenta();
   const doradaLibre = srv ? srv.dorada : dorada.disponible();
   const elegir = $('reto-maquinas'); elegir.textContent = '';
+  $('reto-jugar').classList.toggle('oculto', !doradaLibre);
   if (!doradaLibre) {
     $('reto-texto').textContent = 'Ya la usaste. Mañana recibes otra.';
   } else {
-    $('reto-texto').textContent = 'Elige una máquina y juega por un lugar en la Gran Tabla.';
-    for (const j of RANKEABLES) elegir.append(el('a', { className: 'mini', href: `/juegos/${j.id}/?modo=reto` }, portadaJuego(j), el('span', { textContent: j.nombre })));
+    // Se elige la máquina y el botón lleva a ella; la moneda se usa hasta confirmar allá. Recuerda la última elegida.
+    $('reto-texto').textContent = 'Elige una máquina. Tienes una partida para subir en la Gran Tabla.';
+    const elegida = (j) => {
+      const b = $('reto-jugar'); b.textContent = ''; b.append(el('span', { className: 'dorada', ariaHidden: 'true' }), `Competir en ${j.nombre}`);
+      b.href = `/juegos/${j.id}/?modo=reto`; guardado.escribir('genesis.dorada-maquina', j.id);
+    };
+    const primera = RANKEABLES.find((j) => j.id === guardado.leer('genesis.dorada-maquina', '')) || RANKEABLES[0];
+    for (const j of RANKEABLES) {
+      const r = el('input', { type: 'radio', name: 'dorada-maquina', value: j.id, checked: j === primera });
+      r.addEventListener('change', () => elegida(j));
+      elegir.append(el('label', { className: 'mini' }, r, el('span', { className: 'mini-marco' }, portadaJuego(j)), el('span', { textContent: j.nombre })));
+    }
+    elegida(primera);
   }
   const m = $('maquinas'); m.textContent = '';
   for (const j of JUEGOS) m.append(maquina(j));
