@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Genesis · salón arcade latino</title>
+<meta name="description" content="Juegos arcade para jugar solo, en equipo o 1 contra 1. Gratis y desde tu teléfono.">
+<meta name="theme-color" content="#5B3A8C">
+<link rel="icon" href="comun/img/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="comun/img/icono-180.png">
+<meta property="og:site_name" content="Genesis">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:title" content="Genesis · salón arcade latino">
+<meta property="og:description" content="Juegos arcade para jugar solo, en equipo o 1 contra 1. Gratis y desde tu teléfono.">
+<meta property="og:url" content="https://genesis-ebon-nine.vercel.app/">
+<meta property="og:image" content="https://genesis-ebon-nine.vercel.app/comun/img/compartir.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="comun/estilo.css">
+<link rel="stylesheet" href="comun/identidad.css">
+<link rel="stylesheet" href="comun/portada.css">
+</head>
+<body>
+<header class="barra">
+<a class="marca-g" href="/#genesis" aria-label="Genesis: ver todo lo que hay">G</a>
+<div class="hud">
+<span class="hud-item" title="Tu plata (50 más cada día que entras)"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">50</b><span class="oculto"> de plata</span></span>
+<span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
+<span class="hud-nivel" id="hud-nivel">Nv 1</span>
+<a class="hud-nombre" id="hud-nombre" href="/#perfil" aria-label="Tu perfil">Invitado</a>
+</div>
+</header>
+<main>
+
+<section class="pestana inicio oculto" id="genesis" aria-labelledby="t-genesis">
+<div class="portada-hero marco-g">
+<p class="portada-marca">Esto es Genesis</p>
+<h1 class="portada-frase" id="t-genesis">El ecosistema <span class="uno">gaming</span> y <span class="dos">creativo</span> latinoamericano</h1>
+<p class="portada-texto">Juega gratis, compite y aprende. Crea lo tuyo, compártelo y véndelo en el mismo lugar.</p>
+<div class="portada-botones"><a class="portada-boton" href="#salon">Jugar ahora</a><a class="portada-boton segundo" href="#perfil-creadores">Empezar a crear</a></div>
+<div class="portada-datos"><p><b id="portada-juegos">15</b>juegos gratis, sin descargar</p><p><b id="portada-logros">170</b>logros por conseguir</p></div>
+</div>
+<h2 class="portada-pregunta">¿Qué quieres hacer hoy?</h2>
+<div class="areas" id="areas">
+<button class="area" type="button" aria-expanded="false" aria-controls="area-jugar"><span class="area-ico" data-icono="jugar" aria-hidden="true"></span><span class="area-nombre">Jugar</span><span class="area-texto">Arcade, en equipo y 1 contra 1.</span></button>
+<ul class="mapa-lista area-panel" id="area-jugar" hidden>
+<li><a href="#salon-arcade"><strong>Arcade</strong><span class="sub" id="mapa-arcade">Carrera, Salto, Torre, Meteoros y Ritmo</span></a></li>
+<li><a href="#salon-equipo"><strong>En equipo</strong><span class="sub" id="mapa-equipo">Galactica, Vitral, Banda y Expedición</span></a></li>
+<li><a href="#salon-duelos"><strong>1 contra 1</strong><span class="sub" id="mapa-duelos">Rebote y Frente a frente</span></a></li>
+<li><a href="#salon-propios"><strong>A tu ritmo</strong><span class="sub" id="mapa-propios">Querencia</span></a></li>
+<li><a href="#salon"><strong>Moneda dorada</strong><span class="sub">Tu partida del día por la Gran Tabla.</span></a></li>
+<li><a href="#tabla"><strong>Gran Tabla</strong><span class="sub">Compite por premios cada semana y cada temporada.</span></a></li>
+</ul>
+<button class="area" type="button" aria-expanded="false" aria-controls="area-crear"><span class="area-ico" data-icono="crear" aria-hidden="true"></span><span class="area-nombre">Crear</span><span class="area-texto">Juegos, libros, arte y audio.</span></button>
+<ul class="mapa-lista area-panel" id="area-crear" hidden>
+<li><a href="#perfil-creadores"><strong>Publicar lo tuyo</strong><span class="sub">Libros, juegos y arte.</span></a></li>
+<li><a href="#perfil-creadores"><strong>Arte y audio</strong><span class="sub">Véndelos desde el nivel 16.</span></a></li>
+<li><strong>Recursos</strong><span class="estado pronto">Próximo</span><span class="sub">Plantillas y materiales para crear.</span></li>
+</ul>
+<button class="area" type="button" aria-expanded="false" aria-controls="area-compartir"><span class="area-ico" data-icono="compartir" aria-hidden="true"></span><span class="area-nombre">Compartir</span><span class="area-texto">Comunidad, perfiles, TV y revista.</span></button>
+<ul class="mapa-lista area-panel" id="area-compartir" hidden>
+<li><a href="#perfil-comunidad"><strong>Comunidad</strong><span class="sub">Equipos, clanes y juegos recomendados.</span></a></li>
+<li><a href="/jugador/"><strong>Tu perfil</strong><span class="sub">Tu avatar, tus logros y tus fans.</span></a></li>
+<li><a href="#repeticiones"><strong>Genesis TV</strong><span class="sub">Las mejores partidas de hoy.</span></a></li>
+<li><a href="/revista"><strong>Revista Retro Neón</strong><span class="sub">Noticias, reseñas y entrevistas.</span></a></li>
+<li><strong>Foro</strong><span class="estado pronto">Próximo</span></li>
+</ul>
+<button class="area" type="button" aria-expanded="false" aria-controls="area-comercializar"><span class="area-ico" data-icono="comercializar" aria-hidden="true"></span><span class="area-nombre">Comercializar</span><span class="area-texto">Compra y vende con monedas del juego.</span></button>
+<ul class="mapa-lista area-panel" id="area-comercializar" hidden>
+<li><a href="#mercado"><strong>Biblioteca</strong><span class="sub">Libros de la comunidad.</span></a></li>
+<li><a href="#mercado-tienda"><strong>Tienda</strong><span class="sub">Pase de batalla, doradas y protectores.</span></a></li>
+<li><a href="#mercado-bazar"><strong>Bazar</strong><span class="sub">Objetos, arte y audio de la comunidad.</span></a></li>
+<li><a href="/mesa/"><strong>Juegos de mesa</strong><span class="estado obra">En construcción</span></a></li>
+<li class="solo-fundadores oculto"><a href="/bitquest/"><strong>BitQuest</strong><span class="sub">Mina y envía BQ.</span></a></li>
+</ul>
+<button class="area" type="button" aria-expanded="false" aria-controls="area-aprender"><span class="area-ico" data-icono="aprender" aria-hidden="true"></span><span class="area-nombre">Aprender</span><span class="area-texto">Elige un rol y haz tu primer juego.</span></button>
+<ul class="mapa-lista area-panel" id="area-aprender" hidden>
+<li><a href="#perfil-cuenta"><strong>Tu camino</strong><span class="sub">Elige un rol y sube de rango.</span></a></li>
+<li><a href="/revista/devlog"><strong>Haz tu primer juego</strong><span class="sub">Paso a paso, en el Devlog de la revista.</span></a></li>
+<li><strong>Tutoriales y academias</strong><span class="estado pronto">Próximo</span></li>
+<li><strong>Herramientas para crear</strong><span class="estado pronto">Próximo</span></li>
+</ul>
+<button class="area" type="button" aria-expanded="false" aria-controls="area-emprender"><span class="area-ico" data-icono="emprender" aria-hidden="true"></span><span class="area-nombre">Emprender</span><span class="area-texto">Lleva tu idea al lanzamiento.</span></button>
+<ul class="mapa-lista area-panel" id="area-emprender" hidden>
+<li><a href="#incubadora"><strong>Incubadora</strong><span class="sub">Propón una idea o súmate a un equipo.</span></a></li>
+<li><a href="#incubadora"><strong>Apoyar proyectos</strong><span class="sub">Da Hype con tu plata del juego.</span></a></li>
+<li><a href="/revista/promociona"><strong>Promociona tu juego</strong><span class="sub">Da a conocer el juego que hiciste.</span></a></li>
+</ul>
+</div>
+<p class="portada-pie"><a href="#reportar">Reportar un error</a></p>
+</section>
+
+<section class="pestana oculto" id="reportar" aria-labelledby="t-reportar">
+<h1 class="titulo-pestana" id="t-reportar">Reportar un error</h1>
+<section class="tarjeta">
+<form id="f-reporte" class="formulario" autocomplete="off">
+<label>Dónde pasó<select name="juego" id="reporte-juego" required></select></label>
+<label>Qué pasó<textarea name="texto" required minlength="10" maxlength="600" rows="5"></textarea></label>
+<button class="boton" type="submit">Enviar</button>
+</form>
+<p id="reporte-aviso" class="sub" role="status"></p>
+</section>
+</section>
+
+<section class="pestana oculto" id="incubadora" aria-labelledby="t-incubadora">
+<h1 class="titulo-pestana" id="t-incubadora">Incubadora</h1>
+<div class="chips" id="incubadora-modo" role="tablist" aria-label="Explorar o mis proyectos"></div>
+<div class="chips" id="incubadora-etapas" role="tablist" aria-label="Etapas"></div>
+<div id="incubadora-cuerpo"><p class="sub">Cargando…</p></div>
+</section>
+
+<section class="pestana" id="salon" aria-labelledby="t-salon">
+<h1 class="oculto" id="t-salon">Salón</h1>
+<section class="tarjeta reto" aria-labelledby="t-reto">
+<p class="etiqueta" id="t-reto">MONEDA DORADA DE HOY</p>
+<p id="reto-texto">Elige una máquina y juega por un lugar en la Gran Tabla.</p>
+<div class="elegir-dorada" id="reto-maquinas"></div>
+</section>
+<div id="ultimos-caja" class="oculto"><p class="etiqueta">ÚLTIMOS JUEGOS</p>
+<div class="maquinas ultimos" id="ultimos"></div></div>
+<p class="etiqueta" id="salon-arcade">ARCADE</p>
+<div class="maquinas" id="maquinas"></div>
+<p class="etiqueta" id="salon-equipo">EN EQUIPO</p>
+<div class="maquinas" id="equipo"></div>
+<p class="etiqueta" id="salon-duelos">1 VS 1</p>
+<div class="maquinas" id="duelos"></div>
+<p class="etiqueta" id="salon-propios">A TU RITMO</p>
+<div class="maquinas" id="propios"></div>
+<p class="etiqueta">MUY PRONTO</p>
+<div class="pronto"><span>Rol</span><span>Juegos de la comunidad</span></div>
+<div id="salon-pase" class="oculto"></div>
+</section>
+
+<section class="pestana oculto" id="tabla" aria-labelledby="t-tabla">
+<h1 class="titulo-pestana" id="t-tabla">Gran Tabla</h1>
+<div class="segmentos" id="tabla-modos" role="tablist" aria-label="Qué tabla ver"></div>
+<div class="chips desliza" id="tabla-chips" role="tablist" aria-label="Qué máquina ver"></div>
+<div class="filtro-fila oculto" id="tabla-temporadas"></div>
+<div class="filtro-fila oculto" id="tabla-semanas"></div>
+<section class="tarjeta" id="tabla-tarjeta">
+<p class="etiqueta" id="tabla-titulo">GRAN TABLA</p>
+<p class="sub" id="tabla-sub"></p>
+<div id="tabla-lista"><p>Cargando…</p></div>
+</section>
+</section>
+
+<section class="pestana oculto" id="repeticiones" aria-labelledby="t-repes">
+<h1 class="titulo-pestana" id="t-repes">TV</h1>
+<section class="tarjeta" id="destacada">
+<p class="etiqueta">LO MEJOR DE HOY</p>
+<div id="destacada-cuerpo"><p class="sub">Cargando…</p></div>
+</section>
+<div class="chips" id="repes-chips" role="tablist" aria-label="Filtrar por máquina"></div>
+<section class="tarjeta" id="vistas-tarjeta">
+<p class="etiqueta">VISTAS DE TUS PARTIDAS</p>
+<p class="sub">Ganas 1 XP por cada jugador que las ve.</p>
+<div id="vistas-cuerpo"><p class="sub">Cargando…</p></div>
+</section>
+<section class="tarjeta">
+<p class="etiqueta">TUS PARTIDAS</p>
+<p class="sub">Tus últimas 10 partidas.</p>
+<div id="repes-cuerpo"></div>
+</section>
+</section>
+
+<section class="pestana oculto" id="perfil" aria-labelledby="t-perfil">
+<h1 class="titulo-pestana" id="t-perfil">Perfil</h1>
+<div class="chips servicios" id="servicios" role="tablist" aria-label="Servicios de Genesis"></div>
+
+<div class="servicio" id="s-cuenta">
+<div id="perfil-gamer" class="oculto"></div>
+<section class="tarjeta">
+<p class="etiqueta">TU CUENTA</p>
+<div id="perfil-cuerpo"><p>Juegas como invitado.</p></div>
+<form id="f-crear" class="formulario oculto" autocomplete="on">
+<p class="sub">Guarda tu avance y compite en la Gran Tabla.</p>
+<label>Nombre de jugador<input name="nombre" required minlength="3" maxlength="16" autocomplete="nickname"></label>
+<label>Correo<input name="correo" type="email" required autocomplete="email"></label>
+<label>Contraseña (8 caracteres o más)<input name="clave" type="password" required minlength="8" autocomplete="new-password"></label>
+<button class="boton" type="submit">Crear cuenta</button>
+<button class="boton secundario" type="button" data-ir="f-entrar">Ya tengo cuenta</button>
+</form>
+<form id="f-entrar" class="formulario oculto" autocomplete="on">
+<label>Correo<input name="correo" type="email" required autocomplete="email"></label>
+<label>Contraseña<input name="clave" type="password" required autocomplete="current-password"></label>
+<button class="boton" type="submit">Entrar</button>
+<button class="boton secundario" type="button" data-ir="f-crear">Crear cuenta nueva</button>
+</form>
+<p id="perfil-aviso" class="sub" role="status"></p>
+</section>
+<section class="tarjeta">
+<p class="etiqueta">CANJEAR UN CÓDIGO</p>
+<form id="f-codigo" class="formulario fila-codigo" autocomplete="off">
+<label>Código<input name="codigo" required minlength="4" maxlength="24" autocapitalize="characters" spellcheck="false"></label>
+<button class="boton" type="submit">Canjear</button>
+</form>
+<p id="codigo-aviso" class="sub" role="status"></p>
+</section>
+<section class="tarjeta">
+<p class="etiqueta">TUS NÚMEROS</p>
+<div id="numeros"></div>
+</section>
+<div id="perfil-roles" class="oculto"></div>
+<div id="perfil-pase" class="oculto"></div>
+</div>
+
+<div class="servicio oculto" id="s-libros">
+<section class="tarjeta">
+<p class="etiqueta">TUS LIBROS</p>
+<div id="mis-libros"><p class="sub">Cargando…</p></div>
+<p class="sub">Encuentra más en la <a href="#mercado">Biblioteca</a>.</p>
+</section>
+</div>
+
+<div class="servicio oculto" id="s-tv">
+<section class="tarjeta">
+<p class="etiqueta">GENESIS TV · HOY</p>
+<div id="tv-cuerpo"><p class="sub">Cargando…</p></div>
+</section>
+<section class="tarjeta">
+<p class="etiqueta">PRONTO EN GENESIS TV</p>
+<ul class="lista-pronto"><li>Clips del salón</li><li>Partidas en vivo</li><li>Canales de jugadores</li></ul>
+</section>
+</div>
+
+<div class="servicio oculto" id="s-coleccionables">
+<section class="tarjeta" id="nivel-tarjeta">
+<p class="etiqueta" id="nivel-titulo">TU NIVEL</p>
+<p class="rol-cuenta" id="nivel-rol" hidden></p>
+<div class="xp-fila"><span class="xp-nivel" id="nivel-numero">Nivel 1</span><span class="xp-cifra" id="nivel-xp">0 XP</span></div>
+<span class="xp-barra"><span class="xp-relleno" id="nivel-relleno"></span></span>
+<p class="sub" id="nivel-sub"></p>
+</section>
+<section class="tarjeta">
+<p class="etiqueta">COLECCIONABLES</p>
+<p class="sub" id="coleccion-cuenta"></p>
+<div class="filtros" id="coleccion-filtros">
+<label>Grupo<select id="coleccion-grupo"></select></label>
+<label>Mostrar<select id="coleccion-mostrar"><option value="todas">Todas</option><option value="ganadas">Ganadas</option><option value="faltan">Por ganar</option></select></label>
+<label>Ordenar<select id="coleccion-orden"><option value="ganadas">Ganadas primero</option><option value="recientes">Últimos logros</option><option value="dificil">Más difíciles</option><option value="facil">Más fáciles</option><option value="xp">Más XP</option></select></label>
+</div>
+<div class="coleccion" id="coleccion"></div>
+<p class="sub" id="coleccion-donde"></p>
+</section>
+</div>
+
+<div class="servicio oculto" id="s-creadores">
+<div id="creadores-cuerpo"><section class="tarjeta"><p class="sub">Cargando…</p></section></div>
+<div id="arte-vender"></div>
+</div>
+
+<div class="servicio oculto" id="s-apoyos">
+<section class="tarjeta">
+<p class="etiqueta">TUS APOYOS</p>
+<div id="apoyos-cuerpo"><p class="sub">Cargando…</p></div>
+</section>
+</div>
+
+<div class="servicio oculto" id="s-equipo">
+<div id="equipo-cuerpo"><section class="tarjeta"><p class="sub">Cargando…</p></section></div>
+</div>
+
+<div class="servicio oculto" id="s-comunidad">
+<div id="grupos"></div>
+<div id="catalogo"></div>
+<section class="tarjeta">
+<p class="etiqueta">COMUNIDAD · PRONTO</p>
+<ul class="lista-pronto"><li>Ligas</li><li>Misiones</li></ul>
+</section>
+</div>
+</section>
+
+<section class="pestana oculto" id="mercado" aria-labelledby="t-mercado">
+<h1 class="titulo-pestana" id="t-mercado">Mercado</h1>
+<div class="chips" id="mercado-subs" role="tablist" aria-label="Partes del Mercado"></div>
+<div class="parte" id="m-biblioteca">
+<section class="tarjeta">
+<p class="etiqueta">BIBLIOTECA</p>
+<p class="sub">Libros de creadores de Genesis.</p>
+<div id="biblioteca-lista"><p class="sub">Cargando…</p></div>
+</section>
+</div>
+<div class="parte oculto" id="m-tienda">
+<div id="tienda-monedas"></div>
+<div id="tienda-pase"></div>
+<section class="tarjeta">
+<p class="etiqueta">TIENDA · PRONTO</p>
+<ul class="lista-pronto"><li>Aspectos</li><li>Marcos para tu nombre</li></ul>
+</section>
+</div>
+<div class="parte oculto" id="m-bazar">
+<a class="tarjeta bq-enlace solo-fundadores oculto" href="/bitquest/"><img src="comun/img/bq.png" alt="" width="36" height="36"><span><strong>BitQuest</strong><br><span class="sub">Mina y envía BQ.</span></span></a>
+<div id="arte-bazar"></div>
+<div id="bazar-cuerpo"><p class="sub">Cargando el Bazar…</p></div>
+</div>
+<div class="parte oculto" id="m-juegos">
+<section class="tarjeta">
+<p class="etiqueta">JUEGOS DE CREADORES · PRONTO</p>
+<ul class="lista-pronto"><li>Juegos de la comunidad</li></ul>
+</section>
+</div>
+</section>
+
+</main>
+<div class="lector oculto" id="lector" role="dialog" aria-modal="true" aria-labelledby="lector-titulo">
+<div class="lector-hojas" id="lector-hojas"></div>
+<div class="lector-flujo-caja oculto" id="lector-flujo-caja"><iframe id="lector-flujo" sandbox="allow-same-origin" title="Libro" tabindex="-1"></iframe></div>
+<div class="lector-tactil" id="lector-tactil" aria-hidden="true"></div>
+<button class="boton lector-fin oculto" type="button" id="lector-fin">Salir del libro</button>
+<p class="lector-cargando oculto" id="lector-cargando">Abriendo el libro…</p>
+<div class="lector-menu oculto" id="lector-menu">
+<div class="lector-arriba"><strong id="lector-titulo">Libro</strong><button class="boton" type="button" id="lector-salir">Salir</button></div>
+<div class="lector-abajo">
+<div class="lector-datos"><span id="lector-pagina"></span><span id="lector-porcentaje"></span></div>
+<input type="range" id="lector-avance" min="0" max="0" value="0" aria-label="Ir a una página">
+<div class="lector-ajustes oculto" id="lector-ajustes">
+<button class="boton secundario" type="button" id="lector-menos" aria-label="Letra más chica">A−</button><span id="lector-tamano">100 %</span><button class="boton secundario" type="button" id="lector-mas" aria-label="Letra más grande">A+</button>
+<button class="tema-boton tema-claro" type="button" data-tema="claro" aria-pressed="true">Claro</button><button class="tema-boton tema-sepia" type="button" data-tema="sepia" aria-pressed="false">Sepia</button><button class="tema-boton tema-oscuro" type="button" data-tema="oscuro" aria-pressed="false">Oscuro</button>
+</div>
+<button class="boton secundario oculto" type="button" id="lector-terminar">Terminé de leer</button>
+<p class="sub">Toca los lados para pasar página. Doble toque para acercar.</p>
+</div>
+</div>
+</div>
+<div class="banner" id="banner" aria-label="Espacio de anuncio"></div>
+<nav class="menu" aria-label="Secciones">
+<a href="#salon" data-pestana="salon" aria-label="Salón"><svg class="ico-menu" viewBox="0 0 12 13" width="24" height="26" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M1 0h10v1h-10zM1 1h1v1h-1zM10 1h1v1h-1zM1 2h10v1h-10zM2 3h1v1h-1zM9 3h1v1h-1zM2 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM9 5h1v1h-1zM2 6h8v1h-8zM1 7h10v1h-10zM1 8h1v1h-1zM3 8h2v1h-2zM7 8h1v1h-1zM9 8h2v1h-2zM1 9h10v1h-10zM2 10h8v1h-8zM2 11h8v1h-8zM2 12h2v1h-2zM8 12h2v1h-2z"/><path class="dos" d="M2 1h8v1h-8zM4 4h2v1h-2zM7 5h1v1h-1zM2 8h1v1h-1z"/></svg><span>Salón</span></a><a href="#tabla" data-pestana="tabla" aria-label="Gran Tabla"><svg class="ico-menu" viewBox="0 0 14 11" width="28" height="22" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M2 0h10v1h-10zM0 1h14v1h-14zM0 2h1v1h-1zM2 2h4v1h-4zM8 2h4v1h-4zM13 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM9 3h3v1h-3zM13 3h1v1h-1zM0 4h2v1h-2zM3 4h3v1h-3zM8 4h3v1h-3zM12 4h2v1h-2zM1 5h2v1h-2zM4 5h6v1h-6zM11 5h2v1h-2zM5 6h4v1h-4zM6 7h2v1h-2zM6 8h2v1h-2z"/><path class="dos" d="M6 2h2v1h-2zM5 3h4v1h-4zM6 4h2v1h-2zM4 9h6v1h-6zM3 10h8v1h-8z"/></svg><span>Tabla</span></a><a href="#repeticiones" data-pestana="repeticiones" aria-label="TV"><svg class="ico-menu" viewBox="0 0 14 11" width="28" height="22" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M3 0h1v1h-1zM10 0h1v1h-1zM4 1h1v1h-1zM9 1h1v1h-1zM5 2h1v1h-1zM8 2h1v1h-1zM0 3h14v1h-14zM0 4h1v1h-1zM10 4h2v1h-2zM13 4h1v1h-1zM0 5h1v1h-1zM10 5h4v1h-4zM0 6h1v1h-1zM10 6h2v1h-2zM13 6h1v1h-1zM0 7h1v1h-1zM10 7h4v1h-4zM0 8h1v1h-1zM10 8h4v1h-4zM0 9h14v1h-14zM2 10h2v1h-2zM10 10h2v1h-2z"/><path class="dos" d="M12 4h1v1h-1zM4 5h2v1h-2zM4 6h4v1h-4zM12 6h1v1h-1zM4 7h2v1h-2z"/></svg><span>TV</span></a><a href="#mercado" data-pestana="mercado" aria-label="Mercado"><svg class="ico-menu" viewBox="0 0 14 10" width="28" height="20" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M1 0h12v1h-12zM0 1h2v1h-2zM4 1h2v1h-2zM8 1h2v1h-2zM12 1h2v1h-2zM0 2h2v1h-2zM4 2h2v1h-2zM8 2h2v1h-2zM12 2h2v1h-2zM1 3h1v1h-1zM4 3h2v1h-2zM8 3h2v1h-2zM12 3h1v1h-1zM1 4h12v1h-12zM1 5h2v1h-2zM7 5h6v1h-6zM1 6h2v1h-2zM7 6h2v1h-2zM11 6h2v1h-2zM1 7h2v1h-2zM7 7h2v1h-2zM11 7h2v1h-2zM1 8h2v1h-2zM7 8h6v1h-6zM1 9h12v1h-12z"/><path class="dos" d="M2 1h2v1h-2zM6 1h2v1h-2zM10 1h2v1h-2zM2 2h2v1h-2zM6 2h2v1h-2zM10 2h2v1h-2z"/></svg><span>Mercado</span></a>
+</nav>
+<script type="module" src="comun/salon.js"></script>
+<script type="module" src="comun/barra.js"></script>
+<script type="module" src="comun/acentos-prueba.js"></script>
+<style>::-webkit-scrollbar{display:none}</style><script type="module">
+import { tarjetaGamer } from './comun/perfil-gamer.js';
+const q=new URLSearchParams(location.search);
+if(q.has('perfil')){const hoy='2026-12-26';
+const p={id:'prueba',nombre:q.get('perfil')||'PLAYER2',nivel:21,titulo:'fundador',elite:'A',rol:'escritor',personaje:'Árbol sabio',bio:'A rockear',insignias:46,mejorRacha:3,fama:10,fans:0,siguiendo:0,avatar:{piel:0,cara:5,cabello:0,cabelloColor:1,sombrero:5,sombreroColor:0,cuello:2,cuelloColor:5,ropa:0,ropaColor:0,luz:2},decoracion:[],arma:null,jugando:{id:'querencia'},activoHoy:true,partidas:120,desde:'2026-12-12',juegos:[{id:'salto',juego:'Salto',partidas:14,mejor:320},{id:'ruta-neon',juego:'Persever Z',partidas:9,mejor:80},{id:'torre',juego:'Torre',partidas:6,mejor:41}],actividad:[{texto:'Primer jaque',como:'Gana en ajedrez',fecha:hoy,dificultad:4}],intereses:[],redes:[]};
+location.hash='#perfil';const c=document.getElementById('perfil-gamer');const pon=()=>{c.textContent='';const a=document.createElement('div');a.innerHTML='<div class="acciones"><a class="boton secundario">Ver mi perfil público</a></div>';c.append(tarjetaGamer(p,{propio:true,acciones:a}));c.classList.remove('oculto')};pon();setTimeout(pon,900);
+setTimeout(()=>{const b=q.get('y');if(b)scrollTo(0,+b)},1300)}
+if(q.has('g')){location.hash='#genesis'}
+if(q.has('hud')){setTimeout(()=>{document.getElementById('hud-monedas').textContent='9321';document.getElementById('hud-nivel').textContent='Nv 28';document.getElementById('hud-nombre').innerHTML='<span class="hud-titulo">Fundador · Élite A</span>PLAYER2'},1000)}
+if(q.has('jade'))setTimeout(()=>document.querySelector('[data-acento=jade]')?.click(),600);else setTimeout(()=>document.querySelector('[data-acento=morado]')?.click(),600);
+if(q.has('sin'))setTimeout(()=>document.querySelectorAll('[aria-label="Comparar acentos"]').forEach(x=>x.remove()),700);
+if(q.has('g')&&q.get('y'))setTimeout(()=>scrollTo(0,+q.get('y')),1300);
+</script></body>
+</html>

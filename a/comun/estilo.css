@@ -1,27 +1,4 @@
-<!doctype html>
-<html lang="es" class="en-portada">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Genesis · salón arcade latino</title>
-<meta name="description" content="Juegos arcade para jugar solo, en equipo o 1 contra 1. Gratis y desde tu teléfono.">
-<meta name="theme-color" content="#5B3A8C">
-<link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/comun/img/icono-180.png">
-<meta property="og:site_name" content="Genesis">
-<meta property="og:type" content="website">
-<meta property="og:locale" content="es_MX">
-<meta property="og:title" content="Genesis · salón arcade latino">
-<meta property="og:description" content="Juegos arcade para jugar solo, en equipo o 1 contra 1. Gratis y desde tu teléfono.">
-<meta property="og:url" content="https://genesis-ebon-nine.vercel.app/">
-<meta property="og:image" content="https://genesis-ebon-nine.vercel.app/comun/img/compartir.png">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
-
-
-<style>/* Genesis · paleta Neón violeta: magenta y cian sobre violeta, lima y naranja de acento. */
+/* Genesis · paleta Neón violeta: magenta y cian sobre violeta, lima y naranja de acento. */
 :root{
   --fondo:#2A1A4A; --panel:#5B3A8C; --linea:#7A55B5; --tinta:#F3EAFF; --suave:#D9C8F5;
   --a1:#FF3DCB; --a2:#2EE6E6; --a3:#FF8A1F; --acento:#7CFF4F; --a1tinta:#1A0F2E;
@@ -31,7 +8,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;color:var(--tinta);font-family:var(--texto)}
 /* Cielo pixelado de fondo: estrellas de un píxel que se repiten cada 160 */
-html{background:var(--fondo) url(/comun/img/cielo.svg) 50% 0/160px 160px;image-rendering:pixelated}
+html{background:var(--fondo) url(img/cielo.svg) 50% 0/160px 160px;image-rendering:pixelated}
 body{min-height:100vh;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
 a{color:var(--a1)} a:hover{color:var(--a2)}
 .barra{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:2px solid var(--linea)}
@@ -222,6 +199,7 @@ nav.menu a{flex-direction:column;gap:2px;font-size:10px;font-weight:700;letter-s
 nav.menu .ico-menu{width:24px;height:24px}
 nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 /* Mapa de la G: todo Genesis por secciones */
+.titulo-mapa{font-family:var(--pixel);font-size:22px;color:var(--a1);margin:4px 0 2px;text-shadow:0 0 10px var(--a1)}
 .mapa-lista{list-style:none;margin:0;padding:0}
 .mapa-lista li{border-bottom:1px solid var(--linea)}
 .mapa-lista li:last-child{border-bottom:0}
@@ -579,6 +557,11 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .arte-audio{display:flex;flex-direction:column;gap:4px}
 .arte-audio audio{width:100%}
 .arte-obra input{min-height:38px;padding:0 10px;border-radius:8px;border:2px solid var(--linea);background:var(--fondo);color:var(--tinta)}
+.mapa-lema{font-family:var(--pixel);font-size:14px;line-height:1.5;color:var(--a2);margin:2px 0 4px}
+.mapa-area{display:flex;gap:12px;align-items:flex-start;margin-bottom:6px}
+.mapa-ico{flex:none;width:34px;height:34px;padding:6px;border-radius:10px;border:2px solid var(--linea);fill:none;stroke:var(--a1);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mapa-nombre{font-size:20px;margin:0;color:var(--tinta)}
+.mapa-area .sub{margin:2px 0 0}
 /* Coleccionables: número de ejemplar grande, código y autor; historial de la pieza. */
 .coleccionable{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px}
 .coleccionable-num{font-family:var(--pixel,inherit);font-weight:700;padding:2px 8px;border:2px solid var(--a3);border-radius:8px;color:var(--a3)}
@@ -656,194 +639,3 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .perdido h1{margin:0;font-size:22px}.perdido p{margin:0}
 .perdido .perdido-num{font-family:var(--pixel);font-size:88px;line-height:1;color:var(--a1);text-shadow:5px 5px 0 var(--pantalla),0 0 26px var(--a1)}
 .fila-codigo label{min-width:0}.fila-codigo input{width:100%;box-sizing:border-box}
-/* Genesis · portada (la G). Paleta complementaria de la identidad: «Jade y coral» junto al violeta de siempre.
-   --p-1 acción y acento, --p-2 segundo acento, --p-3 avisos y estados. Las monedas y las rarezas conservan sus colores. */
-:root{
-  --p-fondo:#0F2A2C; --p-panel:#173B3D; --p-linea:#2F5F5D; --p-tinta:#F8F1E3; --p-suave:#B9CEC7;
-  --p-1:#FF8463; --p-1t:#2A0E07; --p-2:#63D4AA; --p-3:#F0CF8E;
-  --titular:'Jersey 10','Silkscreen',monospace;
-}
-/* Mientras se ve la portada, la barra, el anuncio y el menú toman su paleta. */
-:root.en-portada{
-  --fondo:var(--p-fondo); --panel:var(--p-panel); --linea:var(--p-linea); --tinta:var(--p-tinta); --suave:var(--p-suave);
-  --a1:var(--p-1); --a2:var(--p-2); --a3:var(--p-3); --a1tinta:var(--p-1t);
-  background:var(--p-fondo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' shape-rendering='crispEdges' fill='%23fff'%3E%3Cpath opacity='.34' d='M22 31h2v2h-2zM141 12h2v2h-2zM228 74h2v2h-2zM88 118h2v2h-2zM182 171h2v2h-2zM35 203h2v2h-2z'/%3E%3Cpath opacity='.16' d='M66 64h2v2h-2zM196 33h2v2h-2zM12 138h2v2h-2zM130 87h2v2h-2zM246 146h2v2h-2zM112 226h2v2h-2zM216 238h2v2h-2zM62 168h2v2h-2z'/%3E%3C/svg%3E") 50% 0/260px 260px;
-}
-.en-portada{overflow-x:clip}
-.en-portada body{max-width:1040px}
-.en-portada .marca-g,.en-portada nav.menu a.activo .ico-menu{text-shadow:none;filter:none;box-shadow:none}
-.portada{gap:0;padding-bottom:12px}
-.portada-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(30px,7vw,72px) 0 clamp(34px,6vw,60px)}
-.portada-marca{font:400 24px/1.1 var(--titular);letter-spacing:.05em;color:var(--p-2)}
-.portada-frase{margin:14px 0 22px;max-width:7.4em;font:400 clamp(42px,13.4vw,104px)/.88 var(--titular);color:var(--p-tinta);text-wrap:balance}
-.portada-frase .uno{color:var(--p-1)} .portada-frase .dos{color:var(--p-2)}
-.portada-texto{max-width:33em;font-size:clamp(17px,2.2vw,20px);line-height:1.55;color:var(--p-suave);text-wrap:pretty}
-.portada-botones{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%;margin:30px 0 34px}
-.portada-boton{flex:1 1 280px;max-width:340px;display:flex;align-items:center;justify-content:center;min-height:58px;padding:0 20px;border-radius:12px;background:var(--p-1);color:var(--p-1t);font:400 28px/1 var(--titular);text-decoration:none;transition:transform .12s}
-.portada-boton.segundo{background:var(--p-panel);color:var(--p-2);box-shadow:inset 0 0 0 2px var(--p-2)}
-.portada-boton:hover{color:var(--p-1t);filter:brightness(1.08)} .portada-boton.segundo:hover{color:var(--p-2)}
-.portada-boton:active{transform:translateY(2px)}
-.portada-datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;width:min(440px,100%);color:var(--p-suave);font-size:15px;line-height:1.35}
-.portada-datos b{display:block;margin-bottom:4px;font:400 48px/.9 var(--titular);color:var(--p-3)}
-/* Greca escalonada en píxeles: la huella latina de la identidad. */
-.greca{height:28px;margin:0 calc(50% - 50vw);background:var(--p-2);opacity:.55;--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v1H0zM0 1h1v5H0zM6 1h1v3H6zM14 1h2v1h-2zM2 2h3v1H2zM12 2h4v1h-4zM2 3h1v1H2zM10 3h6v1h-6zM2 4h5v1H2zM8 4h8v1H8zM6 5h10v1H6zM0 6h16v1H0z'/%3E%3C/svg%3E");-webkit-mask:var(--g) 50% 0/64px 28px repeat-x;mask:var(--g) 50% 0/64px 28px repeat-x}
-.portada-pregunta{margin:clamp(30px,5vw,52px) 0 16px;font:400 clamp(34px,5vw,46px)/1 var(--titular);color:var(--p-tinta)}
-.areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;gap:12px}
-.area{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:16px 14px 15px;border:2px solid transparent;border-radius:12px;background:var(--p-panel);color:var(--p-tinta);font:16px/1.4 var(--texto);text-align:left;cursor:pointer;transition:border-color .15s}
-.area:hover{border-color:var(--p-linea)}
-.area[aria-expanded=true]{border-color:var(--p-1)}
-.area-ico{display:flex;align-items:flex-end;height:36px;margin-bottom:9px}
-.area-nombre{font:400 clamp(28px,7.4vw,34px)/1 var(--titular)}
-.area-texto{font-size:14px;color:var(--p-suave)}
-.area-panel{grid-column:1/-1;padding:4px 16px;border-radius:12px;background:var(--p-panel);animation:area-abre .18s ease-out}
-.area-panel[hidden]{display:none}
-.portada .mapa-lista li{border-color:var(--p-linea)}
-.portada .mapa-lista .sub{display:block}
-.portada .estado{margin-left:8px}
-.portada-pie{margin-top:22px;text-align:center}
-.portada-pie a{display:inline-flex;align-items:center;min-height:44px;color:var(--p-suave)}
-.portada :focus-visible{outline:3px solid var(--p-3);outline-offset:3px}
-@keyframes area-abre{from{opacity:0;transform:translateY(-6px)}}
-@media (min-width:760px){.areas{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.area{padding:22px 20px 20px}.area-texto{font-size:15px}.area-panel{columns:2;column-gap:36px;padding:10px 22px}.area-panel li{break-inside:avoid}}
-@media (prefers-reduced-motion:reduce){.area-panel{animation:none}.portada-boton{transition:none}}
-::-webkit-scrollbar{display:none}</style></head>
-<body>
-<header class="barra">
-<a class="marca-g" href="/#genesis" aria-label="Genesis: ver todo lo que hay">G</a>
-<div class="hud">
-<span class="hud-item" title="Tu plata (50 más cada día que entras)"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">50</b><span class="oculto"> de plata</span></span>
-<span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
-<span class="hud-nivel" id="hud-nivel">Nv 1</span>
-<a class="hud-nombre" id="hud-nombre" href="/#perfil" aria-label="Tu perfil">Invitado</a>
-</div>
-</header>
-<main>
-
-<section class="pestana portada" id="genesis" aria-labelledby="t-genesis">
-<div class="portada-hero">
-<p class="portada-marca">Esto es Genesis</p>
-<h1 class="portada-frase" id="t-genesis">El ecosistema <span class="uno">gaming</span> y <span class="dos">creativo</span> latinoamericano</h1>
-<p class="portada-texto">Juega gratis, compite y aprende. Crea lo tuyo, compártelo y véndelo en el mismo lugar.</p>
-<div class="portada-botones"><a class="portada-boton" href="#salon">Jugar ahora</a><a class="portada-boton segundo" href="#perfil-creadores">Empezar a crear</a></div>
-<div class="portada-datos"><p><b id="portada-juegos">15</b>juegos gratis, sin descargar</p><p><b id="portada-logros">170</b>logros por conseguir</p></div>
-</div>
-<div class="greca" aria-hidden="true"></div>
-<h2 class="portada-pregunta">¿Qué quieres hacer hoy?</h2>
-<div class="areas" id="areas">
-<button class="area" type="button" aria-expanded="false" aria-controls="area-jugar"><span class="area-ico" data-icono="jugar" aria-hidden="true"></span><span class="area-nombre">Jugar</span><span class="area-texto">Arcade, en equipo y 1 contra 1.</span></button>
-<ul class="mapa-lista area-panel" id="area-jugar" hidden>
-<li><a href="#salon-arcade"><strong>Arcade</strong><span class="sub" id="mapa-arcade">Persever Z, Carrera, Salto, Torre, Meteoros y Ritmo</span></a></li>
-<li><a href="#salon-equipo"><strong>En equipo</strong><span class="sub" id="mapa-equipo">Galactica, Vitral, Banda, Expedición y Descerebrados</span></a></li>
-<li><a href="#salon-duelos"><strong>1 contra 1</strong><span class="sub" id="mapa-duelos">Ajedrez contrarreloj, Rebote y Frente a frente</span></a></li>
-<li><a href="#salon-propios"><strong>A tu ritmo</strong><span class="sub" id="mapa-propios">Querencia</span></a></li>
-<li><a href="#salon"><strong>Moneda dorada</strong><span class="sub">Tu partida del día por la Gran Tabla.</span></a></li>
-<li><a href="#tabla"><strong>Gran Tabla</strong><span class="sub">Compite por premios cada semana y cada temporada.</span></a></li>
-</ul>
-<button class="area" type="button" aria-expanded="false" aria-controls="area-crear"><span class="area-ico" data-icono="crear" aria-hidden="true"></span><span class="area-nombre">Crear</span><span class="area-texto">Juegos, libros, arte y audio.</span></button>
-<ul class="mapa-lista area-panel" id="area-crear" hidden>
-<li><a href="#perfil-creadores"><strong>Publicar lo tuyo</strong><span class="sub">Libros, juegos y arte.</span></a></li>
-<li><a href="#perfil-creadores"><strong>Arte y audio</strong><span class="sub">Véndelos desde el nivel 16.</span></a></li>
-<li><strong>Recursos</strong><span class="estado pronto">Próximo</span><span class="sub">Plantillas y materiales para crear.</span></li>
-</ul>
-<button class="area" type="button" aria-expanded="false" aria-controls="area-compartir"><span class="area-ico" data-icono="compartir" aria-hidden="true"></span><span class="area-nombre">Compartir</span><span class="area-texto">Comunidad, perfiles, TV y revista.</span></button>
-<ul class="mapa-lista area-panel" id="area-compartir" hidden>
-<li><a href="#perfil-comunidad"><strong>Comunidad</strong><span class="sub">Equipos, clanes y juegos recomendados.</span></a></li>
-<li><a href="/jugador/"><strong>Tu perfil</strong><span class="sub">Tu avatar, tus logros y tus fans.</span></a></li>
-<li><a href="#repeticiones"><strong>Genesis TV</strong><span class="sub">Las mejores partidas de hoy.</span></a></li>
-<li><a href="/revista"><strong>Revista Retro Neón</strong><span class="sub">Noticias, reseñas y entrevistas.</span></a></li>
-<li><strong>Foro</strong><span class="estado pronto">Próximo</span></li>
-</ul>
-<button class="area" type="button" aria-expanded="false" aria-controls="area-comercializar"><span class="area-ico" data-icono="comercializar" aria-hidden="true"></span><span class="area-nombre">Comercializar</span><span class="area-texto">Compra y vende con monedas del juego.</span></button>
-<ul class="mapa-lista area-panel" id="area-comercializar" hidden>
-<li><a href="#mercado"><strong>Biblioteca</strong><span class="sub">Libros de la comunidad.</span></a></li>
-<li><a href="#mercado-tienda"><strong>Tienda</strong><span class="sub">Pase de batalla, doradas y protectores.</span></a></li>
-<li><a href="#mercado-bazar"><strong>Bazar</strong><span class="sub">Objetos, arte y audio de la comunidad.</span></a></li>
-<li><a href="/mesa/"><strong>Juegos de mesa</strong><span class="estado obra">En construcción</span></a></li>
-<li class="solo-fundadores oculto"><a href="/bitquest/"><strong>BitQuest</strong><span class="sub">Mina y envía BQ.</span></a></li>
-</ul>
-<button class="area" type="button" aria-expanded="false" aria-controls="area-aprender"><span class="area-ico" data-icono="aprender" aria-hidden="true"></span><span class="area-nombre">Aprender</span><span class="area-texto">Elige un rol y haz tu primer juego.</span></button>
-<ul class="mapa-lista area-panel" id="area-aprender" hidden>
-<li><a href="#perfil-cuenta"><strong>Tu camino</strong><span class="sub">Elige un rol y sube de rango.</span></a></li>
-<li><a href="/revista/devlog"><strong>Haz tu primer juego</strong><span class="sub">Paso a paso, en el Devlog de la revista.</span></a></li>
-<li><strong>Tutoriales y academias</strong><span class="estado pronto">Próximo</span></li>
-<li><strong>Herramientas para crear</strong><span class="estado pronto">Próximo</span></li>
-</ul>
-<button class="area" type="button" aria-expanded="false" aria-controls="area-emprender"><span class="area-ico" data-icono="emprender" aria-hidden="true"></span><span class="area-nombre">Emprender</span><span class="area-texto">Lleva tu idea al lanzamiento.</span></button>
-<ul class="mapa-lista area-panel" id="area-emprender" hidden>
-<li><a href="#incubadora"><strong>Incubadora</strong><span class="sub">Propón una idea o súmate a un equipo.</span></a></li>
-<li><a href="#incubadora"><strong>Apoyar proyectos</strong><span class="sub">Da Hype con tu plata del juego.</span></a></li>
-<li><a href="/revista/promociona"><strong>Promociona tu juego</strong><span class="sub">Da a conocer el juego que hiciste.</span></a></li>
-</ul>
-</div>
-<p class="portada-pie"><a href="#reportar">Reportar un error</a></p>
-</section>
-
-</main>
-<div class="banner" id="banner"><span>Querencia: Tu granja junto al mar te espera.</span><a>Jugar</a></div>
-<nav class="menu" aria-label="Secciones">
-<a href="#salon" data-pestana="salon" aria-label="Salón"><svg class="ico-menu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="5" width="6" height="6" fill="currentColor"/><circle cx="10" cy="16" r="1.5" fill="currentColor"/><circle cx="14.5" cy="16" r="1.5" fill="currentColor"/></svg><span>Salón</span></a><a href="#tabla" data-pestana="tabla" aria-label="Gran Tabla"><svg class="ico-menu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4" fill="none" stroke="currentColor" stroke-width="2"/><rect x="11" y="13" width="2" height="4" fill="currentColor"/><rect x="7" y="18" width="10" height="3" rx="1" fill="currentColor"/></svg><span>Tabla</span></a><a href="#repeticiones" data-pestana="repeticiones" aria-label="TV"><svg class="ico-menu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 3v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg><span>TV</span></a><a href="#mercado" data-pestana="mercado" aria-label="Mercado"><svg class="ico-menu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 8h14l-1 13H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 10V6a3 3 0 0 1 6 0v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Mercado</span></a>
-</nav>
-
-
-
-<script>const COLECCIONABLES=[{"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": true}, {"pronto": true}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": true}, {"pronto": false}, {"pronto": false}, {"pronto": true}, {"pronto": false}, {"pronto": true}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": true}, {"pronto": true}, {"pronto": true}, {"pronto": true}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": false}, {"pronto": true}, {"pronto": true}, {"pronto": true}, {"pronto": true}, {"pronto": true}, {"pronto": true}],JUEGOS=["Persever Z", "Carrera", "Salto", "Torre", "Meteoros", "Ritmo"],MULTI=[{"nombre": "Galactica", "prueba": false, "tipo": "equipo"}, {"nombre": "Tripulaci\u00f3n 2", "prueba": true, "tipo": "equipo"}, {"nombre": "Tripulaci\u00f3n 2 \u00b7 La nave", "prueba": true, "tipo": "equipo"}, {"nombre": "Vitral", "prueba": false, "tipo": "equipo"}, {"nombre": "Banda", "prueba": false, "tipo": "equipo"}, {"nombre": "Expedici\u00f3n", "prueba": false, "tipo": "equipo"}, {"nombre": "Descerebrados", "prueba": false, "tipo": "equipo"}, {"nombre": "Ajedrez contrarreloj", "prueba": false, "tipo": "duelo"}, {"nombre": "Querencia", "prueba": false, "tipo": "solo"}, {"nombre": "Rebote", "prueba": false, "tipo": "duelo"}, {"nombre": "Frente a frente", "prueba": false, "tipo": "duelo"}];// Portada de Genesis (la G): qué es Genesis y sus seis áreas. Tocar un área abre sus accesos debajo; una a la vez.
-
-
-
-
-// Íconos en píxeles de dos tonos: «#» el color principal, «o» el segundo.
-const ICONOS = {
-  jugar: ['..##########..', '.############.', '###o######oo##', '##ooo#####oo##', '###o###oo#####', '#######oo#####', '######..######', '#####....#####', '.###......###.'],
-  crear: ['....######....', '..##########..', '.###oo##oo###.', '.############.', '##oo######oo##', '############..', '#########.....', '.##oo####.....', '.##oo#####....', '...######.....'],
-  compartir: ['...##.....oo..', '..####...oooo.', '..####...oooo.', '...##.....oo..', '.######.oooooo', '########oooooo', '########oooooo', '########oooooo'],
-  comercializar: ['.############.', '##oo##oo##oo##', '##oo##oo##oo##', '.#..##..##..#.', '.############.', '.##....######.', '.##....##oo##.', '.##....##oo##.', '.##....######.', '.############.'],
-  aprender: ['......##......', '....######....', '..##########..', '##############', '..##########.o', '...oo####oo..o', '...oooooooo..o', '...oooooooo.oo', '....oooooo..oo'],
-  emprender: ['.........####.', '.......######.', '......###oo##.', '.....####oo#..', '..#########...', '.#########....', '.##.#####.....', '....####......', '..oo.###......', '.ooo.##.......', 'ooo...........'],
-};
-function dibujar(filas) {
-  const ancho = Math.max(...filas.map((f) => f.length));
-  let r = '';
-  filas.forEach((f, y) => { for (const m of f.matchAll(/#+|o+/g)) r += `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1" fill="var(${m[0][0] === '#' ? '--p-1' : '--p-2'})"/>`; });
-  return `<svg viewBox="0 0 ${ancho} ${filas.length}" width="${ancho * 3}" height="${filas.length * 3}" shape-rendering="crispEdges">${r}</svg>`;
-}
-
-function prepararPortada() {
-  const areas = document.getElementById('areas'); if (!areas) return;
-  for (const s of areas.querySelectorAll('[data-icono]')) s.innerHTML = dibujar(ICONOS[s.dataset.icono]);
-  // Las cifras salen del catálogo: juegos que están en el Salón y logros que ya se pueden ganar.
-  document.getElementById('portada-juegos').textContent = JUEGOS.length + MULTI.filter((m) => !m.prueba).length;
-  document.getElementById('portada-logros').textContent = COLECCIONABLES.filter((x) => !x.pronto).length;
-  const botones = [...areas.querySelectorAll('.area')];
-  const panel = (b) => document.getElementById(b.getAttribute('aria-controls'));
-  for (const b of botones) {
-    b.addEventListener('click', () => {
-      const abrir = b.getAttribute('aria-expanded') !== 'true';
-      for (const x of botones) { const si = abrir && x === b; x.setAttribute('aria-expanded', String(si)); panel(x).hidden = !si; }
-      if (abrir && panel(b).scrollIntoView) panel(b).scrollIntoView({ block: 'nearest' });
-    });
-  }
-}
-;prepararPortada();const q=/abre=(\w+)/.exec(location.search);if(q)document.querySelector(`[aria-controls=area-${q[1]}]`).click();if(/baja|abre/.test(location.search))document.querySelector("#areas").scrollIntoView();</script><script type="module">// TEMPORAL: para que el equipo compare paletas de la portada en la vista previa. Se quita al elegir una.
-// No aparece en el sitio oficial.
-const PALETAS = {
-  jade: ['Jade y coral', {}],
-  barro: ['Barro y turquesa', { fondo: '#2C1422', panel: '#431F33', linea: '#744359', tinta: '#FCF0E4', suave: '#DDBDBB', 1: '#F4925F', '1t': '#2A0E07', 2: '#79D3CB', 3: '#F2CB86' }],
-  anil: ['Añil y maíz', { fondo: '#15235B', panel: '#20327A', linea: '#3F559F', tinta: '#F5F6FF', suave: '#BCC8EE', 1: '#FFCB52', '1t': '#241A02', 2: '#8CCBFF', 3: '#FF9E83' }],
-};
-const NOMBRES = ['fondo', 'panel', 'linea', 'tinta', 'suave', '1', '1t', '2', '3'];
-const hero = document.querySelector('.portada-hero');
-if (hero && location.hostname !== 'genesis-ebon-nine.vercel.app') {
-  const caja = document.createElement('div'); caja.className = 'chips paletas'; caja.setAttribute('role', 'group'); caja.setAttribute('aria-label', 'Comparar paletas');
-  caja.style.cssText = 'justify-content:center;margin-bottom:26px';
-  const poner = (id) => {
-    for (const n of NOMBRES) { const v = PALETAS[id][1][n]; if (v) document.documentElement.style.setProperty(`--p-${n}`, v); else document.documentElement.style.removeProperty(`--p-${n}`); }
-    for (const b of caja.children) { b.classList.toggle('activo', b.dataset.paleta === id); b.setAttribute('aria-pressed', String(b.dataset.paleta === id)); }
-  };
-  for (const [id, [nombre]] of Object.entries(PALETAS)) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.paleta = id; b.textContent = nombre;
-    b.addEventListener('click', () => poner(id)); caja.append(b);
-  }
-  hero.prepend(caja); poner('jade');
-}
-</script></body>
-</html>
