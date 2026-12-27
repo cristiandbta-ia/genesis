@@ -449,13 +449,13 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .gamer-avatar svg,.gamer-destellos svg{display:block;width:100%;height:100%}
 .gamer-pies{position:relative;z-index:2;margin-top:-14px}
 .gamer-pies .boton{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:46px;min-width:0;min-height:46px;padding:0;line-height:1.15}
-.gamer-pies .ancho{width:100%;font-size:16px}
+.gamer-pies .ancho{width:100%;font-size:min(16px,4vw);white-space:nowrap}
 .gamer-pies svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .gamer-pies svg.relleno{width:20px;height:20px;fill:currentColor;stroke:none}
 /* El letrero de su salón, al pie de la primera pantalla. */
-.gamer-letrero{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px;padding:10px 12px;border:2px solid var(--linea);border-radius:12px}
+.gamer-letrero{display:flex;align-items:center;justify-content:center;gap:min(14px,2.6vw);margin-top:10px;padding:10px 12px;border:2px solid var(--linea);border-radius:12px}
 .gamer-letrero>div{min-width:0}
-.gamer-letrero-titulo{margin:0;font-size:15px;line-height:1.25;color:var(--tinta);overflow-wrap:anywhere}
+.gamer-letrero-titulo{margin:0;font-size:min(15px,calc((var(--v) - 176px)/((var(--n,8) + 12)*.68)));line-height:1.25;color:var(--tinta);overflow-wrap:anywhere}
 .gamer-letrero-sub{margin:2px 0 0;font-size:13px;color:var(--suave)}
 .gamer-letrero-ico{flex:none;display:block}
 .gamer-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0}
@@ -483,6 +483,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .gamer-estado.activo .punto{background:#7CFF4F;box-shadow:0 0 8px #7CFF4F}
 .gamer-centro{padding:14px 16px 16px}
 .gamer-centro>.etiqueta{margin:16px 0 8px}
+.gamer-centro>.etiqueta:first-child{margin-top:0}
 .gamer-lado .gamer-acciones{position:relative;z-index:2;margin-top:-10px}
 .gamer-acciones .acciones{display:flex;flex-wrap:wrap;gap:8px}
 .gamer-acciones .acciones .boton{flex:1 1 130px}

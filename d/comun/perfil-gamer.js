@@ -75,7 +75,7 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   const jugando = p.jugando && juegoDe(p.jugando.id);
   const estado = p.activoHoy ? el('p', { className: 'gamer-estado activo' }, el('span', { className: 'punto', 'aria-hidden': 'true' }), 'Activo hoy')
     : el('p', { className: 'gamer-estado' }, el('span', { className: 'punto', 'aria-hidden': 'true' }), p.visto ? `Visto el ${fechaCorta(p.visto)}` : 'Sin actividad');
-  const nombre = el('h1', { className: 'gamer-nombre', textContent: p.nombre }); nombre.style.setProperty('--n', String(p.nombre.length)); // un nombre largo se achica para caber en un renglón
+  const nombre = el('h1', { className: 'gamer-nombre', textContent: p.nombre }); // un nombre largo se achica para caber en un renglón (--n)
   const lado = el('div', { className: 'gamer-lado' },
     etiqueta ? el('p', { className: 'gamer-titulo', textContent: etiqueta }) : null,
     nombre,
@@ -95,6 +95,7 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
         el('p', { className: 'gamer-letrero-titulo', textContent: `EL SALÓN DE ${p.nombre.toUpperCase()}` }),
         el('p', { className: 'gamer-letrero-sub', textContent: `Etapa: ${etapaDe(p.nivel)}` })),
       svg(iconoPerfil('coleccionables'), 'gamer-letrero-ico')));
+  lado.style.setProperty('--n', String(p.nombre.length));
   if (acciones) acciones.classList.add('gamer-acciones');
   const centro = el('div', { className: 'gamer-centro' }, mia ? acciones : null);
   // Juegos más jugados, con la pantalla de su máquina como portada.
