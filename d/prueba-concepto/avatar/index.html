@@ -43,7 +43,7 @@ const q = new URLSearchParams(location.search);
 const actual = { piel: 0, cara: 5, cabello: 0, cabelloColor: 1, sombrero: 5, sombreroColor: 0, cuello: 2, cuelloColor: 5, ropa: 0, ropaColor: 0, luz: 2 };
 const p = { id: 'ejemplo', nombre: 'PLAYER2', nivel: 21, titulo: 'fundador', elite: 'A', rol: 'escritor', personaje: 'Árbol sabio', bio: 'A rockear', insignias: 46, mejorRacha: 3, fama: 10, fans: 0, siguiendo: 0, avatar: actual, decoracion: [], arma: null, jugando: { id: 'querencia' }, activoHoy: true, partidas: 120, desde: '2026-12-12', juegos: [], actividad: [], intereses: [], redes: [] };
 const OTROS = { gorro: '#2C6E8F', ropa: '#C24D3C', piel: '#9A6240', pelo: '#2A1B3A', dije: '#FF8463', brillo: '#2EE6E6' };
-const estado = { nuevo: !q.has('actual'), gorro: !q.has('sin-gorro'), lentes: !q.has('sin-lentes'), otros: q.has('otros') };
+const estado = { nuevo: !q.has('actual'), gorro: !q.has('singorro'), lentes: !q.has('sinlentes'), otros: q.has('otros') };
 const caja = document.getElementById('tarjeta'); const t = tarjetaGamer(p, { propio: true }); t.querySelector('.gamer-centro').remove(); caja.append(t);
 const opciones = () => ({ quitar: [estado.gorro ? '' : 'gorro', estado.lentes ? '' : 'lentes'], colores: estado.otros ? OTROS : {} });
 const viejo = () => avatarSVG({ ...actual, sombrero: estado.gorro ? 5 : 0, cara: estado.lentes ? 5 : 0, ...(estado.otros ? { piel: 5, cabelloColor: 0, sombreroColor: 8, ropaColor: 7, luz: 3 } : {}) }, 'ejemplo');
