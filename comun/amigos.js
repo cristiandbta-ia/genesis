@@ -19,7 +19,7 @@ const VACIO = {
 };
 export function haceCuanto(f, ahora = new Date()) {
   const dia = (d) => Math.floor((d.getTime() - d.getTimezoneOffset() * 60e3) / 864e5); const x = new Date(f); const n = dia(ahora) - dia(x);
-  if (n <= 0) return 'hoy'; if (n === 1) return 'ayer'; if (n < 7) return `hace ${n} días`;
+  if (n <= 0) return 'hoy'; if (n === 1) return 'ayer'; if (n < 7) return `hace\u00a0${n}\u00a0días`;
   return x.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 }
 const DUELO = '<svg viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 1h2v1h1v1h1v1h1v1h2V4h1V3h1V2h1V1h2v2h-1v1h-1v1h-1v1H9v2h1v1h1V8h2v2h-1v1h1v2h-2v-1h-1v1H8v-2h1v-1H8V9H6v1H5v1h1v2H4v-1H3v1H1v-2h1v-1H1V8h2v1h1V8h1V6H4V5H3V4H2V3H1z" fill="currentColor"/></svg>';
@@ -40,8 +40,8 @@ export function tarjetaAmigos(d, { propio = false, conCuenta = false, yo = null,
     const cara = el('span', { className: 'cara-mini', 'aria-hidden': 'true' }); cara.innerHTML = avatarSVG(p.avatar, id);
     const pie = el('span', { className: 'sub' });
     if (extra) {
-      const rival = extra.como === 'rival'; const ico = el('span', { className: `amigos-como ${extra.como}` }); ico.innerHTML = rival ? DUELO : JUNTOS; ico.append(rival ? 'Rival' : 'Compañero');
-      pie.append(ico, ` en ${(MULTI.find((m) => m.id === extra.juego) || { nombre: 'un juego' }).nombre} · ${haceCuanto(extra.fecha)}`);
+      const rival = extra.como === 'rival'; const ico = el('span', { className: `amigos-como ${extra.como}` }); ico.innerHTML = rival ? DUELO : JUNTOS; ico.append(rival ? 'Rival' : 'En equipo');
+      pie.append(ico, ` · ${(MULTI.find((m) => m.id === extra.juego) || { nombre: 'un juego' }).nombre} · ${haceCuanto(extra.fecha)}`);
     } else pie.textContent = `Nivel ${p.nivel}${cual === 'fans' && propio && !sigo.has(id) ? ' · te sigue' : ''}`;
     const datos = el('a', { className: 'amigos-datos', href: `/jugador/?u=${id}` }, cara, el('span', {}, el('strong', { textContent: p.nombre }), pie));
     let boton = null;
