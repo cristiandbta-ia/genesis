@@ -1,4 +1,4 @@
-/* Revista de Genesis. Va después de estilo.css e identidad.css: usa su paleta (jade en títulos y enlaces, coral en acciones,
+/* Revista de Génesis. Va después de estilo.css e identidad.css: usa su paleta (jade en títulos y enlaces, coral en acciones,
    ámbar en avisos), sus letras (Jersey 10 en titulares, Rubik en textos) y su marco de esquinas cortadas (.marco-g).
    Aquí solo está lo propio de una revista. --sec es el color de la sección de cada pieza. */
 body.rv{--lila:#C9B0FA;--sec:var(--p-2);--fino:color-mix(in srgb,var(--linea) 60%,transparent);max-width:760px}

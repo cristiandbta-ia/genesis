@@ -1,4 +1,4 @@
-// Genesis · el salón: pestañas Salón, Gran Tabla, Repeticiones y Perfil (con su menú de servicios).
+// Génesis · el salón: pestañas Salón, Gran Tabla, Repeticiones y Perfil (con su menú de servicios).
 import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, monedasDeCuenta, guardado } from './genesis.js';
 import { refrescarBarra } from './barra.js';
 import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, prepararCanje, esDelEquipo, pintarEquipo } from './mercado.js';
@@ -290,7 +290,7 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
 
 // ---------- Repeticiones ----------
 let filtroRepes = '';
-// Las mejores partidas de la moneda dorada de hoy (una por máquina). Las usa Repeticiones y Genesis TV.
+// Las mejores partidas de la moneda dorada de hoy (una por máquina). Las usa Repeticiones y Génesis TV.
 async function pintarMejoresDeHoy(c) {
   const t = await leerTabla('tipo=hoy');
   c.textContent = '';
@@ -365,7 +365,7 @@ function pintarRepeticiones() {
 // ---------- Perfil: menú de servicios ----------
 const SERVICIOS = [['cuenta', 'Cuenta'], ['libros', 'Libros'], ['tv', 'TV'], ['coleccionables', 'Logros'], ['creadores', 'Creadores'], ['apoyos', 'Apoyos'], ['comunidad', 'Comunidad']];
 let servicio = 'cuenta';
-// La pestaña Equipo solo aparece para las cuentas del equipo de Genesis.
+// La pestaña Equipo solo aparece para las cuentas del equipo de Génesis.
 let equipo = false;
 const actualizarEquipo = () => esDelEquipo().then((x) => { if (x !== equipo) { equipo = x; if (servicio === 'equipo' && !x) servicio = 'cuenta'; abrirServicio(); } }).catch(() => {});
 function abrirServicio(s = servicio) {
@@ -511,7 +511,7 @@ banner($('banner'));
     const grupo = (etiqueta, l) => { const g = el('optgroup', { label: etiqueta }); for (const [v, t] of l) g.append(el('option', { value: v, textContent: t })); sel.append(g); };
     grupo('Máquinas', JUEGOS.map((j) => [j.id, j.nombre]));
     grupo('En línea', MULTI.map((m) => [m.id, m.nombre]));
-    grupo('Genesis', [['salon', 'Salón'], ['tabla', 'Gran Tabla'], ['tv', 'TV'], ['mercado', 'Mercado'], ['perfil', 'Perfil'], ['otro', 'Otro']]);
+    grupo('Génesis', [['salon', 'Salón'], ['tabla', 'Gran Tabla'], ['tv', 'TV'], ['mercado', 'Mercado'], ['perfil', 'Perfil'], ['otro', 'Otro']]);
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault(); const aviso = $('reporte-aviso');
       if (!cuenta.actual()) { aviso.textContent = 'Entra a tu cuenta para enviar un reporte.'; return; }

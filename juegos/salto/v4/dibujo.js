@@ -171,7 +171,7 @@ export function portada(g, C, fuente, ahora) {
 // Entra al mundo que toque sin pasar por los anteriores (solo para la portada).
 function arranque(e) { const n = e.mundo; e.mundo = Math.max(0, n - 1); if (n > 0) { e.fase = 'meta'; e.tf = META_PASOS - 1; avanzar(e, 0); } return e; }
 
-// ---------- Música con el motor de Genesis: en cada mundo el ritmo vuelve a empezar y acelera contigo ----------
+// ---------- Música con el motor de Génesis: en cada mundo el ritmo vuelve a empezar y acelera contigo ----------
 const estados = new WeakMap(); const VOZ = { barrio: 'bajo', selva: 'shaku', cueva: 'koto', dunas: 'koto', volcan: 'taiko', cielo: 'koto' };
 export function sonar(e, audio) {
   const M = musica(audio); if (!M || e.paso <= 0) return;

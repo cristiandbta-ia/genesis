@@ -1,4 +1,4 @@
-// Genesis · texturas y figuras en pixel art para las máquinas (solo navegador).
+// Génesis · texturas y figuras en pixel art para las máquinas (solo navegador).
 // Cada pieza se dibuja una vez en un lienzo aparte y después solo se copia: se ve mejor y el juego corre más ligero.
 // Aquí no hay azar: la repetición se ve igual que la partida.
 import { ANCHO, ALTO } from './pantalla.js';
@@ -55,7 +55,7 @@ export function moneda(g, x, y, r, color) {
   });
   g.drawImage(l, Math.round(x - d / 2), Math.round(y - d / 2));
 }
-// Nave de Genesis: punta arriba (o abajo si `abajo`), con la flama que parpadea según el paso.
+// Nave de Génesis: punta arriba (o abajo si `abajo`), con la flama que parpadea según el paso.
 const NAVE = ['......a......', '......a......', '.....aba.....', '.....aba.....', '....abbba....', '....abwba....', '....abwba....', '...aabbbaa...', '..aaabbbaaa..', '.aacabbbacaa.', 'aaccabbbaccaa', 'aac.addda.caa', 'a...ad.da...a'];
 export function nave(g, x, y, color, paso, { abajo = false, golpe = false, luz = color } = {}) {
   const s = abajo ? -1 : 1, larga = Math.floor(paso / 4) % 2 ? 11 : 7;

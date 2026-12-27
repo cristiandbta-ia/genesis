@@ -1,4 +1,4 @@
-// Genesis · simulador para calibrar un juego: ¿es jugable y justo?
+// Génesis · simulador para calibrar un juego: ¿es jugable y justo?
 // Uso: node kit/simulador.mjs juegos/<id> [--partidas 50] [--traza <semilla>] [--json]
 // Necesita juegos/<id>/piloto.js, que exporta piloto(e) → acción: un jugador automático que juega razonablemente.
 // Juega muchas partidas con el piloto y también quieto (sin tocar nada) y resume puntajes, duración y eventos (e.ultimo).
@@ -70,10 +70,10 @@ export async function simularJuego(rutaJuego, { partidas = 50, traza = null } = 
 }
 
 export function informeSimulacion(r) {
-  if (!r.puntos) return [`Simulador de Genesis · ${r.juego}`, ...r.fallas.map((x) => `✗ ${x.texto}`)].join('\n');
+  if (!r.puntos) return [`Simulador de Génesis · ${r.juego}`, ...r.fallas.map((x) => `✗ ${x.texto}`)].join('\n');
   const p = r.puntos, s = r.sinTocar, d = r.duracionSegundos;
   return [
-    `Simulador de Genesis · ${r.juego} · ${r.partidas} partidas con el piloto`,
+    `Simulador de Génesis · ${r.juego} · ${r.partidas} partidas con el piloto`,
     `Puntos con piloto: mín ${p.min} · 25 % ${p.p25} · mediana ${p.mediana} · 75 % ${p.p75} · máx ${p.max} · media ${p.media}`,
     `Puntos sin tocar nada: media ${s.media} · máx ${s.max}`,
     `Duración: mediana ${d.mediana} s · máx ${d.max} s · ${Math.round(r.terminaPorTiempo * 100)} % llega al tope de tiempo`,

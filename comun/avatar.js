@@ -1,4 +1,4 @@
-// Motor de avatares de Genesis: un jugador de medio cuerpo (cabeza, cuello y torso).
+// Motor de avatares de Génesis: un jugador de medio cuerpo (cabeza, cuello y torso).
 // Aquí están sus piezas, sus paletas y lo que se guarda; el dibujo de cada pieza está en avatar-dibujo.js.
 // El orden de las listas no se cambia: las cuentas guardan el número de cada pieza.
 // La configuración es un objeto chico de números (índices) que se guarda en la cuenta;

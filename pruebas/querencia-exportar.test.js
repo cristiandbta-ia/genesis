@@ -1,5 +1,5 @@
-// Querencia → Genesis: la calabaza de una medalla pasa al perfil como coleccionable pagando su valor en oro.
-// Se prueba la lógica del juego (cobra solo al confirmar Genesis, la clave no cambia) y el servidor con una base falsa
+// Querencia → Génesis: la calabaza de una medalla pasa al perfil como coleccionable pagando su valor en oro.
+// Se prueba la lógica del juego (cobra solo al confirmar Génesis, la clave no cambia) y el servidor con una base falsa
 // (una calabaza no entra dos veces, ni en otra cuenta; tope diario; hay que haber jugado Querencia).
 import assert from 'node:assert/strict';
 import * as L from '../multi/querencia/logica.js';

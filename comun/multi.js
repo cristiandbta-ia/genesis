@@ -1,4 +1,4 @@
-// Genesis · motor de los juegos en línea (salas en equipo y 1 vs 1).
+// Génesis · motor de los juegos en línea (salas en equipo y 1 vs 1).
 // Quien crea la sala es el anfitrión: corre la partida y cada 5 pasos manda a todos los toques de cada jugador.
 // Los demás corren la misma simulación con la misma semilla y esos toques, así todos ven lo mismo. Además, cada
 // invitado se adelanta un poco para ver sus propios toques al instante (ver comun/prediccion.js).
@@ -28,7 +28,7 @@ const lienzo = $('lienzo'); const g = lienzo.getContext('2d');
 const VERSION_SALA = 2; // cambia cuando los mensajes de la sala dejan de entenderse con los de antes
 const duelo = info.tipo === 'duelo';
 
-document.title = `${info.nombre} · Genesis`;
+document.title = `${info.nombre} · Génesis`;
 $('titulo').textContent = `${info.nombre.toUpperCase()} · ${duelo ? '1 VS 1' : 'EN EQUIPO'}`;
 $('sala-ayuda').textContent = `${info.ayuda} ${duelo ? '2 jugadores, cada quien en su teléfono.' : `1 a ${info.max} jugadores, cada quien en su teléfono.`}`;
 $('practicar').textContent = duelo ? 'Practicar contra la máquina' : 'Probar solo';
@@ -147,7 +147,7 @@ function alMensaje(evento, d) {
     jugadores = d.jugadores; if (!enJuego) { ver(['espera']); pintarEspera(); }
   } else if (evento === 'llena' && d.id === miId) { aviso(d.motivo || 'No pudiste entrar.'); jugadores = []; }
   else if (evento === 'empieza' && Array.isArray(d.jugadores) && d.jugadores.some((p) => p.id === miId)) {
-    if (d.v !== VERSION_SALA) { aviso('Genesis se actualizó. Recarguen la página los dos y vuelvan a entrar.'); return; }
+    if (d.v !== VERSION_SALA) { aviso('Génesis se actualizó. Recarguen la página los dos y vuelvan a entrar.'); return; }
     jugadores = d.jugadores; empezar(d.semilla);
   } else if (evento === 'tic' && enJuego && sesion) sesion.recibir(d, relojCuadro);
   else if (evento === 'tics' && enJuego && sesion && d.id === miId && Array.isArray(d.l)) { for (const t of d.l) sesion.recibir(t, relojCuadro);
@@ -388,7 +388,7 @@ $('otra').addEventListener('click', () => { if (anfitrion) empezar(); });
 $('a-la-sala').addEventListener('click', () => { if (canal) { ver(['espera']); pintarEspera(); } else ver(['sala']); });
 $('invitar').addEventListener('click', async () => {
   const url = `${location.origin}/multi/${id}/?sala=${codigo}`;
-  const texto = `Juega ${info.nombre} conmigo en Genesis. Código ${codigo}: ${url}`;
+  const texto = `Juega ${info.nombre} conmigo en Génesis. Código ${codigo}: ${url}`;
   try { if (navigator.share) await navigator.share({ text: texto }); else { await navigator.clipboard.writeText(texto); aviso('Invitación copiada.'); } } catch (_) { aviso(url); }
 });
 $('salir').addEventListener('click', () => {

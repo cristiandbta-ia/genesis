@@ -56,7 +56,7 @@ async function amigosDe(id) {
   const suyos = new Set(sigo.map((x) => x.seguido)); const amigos = fans.map((x) => x.seguidor).filter((x) => suyos.has(x));
   const abre = await conPerfil(amigos); return amigos.filter((x) => abre.has(x));
 }
-// Genesis TV: lo más nuevo primero y, en el mismo día, quien va más arriba en la Gran Tabla.
+// Génesis TV: lo más nuevo primero y, en el mismo día, quien va más arriba en la Gran Tabla.
 async function partidasTV(fecha, amigos) {
   if (amigos && !amigos.length) return [];
   const d = new Date(`${fecha}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - (DIAS_TV - 1)); const desde = d.toISOString().slice(0, 10);

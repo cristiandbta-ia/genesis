@@ -24,7 +24,7 @@ export const ETAPAS = [['idea', 'Ideas'], ['prototipo', 'Prototipo'], ['producci
 // Etapas con mercado de participaciones (desde aquí el reparto del equipo queda fijo).
 const CON_MERCADO = ['demo', 'qa', 'lanzamiento'];
 const NOMBRE_ETAPA = { idea: 'Idea', prototipo: 'Prototipo', produccion: 'Producción', demo: 'Demo', qa: 'QA', lanzamiento: 'Lanzado' };
-const TIPO_COMENTARIO = { comentario: '', mejora: 'Mejora', bug: 'Error', esbozo: 'Esbozo', equipo: 'Equipo Genesis', novedad: 'Novedad' };
+const TIPO_COMENTARIO = { comentario: '', mejora: 'Mejora', bug: 'Error', esbozo: 'Esbozo', equipo: 'Equipo Génesis', novedad: 'Novedad' };
 const boton = (texto, alTocar, clase = 'boton secundario') => { const b = el('button', { type: 'button', className: clase, textContent: texto }); b.addEventListener('click', alTocar); return b; };
 const aviso = () => el('p', { className: 'sub', role: 'status' });
 const tarjeta = (titulo, ...hijos) => el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: titulo }), ...hijos);
@@ -84,17 +84,17 @@ function formularioIdea(chips, conCuenta) {
   const t = tarjeta('INICIA UNA IDEA');
   if (!conCuenta) { t.append(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para postular.' })); return t; }
   const f = el('form', { className: 'formulario' });
-  const tipo = el('select', { name: 'inspiracionTipo' }); for (const [v, x] of [['ninguna', 'Ninguno'], ['interna', 'Un juego de Genesis'], ['externa', 'Otro juego']]) tipo.append(el('option', { value: v, textContent: x }));
+  const tipo = el('select', { name: 'inspiracionTipo' }); for (const [v, x] of [['ninguna', 'Ninguno'], ['interna', 'Un juego de Génesis'], ['externa', 'Otro juego']]) tipo.append(el('option', { value: v, textContent: x }));
   const interna = el('select', { name: 'inspiracionInterna' }); interna.append(el('option', { value: '', textContent: 'No aplica' })); for (const j of [...JUEGOS, ...MULTI]) interna.append(el('option', { value: j.id, textContent: j.nombre }));
   const externa = el('input', { name: 'inspiracionExterna', maxLength: 80, placeholder: 'Nombre del juego' });
   const campoInterna = el('label', {}, 'Cuál', interna); const campoExterna = el('label', {}, 'Cómo se llama', externa);
-  // «Cuál» se ve siempre (salvo con otro juego) y dice «No aplica» cuando no hay juego de Genesis.
+  // «Cuál» se ve siempre (salvo con otro juego) y dice «No aplica» cuando no hay juego de Génesis.
   const ver = () => { campoInterna.hidden = tipo.value === 'externa'; campoExterna.hidden = tipo.value !== 'externa'; if (tipo.value === 'ninguna') interna.value = ''; };
   interna.addEventListener('change', () => { if (interna.value && tipo.value === 'ninguna') tipo.value = 'interna'; if (!interna.value && tipo.value === 'interna') tipo.value = 'ninguna'; });
   tipo.addEventListener('change', ver); ver();
   const a = aviso();
   const genero = el('select', { name: 'genero', required: true }); genero.append(el('option', { value: '', textContent: 'Elige…' })); for (const g of generos) genero.append(el('option', { value: g, textContent: g }));
-  const plataforma = el('select', { name: 'plataforma' }); for (const [v, x] of [['', 'Aún no sé'], ['genesis', 'En Genesis'], ['exclusivo', 'Exclusivo de Genesis'], ['externo', 'Solo fuera de Genesis (sin Hype)']]) plataforma.append(el('option', { value: v, textContent: x }));
+  const plataforma = el('select', { name: 'plataforma' }); for (const [v, x] of [['', 'Aún no sé'], ['genesis', 'En Génesis'], ['exclusivo', 'Exclusivo de Génesis'], ['externo', 'Solo fuera de Génesis (sin Hype)']]) plataforma.append(el('option', { value: v, textContent: x }));
   const oficialSi = el('select', { name: 'tieneOficial' }); for (const [v, x] of [['no', 'No'], ['si', 'Sí']]) oficialSi.append(el('option', { value: v, textContent: x }));
   const campoOficial = el('label', {}, 'Link oficial del juego', el('input', { name: 'enlaceOficial', type: 'url', placeholder: 'https://' }));
   const verOficial = () => { campoOficial.hidden = oficialSi.value !== 'si'; }; oficialSi.addEventListener('change', verOficial); verOficial();
@@ -137,14 +137,14 @@ async function pintarProyecto(id, chips) {
     p.portada ? el('img', { className: 'proyecto-portada', src: p.portada, alt: `Portada de ${p.titulo}` }) : null,
     el('h2', { className: 'proyecto-titulo', textContent: p.titulo }),
     p.resumen ? el('p', { className: 'proyecto-resumen', textContent: p.resumen }) : null,
-    el('p', { className: 'sub', textContent: `De ${p.creador}${p.estudio ? ` · ${p.estudio}` : ''}${p.genero ? ` · ${p.genero}` : ''}${p.inspiracion.tipo !== 'ninguna' && p.inspiracion.nombre ? ` · inspirado en ${p.inspiracion.nombre}${p.inspiracion.tipo === 'interna' ? ' (Genesis)' : ''}` : ''}` }),
+    el('p', { className: 'sub', textContent: `De ${p.creador}${p.estudio ? ` · ${p.estudio}` : ''}${p.genero ? ` · ${p.genero}` : ''}${p.inspiracion.tipo !== 'ninguna' && p.inspiracion.nombre ? ` · inspirado en ${p.inspiracion.nombre}${p.inspiracion.tipo === 'interna' ? ' (Génesis)' : ''}` : ''}` }),
     el('p', { textContent: p.descripcion }),
     p.abierto && p.buscamos ? el('p', { className: 'sub', textContent: `Buscamos: ${p.buscamos}` }) : null,
     p.enlaceOficial ? el('p', {}, el('a', { href: p.enlaceOficial, target: '_blank', rel: 'noopener noreferrer', textContent: 'Sitio oficial del juego ↗' })) : null);
   const acciones = el('div', { className: 'acciones' });
   if (p.yo.cuenta) acciones.append(boton(`${p.meGusta ? '♥' : '♡'} ${p.likes}`, hacer(a, { accion: 'like', id, quitar: p.meGusta }, otra)), boton(`${p.enWishlist ? '★ En tu wishlist' : '☆ Wishlist'} · ${p.wishlist}`, hacer(a, { accion: 'wishlist', id, quitar: p.enWishlist }, otra)));
   else acciones.append(el('span', { className: 'sub', textContent: `♥ ${p.likes}` }));
-  if (p.etapa === 'produccion' && p.plataforma === 'externo' && !p.conHype) acciones.append(el('span', { className: 'sub', textContent: `Fuera de Genesis: no recibe Hype${p.hypes ? ` · ⚡ ${p.hypes}` : ''}.` }));
+  if (p.etapa === 'produccion' && p.plataforma === 'externo' && !p.conHype) acciones.append(el('span', { className: 'sub', textContent: `Fuera de Génesis: no recibe Hype${p.hypes ? ` · ⚡ ${p.hypes}` : ''}.` }));
   else if (p.etapa === 'produccion' && p.yo.cuenta && !p.yo.equipo) acciones.append(p.conHype ? el('span', { className: 'hype-dado', textContent: `⚡ Jugador Beta · ${p.hypes}` }) : boton(`⚡ Hype (1 de plata) · ${p.hypes}`, hacer(a, { accion: 'hype', id }, otra), 'boton'));
   else if (p.hypes) acciones.append(el('span', { className: 'sub', textContent: `⚡ ${p.hypes} Hype` }));
   if (p.abierto && ['idea', 'prototipo', 'produccion'].includes(p.etapa) && p.yo.cuenta && !p.yo.equipo) {
@@ -163,7 +163,7 @@ async function pintarProyecto(id, chips) {
 
   // Fechas y dónde se publica (desde producción).
   if (p.fechaDemo || p.fechaLanzamiento || p.plataforma) {
-    const donde = { genesis: 'En Genesis', externo: `Fuera de Genesis${p.plataformaNombre ? ` (${p.plataformaNombre})` : ''}`, exclusivo: 'Exclusivo de Genesis' }[p.plataforma];
+    const donde = { genesis: 'En Génesis', externo: `Fuera de Génesis${p.plataformaNombre ? ` (${p.plataformaNombre})` : ''}`, exclusivo: 'Exclusivo de Génesis' }[p.plataforma];
     c.append(tarjeta('PLAN', el('p', { className: 'sub', textContent: [donde, p.fechaDemo && `Demo: ${p.fechaDemo}`, p.fechaLanzamiento && `Lanzamiento: ${p.fechaLanzamiento}`].filter(Boolean).join(' · ') })));
   }
 
@@ -252,7 +252,7 @@ function panelComentarios(p, otra) {
     const tipos = [['comentario', 'Comentario'], ['mejora', 'Propuesta de mejora']];
     if (['demo', 'qa', 'lanzamiento'].includes(p.etapa)) tipos.push(['bug', 'Error']);
 
-    if (p.yo.admin) tipos.push(['equipo', 'Mensaje del equipo Genesis']);
+    if (p.yo.admin) tipos.push(['equipo', 'Mensaje del equipo Génesis']);
     for (const [v, x] of tipos) tipo.append(el('option', { value: v, textContent: x }));
     const texto = el('textarea', { required: true, maxLength: 800, rows: 2, 'aria-label': 'Tu comentario' });
     const link = el('input', { type: 'url', placeholder: 'Enlace (opcional, https://)', 'aria-label': 'Enlace' });
@@ -278,14 +278,14 @@ function secAvances(p, otra) {
   const siguiente = { idea: 'Pasar a prototipo', prototipo: 'Pasar a producción', produccion: 'Abrir la demo', demo: 'Pasar a QA', qa: 'Autorizar el lanzamiento' }[p.etapa];
   const necesitaFundador = ['produccion', 'demo', 'qa'].includes(p.etapa);
   if (siguiente && (!necesitaFundador || p.yo.fundador)) t.append(el('div', { className: 'acciones' }, boton(siguiente, hacer(a, { accion: 'etapa', id: p.id }, otra), 'boton')), el('p', { className: 'sub', textContent: 'Se publica como novedad y se avisa a quienes lo siguen.' }));
-  else if (siguiente) t.append(el('p', { className: 'sub', textContent: 'El equipo de Genesis autoriza la siguiente etapa.' }));
+  else if (siguiente) t.append(el('p', { className: 'sub', textContent: 'El equipo de Génesis autoriza la siguiente etapa.' }));
   t.append(a);
   if (!p.yo.creador) return t;
   // Fechas, dónde se publica, demo y juego.
   const f = el('form', { className: 'formulario' }); const campos = []; const af = aviso();
   const campo = (nombre, etiqueta, control) => { campos.push([nombre, control]); f.append(el('label', {}, etiqueta, control)); };
   f.append(el('p', { className: 'etiqueta', textContent: 'FECHAS Y PUBLICACIÓN' }));
-  const plat = el('select'); for (const [v, x] of [['', 'Sin definir'], ['genesis', 'En Genesis'], ['exclusivo', 'Exclusivo de Genesis'], ['externo', 'Fuera de Genesis (Steam u otra)']]) plat.append(el('option', { value: v, textContent: x, selected: (p.plataforma || '') === v }));
+  const plat = el('select'); for (const [v, x] of [['', 'Sin definir'], ['genesis', 'En Génesis'], ['exclusivo', 'Exclusivo de Génesis'], ['externo', 'Fuera de Génesis (Steam u otra)']]) plat.append(el('option', { value: v, textContent: x, selected: (p.plataforma || '') === v }));
   campo('plataforma', 'Dónde se publica', plat);
   campo('plataformaNombre', 'Tienda externa', el('input', { value: p.plataformaNombre || '', maxLength: 40 }));
   campo('estudio', 'Nombre del estudio', el('input', { value: p.estudio || '', maxLength: 60 }));

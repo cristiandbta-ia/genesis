@@ -1,7 +1,7 @@
-// Querencia → Genesis: la calabaza de una medalla del concurso pasa al perfil como coleccionable.
+// Querencia → Génesis: la calabaza de una medalla del concurso pasa al perfil como coleccionable.
 // El jugador paga en Querencia el oro que vale la medalla; aquí se crea la pieza en su inventario
 // (objeto «querencia-calabaza-<lugar>», ejemplar numerado y código GEN-Q<lugar>-<n>), que se puede
-// poner en la repisa del perfil o vender en el Bazar (2 % a Genesis y 5 % al granjero en cada reventa).
+// poner en la repisa del perfil o vender en el Bazar (2 % a Génesis y 5 % al granjero en cada reventa).
 // Cada calabaza tiene una clave única: la misma no entra dos veces aunque la partida vuelva atrás o se copie.
 //   POST /api/progreso { accion: 'querencia-exportar', clave, lugar, altura, clase, concurso, oro }
 import { sb } from './supabase.js';

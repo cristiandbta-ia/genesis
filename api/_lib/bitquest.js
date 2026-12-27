@@ -1,4 +1,4 @@
-// BitQuest (BQ): la cadena de bloques simulada de Genesis. Moneda interna del juego, sin valor en dinero.
+// BitQuest (BQ): la cadena de bloques simulada de Génesis. Moneda interna del juego, sin valor en dinero.
 // Las reglas, la prueba de trabajo, el enlace entre bloques y el suministro se validan en la base (funciones bq_*).
 //   GET  ?bq=1                                   → reglas, tu wallet, tu historial, la red y los últimos bloques
 //   GET  ?bq=admin                               → monitoreo (fundadores; todo BitQuest es solo para fundadores)
@@ -62,7 +62,7 @@ export async function bitquest(req, res, u) {
   // Todo BitQuest (minar, wallet, envíos, historial, red y monitoreo) es solo para fundadores.
   // Los jugadores minarán más adelante dentro de un juego.
   if (!u) return res.status(401).json({ error: 'BitQuest es solo para fundadores. Entra con tu cuenta.', soloFundadores: true });
-  if (!permisos.fundador) return res.status(403).json({ error: 'BitQuest es solo para fundadores de Genesis.', soloFundadores: true });
+  if (!permisos.fundador) return res.status(403).json({ error: 'BitQuest es solo para fundadores de Génesis.', soloFundadores: true });
   if (req.method === 'GET' && q.bq === 'admin') {
     const [rg, estado, wallets, txs, bloques, auditoria] = await Promise.all([
       reglas(), red(),

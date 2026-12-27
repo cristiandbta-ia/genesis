@@ -63,7 +63,7 @@ assert.equal((await pedir('nada/de/nada')).estado, 404);
 const red = await pedir('_redaccion'); assert.equal(red.estado, 200); assert.equal(red.json.conCuenta, false); assert.ok(red.json.formatos.resenas.length);
 console.log('Revista: ok', ARTICULOS.length, 'artículos,', SECCIONES.length, 'secciones');
 
-// Juegos externos: solo enlaces a YouTube; «Jugar ahora» solo para juegos de Genesis.
+// Juegos externos: solo enlaces a YouTube; «Jugar ahora» solo para juegos de Génesis.
 {
   const { enlaceYouTube } = await import('../api/_lib/revista/texto.js');
   assert.equal(enlaceYouTube('https://store.steampowered.com/app/1'), '');

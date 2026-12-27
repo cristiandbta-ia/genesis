@@ -1,4 +1,4 @@
-// Barra de arriba, igual en todo Genesis: la G, tus monedas, tu moneda dorada, tu nivel y tu nombre.
+// Barra de arriba, igual en todo Génesis: la G, tus monedas, tu moneda dorada, tu nivel y tu nombre.
 // Se dibuja al instante con lo último que se vio y luego se pone al día con la cuenta.
 import { bolsa, dorada, cuenta, guardado, esNinos, monedasDeCuenta } from './genesis.js';
 import { leer } from './progreso-cliente.js';

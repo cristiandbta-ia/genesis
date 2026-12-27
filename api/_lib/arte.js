@@ -154,7 +154,7 @@ export async function arte(req, res, u) {
       if (!(await permisosDe(u)).admin) return err(res, 403, 'Solo el equipo revisa obras.');
       if (o.estado !== 'revision') return err(res, 400, 'Esa obra no está en revisión.');
       if (b.decision !== 'aprobar') {
-        await sb(`arte_obras?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ estado: 'rechazada', nota: limpio(b.nota, 200) || 'No cumple las reglas de Genesis.' }) });
+        await sb(`arte_obras?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ estado: 'rechazada', nota: limpio(b.nota, 200) || 'No cumple las reglas de Génesis.' }) });
         return res.status(200).json({ activo: true, ok: true });
       }
       const objeto = `arte-${id}`;

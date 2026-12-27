@@ -9,7 +9,7 @@
 //   POST /api/progreso { accion: 'ruta-elegir', auto }
 //   POST /api/progreso { accion: 'ruta-vestir', auto, look }
 //   POST /api/progreso { accion: 'ruta-abrir', caja }
-//   POST /api/progreso { accion: 'ruta-perfil', trofeo }                → lleva el casco o la copa al perfil de Genesis (y a la repisa, si hay lugar)
+//   POST /api/progreso { accion: 'ruta-perfil', trofeo }                → lleva el casco o la copa al perfil de Génesis (y a la repisa, si hay lugar)
 //   POST /api/progreso { accion: 'ruta-adoptar', garaje }               → lo jugado sin cuenta en este teléfono, una vez y solo si cuadra
 import { sb } from './supabase.js';
 import { cambiarProgresoDe } from './progreso.js';

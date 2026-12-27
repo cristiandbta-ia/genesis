@@ -33,7 +33,7 @@ export function dibujar(g, e, C, f) {
   puntos(g, C, f, e.puntos); cuadros(g, C.a2, Math.max(0, e.vidas));
 }
 
-// Música con el motor de Genesis: el acompañamiento acelera con la carrera y cada salto suena afinado con el acorde.
+// Música con el motor de Génesis: el acompañamiento acelera con la carrera y cada salto suena afinado con el acorde.
 const estados = new WeakMap();
 export function sonar(e, audio) {
   const M = musica(audio); if (!M || e.paso <= 0) return;

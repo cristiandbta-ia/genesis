@@ -1,5 +1,5 @@
 // Querencia: la partida guardada en el teléfono se vuelve a leer al entrar de nuevo
-// (antes solo se leían las versiones 1 y 2, y como la partida es la 4, al salir a Genesis y volver empezaba de cero).
+// (antes solo se leían las versiones 1 y 2, y como la partida es la 4, al salir a Génesis y volver empezaba de cero).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as L from '../multi/querencia/logica.js';

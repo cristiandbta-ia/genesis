@@ -1,4 +1,4 @@
-// Dibujo del avatar de Genesis, por código y por capas (lienzo 240 × 280).
+// Dibujo del avatar de Génesis, por código y por capas (lienzo 240 × 280).
 // Cada pieza es una función que recibe sus colores: se cambia una sin tocar las demás.
 // De atrás hacia delante: brillo, lo de atrás del sombrero, pelo de atrás, orejas, cuello, ropa,
 // mechones, accesorio, cara, ojos, boca, pelo, lentes y sombrero. Los índices son los de avatar.js.
@@ -140,7 +140,7 @@ const TORSO = 'M33 284C33 248 43 222 76 206C94 200 146 200 164 206C197 222 207 2
 const torso = (r, u, dentro) => `${forma(TORSO, r.base)}${recorte(`${u}r`, TORSO, `${forma('M14 290C20 246 36 224 60 214C46 236 44 262 46 290Z', r.luz, 'opacity=".5"')}${forma('M226 290C224 246 206 220 160 206C178 226 186 250 184 290Z', r.media)}${dentro}`)}${trazo('M33 284C33 248 43 222 76 206M207 284C207 248 197 222 164 206', r.linea, 4.5)}`;
 const pliegues = (r) => `${forma('M58 290C54 262 58 242 68 228C66 248 70 268 76 290Z', r.media)}${forma('M186 290C188 264 186 246 176 230C178 252 172 272 166 290Z', r.sombra)}${trazo('M46 250C43 260 42 270 42 284', r.luz, 3)}${trazo('M198 246C202 258 204 270 204 284', CORAL, 5, 'opacity=".55"')}`;
 const capucha = (r) => `${pieza('M68 200C66 186 80 176 98 178C96 194 106 208 120 214C134 208 144 194 142 178C160 176 174 186 172 200C174 220 150 236 120 242C90 236 66 220 68 200Z', r.base, r.linea)}${forma('M74 194C74 186 84 181 95 182C94 200 104 214 119 221C100 222 78 212 74 194Z', r.luz, 'opacity=".55"')}${forma('M145 182C156 181 166 186 167 196C168 214 146 228 121 236V221C137 214 147 200 145 182Z', r.media)}${trazo('M82 216C92 226 106 231 119 235', r.sombra, 3)}${trazo('M100 184C101 196 109 206 120 211C131 206 139 196 140 184', r.sombra, 4)}${trazo('M158 190C162 200 156 212 144 220', r.sombra, 2.6)}`;
-// Símbolo G de Genesis, simple, para estampados e insignias.
+// Símbolo G de Génesis, simple, para estampados e insignias.
 const letraG = (x, y, r, color, ancho) => trazo(`M${x + r * 0.7} ${y - r * 0.7}A${r} ${r} 0 1 0 ${x + r} ${y + r * 0.1}H${x + r * 0.15}`, color, ancho);
 const ROPA = [
   // Sudadera. Con el sombrero de mago se vuelve su túnica: bordes dorados y estrellas.
