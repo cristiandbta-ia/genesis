@@ -40,8 +40,8 @@ export function tarjetaAmigos(d, { propio = false, conCuenta = false, yo = null,
     const cara = el('span', { className: 'cara-mini', 'aria-hidden': 'true' }); cara.innerHTML = avatarSVG(p.avatar, id);
     const pie = el('span', { className: 'sub' });
     if (extra) {
-      const rival = extra.como === 'rival'; const ico = el('span', { className: `amigos-como ${extra.como}` }); ico.innerHTML = rival ? DUELO : JUNTOS; ico.append(rival ? 'Rival' : 'Compañero');
-      pie.append(ico, ` en ${(MULTI.find((m) => m.id === extra.juego) || { nombre: 'un juego' }).nombre} · ${haceCuanto(extra.fecha)}`);
+      const rival = extra.como === 'rival'; const ico = el('span', { className: `amigos-como ${extra.como}` }); ico.innerHTML = rival ? DUELO : JUNTOS; ico.append(rival ? 'Rival' : 'En equipo');
+      pie.append(ico, ` · ${(MULTI.find((m) => m.id === extra.juego) || { nombre: 'un juego' }).nombre} · ${haceCuanto(extra.fecha)}`);
     } else pie.textContent = `Nivel ${p.nivel}${cual === 'fans' && propio && !sigo.has(id) ? ' · te sigue' : ''}`;
     const datos = el('a', { className: 'amigos-datos', href: `/jugador/?u=${id}` }, cara, el('span', {}, el('strong', { textContent: p.nombre }), pie));
     let boton = null;
