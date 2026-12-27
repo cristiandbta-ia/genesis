@@ -97,7 +97,7 @@ body.rv{--lila:#C9B0FA;--sec:var(--p-2);--fino:color-mix(in srgb,var(--linea) 60
 .rv-cuerpo h3{margin:18px 0 6px;font-size:18px;color:var(--sec)}
 .rv-cuerpo strong{color:var(--sec)}
 .rv-cuerpo ul,.rv-cuerpo ol{padding-left:22px} .rv-cuerpo li{margin-bottom:7px} .rv-cuerpo li::marker{color:var(--sec)}
-.rv-cuerpo:not(.sin-capital) p:first-of-type::first-letter{float:left;margin:4px 9px 0 0;font:400 100px/.54 var(--titular);color:var(--sec)}
+.rv-cuerpo:not(.sin-capital) p:first-of-type::first-letter{float:left;margin:2px 9px 0 0;font:400 100px/.5 var(--titular);color:var(--sec)}
 .rv-cuerpo blockquote{padding:12px 15px;border-left:4px solid var(--sec);border-radius:0 8px 8px 0;background:var(--hondo)}
 .rv-cuerpo code{padding:1px 5px;border-radius:4px;background:var(--pantalla);font:.9em ui-monospace,monospace}
 .rv-prompt{display:flex;flex-direction:column;gap:9px;padding:13px 14px;border:1px solid var(--linea);border-radius:10px;background:var(--pantalla)}
