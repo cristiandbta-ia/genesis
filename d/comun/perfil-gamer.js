@@ -105,7 +105,7 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   if ((p.actividad || []).length) {
     actividad.append(el('ul', { className: 'gamer-actividad' }, ...p.actividad.map((a) => {
       const li = el('li', {}, el('span', { className: 'gamer-ico', 'aria-hidden': 'true', textContent: '★' }), el('span', {}, el('strong', { textContent: `Logro: «${a.texto}»` }), el('small', { textContent: `${a.como} · ${fechaCorta(a.fecha)}` })));
-      li.style.setProperty('--color', COLOR_DIFICULTAD[a.dificultad] || 'var(--a1)');
+      li.style.setProperty('--color', COLOR_DIFICULTAD[a.dificultad] || '#FF3DCB');
       return li;
     })));
   } else actividad.append(el('p', { className: 'sub', textContent: 'Todavía nada por aquí.' }));

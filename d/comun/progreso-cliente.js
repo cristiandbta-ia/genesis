@@ -63,7 +63,7 @@ export async function leer() {
 
 // ---------- Premios al terminar ----------
 const el = (tag, props = {}, hijos = []) => { const n = Object.assign(document.createElement(tag), props); n.append(...hijos); return n; };
-export const COLOR_DIFICULTAD = { 1: 'var(--suave)', 2: 'var(--a2)', 3: 'var(--acento)', 4: 'var(--a1)', 5: 'var(--a3)', 6: '#FFD84A' };
+export const COLOR_DIFICULTAD = { 1: 'var(--suave)', 2: '#2EE6E6', 3: 'var(--acento)', 4: '#FF3DCB', 5: '#FF8A1F', 6: '#FFD84A' };
 export function medalla(b, ganada = true) {
   const m = el('span', { className: `medalla${ganada ? '' : ' bloqueada'}` });
   m.style.setProperty('--color', COLOR_DIFICULTAD[b.dificultad] || 'var(--suave)');
