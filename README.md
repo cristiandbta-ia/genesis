@@ -1,6 +1,6 @@
 # Genesis
 
-**El ecosistema gaming y creativo latinoamericano.**
+**Un lugar para jugar y competir.**
 
 Genesis es una comunidad y un salón arcade latino para jugar, crear, aprender y compartir. Reúne juegos hechos para celular y tableta, un espacio donde los creadores desarrollan los suyos y una revista de videojuegos, todo en español.
 
