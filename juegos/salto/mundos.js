@@ -15,6 +15,7 @@ export const MUNDOS = [
   { id: 'cielo', nombre: 'CIELO DE PAPEL', lema: 'La fiesta en las nubes', v0: 5, v1: 8.3, pasos: 2700, tunel: [0.62],
     piezas: { bajo: 2, alto: 1, andante: 3, volador: 3, rasante: 2, resorte: 3, islas: 5, hueco: 3, alta: 3, escalera: 1, colina: 1 } },
 ];
-export const CIERRE = 0.62, EMPUJON = 0.28, V_MAX = 10.8; // desde qué parte del mundo empieza el cierre, cuánto suma al llegar a la meta y el tope
+// El cierre: desde qué parte del mundo empieza, el jalón que da al entrar, cuánto suma en total al llegar a la meta (partes de v1) y el tope.
+export const CIERRE = 0.6, JALON = 0.24, EMPUJON = 0.52, V_MAX = 12;
 export const VUELTA_EXTRA = 1.1; // cada vuelta completa empieza más rápido
 export const mundoDe = (n) => MUNDOS[n % MUNDOS.length];
