@@ -315,7 +315,7 @@ function abrirServicio(s = servicio) {
   servicio = s;
   const lista = equipo ? [...SERVICIOS, ['equipo', 'Equipo']] : SERVICIOS;
   chips($('servicios'), lista, s, (v) => abrirServicio(v));
-  [...$('servicios').children].forEach((b, k) => { const i = el('span', { className: 'servicio-ico', 'aria-hidden': 'true' }); i.innerHTML = iconoPerfil(lista[k][0]); b.prepend(i); });
+  [...$('servicios').children].forEach((b, k) => { const i = el('span', { className: 'servicio-ico' }); i.setAttribute('aria-hidden', 'true'); i.innerHTML = iconoPerfil(lista[k][0]); b.prepend(i); });
   for (const [x] of [...SERVICIOS, ['equipo']]) $(`s-${x}`).classList.toggle('oculto', x !== s);
   if (s === 'equipo') pintarEquipo();
   if (s === 'cuenta') { pintarNumeros(); pintarPaseComprado('perfil-pase'); pintarMiGamer(); pintarGuiaRoles(); }
