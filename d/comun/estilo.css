@@ -450,6 +450,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .gamer-pies{position:relative;z-index:2;margin-top:-14px}
 .gamer-pies .boton{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:46px;min-width:0;min-height:46px;padding:0;line-height:1.15}
 .gamer-pies .ancho{width:100%;font-size:min(16px,4vw);white-space:nowrap}
+@media (max-width:479px){.gamer-pies{grid-template-columns:calc(var(--lado) - 22px) minmax(0,1fr) calc(var(--lado) - 22px)}}
 .gamer-pies svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .gamer-pies svg.relleno{width:20px;height:20px;fill:currentColor;stroke:none}
 /* El letrero de su salón, al pie de la primera pantalla. */
