@@ -1,0 +1,1 @@
+import{hacer as t}from"./almacen.js";import{vaciarAutos as l}from"./autos.js";self.onmessage=s=>{let e=null;try{e=t(s.data)}catch{self.postMessage(null);return}l();const a=Array.isArray(e)?e:[e];self.postMessage(e,[...new Set(a.map(r=>r.d.buffer))])};

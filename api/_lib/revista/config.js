@@ -8,17 +8,17 @@ export const BASE = '/revista';
 // Secciones fijas. frecuencia = PROPUESTA (pensada para 1 hora diaria de trabajo editorial).
 export const SECCIONES = [
   { id: 'noticias', nombre: 'Noticias', corto: 'Noticias', color: '--a2', frecuencia: '2 por semana (martes y viernes)',
-    descripcion: 'Lo que pasa en la industria, con foco en Latinoamérica. Cada nota trae sus fuentes.' },
+    descripcion: 'Lo que pasa en los videojuegos, con foco en Latinoamérica.' },
   { id: 'resenas', nombre: 'Reseñas', corto: 'Reseñas', color: '--a1', frecuencia: '1 cada 2 semanas (lunes)',
-    descripcion: 'Análisis de juegos con ficha, calificación del 0 al 10 y para quién es.' },
+    descripcion: 'Juegos calificados del 0 al 10 y para quién son.' },
   { id: 'entrevistas', nombre: 'Entrevistas', corto: 'Entrevistas', color: '--acento', frecuencia: '1 al mes',
-    descripcion: 'Conversaciones con quienes hacen juegos en la región. Cierran siempre con «Las cinco de siempre».' },
+    descripcion: 'Conversaciones con quienes hacen juegos en la región.' },
   { id: 'eventos', nombre: 'Eventos', corto: 'Eventos', color: '--a3', frecuencia: 'Cuando pasan, más una agenda al mes',
-    descripcion: 'Cobertura de ferias, premios, game jams y torneos: qué pasó y qué viene.' },
+    descripcion: 'Ferias, premios, game jams y torneos.' },
   { id: 'devlog', nombre: 'Devlog', corto: 'Devlog', color: '--a2', frecuencia: '1 por semana (miércoles)',
-    descripcion: 'Tutoriales para crear juegos, con prompts en español listos para copiar.' },
+    descripcion: 'Aprende a crear juegos, con prompts listos para copiar.' },
   { id: 'mesa', nombre: 'De la mesa a la pantalla', corto: 'Mesa', color: '--a3', frecuencia: '1 al mes',
-    descripcion: 'Videojuegos inspirados en juegos de mesa: qué tomaron del tablero y qué cambió en la pantalla.' },
+    descripcion: 'Videojuegos inspirados en juegos de mesa.' },
 ];
 export const seccionPorId = (id) => SECCIONES.find((s) => s.id === id) || null;
 
@@ -132,10 +132,10 @@ export const PROMO = {
   pide: ['Reseña', 'Video corto', 'Video de gameplay', 'Publicidad en Genesis', 'Noticia de lanzamiento'],
   paquete: [
     ['Ficha en la vitrina', 'Tu juego en «Juegos promocionados» con botón a tu video promocional en YouTube.'],
-    ['Publicidad en Genesis', 'Tu juego rota en los espacios de anuncios de la revista y en la pausa entre partidas del salón, marcado «Promocionado».'],
-    ['Reseña honesta', 'Con el formato de la revista y calificación independiente. Si solo hay demo, «Primeras impresiones» sin calificación.'],
-    ['Videos', 'Un video corto vertical y uno de gameplay con tu tráiler, tus capturas o lo que jugamos, siempre con crédito y enlace a tu video promocional.'],
-    ['Noticia', 'Si lanzas, sales en acceso anticipado o abres demo durante la promoción, lo contamos en Noticias.'],
+    ['Publicidad en Genesis', 'En la revista y entre partidas, marcado «Promocionado».'],
+    ['Reseña honesta', 'Con calificación independiente. Si solo hay demo, va sin calificación.'],
+    ['Videos', 'Uno corto vertical y uno de gameplay, con crédito y enlace a tu video.'],
+    ['Noticia', 'Si lanzas o abres demo durante la promoción, lo contamos en Noticias.'],
   ],
   reglas: [
     'La promoción no compra la calificación: la reseña es honesta y puede no ser favorable.',

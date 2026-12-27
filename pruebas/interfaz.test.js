@@ -28,7 +28,7 @@ function pagina(ruta, html) {
   vc.on('error', (e) => errores.push(`${ruta}: ${e}`));
   const dom = new JSDOM(html, { url: `https://genesis.prueba${ruta}`, runScripts: 'outside-only', virtualConsole: vc });
   const w = dom.window; w.scrollTo = () => {};
-  const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (t[k] = () => ({ addColorStop() {} }))), set: (t, k, v) => { t[k] = v; return true; } });
+  const ctx = new Proxy({ createImageData: (a, b) => ({ width: a, height: b, data: new Uint8ClampedArray(a * b * 4) }) }, { get: (t, k) => (k in t ? t[k] : (t[k] = () => ({ addColorStop() {} }))), set: (t, k, v) => { t[k] = v; return true; } });
   w.HTMLCanvasElement.prototype.getContext = () => ctx;
   w.requestAnimationFrame = (f) => { cuadros.push(f); return cuadros.length; };
   w.addEventListener('error', (ev) => errores.push(`${ruta}: ${ev.message}`));
@@ -73,15 +73,18 @@ for (const j of JUEGOS) {
   // 1) Partida libre tocando los botones de la máquina.
   const { w, fotos } = await probarMaquina(j, `/juegos/${j.id}/`);
   const d = w.document;
-  if (!visible(w, 'inicio')) throw new Error(`${j.id}: no mostró la pantalla de inicio`);
+  // Juegos con vestíbulo (opción del motor): sus menús se dibujan en el lienzo y con Enter se sigue el camino principal hasta la partida.
+  const vestibulo = typeof (await import(`../juegos/${j.id}/dibujo.js`)).vestibulo === 'function', enter = () => d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
+  if (vestibulo) { if (visible(w, 'inicio')) throw new Error(`${j.id}: con vestíbulo no debe salir la pantalla de inicio`); for (let v = 0; v < 12 && !fotos.juego.length; v += 1) { await bombear(8); enter(); await espera(); await espera(); await bombear(3); } if (!fotos.juego.length) throw new Error(`${j.id}: el vestíbulo no llevó a la partida`); }
+  else if (!visible(w, 'inicio')) throw new Error(`${j.id}: no mostró la pantalla de inicio`);
   if (j.rankeable && !/modo=reto/.test((d.getElementById('usar-dorada') || {}).href || '')) throw new Error(`${j.id}: no ofrece usar la moneda dorada aquí`);
-  d.getElementById('empezar').click();
+  if (!vestibulo) d.getElementById('empezar').click();
   await espera(); await espera();
-  const botones = [...d.querySelectorAll('#mandos button, .palanca-boton')];
-  if (botones.length !== j.controles.length) throw new Error(`${j.id}: faltan botones`);
+  const botones = [...d.querySelectorAll('#mandos button')];
+  if (botones.length !== j.controles.length || d.querySelectorAll('.palanca-boton').length !== j.controles.filter((c) => c.palanca).length) throw new Error(`${j.id}: faltan botones`);
   let k = 0;
-  await bombear(2000, () => {
-    k += 1;
+  await bombear(vestibulo ? 4000 : 2000, () => {
+    k += 1; if (vestibulo && k % 12 === 0 && !visible(w, 'mandos')) enter(); // premio y menús de cierre
     if (k % 3 === 0) botones[k % botones.length].dispatchEvent(new w.Event('pointerdown', { cancelable: true }));
     return visible(w, 'final');
   });
@@ -96,7 +99,7 @@ for (const j of JUEGOS) {
   d.getElementById('ver').click();
   await bombear(2000, () => !d.getElementById('ver').disabled);
   if (fotos.repeticion.length !== fotos.juego.length || fotos.repeticion.some((x, i) => x !== fotos.juego[i])) throw new Error(`${j.id}: la repetición no es idéntica ${fotos.repeticion.length} vs ${fotos.juego.length} primera distinta ${fotos.repeticion.findIndex((x, i) => x !== fotos.juego[i])}`);
-  if (!/idéntica/.test(d.getElementById('aviso').textContent)) throw new Error(`${j.id}: no confirmó la repetición: ${d.getElementById('aviso').textContent}`);
+  if (!/^Repetición: \d/.test(d.getElementById('aviso').textContent)) throw new Error(`${j.id}: no confirmó la repetición: ${d.getElementById('aviso').textContent}`);
   // 3) Ver dos veces seguidas no mezcla dos partidas.
   d.getElementById('ver').disabled = false; d.getElementById('ver').click(); await bombear(3); d.getElementById('ver').disabled = false; d.getElementById('ver').click();
   fotos.repeticion = [];
@@ -119,7 +122,7 @@ for (const j of JUEGOS) {
   d.getElementById('empezar').click();
   for (let k = 0; k < 6; k += 1) await espera();
   await bombear(3000, () => visible(w, 'final'));
-  if (!/RETO VALIDADO/.test(d.getElementById('final-titulo').textContent)) throw new Error('reto: ' + d.getElementById('final-titulo').textContent + ' ' + d.getElementById('final-texto').textContent);
+  if (!/PARTIDA REGISTRADA/.test(d.getElementById('final-titulo').textContent)) throw new Error('reto: ' + d.getElementById('final-titulo').textContent + ' ' + d.getElementById('final-texto').textContent);
   if (navegaciones.includes('/juegos/ritmo/?modo=reto')) throw new Error('la moneda dorada mandó a otra máquina');
   console.log('moneda dorada: se usó en Ritmo y el servidor validó la partida');
 }
@@ -131,9 +134,9 @@ for (const j of JUEGOS) {
   const ent = [[40, -1], [100, 1], [160, 1], [230, -1]];
   const total = simular(v1, 31337, ent);
   const enlace = `/juegos/carrera/?modo=ver#r=${Buffer.from(JSON.stringify({ s: 31337, e: ent })).toString('base64url')}`;
-  const { w, fotos } = await probarMaquina(JUEGOS[0], enlace);
+  const { w, fotos } = await probarMaquina(JUEGOS.find((j) => j.id === 'carrera'), enlace);
   await bombear(2000, () => visible(w, 'final'));
-  if (fotos.repeticion.length !== total.paso || !/idéntica/.test(w.document.getElementById('aviso').textContent)) throw new Error('la repetición vieja de Fichas no se vio igual: ' + w.document.getElementById('aviso').textContent);
+  if (fotos.repeticion.length !== total.paso || !/^Repetición: \d/.test(w.document.getElementById('aviso').textContent)) throw new Error('la repetición vieja de Fichas no se vio igual: ' + w.document.getElementById('aviso').textContent);
   console.log('repetición vieja de Fichas: se ve con sus reglas');
 }
 
@@ -231,7 +234,9 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   await import(`${new URL('comun/barra.js', raiz)}?c=${carga += 1}`); await espera(); await espera();
   if (!d.querySelector('header .marca-g') || !/^\d+$/.test(d.getElementById('hud-monedas').textContent) || !/^[01]$/.test(d.getElementById('hud-doradas').textContent) || !/^Nv \d+$/.test(d.getElementById('hud-nivel').textContent) || d.getElementById('hud-nombre').textContent !== 'Invitado') throw new Error('barra de arriba incompleta: ' + d.querySelector('header').textContent);
   if (d.querySelectorAll('#maquinas a.maquina').length !== JUEGOS.length) throw new Error('faltan máquinas en el salón');
-  if (d.querySelectorAll('#reto-maquinas a[href*="modo=reto"]').length !== RANKEABLES.length) throw new Error('la moneda dorada no deja elegir máquina');
+  { const r = [...d.querySelectorAll('#reto-maquinas input[type=radio]')]; const boton = d.getElementById('reto-jugar'); const ultimo = r[r.length - 1];
+    if (r.length !== RANKEABLES.length || r.filter((x) => x.checked).length !== 1 || boton.classList.contains('oculto')) throw new Error('la moneda dorada no deja elegir máquina');
+    ultimo.checked = true; ultimo.dispatchEvent(new w.Event('change')); if (boton.getAttribute('href') !== `/juegos/${ultimo.value}/?modo=reto` || !/^Competir en /.test(boton.textContent)) throw new Error('el botón de la moneda dorada no lleva a la máquina elegida'); }
   const enSalon = (tipo) => MULTI.filter((x) => x.tipo === tipo && !x.prueba).length; // los juegos en pausa o de prueba no salen
   if (d.querySelectorAll('#equipo a.maquina').length !== enSalon('equipo') || d.querySelectorAll('#duelos a.maquina').length !== enSalon('duelo')) throw new Error('faltan juegos en línea en el salón');
   for (const p of ['genesis', 'tabla', 'repeticiones', 'mercado', 'perfil', 'salon']) {
@@ -243,6 +248,16 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   if (d.querySelector('nav.menu a[data-pestana="perfil"]') || d.querySelectorAll('nav.menu a').length !== 4) throw new Error('el menú de abajo debe tener 4 íconos, sin Perfil');
   if (d.querySelector('header .marca-g').getAttribute('href') !== '/#genesis' || d.getElementById('hud-nombre').getAttribute('href') !== '/#perfil') throw new Error('la G o el nombre no llevan a donde deben');
   if (d.querySelectorAll('#genesis .mapa-lista li').length < 14 || !d.querySelector('#genesis a[href="#reportar"]') || d.querySelectorAll('#reporte-juego option').length < 12 || /títulos/i.test(d.getElementById('genesis').textContent) || !/Galactica/.test(d.getElementById('mapa-equipo').textContent)) throw new Error('el mapa de la G está incompleto');
+  // Portada de la G: seis áreas, una abierta a la vez, cifras del catálogo y paleta propia solo ahí.
+  { const areas = [...d.querySelectorAll('#areas .area')]; const abiertos = () => [...d.querySelectorAll('#areas .area-panel')].filter((x) => !x.hidden).map((x) => x.id).join();
+    if (areas.length !== 6 || abiertos() || areas.some((b) => !b.querySelector('svg rect') || !d.getElementById(b.getAttribute('aria-controls')).querySelector('a'))) throw new Error('la portada no trae sus seis áreas cerradas');
+    areas[0].click(); areas[3].click(); if (abiertos() !== 'area-comercializar' || areas[0].getAttribute('aria-expanded') !== 'false') throw new Error('la portada debe abrir un área a la vez: ' + abiertos());
+    areas[3].click(); if (abiertos()) throw new Error('tocar de nuevo un área la cierra');
+    if (Number(d.getElementById('portada-juegos').textContent) !== JUEGOS.length + MULTI.filter((x) => !x.prueba).length || !(Number(d.getElementById('portada-logros').textContent) > 100)) throw new Error('cifras de la portada');
+    const paleta = () => d.documentElement.classList.contains('en-portada');
+    if (paleta()) throw new Error('la paleta de la portada se quedó en el Salón');
+    w.location.hash = '#genesis'; await new Promise((r) => setTimeout(r, 5)); if (!paleta()) throw new Error('la portada no puso su paleta');
+    w.location.hash = '#salon-equipo'; await new Promise((r) => setTimeout(r, 5)); if (paleta() || vis().join() !== 'salon') throw new Error('la portada no lleva a esa parte del Salón'); }
   w.location.hash = '#perfil-libros'; await new Promise((r) => setTimeout(r, 5)); await espera();
   if (vis().join() !== 'perfil' || d.getElementById('s-libros').classList.contains('oculto')) throw new Error('el mapa no abre Perfil › Libros');
   w.location.hash = '#salon'; await new Promise((r) => setTimeout(r, 5)); await espera();
@@ -250,7 +265,7 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   if (d.querySelectorAll('#tabla-chips .chip').length !== RANKEABLES.length) throw new Error('faltan opciones en la Gran Tabla');
   if (!d.querySelector('.avisos .aviso-insignia') || !d.querySelector('.avisos .aviso-xp')) throw new Error('abrir la Gran Tabla no avisó la insignia ni la experiencia');
   if (d.querySelectorAll('#tabla-modos .chip').length !== 4) throw new Error('la Gran Tabla debería tener 4 secciones');
-  if (!/no está encendida/.test(d.getElementById('tabla-lista').textContent)) throw new Error('tabla sin base: ' + d.getElementById('tabla-lista').textContent);
+  if (!/no está disponible ahora/.test(d.getElementById('tabla-lista').textContent)) throw new Error('tabla sin base: ' + d.getElementById('tabla-lista').textContent);
   d.querySelectorAll('#tabla-chips .chip')[2].click(); await espera(); await espera();
   if (!/COMPETITIVO · TORRE/.test(d.getElementById('tabla-titulo').textContent)) throw new Error('chip de máquina no cambió la tabla');
   d.querySelectorAll('#tabla-modos .chip')[2].click(); await espera(); await espera();

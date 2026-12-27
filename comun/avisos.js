@@ -57,7 +57,7 @@ export function pantallaNivel(desde, hasta, xp = null) {
   const barra = hacer('div', 'pantalla-nivel-barra'); const relleno = hacer('span', 'pantalla-nivel-relleno'); const destellos = hacer('span', 'pantalla-nivel-destellos');
   barra.append(relleno, destellos); barra.setAttribute('aria-hidden', 'true');
   const pie = hacer('p', 'pantalla-nivel-xp', `Nivel ${desde}`);
-  const detalle = hacer('p', 'pantalla-nivel-sub', hasta - desde > 1 ? `Subiste ${hasta - desde} niveles de una vez.` : 'Sigue jugando para llegar al siguiente.');
+  const detalle = hacer('p', 'pantalla-nivel-sub', hasta - desde > 1 ? `Subiste ${hasta - desde} niveles de una vez.` : '¡Sigue así!');
   const seguir = hacer('button', 'boton pantalla-nivel-seguir', 'Seguir'); seguir.type = 'button';
   const timers = [];
   const luego = (ms, f) => timers.push(setTimeout(f, ms));

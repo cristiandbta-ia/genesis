@@ -244,12 +244,12 @@ let antes = { usar: false, cuarto: null };
 export function sonar(e, audio, yo = 0) {
   const M = musica(audio); if (!M) return;
   const paso = e.paso - 1; const numero = Math.floor(paso / PULSO);
-  if (paso >= 0 && paso % PULSO === 0) {
+  if (e.oir !== 'oficial' && paso >= 0 && paso % PULSO === 0) {
     M.pulso(numero, 100, Math.min(3, e.nivel - 1 + (e.lluvia > 0 ? 1 : 0)), e.lluvia > 0);
     if (e.casco < 30 && numero % 2 === 0) M.efecto('fallo', numero);
   }
   const p = e.jug[yo];
-  if (p) {
+  if (p && e.oir !== 'oficial') {
     if (p.usar && CUARTOS[p.cuarto] && (!antes.usar || antes.cuarto !== p.cuarto)) M.efecto('larga', numero, (p.x - ANCHO / 2) / ANCHO);
     antes = { usar: p.usar, cuarto: p.cuarto };
   }

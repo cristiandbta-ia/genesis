@@ -32,6 +32,7 @@ if (isMainThread) {
     const distinto = a.findIndex((x, i) => x !== b[i]);
     if (distinto >= 0) throw new Error(`${m.id}: se desincronizaron en el paso ${distinto}`);
     if (!resultados.anfitrion.toquesInvitado) throw new Error(`${m.id}: los toques del invitado no llegaron a la partida`);
+    if (!/^[A-Z]{4}-[0-9a-z]{4,24}$/.test(resultados.anfitrion.partida) || resultados.anfitrion.partida !== resultados.invitado.partida) throw new Error(`${m.id}: los dos teléfonos no avisaron la misma partida (${resultados.anfitrion.partida} y ${resultados.invitado.partida})`);
     console.log(`${m.id}: 2 teléfonos, ${a.length} pasos idénticos · ${resultados.anfitrion.final} · invitado: ${resultados.invitado.final}`);
   }
   console.log('salas ok');
@@ -53,7 +54,10 @@ const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (t[k] = () => ({ add
 w.HTMLCanvasElement.prototype.getContext = () => ctx;
 let cuadros = []; w.requestAnimationFrame = (f) => { cuadros.push(f); return 1; };
 for (const k of ['window', 'document', 'localStorage', 'sessionStorage', 'location', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'HTMLElement', 'history']) Object.defineProperty(globalThis, k, { value: k === 'window' ? w : w[k], configurable: true, writable: true });
-globalThis.fetch = async (url) => {
+let partida = null; // lo que cada cuenta avisa al servidor para saber quién jugó con quién
+w.localStorage.setItem('genesis.sesion', JSON.stringify({ access_token: 't', expira: Date.now() / 1000 + 36000, perfil: { id: rol, nombre: rol } }));
+globalThis.fetch = async (url, op = {}) => {
+  if (op.body && String(op.body).includes('"enlinea"')) partida = JSON.parse(op.body).datos.partida;
   if (String(url).includes('/api/config')) return new Response(JSON.stringify({ url: 'https://prueba.supabase.co', clave: 'clave-publica' }));
   return new Response('{}', { status: 404 });
 };
@@ -100,7 +104,8 @@ try {
   if (!visible('final')) throw new Error('la partida no terminó');
   // En la partida del anfitrión, ¿hubo toques del jugador 2 (el invitado)?
   const toquesInvitado = toques;
-  parentPort.postMessage({ tipo: 'listo', fotos, final: `${$('final-titulo').textContent} ${$('final-texto').textContent}`, toquesInvitado, errores });
+  for (let k = 0; k < 200 && !partida; k += 1) await espera(5);
+  parentPort.postMessage({ tipo: 'listo', fotos, final: `${$('final-titulo').textContent} ${$('final-texto').textContent}`, toquesInvitado, partida, errores });
 } catch (err) {
   parentPort.postMessage({ tipo: 'error', error: `${err.message} ${errores.join(' | ')}` });
 }

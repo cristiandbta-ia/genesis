@@ -4,6 +4,7 @@ import { simDe, idActual, semanaDe } from '../_lib/juegos.js';
 import { simular, entradasValidas } from '../../juegos/motor.js';
 import { cargar, guardar, respuesta, insigniasDeTabla, ahoraMexico } from '../_lib/progreso.js';
 import { sumarMonedas } from '../_lib/monedas.js';
+import { pagarRuta } from '../_lib/rutaneon.js';
 import { registrarPartida, otorgar } from '../../comun/progreso.js';
 
 // Progreso de la cuenta con esta partida: XP de la moneda, insignias del juego y de la Gran Tabla.
@@ -44,18 +45,20 @@ export default async function handler(req, res) {
   if (t) { t.j = idActual(t.j); t.v = t.v || 1; }
   const sim = t && simDe(t.j, t.v);
   if (!sim) return res.status(400).json({ valido: false, motivo: 'Partida vencida o alterada.' });
-  if (!entradasValidas(entradas, sim)) return res.status(400).json({ valido: false, motivo: 'Partida con entradas imposibles.' });
+  if (!entradasValidas(entradas, sim)) return res.status(400).json({ valido: false, motivo: 'No pudimos registrar esta partida.' });
 
   // El servidor vuelve a jugar la partida con la misma semilla: el puntaje es el suyo, no el que dice el teléfono.
   const e = simular(sim, t.s, entradas);
   if (!e.fin) return res.status(400).json({ valido: false, motivo: 'La partida no terminó.' });
   const coincide = e.puntos === puntos;
-  const base = { valido: coincide, juego: t.j, version: t.v, modo: t.m || 'reto', puntos: e.puntos, pasos: e.paso, guardado: false, motivo: coincide ? null : 'El puntaje no coincide con la repetición.' };
+  const base = { valido: coincide, juego: t.j, version: t.v, modo: t.m || 'reto', puntos: e.puntos, pasos: e.paso, guardado: false, motivo: coincide ? null : 'No pudimos registrar esta partida.' };
   if (!coincide || !hayBaseDeDatos()) return res.status(200).json({ ...base, aviso: hayBaseDeDatos() ? null : 'sin_base' });
 
   // La Gran Tabla es para cuentas.
   const u = await usuarioDe(req);
   if (!u) return res.status(200).json({ ...base, aviso: 'invitado' });
+  // Ruta Neón: el premio del campeonato (neones, caja, misiones y trofeos) va al garaje de la cuenta.
+  if (t.j === 'ruta-neon') base.garaje = await pagarRuta(u, t.s, e);
   let nombre = null;
   try { const [p] = await sb(`perfiles?select=nombre_visible&id=eq.${u.id}`); nombre = p ? p.nombre_visible : null; } catch {}
 

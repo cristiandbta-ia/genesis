@@ -46,7 +46,7 @@ export async function pintarVenderArte(idCaja = 'arte-vender') {
   let d; try { d = await api('/api/creadores?arte=mias'); } catch (_) { return; }
   if (!d || !d.activo || d.nino || !Array.isArray(d.obras)) return;
   const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'VENDE TU ARTE Y AUDIO' }),
-    el('p', { className: 'sub', textContent: 'Imágenes en JPG (Pegaso) y audios en MP3 (Nigromante). Cada copia es un coleccionable numerado (1/100) con tu nombre; si alguien revende una, recibes el 5 %.' }));
+    el('p', { className: 'sub', textContent: 'Vende copias numeradas de tus imágenes y audios. Ganas 5 % de cada reventa.' }));
   c.append(t);
   if (d.nivel < d.nivelMinimo) { t.append(el('p', { textContent: `Se abre en el nivel ${d.nivelMinimo}. Vas en el nivel ${d.nivel}.` })); }
   else t.append(formularioArte(d.limites, idCaja, d.monedas));
@@ -77,8 +77,8 @@ function formularioArte(limites, idCaja, permitidas) {
   const medir = (f) => new Promise((ok) => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { ok(Math.round(a.duration)); URL.revokeObjectURL(a.src); }; a.onerror = () => ok(0); a.src = URL.createObjectURL(f); });
   const f = el('form', { className: 'formulario' },
     el('label', {}, '¿Qué vendes?', tipo), el('label', {}, 'Archivo', archivo), el('label', {}, 'Nombre', nombre), el('label', {}, 'Descripción', desc),
-    el('label', {}, 'Ejemplares a la venta (1 = pieza única, legendaria)', copias), el('label', {}, 'Moneda', moneda), el('label', {}, 'Precio por ejemplar', precio),
-    el('p', { className: 'sub', textContent: 'Sube solo obras tuyas. El equipo las revisa antes de ponerlas a la venta.' }),
+    el('label', {}, 'Cuántas copias (1 = pieza única)', copias), el('label', {}, 'Moneda', moneda), el('label', {}, 'Precio por copia', precio),
+    el('p', { className: 'sub', textContent: 'Sube solo obras tuyas. El equipo las revisa antes de venderlas.' }),
     el('button', { type: 'submit', className: 'boton', textContent: 'Enviar a revisión' }), av);
   f.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -97,7 +97,7 @@ function formularioArte(limites, idCaja, permitidas) {
       const s = await fetch(r.subida, { method: 'PUT', headers: { 'Content-Type': mime, 'x-upsert': 'true' }, body: a });
       if (!s.ok) throw new Error('No se pudo subir el archivo. Inténtalo de nuevo.');
       await api('/api/creadores', { accion: 'arte-listo', id: r.id });
-      av.textContent = 'Listo: tu obra está en revisión del equipo.';
+      av.textContent = '¡Lista! El equipo la está revisando.';
       setTimeout(() => pintarVenderArte(idCaja), 1200);
     } catch (err) { av.textContent = err.message; boton.disabled = false; }
   });
@@ -127,7 +127,7 @@ export async function pintarArteBazar(idCaja = 'arte-bazar') {
       o.descripcion ? el('span', { textContent: o.descripcion }) : null, comprar));
   }
   c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'COLECCIONABLES · ARTE Y AUDIO' }),
-    el('p', { className: 'sub', textContent: 'Cada ejemplar es único: lleva su número (1/100) y un código que lo liga a su autor. El autor conserva sus derechos y gana el 5 % cada vez que se revende.' }), lista, av));
+    el('p', { className: 'sub', textContent: 'Copias numeradas de artistas de Genesis. El autor conserva sus derechos y gana 5 % de cada reventa.' }), lista, av));
 }
 
 // ---------- Revisar (Equipo › Obras) ----------

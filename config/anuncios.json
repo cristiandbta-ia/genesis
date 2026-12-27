@@ -7,21 +7,21 @@
   "casa": [
     {
       "titulo": "Pixi y la ficha de Luna",
-      "texto": "Ya a la venta en la Biblioteca: el primer cuento de la Colección Genesis.",
+      "texto": "El primer cuento de Genesis ya está en la Biblioteca.",
       "boton": "Leer",
       "enlace": "/revista/noticias/pixi-y-la-ficha-de-luna-a-la-venta"
     },
     {
-      "titulo": "Reto del día",
-      "texto": "Tu moneda dorada te espera: úsala en la máquina que quieras.",
-      "boton": "Ir al salón",
+      "titulo": "Moneda dorada",
+      "texto": "Úsala hoy y entra a la Gran Tabla.",
+      "boton": "Jugar",
       "enlace": "/"
     },
     {
-      "titulo": "Nuevas máquinas",
-      "texto": "Ya hay juegos en equipo y 1 vs 1 en línea. Rol y cultivo, muy pronto.",
-      "boton": "Ver el salón",
-      "enlace": "/"
+      "titulo": "Querencia",
+      "texto": "Tu granja junto al mar te espera.",
+      "boton": "Jugar",
+      "enlace": "/multi/querencia/"
     }
   ]
 }

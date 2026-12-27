@@ -49,7 +49,7 @@ export async function pintarGrupos(idCaja = 'grupos') {
       f.addEventListener('submit', (ev) => { ev.preventDefault(); hacer(f.querySelector('button'), { accion: 'grupo-crear', tipo, nombre: nombre.value, etiqueta: etiqueta.value }, tipo === 'equipo' ? 'Equipo creado. Invita a tu gente.' : 'Clan creado. Invita a tu gente.'); });
       const pedida = d.pedidas.filter((p) => p.grupo.tipo === tipo);
       c.append(tarjeta(nombreTarjeta,
-        el('p', { className: 'sub', textContent: tipo === 'equipo' ? 'Aún no tienes equipo. Crea uno o pide entrar a uno abajo.' : 'Aún no tienes clan. Crea uno o pide entrar a uno abajo.' }),
+        el('p', { className: 'sub', textContent: tipo === 'equipo' ? 'Crea un equipo o busca uno abajo.' : 'Crea un clan o busca uno abajo.' }),
         ...pedida.map((p) => el('div', { className: 'grupo-fila' }, el('span', { textContent: `Pediste entrar a ${titulo(p.grupo)}` }), boton('Cancelar', { accion: 'grupo-cancelar', solicitud: p.id }, '', true))),
         f));
       continue;

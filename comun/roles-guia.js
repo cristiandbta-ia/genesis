@@ -31,9 +31,9 @@ export async function pintarGuiaRoles(idCaja = 'perfil-roles') {
     detalle.append(
       el('p', { className: 'rol-rango', textContent: `${r.rango} · ${r.puntos} puntos` }),
       barra(r),
-      el('p', { className: 'sub', textContent: r.siguiente ? `Te faltan ${r.meta - r.puntos} puntos para ${r.siguiente}.${r.senda ? '' : r.meta <= 100 ? ' Al llegar a Adepto ganas el logro de su senda.' : ''}` : 'Llegaste al rango más alto.' }),
+      el('p', { className: 'sub', textContent: r.siguiente ? `Te faltan ${r.meta - r.puntos} puntos para ${r.siguiente}.` : 'Llegaste al rango más alto.' }),
       r.senda ? el('p', { className: 'sub', textContent: `Ya tienes el logro «Senda del ${r.personaje === 'Constructor del reino' ? 'Mago' : r.personaje}».` }) : null,
-      el('p', { className: 'etiqueta', textContent: 'MISIONES SUGERIDAS' }),
+      el('p', { className: 'etiqueta', textContent: 'CÓMO AVANZAR' }),
       el('ul', { className: 'rol-misiones' }, ...r.misiones.map((m) => el('li', {}, el('span', { textContent: m.texto }), el('span', { className: 'rol-pts', textContent: `+${m.puntos} · llevas ${m.llevas}` })))));
   };
   elegir.addEventListener('change', () => { localStorage.setItem(CLAVE, elegir.value); pintarMeta(); });
@@ -42,7 +42,7 @@ export async function pintarGuiaRoles(idCaja = 'perfil-roles') {
   c.textContent = '';
   c.append(el('section', { className: 'tarjeta' },
     el('p', { className: 'etiqueta', textContent: 'TU CAMINO' }),
-    el('p', { textContent: `Hoy eres ${actual.personaje} (${actual.nombre}), rango ${actual.rango}.` }),
+    el('p', { textContent: `Eres ${actual.personaje} (${actual.nombre}), rango ${actual.rango}.` }),
     el('label', { className: 'rol-elegir' }, '¿Qué quieres llegar a ser?', elegir),
     detalle, todos));
   pintarMeta();

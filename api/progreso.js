@@ -1,5 +1,6 @@
 // Progreso de la cuenta: insignias, experiencia y nivel.
 //   GET                                 → tu progreso
+//   GET ?social=<id>                    → amigos, fans, seguidos y (solo los tuyos) recientes
 //   POST { accion: 'visita' }           → XP del día (se multiplica por la racha)
 //   POST { accion: 'actividad', que }   → insignias de actividad del salón (ver repeticiones, clips…)
 //   POST { accion: 'enlinea', datos }   → partida en línea terminada
@@ -10,9 +11,12 @@ import { cargar, guardar, respuesta, ahoraMexico, insigniasDeCierreDeMes, premio
 import { sumarMonedas, pagarConDorada, aLaBolsa, cobrarMonedas, leerMonedas } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
+import { socialDe, anotarPartida } from './_lib/amigos.js';
 import { grupos } from './_lib/grupos.js';
-import { exportarCalabaza, decorativosDe, conColeccion } from './_lib/querencia.js';
+import { exportarCalabaza, conColeccion } from './_lib/querencia.js';
+import { coleccionDe } from './_lib/coleccion.js';
 import { nube } from './_lib/nube.js';
+import { rutaNeon } from './_lib/rutaneon.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 const LUGARES_REPORTE = [...JUEGOS.map((j) => j.id), ...MULTI.map((m) => m.id), 'salon', 'tabla', 'tv', 'mercado', 'perfil', 'otro'];
@@ -36,11 +40,21 @@ export default async function handler(req, res) {
       return p ? res.status(200).json({ activo: true, perfil: p }) : res.status(404).json({ error: 'Ese jugador no existe.' });
     } catch (_) { return res.status(200).json({ activo: false, error: 'No se pudo leer el perfil.' }); }
   }
+  // Sus amigos, fans, seguidos y, si es tu cuenta, con quién jugaste.
+  if (req.method === 'GET' && req.query && req.query.social) {
+    if (!esId(req.query.social)) return res.status(400).json({ error: 'Jugador desconocido.' });
+    try {
+      const social = await socialDe(req.query.social, u ? u.id : null);
+      return social ? res.status(200).json({ activo: true, yo: u ? u.id : null, social }) : res.status(404).json({ error: 'Ese jugador no existe.' });
+    } catch (_) { return res.status(200).json({ activo: false, error: 'No se pudieron leer las listas.' }); }
+  }
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
   // Querencia: la calabaza de una medalla del concurso pasa a tu perfil como coleccionable.
   if (req.method === 'POST' && req.body && req.body.accion === 'querencia-exportar') return exportarCalabaza(req, res, u);
   // Guardados por cuenta (granjas, repeticiones y ajustes): iguales en cualquier dispositivo.
   if (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('nube-')) return nube(req, res, u);
+  // Ruta Neón: garaje, tienda, cajas y misiones de la cuenta.
+  if (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('ruta-')) return rutaNeon(req, res, u);
   // Perfil público: intereses y frase, seguir, publicar y borrar. Las cuentas de niño solo eligen intereses.
   const social = ['perfil-editar', 'seguir', 'publicar', 'borrar-publicacion'];
   if (req.method === 'POST' && req.body && social.includes(req.body.accion)) {
@@ -90,7 +104,7 @@ export default async function handler(req, res) {
       const n = nivelDe(s.xp);
       // Título: el que dio el equipo. Élite: el nivel que ganó jugando (C, B, A o S).
       const permisos = await permisosDe(u);
-      const sv = conColeccion(s, await decorativosDe(u.id)); // tus coleccionables también van en la repisa
+      const sv = conColeccion(s, await coleccionDe(u.id)); // tus coleccionables también van en la repisa
       return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), guia: guiaDeRoles(s) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
@@ -119,6 +133,7 @@ export default async function handler(req, res) {
     else if (b.accion === 'actividad' && ACTIVIDADES.includes(b.que)) r = registrarActividad(s, b.que, fecha);
     else if (b.accion === 'enlinea' && b.datos && JUEGOS_CON_XP_EN_LINEA.includes(b.datos.juego)) {
       const d = b.datos;
+      if (Number(d.personas) >= 2) await anotarPartida(u, d.juego, d.partida); // con quién jugaste (Perfil › Recientes)
       // Tope diario para que no se pueda inflar: hasta 40 partidas en línea con XP por día.
       s.cont.enLineaDia = s.cont.enLineaFecha === fecha ? (s.cont.enLineaDia || 0) + 1 : 1; s.cont.enLineaFecha = fecha;
       if (s.cont.enLineaDia > 40) return res.status(200).json({ activo: true, ...respuesta(s, { xp: 0, insignias: [], detalle: [] }, xp0) });
@@ -135,7 +150,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ activo: true, ok: true, avatar: s.avatar });
     } else if (b.accion === 'vitrina') {
       // Repisa y arma del perfil: solo objetos que tienes.
-      const extra = await decorativosDe(u.id);
+      const extra = await coleccionDe(u.id);
       s.vitrina = normalizarVitrina(b, conColeccion(s, extra));
       await guardar(u, s);
       return res.status(200).json({ activo: true, ok: true, vitrina: vitrinaDe(conColeccion(s, extra)) });

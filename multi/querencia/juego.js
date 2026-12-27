@@ -9,7 +9,7 @@ const hot = window.claude?.hot;
 // En Genesis el juego se llama Querencia, guarda aparte y da experiencia por el tiempo que juegas
 const EN_GENESIS = location.pathname.startsWith('/multi/querencia');
 // Con cuenta de Genesis, la granja y Mis granjas se guardan en la cuenta (iguales en cualquier dispositivo); sin cuenta, en el teléfono.
-const NUBE = EN_GENESIS ? await import('/comun/nube.js').then(n => n.abrirNube('querencia', 'genesis.querencia', { textoConflicto: 'Tu granja se guardó después desde otro dispositivo. Para no perder nada, carga la más reciente.' })).catch(() => null) : null;
+const NUBE = EN_GENESIS ? await import('/comun/nube.js').then(n => n.abrirNube('querencia', 'genesis.querencia', { textoConflicto: 'Hay una versión más reciente en otro dispositivo. Cárgala para no perder nada.' })).catch(() => null) : null;
 const SAVE = NUBE ? NUBE.base : EN_GENESIS ? 'genesis.querencia' : 'granjaA_mecanica_v2'; // partida nueva desde la v3.1 (la anterior sigue guardada en granjaA_mecanica_v1)
 let actSeg = 0, ultimoToque = -1e9;
 addEventListener('pointerdown', () => { ultimoToque = performance.now(); }, true);
@@ -24,7 +24,7 @@ let S, dayT = .12;
 // Donde se guarda: el teléfono, o la memoria si el navegador no deja (así el juego no se detiene)
 const ST = NUBE ? NUBE.st : (() => { try { const k = '__q'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; } catch (e) { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
 function aplicar(d) { // pone una partida leída. Desde la versión 5 la granja no avanza mientras está cerrada: te espera
-  S = d.S; dayT = d.dayT; awayMsg = Math.max(0, (Date.now() - (d.at || Date.now())) / 1000);
+  S = d.S; dayT = d.dayT;
 }
 function load() {
   if (NUBE?.invitado) try { if (R.adoptar(ST, SAVE, NUBE.invitado, L.leerPartida)) NUBE.marcarAdoptado(); } catch (e) { } // lo jugado sin cuenta en este teléfono pasa a la cuenta una vez
@@ -36,7 +36,6 @@ function load() {
   if (!d && texto && !ST.getItem(SAVE + '.respaldo')) ST.setItem(SAVE + '.respaldo', texto); // nunca pisar una partida que no se pudo leer sin guardar copia
   if (d) aplicar(d); else S = L.newGame(0);
 }
-let awayMsg = 0;
 load();
 function save() { const d = { S, dayT, at: Date.now() }; try { ST.setItem(SAVE, JSON.stringify(d)); } catch (e) { } if (S.granja) R.guardar(ST, SAVE, d); } // con nombre, también en su espacio de Mis granjas
 hot?.snapshot(() => ({ S, dayT, at: Date.now() }));
@@ -317,14 +316,14 @@ function bubble(key, pos, html, cls, onTap) {
   if (!b) { b = document.createElement('button'); b.className = 'bub'; b.addEventListener('click', ev => { ev.stopPropagation(); b._tap?.(); }); $('bubs').appendChild(b); bubs.set(key, b); }
   if (b._html !== html) { b.innerHTML = html; b._html = html; }
   b.className = 'bub' + (cls ? ' ' + cls : ''); b._tap = onTap; b._seen = true;
-  proj.copy(pos).project(cam); b.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; b.style.top = ((1 - proj.y) / 2 * innerHeight) + 'px';
+  proj.copy(pos).project(cam); b.style.translate = `${((proj.x + 1) / 2 * innerWidth).toFixed(1)}px ${((1 - proj.y) / 2 * innerHeight).toFixed(1)}px`;
 }
 const wp = (e, y) => { const [x, z] = center(e); return new THREE.Vector3(x, y, z); };
 function updateBubbles() {
   for (const b of bubs.values()) b._seen = false;
   if (mode === 'granja') for (const e of S.ents) {
     const T = L.TYPES[e.type];
-    if (e.broken) { bubble(e.id, wp(e, e.type === 'molino' ? 3.4 : 2), S.level >= T.lv ? `<span>Reparar</span><i class="coin"></i>${T.repair}` : `<span>Nivel ${T.lv}</span>`, S.level >= T.lv ? 'fix' : 'dim', () => entTap(e)); continue; }
+    if (e.broken) { if (S.level >= T.lv - 1) bubble(e.id, wp(e, e.type === 'molino' ? 3.4 : 2), S.level >= T.lv ? `<span>Reparar</span><i class="coin"></i>${T.repair}` : `<span>Nivel ${T.lv}</span>`, S.level >= T.lv ? 'fix' : 'dim', () => entTap(e)); continue; }
     const A = L.ANIMALS[e.type];
     if (A) {
       const y = e.type === 'establo' ? 2 : 1.9;
@@ -354,19 +353,15 @@ function updateBubbles() {
   if (mode === 'granja' && S.ship.phase === 'atracado') bubble('ship', new THREE.Vector3(ship.position.x, 2.6, ship.position.z), `<span>Barco</span> ${S.ship.order.rows.filter(r => r.loaded).length}/${S.ship.order.rows.length}`, '', () => openPedidos('barco'));
   const ready = S.town.filter(o => L.has(S, o.items)).length;
   if (mode === 'granja' && ready) bubble('board', new THREE.Vector3(L.BOARD.i + .5, 2.1, L.BOARD.j + .5), `<span>¡Listo!</span> ${ready}`, '', () => openPedidos('camion'));
-  if (mode === 'granja' && S.fest.stage === 'mision' && S.level >= 3 && L.festSteps(S).filter(x => !x.done).length) { const c = S.ents.find(e => e.type === 'casa'); if (!showCasa()) bubble('fest', wp(c, 3.4).add(new THREE.Vector3(1.6, 0, 1.2)), `${icon('pastel', 1)}<span>Festival</span>`, 'hi', () => openPedidos('festival')); }
+  if (mode === 'granja' && S.fest.stage === 'mision' && S.level >= 3 && L.festSteps(S).filter(x => !x.done).length) { const c = S.ents.find(e => e.type === 'casa'); bubble('fest', wp(c, 3.4).add(new THREE.Vector3(1.6, 0, 1.2)), `${icon('pastel', 1)}<span>Festival</span>`, 'hi', () => openPedidos('festival')); }
   if (mode === 'granja' && S.plaza?.broken && L.plazaReady(S)) { const [x, z] = L.plazaCenter(); bubble('plaza', new THREE.Vector3(x, 1.6, z), `<span>Reparar plaza · <i class="coin"></i> ${L.PLAZA.cost}</span>`, 'hi', () => ACT.plaza()); }
   if (mode === 'granja' && S.receta?.stage === 'aqui' && seller) bubble('vend', seller.g.position.clone().add(new THREE.Vector3(0, 1.6, 0)), `${icon('pastel', 1)}<span>Vendedor</span>`, 'hi', () => openPedidos('vendedor'));
   if (mode === 'granja' && S.concurso.stage === 'abierto' && calG) bubble('calc', new THREE.Vector3(calG.userData.x, 2.4, calG.userData.z), `${icon('calabaza', 1)}<span>Cierra ${mmss(L.CAL.open - S.concurso.t)}</span>`, 'hi', () => openCalabazas(S.concurso.entry ? 'concurso' : 'alacena'));
   // 23: con el concurso anunciado o abierto, la casa dice cuál es tu siguiente paso para participar.
-  if (mode === 'granja' && S.concurso.stage !== 'espera' && !S.concurso.entry && !showCasa()) { const c = S.ents.find(e => e.type === 'casa'), paso = pasoConcurso(); if (paso) bubble('calpaso', wp(c, 3.4).add(new THREE.Vector3(-1.6, 0, 1.2)), `${icon('calabaza', 1)}<span>${paso.corto}</span>`, 'hi', () => openCalabazas(paso.tab)); }
-  if (mode === 'granja' && showCasa()) { const c = S.ents.find(e => e.type === 'casa'); bubble('casa', wp(c, 3.6), `${BOOK}<span>Instrucciones</span>`, 'hi', () => openCasa('como')); }
+  if (mode === 'granja' && S.concurso.stage !== 'espera' && !S.concurso.entry) { const c = S.ents.find(e => e.type === 'casa'), paso = pasoConcurso(); if (paso) bubble('calpaso', wp(c, 3.4).add(new THREE.Vector3(-1.6, 0, 1.2)), `${icon('calabaza', 1)}<span>${paso.corto}</span>`, 'hi', () => openCalabazas(paso.tab)); }
   for (const [k, b] of bubs) if (!b._seen) { b.remove(); bubs.delete(k); }
 }
 const GOTA = '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 3c-3 4.5-6 8-6 11a6 6 0 0 0 12 0c0-3-3-6.5-6-11z" fill="#3fa7e8" stroke="#1d6fa3" stroke-width="1.6"/></svg>';
-const BOOK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#3b2a1f" stroke-width="2" stroke-linejoin="round"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/></svg>';
-let playT = 0;
-const showCasa = () => !S.flags.casa && playT > 25;
 function fixPier() {
   const r = L.repairPier(S); if (!r.ok) return fail(r);
   setPier(false); sfx('construir'); setTimeout(() => sfx('logro'), 250);
@@ -427,7 +422,7 @@ function needHud() {
   if ($('need')._h !== html) { $('need').innerHTML = html; $('need')._h = html; }
   // Aviso 2 minutos antes de que cierre el concurso si no inscribiste ninguna calabaza.
   const K = S.concurso;
-  if (K.stage === 'abierto' && !K.entry && L.CAL.open - K.t <= 120 && avisoCierre !== K.n) { avisoCierre = K.n; sfx('logro'); toast(S.alacena.length ? '<b>El concurso cierra en 2 min</b> · inscribe tu calabaza en Calabazas › Alacena' : '<b>El concurso cierra en 2 min</b> · guarda una calabaza en la alacena e inscríbela', 5000); }
+  if (K.stage === 'abierto' && !K.entry && L.CAL.open - K.t <= 120 && avisoCierre !== K.n) { avisoCierre = K.n; sfx('logro'); toast('<b>El concurso cierra en 2 min</b> · inscribe tu calabaza', 3500); }
 }
 // Reloj del barco (arriba a la derecha)
 function shipHud() {
@@ -451,7 +446,7 @@ function renderTray() {
   }).join('');
   const sel = $('tray').querySelector('.sel'); if (sel && sel.scrollIntoView) try { sel.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) { }
 }
-$('tray').addEventListener('click', ev => { const b = ev.target.closest('.seed'); if (!b) return; const k = b.dataset.k; if (S.level < L.CROPS[k].lv) { toast(`${L.CROPS[k].name} se desbloquea en el nivel ${L.CROPS[k].lv}`); sfx('error'); return; } seed = k; sfx('clic'); renderTray(); hud(); toast(`Toca parcelas vacías para sembrar ${L.CROPS[k].name.toLowerCase()}. Mantén y arrastra para sembrar varias.`); });
+$('tray').addEventListener('click', ev => { const b = ev.target.closest('.seed'); if (!b) return; const k = b.dataset.k; if (S.level < L.CROPS[k].lv) { toast(`${L.CROPS[k].name} se desbloquea en el nivel ${L.CROPS[k].lv}`); sfx('error'); return; } seed = k; sfx('clic'); renderTray(); hud(); });
 $('shipT').onclick = () => { exitBuild(); openPedidos('barco'); };
 $('need').onclick = ev => { exitBuild(); if (ev.target.closest('.cal')) return openCalabazas('concurso'); if (ev.target.closest('.rec')) return openPedidos('vendedor'); if (ev.target.closest('.tnd')) return openTienda(); openPedidos(ev.target.closest('.fest') ? 'festival' : 'camion'); };
 const fmtT = s => s >= 60 ? (s % 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${s / 60} min`) : `${Math.ceil(s)} s`;
@@ -490,8 +485,8 @@ function pedidosR(t) {
     const wait = S.townWait.map(w => `<div class="card muted">El camión trae otro pedido en ${fmtT(Math.max(0, w))}</div>`).join('');
     return `<div class="muted">Los vecinos pasan en carretilla por pedidos chicos o en auto por medianos, y el camión viene por los grandes. Tus granjeros los llevan del granero y pagan al cargarlos${L.charm(S) ? `; tu encanto suma ${Math.round(L.charmBonus(L.charm(S)) * 100)} %` : ''}.</div>` + sent + cards + wait;
   }
-  if (S.level < 2) return `<div class="card">El muelle se repara desde el nivel 2 y entonces llega el barco de carga.</div>`;
-  if (S.pier.broken) return `<div class="card"><b>El muelle está roto</b><span class="muted">Repáralo para que atraque el barco de carga. Trae pedidos grandes que pagan estrellas.</span><div class="row sp"><span>Reparación</span><button class="btn" data-a="muelle" ${S.coins >= L.PIER.cost ? '' : 'disabled'}><i class="coin"></i> ${L.PIER.cost}</button></div></div>`;
+  if (S.level < 2) return `<div class="card">El muelle se repara desde el nivel 2.</div>`;
+  if (S.pier.broken) return `<div class="card"><b>El muelle está roto</b><span class="muted">Repáralo para recibir barcos. Sus pedidos pagan estrellas.</span><div class="row sp"><span>Reparación</span><button class="btn" data-a="muelle" ${S.coins >= L.PIER.cost ? '' : 'disabled'}><i class="coin"></i> ${L.PIER.cost}</button></div></div>`;
   const sh = S.ship;
   if (sh.phase === 'fuera') return `<div class="card">El barco llega en ${fmtT(L.shipIn(S))}. Trae pedidos grandes que pagan estrellas.</div>`;
   if (sh.phase === 'zarpando') return `<div class="card">El barco está zarpando.</div>`;
@@ -520,7 +515,7 @@ ACT.comprar = d => { const r = L.buyMarket(S, d.id); if (!r.ok) return fail(r); 
 function tiendaR() {
   const name = S.shopName || '', T = S.tienda, V = L.SHOPV, units = L.shopUnits(S), tr = T.trend;
   const head = `<div class="card"><b>Nombre de tu tienda</b><div class="row"><input id="shopName" maxlength="24" placeholder="Mi tienda" value="${name.replace(/"/g, '&quot;')}" style="flex:1;font:inherit;padding:10px;border-radius:12px;border:2px solid #e6d7bd;background:#fff"><button class="btn g" data-a="nombre">Guardar</button></div></div>`;
-  const trend = tr ? `<div class="card furor"><div class="row sp"><span class="row">${icon('furor')}<span><b>¡Furor por ${lower(tr.k)}!</b><br><span class="muted">Se vende todo lo que pongas de ${lower(tr.k)} por ${mmss(tr.t)}.</span></span></span>${icon(tr.k)}</div></div>` : `<div class="card"><span class="row">${icon('furor')}<span class="muted">De vez en cuando un producto se pone de moda y se vende todo lo que tengas de él por 2 minutos.</span></span></div>`;
+  const trend = tr ? `<div class="card furor"><div class="row sp"><span class="row">${icon('furor')}<span><b>¡Furor por ${lower(tr.k)}!</b><br><span class="muted">Se vende todo lo que pongas de ${lower(tr.k)} por ${mmss(tr.t)}.</span></span></span>${icon(tr.k)}</div></div>` : `<div class="card"><span class="row">${icon('furor')}<span class="muted">A veces un producto se pone de moda y se vende todo.</span></span></div>`;
   const shelf = Object.entries(T.stock).sort((a, b) => L.ITEMS[a[0]].price - L.ITEMS[b[0]].price).map(([k, q]) => `<div class="card"><div class="row sp"><span class="row">${icon(k)}<span><b>${nameOf(k)}</b> ×${q}${packTxt(k, q)}${tr?.k === k ? ' <span class="need furor">Furor</span>' : ''}<br><span class="muted">${L.packOf(k) > 1 ? `Se vende por paquete de 12 a <i class="coin"></i> ${Math.round(L.shopPrice(S, k) * 12)}` : `Se vende a <i class="coin"></i> ${L.shopPrice(S, k)} cada uno`}</span></span></span><button class="btn q" data-a="tQuitar" data-k="${k}">Quitar</button></div></div>`).join('');
   const have = Object.keys(S.inv).filter(k => L.isOrg(k) && S.inv[k] > 0).sort((a, b) => L.ITEMS[a].price - L.ITEMS[b].price);
   const put = have.map(k => `<div class="card"><div class="row sp"><span class="row">${icon(k)}<span><b>${nameOf(k)}</b> ×${S.inv[k]}${packTxt(k, S.inv[k])}${tr?.k === k ? ' <span class="need furor">Furor</span>' : ''}<br><span class="muted">Vale ${money(L.ITEMS[k].price)}; en la tienda, ${money(L.shopPrice(S, k))}${L.packOf(k) > 1 ? ` (paquete de 12: ${Math.round(L.shopPrice(S, k) * 12)})` : ''}</span></span></span><span class="row"><button class="btn q" data-a="tPoner" data-k="${k}" data-q="${L.packOf(k)}">${L.packOf(k) > 1 ? '+1 paq.' : '+1'}</button><button class="btn g" data-a="tPoner" data-k="${k}" data-q="99">Todo</button></span></div></div>`).join('');
@@ -538,7 +533,7 @@ ACT.nombre = () => { const v = $('shopName')?.value || ''; L.setShopName(S, v); 
 function vendedorR() {
   const r = S.receta, R = L.RECETA; if (r.stage !== 'aqui') return '<div class="card muted">El vendedor ya se fue.</div>';
   const gal = S.ents.find(e => e.type === 'gallinero' && !e.broken), hens = gal ? gal.hens : 0;
-  return `<div class="card"><b>Recetario de pasteles</b><span class="muted">Un vendedor viajero trae el recetario. Te lo vende barato si además le vendes gallinas y huevos para su granja. Con el recetario puedes hornear pasteles para el festival.</span></div>` +
+  return `<div class="card"><b>Recetario de pasteles</b><span class="muted">Cómpralo y véndele gallinas y huevos. Lo necesitas para hornear pasteles.</span></div>` +
     `<div class="card"><div class="row sp"><span class="row">${icon('pastel')}<span>${r.paid ? '✓ ' : ''}Compra el recetario</span></span>${r.paid ? '<span class="need ok">Pagado</span>' : `<button class="btn g" data-a="recetaPagar" ${S.coins >= R.cost ? '' : 'disabled'}><i class="coin"></i> ${R.cost}</button>`}</div></div>` +
     `<div class="card"><div class="row sp"><span class="row">${icon('huevo')}<span>${r.hens >= R.hens ? '✓ ' : ''}Véndele ${R.hens} gallinas <span class="need ${r.hens >= R.hens ? 'ok' : ''}">${r.hens}/${R.hens}</span><br><span class="muted">Te paga ${R.henPay} por cada una. Tienes ${hens}; deja al menos 1.</span></span></span>${r.hens >= R.hens ? '' : `<button class="btn g" data-a="recetaGallina" ${hens > 1 ? '' : 'disabled'}>Vender 1</button>`}</div>${r.hens < R.hens && hens <= 1 ? '<span class="muted">Compra más gallinas en el gallinero.</span>' : ''}</div>` +
     `<div class="card"><div class="row sp"><span class="row">${icon('huevo')}<span>${r.eggs >= R.eggs ? '✓ ' : ''}Véndele ${R.eggs} huevos <span class="need ${r.eggs >= R.eggs ? 'ok' : ''}">${r.eggs}/${R.eggs}</span><br><span class="muted">Te paga ${L.ITEMS.huevo.price} por cada uno.</span></span></span>${r.eggs >= R.eggs ? '' : `<button class="btn g" data-a="recetaHuevos" ${(S.inv.huevo || 0) ? '' : 'disabled'}>Vender ${Math.min(R.eggs - r.eggs, S.inv.huevo || 0) || ''}</button>`}</div></div>`;
@@ -551,7 +546,7 @@ function festR() {
   const f = S.fest;
   if (f.stage === 'fiesta') return `<div class="card"><b>¡El festival está en marcha!</b><span class="muted">El pueblo vino a celebrar y a comprar tus pasteles. Termina en ${fmtT(Math.max(0, L.FEST.party - f.t))}.</span></div>`;
   const steps = L.festSteps(S).map(st => `<div class="card"><div class="row sp"><span class="row">${st.give ? icon(st.give) : ''}<span>${st.done ? '✓ ' : ''}${st.txt}${st.give ? ` <span class="need ${st.done ? 'ok' : ''}">${st.have}/${st.q}</span>` : ''}</span></span>${st.give && !st.done ? `<button class="btn g" data-a="festival" data-k="${st.give}" ${(S.inv[st.give] || 0) ? '' : 'disabled'}>Enviar</button>` : ''}${st.k === 'plaza' && !st.done ? (L.plazaReady(S) ? `<button class="btn g" data-a="plaza" ${S.coins >= L.PLAZA.cost ? '' : 'disabled'}><i class="coin"></i> ${L.PLAZA.cost}</button>` : `<span class="muted">Nivel ${L.PLAZA.lv} o minuto ${Math.round(L.PLAZA.at / 60)}</span>`) : ''}</div></div>`).join('');
-  return `<div class="card"><b>Festival de pasteles del pueblo</b><span class="muted">Tu primera gran misión. Cuando todo esté listo, el pueblo decora la granja, viene a celebrar y compra tus pasteles. Premio: <i class="coin"></i> ${L.FEST.coins}, <i class="star"></i> ${L.FEST.stars} y el kiosco del festival.</span></div>` + steps;
+  return `<div class="card"><b>Festival de pasteles del pueblo</b><span class="muted">Reúne todo y el pueblo vendrá a celebrar. Premio: <i class="coin"></i> ${L.FEST.coins}, <i class="star"></i> ${L.FEST.stars} y el kiosco del festival.</span></div>` + steps;
 }
 ACT.festival = d => { const r = L.festGive(S, d.k); if (!r.ok) return fail(r); sfx('carga'); toast(`Un granjero lleva ${r.q} ${lower(d.k)} al festival`); };
 ACT.entregar = d => {
@@ -578,7 +573,7 @@ function graneroR(t) {
   return `<div class="card"><div class="row sp"><b>Capacidad</b><span>${n} / ${c}</span></div><div class="bar2"><i style="width:${Math.min(100, n / c * 100)}%"></i></div>${nx ? `<div class="row sp"><span class="muted">Mejorar a ${nx.cap} espacios${S.level < nx.lv ? ` (nivel ${nx.lv})` : ''}</span><button class="btn" data-a="mejorar" ${S.level >= nx.lv && S.coins >= nx.cost ? '' : 'disabled'}><i class="coin"></i> ${nx.cost}</button></div>` : '<span class="muted">Granero al máximo</span>'}</div>` + (items || '<div class="card muted">Tu granero está vacío. Cosecha para llenarlo.</div>') + `<div class="muted">Vender aquí paga el ${Math.round(L.SELL_RATE * 100)} % del valor. Los pedidos pagan más.</div>`;
 }
 ACT.vender = d => { const r = L.sell(S, d.k, +d.q); if (r.ok) { sfx('moneda'); toast(`+${r.coins} monedas`); } };
-ACT.carretilla = () => { const r = L.buyCarretilla(S); if (!r.ok) return fail(r); sfx('construir'); toast('Carretilla nueva: cada granjero lleva dos encargos por viaje', 3200); };
+ACT.carretilla = () => { const r = L.buyCarretilla(S); if (!r.ok) return fail(r); sfx('construir'); toast('Carretilla nueva: dos encargos por viaje'); };
 ACT.mejorar = () => { const r = L.upgradeBarn(S); if (!r.ok) return fail(r); sfx('construir'); toast('Granero mejorado'); views.get(S.ents.find(e => e.type === 'granero').id).pop = 1; };
 
 // Edificios con producción
@@ -618,7 +613,7 @@ function makerR(e, note) {
   const slots = [...e.queue.map(q => { let s; if (q.wait) s = 'insumos en camino'; else if (first) { first = false; s = `<span class="ring" style="--p:${Math.round(q.prog * 100)}"></span> ${fmtT((1 - q.prog) * L.RECIPES[q.rec].time)}`; } else s = 'en fila'; return `<span class="need">${icon(q.rec, 1)}${s}</span>`; }), ...e.done.map(d => `<span class="need ok">${icon(doneK(d), 1)}×${typeof d === 'string' ? L.batchOf(d) : d.n} listo</span>`)];
   while (slots.length < L.QUEUE_MAX) slots.push('<span class="need">vacío</span>');
   const recs = Object.entries(L.RECIPES).filter(([, r]) => r.at === e.type).map(([k, r]) => { const lock = S.level < r.lv || !L.cakeOk(S, k); return `<div class="card"><div class="row sp"><span class="row">${icon(k)}<b>${nameOf(k)}</b><span class="muted">${fmtT(r.time)} · ${(r.n || 1) > 1 ? `salen ${(r.n || 1) * (L.electric(S, e) ? 2 : 1)} · ${money(L.GOODS[k].price)} c/u` : `${L.electric(S, e) ? 'salen 2 · ' : ''}vale ${L.GOODS[k].price}`}${L.GOODS[k].org ? ' · orgánico' : ''}</span></span>${lock ? `<span class="muted">${S.level < r.lv ? `Nivel ${r.lv}` : 'Recetario'}</span>` : `<button class="btn" data-a="hacer" data-id="${e.id}" data-k="${k}" ${L.has(S, r.needs) && e.queue.length + e.done.length < L.QUEUE_MAX ? '' : 'disabled'}>Hacer</button>`}</div><div class="row">${needs(r.needs)}</div></div>`; }).join('');
-  return `<div class="card"><b>Fila</b><div class="row">${slots.join('')}</div>${e.done.length ? `<button class="btn g" data-a="recogerP" data-id="${e.id}">Recoger ${e.done.length}</button>` : ''}<span class="muted">${note || 'Al pedir algo, un granjero trae los insumos del granero; empieza cuando llegan.'}</span></div>` + luzR(e) + recs;
+  return `<div class="card"><b>Fila</b><div class="row">${slots.join('')}</div>${e.done.length ? `<button class="btn g" data-a="recogerP" data-id="${e.id}">Recoger ${e.done.length}</button>` : ''}<span class="muted">${note || 'Empieza cuando un granjero trae los insumos.'}</span></div>` + luzR(e) + recs;
 }
 ACT.reparar = d => { const e = L.ent(S, +d.id), r = L.repair(S, +d.id); if (!r.ok) return fail(r); sfx('construir'); setTimeout(() => sfx('logro'), 250); const p = wp(e, 1.5); burst(p, ['#ffc83d', '#c95a4c', '#fff4e0'], 22, 1.3); toast(`${L.TYPES[e.type].name} reparado`); };
 ACT.recoger = d => { const e = L.ent(S, +d.id), r = L.collectEggs(S, +d.id); if (!r.ok) return fail(r); goldFx(e, r); sfx('cosecha'); flyTo(wp(e, 1), 'bGra', icon(r.out, 1), Math.min(4, r.n)); floatText(wp(e, 1.4), `+${r.n} ${icon(r.out, 1)}`); };
@@ -633,32 +628,23 @@ ACT.recogerP = d => { const e = L.ent(S, +d.id), r = L.collectGoods(S, +d.id); i
 // Casa: instrucciones, logros y estadísticas
 function openCasa(first) { sfx('clic'); if (!S.flags.casa) S.flags.casa = 1; const tb = [['como', 'Cómo se juega'], ['granja', 'Tu granja']]; if (S.level >= L.CAL.lv) tb.unshift(['alacena', 'Alacena']); if (S.level >= 7) tb.unshift(['cocina', 'Cocina']); openSheet('Tu casa', casaR, tb, first || (S.level >= 7 && S.flags.casa > 1 ? 'cocina' : 'como')); S.flags.casa = 2; }
 const HOW = [
-  ['trigo', 'Sembrar, regar y cosechar', 'Toca <b>Sembrar</b>, elige una semilla y toca una parcela vacía. Toca una planta que crece para regarla: crece al doble (el pozo se rellena solo). Toca lo maduro para cosecharlo. Mantén el dedo y arrastra para hacerlo en varias.'],
-  ['harina', 'El granero', 'Lo que cosechas y produces se guarda en el granero. Arriba a la izquierda ves cuánto tienes de lo que piden los pedidos. Si se llena, vende lo que sobra o mejóralo.'],
-  ['huevo', 'Beto y Lupe, tus granjeros', 'Viven en esta casa. Llevan caminando los insumos del granero al camión, al barco, al molino, a la panadería y a los animales. Lo que pides empieza cuando ellos llegan. Sembrar, regar y construir lo haces tú.'],
-  ['zanahoria', 'Pedidos del camión', 'Abre <b>Pedidos</b> y toca Enviar cuando tengas lo que piden. Un granjero lo lleva al camión, el camión se detiene, lo carga y te paga.'],
-  ['pastel', 'El barco de carga', 'Desde el nivel 2 repara el muelle (cuesta poco). El barco trae pedidos grandes: envía cada caja y, si completas todas, ganas estrellas. Arriba a la derecha ves cuándo llega.'],
-  ['pan', 'Producir', 'Repara el gallinero y el molino, y construye la panadería, el establo y la quesería. Los animales comen trigo o maíz; el molino, la panadería, la quesería y tu cocina convierten insumos en productos orgánicos que valen más. El molino muele trigo para harina y caña para azúcar, que llevan los pasteles.'],
-  ['miel', 'Criaderos', 'Las abejas dan miel y polinizan girasoles, flores y frutales cercanos. Los peces comen poco maíz y crían despacio; solo se venden los que pasan del mínimo. Las ovejas dan lana. En la noche los granjeros limpian cada criadero.'],
-  ['manzana', 'Árboles frutales', 'El manzano, el naranjo y la vid dan fruta solos. La fruta va a mermeladas y jugos.'],
-  ['mermelada_fresa', 'Tu tienda (desde el nivel 7)', 'Repárala en el nivel 7 y ponle el nombre que quieras. Pon a la venta tus productos orgánicos: la gente viene a comprarlos y paga más. De vez en cuando uno se pone de moda y se vende todo lo que tengas de él por 2 minutos. Con la tienda abierta vuelven los vecinos y los autos.'],
-  ['pescado', 'Botín dorado', 'Cada cosecha y cada producto de animal o árbol tiene 2 % de salir dorado y valer 4 veces. Cada pez dorado que nace en tu estanque suma otro 2 %.'],
-  ['ancla', 'El barco también vende', 'Mientras el barco espera su pedido, te vende insumos básicos, especias raras, adornos marineros (hasta 3 de cada uno) y mejoras como botas, fertilizante o un tractor. Nunca pide lo que vende en esa visita.'],
-  ['huevo', 'El recetario de pasteles', 'Al minuto 15 llega un vendedor con el recetario. Cómpralo con poco oro y véndele 4 gallinas y 8 huevos: sin recetario no se pueden hornear pasteles.'],
-  ['pastel', 'Festival de pasteles', 'Tu misión de la primera hora: repara el molino, construye la panadería, decora y lleva panes y pasteles. El pueblo viene a celebrar.'],
-  ['calabaza', 'Calabazas y su concurso', 'Cada calabaza sale con su altura: mientras más alta, más vale. Sola crece más y junto a otras menos; un girasol al lado la agranda y la lavanda la achica. Guarda hasta 6 en la alacena. Al minuto 75 de juego hay concurso, y luego cada 60 min: tu calabaza gana una medalla con su lugar del 1 al 100.'],
-  ['girasol', 'Decorar y subir de nivel', 'En <b>Construir</b> compras parcelas, edificios y decoración. La decoración da encanto, que sube lo que pagan los pedidos. Cada nivel desbloquea cultivos y edificios nuevos.'],
-  ['col', 'Consejos', 'Se juega mejor en horizontal. Al cerrar el juego, tu granja se pausa y te espera: nada avanza hasta que vuelvas. Gira la vista con las flechas de la derecha y acerca con dos dedos.'],
+  ['trigo', 'Cultivar', 'Siembra, riega y cosecha tocando la parcela. Mantén y arrastra para hacerlo en varias.'],
+  ['zanahoria', 'Pedidos', 'Envía lo que te piden el camión y el barco para ganar monedas y estrellas.'],
+  ['pan', 'Producir', 'En los edificios tus cosechas se vuelven harina, pan o queso, que valen más.'],
+  ['huevo', 'Animales y árboles', 'Producen solos. Toca para recoger y dales comida cuando la pidan.'],
+  ['harina', 'Granero', 'Si se llena, vende lo que sobra o mejóralo.'],
+  ['girasol', 'Construir', 'Los adornos suben lo que te pagan.'],
+  ['calabaza', 'Calabazas', 'Junto a un girasol crecen más. Guarda la mejor para el concurso.'],
 ];
 function casaR(t) {
-  if (t === 'cocina') return makerR(S.ents.find(e => e.type === 'casa'), 'En tu cocina preparas productos orgánicos. Un granjero trae los ingredientes del granero y sale humo de la chimenea mientras cocinas.');
-  if (t === 'alacena') return `<div class="card how">${icon('calabaza')}<div><b>Cultivar calabazas grandes</b><span class="muted">Siembra una sola para que crezca más; junto a otras calabazas se hace más chica. Siémbrala junto a un girasol para agrandarla y junto a lavanda para achicarla. Las vecinas cuentan mientras la calabaza crece; el girasol y la lavanda, solo cuando ya maduraron, y el doble si hay abejas cerca. Lo demás es suerte.</span></div></div><div class="card"><b>Alacena · ${S.alacena.length}/${L.CAL.pantry} calabazas</b><span class="muted">Guarda aquí tus mejores calabazas para el concurso.</span><button class="btn g" data-a="calTabC">Abrir calabazas</button></div>`;
-  if (t === 'como') return HOW.map(([ic, h, p]) => `<div class="card how">${icon(ic)}<div><b>${h}</b><span class="muted">${p}</span></div></div>`).join('') + `<div class="card"><div class="row sp"><span class="muted">¿Mejor en horizontal?</span><button class="btn q" data-a="horizontal">Pantalla completa horizontal</button></div></div>`;
+  if (t === 'cocina') return makerR(S.ents.find(e => e.type === 'casa'), '');
+  if (t === 'alacena') return `<div class="card how">${icon('calabaza')}<div><b>Cultivar calabazas grandes</b><span class="muted">Siémbrala lejos de otras calabazas y junto a un girasol maduro para que crezca más. La lavanda la achica. Las abejas ayudan.</span></div></div><div class="card"><b>Alacena · ${S.alacena.length}/${L.CAL.pantry} calabazas</b><span class="muted">Guarda aquí tus mejores calabazas para el concurso.</span><button class="btn g" data-a="calTabC">Abrir calabazas</button></div>`;
+  if (t === 'como') return HOW.map(([ic, h, p]) => `<div class="card how">${icon(ic)}<div><b>${h}</b><span class="muted">${p}</span></div></div>`).join('') + `<div class="card"><div class="row sp"><span class="muted">Pantalla completa</span><button class="btn q" data-a="horizontal">En horizontal</button></div></div>`;
   const st = S.stats;
   return `<div class="card"><b>Tu granja</b><div class="row" style="gap:14px"><span>Cosechas: ${st.harvests}</span><span>Doradas: ${st.golden}</span><span>Pedidos: ${st.orders}</span><span>Barcos: ${st.ships}</span><span>Monedas ganadas: ${st.coinsEarned}</span><span>Encanto: ${L.charm(S)} (+${Math.round(L.charmBonus(L.charm(S)) * 100)} % en pedidos)</span></div></div>
   <div class="card"><b>Logros (${S.logros.length})</b><div class="row">${S.logros.length ? S.logros.map(k => `<span class="need ok">${logroName(k)}</span>`).join('') : '<span class="muted">Aún no tienes logros. Cosecha algo.</span>'}</div></div>
-  ${EN_GENESIS ? '<div class="card"><div class="row sp"><span class="muted">Cada 5 minutos de juego suman experiencia en Genesis</span><a class="btn q" href="/#salon" style="text-decoration:none">Volver a Genesis</a></div></div>' : ''}
-  <div class="card gnow">${GRANJA_IC}<div class="gtx"><b>${S.granja ? esc(S.granja.nombre) : 'Granja sin nombre'}</b><span class="muted">${S.granja ? 'Guardada en Mis granjas' : `Al minuto 1:30 te pediremos su nombre para guardarla`}</span></div><button class="btn" data-a="misGranjas">Mis granjas</button></div>
+  ${EN_GENESIS ? '<div class="card"><div class="row sp"><span class="muted">Jugar aquí te da XP en Genesis</span><a class="btn q" href="/#salon" style="text-decoration:none">Volver a Genesis</a></div></div>' : ''}
+  <div class="card gnow">${GRANJA_IC}<div class="gtx"><b>${S.granja ? esc(S.granja.nombre) : 'Granja sin nombre'}</b><span class="muted">${S.granja ? 'Guardada en Mis granjas' : 'Se guarda sola en un momento'}</span></div><button class="btn" data-a="misGranjas">Mis granjas</button></div>
   <div class="card"><div class="row sp"><span class="muted">${S.granja ? 'Empezar otra granja (esta sigue en Mis granjas)' : 'Empezar la partida desde cero'}</span><button class="btn q" data-a="reinicio">${resetArm ? '¿Seguro? Toca otra vez' : 'Granja nueva'}</button></div></div>`;
 }
 ACT.horizontal = () => goLandscape();
@@ -673,13 +659,18 @@ const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const GRANJA_IC = '<span class="gic"><svg viewBox="0 0 48 48"><circle cx="38" cy="10" r="6" fill="#ffd23f"/><path d="M4 42 Q24 34 44 42 V46 H4Z" fill="#7fc65a"/><path d="M9 40 V22 L24 11 L39 22 V40Z" fill="#d8492f"/><path d="M6 23 L24 9 L42 23" stroke="#fff4dc" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="18" y="27" width="12" height="13" fill="#fff4dc"/><path d="M18 27 L30 40 M30 27 L18 40" stroke="#d8492f" stroke-width="2"/><rect x="21" y="18" width="6" height="5" rx="1" fill="#fff4dc"/></svg></span>';
 const SUGERIDOS = ['Rancho Girasol', 'La Querencia', 'Granja del Sol', 'El Huerto Feliz', 'Rancho Las Calabazas', 'Valle Dorado'];
 const fmtJ = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min` : `${Math.max(1, Math.floor(s / 60))} min`;
-let nombreLuego = 0, borrarArm = null, cambioArm = null;
+let nombreListo = false, borrarArm = null, cambioArm = null;
 
+// La granja se guarda con un nombre sugerido, sin detener el juego. Solo pregunta si guardarla quitaría otra.
+function nombrarSola() {
+  nombreListo = true; if (R.seQuitaria(ST, SAVE)) return pedirNombre();
+  const libre = SUGERIDOS.find(n => !R.lista(ST, SAVE).some(g => g.nombre.toLowerCase() === n.toLowerCase())) || 'Mi granja';
+  S.granja = { id: R.nuevoId(), nombre: R.nombreLibre(ST, SAVE, libre), creada: Date.now() }; save(); toast(`«${esc(S.granja.nombre)}» guardada`);
+}
 function pedirNombre(renombrar) {
   if (!renombrar && S.granja) return;
   const sale = renombrar ? null : R.seQuitaria(ST, SAVE), sug = SUGERIDOS.filter(n => !R.lista(ST, SAVE).some(g => g.nombre.toLowerCase() === n.toLowerCase())).slice(0, 4);
   $('mcard').innerHTML = `<div class="gname">${GRANJA_IC}<h2>${renombrar ? 'Cambia el nombre de tu granja' : 'Ponle nombre a tu granja'}</h2>
-    <div class="muted">${renombrar ? 'Así aparece en Mis granjas.' : 'Así queda guardada en Mis granjas y puedes volver a ella cuando quieras, aunque empieces otra.'}</div>
     <label class="gfield"><input id="gIn" maxlength="${R.LARGO}" placeholder="Mi granja" autocomplete="off" enterkeyhint="done" value="${renombrar ? esc(S.granja.nombre) : ''}"><span id="gCnt">0/${R.LARGO}</span></label>
     <div class="gsug">${sug.map(n => `<button class="gchip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
     ${sale ? `<div class="gaviso">Ya tienes ${R.MAX} granjas guardadas. Al guardar esta se quita «${esc(sale.nombre)}», la que jugaste hace más tiempo.</div>` : ''}
@@ -691,20 +682,20 @@ function pedirNombre(renombrar) {
   for (const b of $('mcard').querySelectorAll('.gchip')) b.onclick = () => { inp.value = b.dataset.n; upd(); sfx('clic'); };
   inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && !ok.disabled) ok.click(); };
   setTimeout(() => { if (!matchMedia('(pointer:coarse)').matches) inp.focus(); }, 80);
-  $('mNo').onclick = () => { sfx('clic'); $('modal').hidden = true; if (!renombrar) { nombreLuego = performance.now() + 120000; toast('Sin nombre tu granja no se guarda en Mis granjas. Te lo pediremos en 2 minutos', 4000); } };
+  $('mNo').onclick = () => { sfx('clic'); $('modal').hidden = true; };
   ok.onclick = () => {
     const nombre = R.nombreLibre(ST, SAVE, inp.value, S.granja?.id); if (!nombre) return;
     S.granja = renombrar ? { ...S.granja, nombre } : { id: R.nuevoId(), nombre, creada: Date.now() };
     $('modal').hidden = true; save(); sfx('nivel'); burst(new THREE.Vector3(view.target.x, 2, view.target.z), ['#ffd23f', '#7fc65a', '#ffffff'], 30, 1.4);
-    toast(renombrar ? `Ahora tu granja se llama «${esc(nombre)}»` : `«${esc(nombre)}» quedó guardada en Mis granjas`, 3500); renderSheet(); hud();
+    toast(renombrar ? `Ahora tu granja se llama «${esc(nombre)}»` : `«${esc(nombre)}» guardada`); renderSheet(); hud();
   };
 }
 
 function granjasR() {
   const ahora = Date.now(), l = R.lista(ST, SAVE, ahora), cur = S.granja?.id;
   const falta = Math.max(0, Math.ceil(R.MIN_SEG - (S.jugado || 0)));
-  let h = `<div class="card ghead">${GRANJA_IC}<div class="gtx"><b>Tus granjas guardadas · ${l.length}/${R.MAX}</b><span class="muted">Cada granja con nombre se guarda ${NUBE?.conCuenta ? 'en tu cuenta' : 'en este teléfono'} ${R.DIAS} días desde la última vez que la juegas. Toca Jugar para volver a ella.</span></div></div>`;
-  if (!cur) h += `<div class="card gslot sinn"><div class="glv q"><small>Nivel</small><b>${S.level}</b></div><div class="gtx"><b>Granja sin nombre</b><span class="muted">${falta ? `Es la que juegas ahora. Al minuto 1:30 le pones nombre para guardarla (faltan ${falta} s).` : 'Es la que juegas ahora. Ponle nombre para guardarla aquí.'}</span></div><button class="btn g" data-a="gNombre" ${falta ? 'disabled' : ''}>Ponerle nombre</button></div>`;
+  let h = `<div class="card ghead">${GRANJA_IC}<div class="gtx"><b>Tus granjas guardadas · ${l.length}/${R.MAX}</b><span class="muted">Se guardan ${R.DIAS} días ${NUBE?.conCuenta ? 'en tu cuenta' : 'en este teléfono'} desde la última vez que juegas.</span></div></div>`;
+  if (!cur) h += `<div class="card gslot sinn"><div class="glv q"><small>Nivel</small><b>${S.level}</b></div><div class="gtx"><b>Granja sin nombre</b><span class="muted">${falta ? `Se guarda sola en ${falta} s` : 'Ponle nombre para guardarla'}</span></div><button class="btn g" data-a="gNombre" ${falta ? 'disabled' : ''}>Ponerle nombre</button></div>`;
   for (const g of l) {
     const es = g.id === cur, n = es ? { ...g, nivel: S.level, monedas: Math.floor(S.coins), estrellas: S.stars, jugado: Math.floor(S.jugado || 0), at: ahora } : g;
     const dias = R.diasQuedan(n, ahora);
@@ -714,7 +705,7 @@ function granjasR() {
         <span class="muted">${es ? 'Se guarda sola mientras juegas' : `Jugaste ${R.hace(ahora - g.at)} · se guarda ${dias === 1 ? '1 día' : dias + ' días'} más`}</span></div>
       <div class="gbt">${es ? `<button class="btn q" data-a="gRenombrar">Cambiar nombre</button>` : `<button class="btn g" data-a="gJugar" data-id="${g.id}">${cambioArm === g.id ? '¿Seguro? Toca otra vez' : 'Jugar'}</button><button class="btn q gdel" data-a="gBorrar" data-id="${g.id}">${borrarArm === g.id ? '¿Borrar? Toca otra vez' : 'Borrar'}</button>`}</div></div>`;
   }
-  if (!l.length) h += `<div class="card gvacio"><b>Aún no tienes granjas guardadas</b><span class="muted">Juega 1 minuto y medio y ponle nombre a tu granja. Desde ahí se guarda aquí.</span></div>`;
+  if (!l.length) h += `<div class="card gvacio"><b>Aún no tienes granjas guardadas</b><span class="muted">Ponle nombre a tu granja y aparecerá aquí.</span></div>`;
   h += `<div class="card"><div class="row sp"><span class="muted">${cur ? 'Empezar otra granja. Esta sigue guardada aquí.' : 'Empezar otra granja desde cero.'}</span><button class="btn" data-a="gNueva">${cambioArm === 'nueva' ? '¿Seguro? Toca otra vez' : 'Granja nueva'}</button></div></div>`;
   return h;
 }
@@ -733,11 +724,11 @@ ACT.gJugar = d => {
 };
 ACT.gNueva = () => { if (pierde() && cambioArm !== 'nueva') return armar('nueva', v => cambioArm = v); cambioArm = null; nuevaGranja(); };
 function rehacer() { // vuelve a dibujar el mundo con la granja nueva
-  queue.length = 0; $('modal').hidden = true;
+  queue.length = 0; $('modal').hidden = $('nivel').hidden = true;
   for (const v of [...views.values()]) destroyView(v); syncViews(); setPier(S.pier.broken); closeSheet();
-  seed = 'trigo'; tutI = 0; playT = 0; nombreLuego = 0; applyDay(dayT); hud(); renderTray(); save();
+  seed = 'trigo'; nombreListo = false; verCultivo(true); applyDay(dayT); hud(); renderTray(); save();
 }
-function cambiarA(p) { aplicar(p); rehacer(); if (awayMsg > 60) toast('Tu granja te esperó: todo sigue como lo dejaste', 3500); }
+function cambiarA(p) { aplicar(p); rehacer(); }
 function nuevaGranja() { save(); S = L.newGame(0); dayT = .12; rehacer(); toast('Granja nueva'); }
 function inicioGranjas() { // en la pantalla de inicio: el nombre de tu granja y el botón de Mis granjas
   const st = $('start')?.firstElementChild, n = R.lista(ST, SAVE).length; if (!st) return;
@@ -751,7 +742,7 @@ function inicioGranjas() { // en la pantalla de inicio: el nombre de tu granja y
 // Construir
 function openConstruir() { sfx('clic'); openSheet('Construir', construirR, [['campo', 'Campo'], ['edificio', 'Edificios'], ['deco', 'Decoración'], ['mover', 'Mover']]); }
 function construirR(t) {
-  if (t === 'mover') return `<div class="card"><b>Mover o quitar</b><span class="muted">Toca un objeto de tu granja y luego el lugar nuevo. La casa y el granero no se mueven.</span><button class="btn" data-a="modoMover">Empezar a mover</button></div>`;
+  if (t === 'mover') return `<div class="card"><b>Mover o quitar</b><span class="muted">Toca un objeto y luego su nuevo lugar.</span><button class="btn" data-a="modoMover">Empezar a mover</button></div>`;
   const list = Object.entries(L.TYPES).filter(([, T]) => T.cat === t);
   return `<div class="grid">` + list.map(([k, T]) => {
     const err = L.buyCheck(S, k), p = L.priceOf(S, k), lock = T.lv && S.level < T.lv;
@@ -789,7 +780,7 @@ function startPlace(type) {
   for (let j = L.ZONA.j1; j >= L.ZONA.j0; j--) for (let i = L.ZONA.i0; i < L.ZONA.i1; i++) if (L.canPlace(S, type, i, j, 0)) { const dd = Math.hypot(i + w / 2 - view.target.x, j + d / 2 - view.target.z); if (dd < bd) { bd = dd; best = [i, j]; } }
   [gi, gj] = best || [Math.floor(view.target.x), Math.floor(view.target.z)];
   ghostUpdate(); renderBuild();
-  toast('Toca el lugar donde lo quieres y luego Colocar');
+  toast('Toca el lugar');
 }
 function renderBuild() {
   const el = $('build');
@@ -809,12 +800,12 @@ $('build').addEventListener('click', ev => {
   if (a === 'girar') { grot = (grot + 1) % 4; ghostUpdate(); }
   if (a === 'cancelar') { if (mode === 'mover' && sel) { views.get(sel.id).g.visible = true; sel = null; ghostClear(); renderBuild(); return; } exitBuild(); }
   if (a === 'salir') exitBuild();
-  if (a === 'quitar') { const r = L.remove(S, sel.id); if (!r.ok) return fail(r); ghostClear(); sel = null; syncViews(); renderBuild(); toast('Quitado: te devolvimos la mitad'); }
+  if (a === 'quitar') { const r = L.remove(S, sel.id); if (!r.ok) return fail(r); ghostClear(); sel = null; syncViews(); renderBuild(); toast('Quitado: recuperas la mitad'); }
   if (a === 'ok') {
     if (mode === 'colocar') {
       const r = L.place(S, gType, gi, gj, grot); if (!r.ok) return fail(r);
       sfx('construir'); syncViews(); const v = views.get(r.ent.id); v.pop = 1; burst(wp(r.ent, .5), ['#e6c88e', '#a8743f', '#8cc84b'], 12, .8);
-      if (gType === 'parcela' && !L.buyCheck(S, 'parcela')) { ghostUpdate(); renderBuild(); toast('Toca otro lugar para la siguiente parcela, o Cancelar'); }
+      if (gType === 'parcela' && !L.buyCheck(S, 'parcela')) { ghostUpdate(); renderBuild(); toast('Toca dónde va la siguiente'); }
       else exitBuild();
     } else {
       const r = L.move(S, sel.id, gi, gj, grot); if (!r.ok) return fail(r);
@@ -828,29 +819,35 @@ function exitBuild() { if (sel) { const v = views.get(sel.id); if (v) v.g.visibl
 /* ============ Toque: cámara, toques, arrastrar para cosechar ============ */
 const canvas = renderer.domElement, ptrs = new Map();
 let moved = 0, downAt = 0, pressTimer = null, paint = null, paintSeen = null;
+const ZMIN = .8, ZMAX = 5, VISTA0 = { x: view.target.x, z: view.target.z, zoom: view.zoom }; // vista de toda la granja
+let meta = null, ancla = null, giro = 0, girando = false, ultimoSuelo = null; const inercia = { x: 0, y: 0, at: 0 };
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
 function pick(x, y) { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam); return ray; }
 function entAt(x, y) { const r = pick(x, y).intersectObjects(pickables, false).find(o => o.object.userData.ent); return r ? { e: L.ent(S, r.object.userData.ent), hen: r.object.userData.hen } : null; }
 function tileAt(x, y) { if (!pick(x, y).ray.intersectPlane(ground, hitP)) return null; return [Math.floor(hitP.x), Math.floor(hitP.z)]; }
 canvas.addEventListener('pointerdown', ev => {
+  meta = null; ancla = null; inercia.x = inercia.y = 0;
   canvas.setPointerCapture(ev.pointerId); ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
   if (ptrs.size === 1) {
     moved = 0; downAt = performance.now(); paint = null;
     if (mode === 'granja') { const h = entAt(ev.clientX, ev.clientY); if (h?.e?.type === 'parcela') { clearTimeout(pressTimer); pressTimer = setTimeout(() => { if (moved < 10 && ptrs.size === 1) startPaint(h.e); }, 230); } }
-  } else { clearTimeout(pressTimer); paint = null; }
+  } else { clearTimeout(pressTimer); paint = null; giro = 0; girando = false; }
 });
 canvas.addEventListener('pointermove', ev => {
   const p = ptrs.get(ev.pointerId); if (!p) return;
   const dx = ev.clientX - p.x, dy = ev.clientY - p.y;
   if (ptrs.size === 1) {
     if (paint) { paintAt(ev.clientX, ev.clientY); }
-    else { moved += Math.abs(dx) + Math.abs(dy); if (moved > 10) { clearTimeout(pressTimer); pan(dx, dy); } }
+    else { moved += Math.abs(dx) + Math.abs(dy); if (moved > 10) { clearTimeout(pressTimer); pan(dx, dy); empuje(dx, dy); } }
   } else if (ptrs.size === 2) {
-    const [a, b] = [...ptrs.values()], d0 = Math.hypot(a.x - b.x, a.y - b.y), a0 = Math.atan2(b.y - a.y, b.x - a.x);
+    const [a, b] = [...ptrs.values()].map(q => ({ ...q })), d0 = Math.hypot(a.x - b.x, a.y - b.y), a0 = Math.atan2(b.y - a.y, b.x - a.x);
     p.x = ev.clientX; p.y = ev.clientY;
     const [a2, b2] = [...ptrs.values()], d1 = Math.hypot(a2.x - b2.x, a2.y - b2.y), a1 = Math.atan2(b2.y - a2.y, b2.x - a2.x);
-    view.zoomGoal = view.zoom = clamp(view.zoomGoal * d1 / d0, .8, 4.2);
-    let da = a1 - a0; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; view.az -= da; view.azGoal = view.az; moved = 999; return;
+    // El punto entre los dedos se queda bajo los dedos; girar pide un giro claro para que no pase al acercar.
+    pan((a2.x + b2.x - a.x - b.x) / 2, (a2.y + b2.y - a.y - b.y) / 2); zoomEn((a2.x + b2.x) / 2, (a2.y + b2.y) / 2, view.zoom * d1 / Math.max(d0, 1)); view.zoomGoal = view.zoom;
+    let da = a1 - a0; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+    giro += da; if (Math.abs(giro) > .35) girando = true; if (girando) { view.az -= da; view.azGoal = view.az; }
+    moved = 999; return;
   }
   p.x = ev.clientX; p.y = ev.clientY;
 });
@@ -859,23 +856,51 @@ const endPtr = ev => {
   if (ptrs.size === 0) {
     if (paint) { paint = null; hud(); }
     else if (moved < 10 && performance.now() - downAt < 600) tap(ev.clientX, ev.clientY);
+    else if (moved === 999 || performance.now() - inercia.at > 60) inercia.x = inercia.y = 0; // se detuvo antes de soltar
     view.azGoal = Math.round(view.az / (Math.PI / 4)) * (Math.PI / 4);
   }
 };
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
-canvas.addEventListener('wheel', ev => { ev.preventDefault(); view.zoomGoal = clamp(view.zoomGoal * Math.pow(1.0015, -ev.deltaY), .8, 4.2); }, { passive: false });
+canvas.addEventListener('wheel', ev => { ev.preventDefault(); meta = null; ancla = { x: ev.clientX, y: ev.clientY }; view.zoomGoal = clamp(view.zoomGoal * Math.pow(1.0015, -ev.deltaY), ZMIN, ZMAX); }, { passive: false });
+// Zoom con el punto (x, y) de la pantalla fijo en su lugar
+function zoomEn(x, y, z) { const dx = x - innerWidth / 2, dy = y - innerHeight / 2; pan(-dx, -dy); view.zoom = clamp(z, ZMIN, ZMAX); pan(dx, dy); }
+// Al soltar, la vista sigue un poco y se frena
+function empuje(dx, dy) { const now = performance.now(), s = Math.max(8, now - inercia.at) / 1000, k = now - inercia.at > 100 ? 0 : .6; inercia.x = inercia.x * k + dx / s * (1 - k); inercia.y = inercia.y * k + dy / s * (1 - k); inercia.at = now; }
+// Encuadre que deja todas las parcelas a la vista, lo más cerca posible
+function encuadreCultivo() {
+  const ps = S.ents.filter(e => e.type === 'parcela'); if (!ps.length) return null;
+  const c = Math.cos(view.azGoal), s = Math.sin(view.azGoal), se = Math.sin(view.el); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const e of ps) for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const x = e.i + i, z = e.j + j, u = x * c - z * s, v = x * s + z * c; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); }
+  const u = (x0 + x1) / 2, v = (y0 + y1) / 2, a = innerWidth / innerHeight;
+  const zoom = Math.min(2 * view.half * a / (x1 - x0 + 4), 2 * view.half / ((y1 - y0) * se + 6));
+  return { x: u * c + v * s, z: v * c - u * s, zoom: clamp(zoom, 1.2, 2.8) };
+}
+const irA = (x, z, zoom) => { ancla = null; inercia.x = inercia.y = 0; meta = { x, z }; if (zoom) view.zoomGoal = clamp(zoom, ZMIN, ZMAX); };
+const cercaDelCultivo = () => { const e = encuadreCultivo(), p = meta || view.target; return !!e && view.zoomGoal > e.zoom * .85 && Math.hypot(p.x - e.x, p.z - e.z) < 2.5; };
+function verCultivo(ya) { const e = encuadreCultivo(); if (!e) return; irA(e.x, e.z, e.zoom); if (ya) { view.target.set(e.x, 0, e.z); view.zoom = view.zoomGoal; meta = null; } }
+const verTodo = () => irA(VISTA0.x, VISTA0.z, VISTA0.zoom);
+const pasoZoom = f => { ancla = null; view.zoomGoal = clamp(view.zoomGoal * f, ZMIN, ZMAX); sfx('clic'); };
+$('zm').onclick = () => pasoZoom(1.4);
+$('zn').onclick = () => pasoZoom(1 / 1.4);
+$('zc').onclick = () => { sfx('clic'); if (cercaDelCultivo()) verTodo(); else verCultivo(); };
+function camara(dt) {
+  view.az += (view.azGoal - view.az) * Math.min(1, dt * 7);
+  const z = view.zoom + (view.zoomGoal - view.zoom) * Math.min(1, dt * 9); if (ancla) zoomEn(ancla.x, ancla.y, z); else view.zoom = z;
+  if (meta) { const k = Math.min(1, dt * 7); view.target.x += (meta.x - view.target.x) * k; view.target.z += (meta.z - view.target.z) * k; if (Math.hypot(meta.x - view.target.x, meta.z - view.target.z) < .02) meta = null; }
+  if (!ptrs.size && (inercia.x || inercia.y)) { pan(inercia.x * dt, inercia.y * dt); const f = Math.exp(-5 * dt); inercia.x *= f; inercia.y *= f; if (Math.hypot(inercia.x, inercia.y) < 8) inercia.x = inercia.y = 0; }
+  placeCam();
+}
 function pan(dx, dy) {
-  const wpp = (2 * view.half) / cam.zoom / innerHeight;
+  const wpp = (2 * view.half) / view.zoom / innerHeight;
   view.target.x += (-dx * Math.cos(view.az) - dy / Math.sin(view.el) * Math.sin(view.az)) * wpp;
   view.target.z += (dx * Math.sin(view.az) - dy / Math.sin(view.el) * Math.cos(view.az)) * wpp;
   view.target.x = clamp(view.target.x, L.ZONA.i0 - 2, L.ZONA.i1 + 2); view.target.z = clamp(view.target.z, L.ZONA.j0 - 1, 14);
 }
-$('rl').onclick = () => { view.azGoal += Math.PI / 2; sfx('clic'); };
 $('rr').onclick = () => { view.azGoal -= Math.PI / 2; sfx('clic'); };
 // Pausa: se guarda con la granja; en pausa nada avanza y solo se usan los menús
 function pausaUI() { const on = !!S.pausa; $('pausa').classList.toggle('on', on); $('pausaTag').hidden = !on; $('pausa').setAttribute('aria-label', on ? 'Seguir' : 'Pausa'); $('pz1').style.display = on ? 'none' : ''; $('pz2').style.display = on ? '' : 'none'; }
-$('pausa').onclick = () => { L.setPausa(S, !S.pausa); sfx('clic'); pausaUI(); save(); toast(S.pausa ? 'En pausa: nada avanza hasta que sigas' : 'Seguimos', 2000); };
-const enPausa = () => { if (!S.pausa) return false; toast('En pausa: toca el botón de pausa para seguir'); sfx('error'); return true; };
+$('pausa').onclick = () => { L.setPausa(S, !S.pausa); sfx('clic'); pausaUI(); save(); toast(S.pausa ? 'En pausa' : 'Seguimos', 1200); };
+const enPausa = () => { if (!S.pausa) return false; toast('Estás en pausa'); sfx('error'); return true; };
 for (const n of ['hacer', 'recogerP', 'recoger', 'alimentar', 'recogerF', 'pescar', 'entregar', 'cargar', 'regarTodo', 'cosecharTodo']) { const f = ACT[n]; if (f) ACT[n] = d => enPausa() ? undefined : f(d); }
 $('snd').onclick = () => { if (!A.ctx) { audioStart(); setSound(true); return; } setSound(!A.on); };
 $('bPed').onclick = () => { exitBuild(); openPedidos(); };
@@ -900,7 +925,10 @@ function tap(x, y) {
   if (S.pier.broken && r.intersectObject(pier, true).length) { if (S.level >= L.PIER.lv) openPedidos('barco'); else { toast(`El muelle se repara en el nivel ${L.PIER.lv}`); sfx('error'); } return; }
   const h = entAt(x, y);
   if (h?.hen) { h.hen.hop = 1; const cow = h.hen.cow, sh = h.hen.sheep; sfx(sh ? 'bee' : cow ? 'mu' : 'gallina'); floatText(h.hen.g.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, cow ? 1.1 : .8, 0)), sh ? '¡Beee!' : cow ? '¡Muu!' : '¡Cocó!', 'soft'); return; }
-  if (h?.e) entTap(h.e);
+  if (h?.e) { ultimoSuelo = null; entTap(h.e); return; }
+  // Doble toque en el pasto: acerca ahí; si ya está cerca, vuelve a la granja completa
+  const now = performance.now(), u = ultimoSuelo; ultimoSuelo = { x, y, at: now };
+  if (u && now - u.at < 350 && Math.hypot(x - u.x, y - u.y) < 40 && r.ray.intersectPlane(ground, hitP)) { ultimoSuelo = null; if (view.zoomGoal > 2) verTodo(); else irA(hitP.x, hitP.z, 2.4); }
 }
 function entTap(e) {
   const v = views.get(e.id);
@@ -915,7 +943,7 @@ function entTap(e) {
     case 'molino': case 'panaderia': case 'queseria': if (!e.broken && e.done.length) { ACT.recogerP({ id: e.id }); hud(); } else openEnt(e); break;
     case 'granero': if (e.done?.length) { ACT.recogerP({ id: e.id }); hud(); } else openGranero(); break;
     case 'casa': if (e.done?.length) { ACT.recogerP({ id: e.id }); hud(); } else openCasa(); break;
-    case 'pozo': case 'deposito': case 'tinaco': toast(`Tienes ${S.water} de ${L.waterMax(S)} cubetas entre el pozo${L.nDepositos(S) ? ' y los depósitos' : ''}. Llega una cada ${Math.round(L.waterEvery(S) * 10) / 10} s${L.hasTinaco(S) ? ' con el tinaco' : ''}.`, 3200); sfx('regar'); break;
+    case 'pozo': case 'deposito': case 'tinaco': toast(`Agua ${S.water}/${L.waterMax(S)} · +1 cada ${Math.round(L.waterEvery(S) * 10) / 10} s`); sfx('regar'); break;
     default: if (v) v.pop = .8; sfx('toc'); toast(`${L.TYPES[e.type].name}${L.TYPES[e.type].charm ? ` · encanto +${L.TYPES[e.type].charm}` : ''}`);
   }
 }
@@ -928,7 +956,7 @@ function plotAct(e, kind, quiet) {
     const r = L.harvest(S, e.id); if (!r.ok) { if (!quiet) fail(r); return false; }
     const C = L.CROPS[r.crop]; burst(p, C.col, 7); sfx('cosecha');
     flyTo(p, 'bGra', icon(r.crop, 1), Math.min(3, r.n || 1)); floatText(p, (r.n || 1) > 1 ? `+${r.n} ${icon(r.crop, 1)}${r.xp ? ` · +${r.xp} XP` : ''}` : `+${r.xp} XP`, 'soft');
-    if (r.partial && !quiet) toast('No cupo todo en el granero: lo demás espera en la parcela');
+    if (r.partial && !quiet) toast('Granero lleno');
     if (r.cal) floatText(p.clone().add(new THREE.Vector3(0, 1, 0)), `${icon('calabaza', 1)} ${r.cal.h} cm · ${clsName(r.cal.cls)}`, r.cal.place <= 10 ? 'gold' : 'soft');
     if (r.gold) { sfx('oro'); floatText(p.clone().add(new THREE.Vector3(0, .6, 0)), `¡Dorada! +${r.coins} <i class="coin"></i>`, 'gold'); flyTo(p, 'cn', '<i class="coin"></i>', 5); burst(p, '#ffd23f', 18, 1.3); }
     return true;
@@ -941,13 +969,13 @@ function plotAct(e, kind, quiet) {
   }
   if (kind === 'regar') {
     const r = L.water(S, e.id); if (!r.ok) { if (!quiet) fail(r); return false; }
-    S.flags.watered = 1; sfx('regar'); burst(p, '#7fd0ff', 6, .6); if (!quiet) floatText(p, e.cal && L.calWaters(e.cal.h) > 1 ? `Regada · esta calabaza pide ${L.calWaters(e.cal.h)} riegos` : 'Regada: crece al doble', 'soft'); return true;
+    S.flags.watered = 1; sfx('regar'); burst(p, '#7fd0ff', 6, .6); if (!quiet) floatText(p, e.cal && L.calWaters(e.cal.h) > 1 ? `Pide ${L.calWaters(e.cal.h)} riegos` : '¡Crece al doble!', 'soft'); return true;
   }
   if (kind === 'info' && !quiet) { sfx('toc'); views.get(e.id).cpop = .5; const tr = e.crop === 'calabaza' && L.calTrend(S, e); floatText(p, `${L.CROPS[e.crop].name}: ${fmtT((1 - e.prog) * L.cropTime(e) / 2)}${tr && tr !== 'mediana' ? ` · va para ${tr}` : ''}`, 'soft'); }
   return false;
 }
 let plantedOnce = false;
-function startPaint(e) { const k = plotKind(e); if (k === 'info') return; paint = k; paintSeen = new Set([e.id]); plotAct(e, k, true); if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } toast({ cosechar: 'Arrastra para cosechar', sembrar: 'Arrastra para sembrar', regar: 'Arrastra para regar' }[k], 1200); }
+function startPaint(e) { const k = plotKind(e); if (k === 'info') return; paint = k; paintSeen = new Set([e.id]); plotAct(e, k, true); if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } if (!S.flags.arrastre) { S.flags.arrastre = 1; toast('Arrastra para hacerlo en varias', 1600); } }
 function paintAt(x, y) { const h = entAt(x, y); if (!h?.e || h.e.type !== 'parcela' || paintSeen.has(h.e.id)) return; paintSeen.add(h.e.id); if (plotKind(h.e) === paint) plotAct(h.e, paint, true); }
 
 /* ============ Camión que viene a recoger, barco ============ */
@@ -995,8 +1023,8 @@ const queue = [];
 function events() {
   for (const ev of S.events) {
     if (ev.type === 'nivel') queue.push(ev);
-    if (ev.type === 'logro') { setTimeout(() => { toast(`<b>Logro</b> · ${ev.name}`, 2800); sfx('logro'); }, 300); }
-    if (ev.type === 'barco') { sfx('llega'); toast('Llega un barco de carga con un pedido grande'); }
+    if (ev.type === 'logro') { const menor = /^Primer|reparad[oa]$/.test(ev.name); setTimeout(() => { if (!menor) toast(`<b>Logro</b> · ${ev.name}`); sfx('logro'); }, 300); } // los de rutina solo suenan; se ven en tu casa
+    if (ev.type === 'barco') { sfx('llega'); toast('Llega el barco'); }
     if (ev.type === 'atraca') sfx('atraca');
     if (ev.type === 'zarpa') sfx('zarpa');
     if (ev.type === 'entrega') {
@@ -1010,34 +1038,34 @@ function events() {
       if (ev.done) { flyTo(p, 'st', '<i class="star"></i>', ev.stars); burst(p, ['#ffc83d', '#ff7aa8', '#7fd36b', '#4f86c6'], 24, 1.4); toast(`¡Barco completo! +${ev.stars} estrellas`); }
     }
     if (ev.type === 'comida') { const e = L.ent(S, ev.at), v = e && views.get(e.id); if (v) { v.hens.forEach(h => h.hop = .7); sfx(e.type === 'establo' ? 'mu' : 'gallina'); } }
-    if (ev.type === 'peces' && ev.gold) { const e = L.ent(S, ev.at); sfx('oro'); toast(`¡Nació un pez dorado! Botín dorado: ${Math.round(L.lootChance(S) * 100)} %`, 3500); if (e) burst(wp(e, .6), '#ffd23f', 20, 1); }
-    if (ev.type === 'fiesta') { sfx('fiesta'); toast('¡Empieza el festival de pasteles! El pueblo viene a celebrar', 4000); startFest(); }
-    if (ev.type === 'fiesta_fin') { endFest(); sfx('nivel'); toast(`Festival terminado: +${ev.coins} monedas, +${ev.stars} estrellas y el kiosco del festival en Construir`, 4500); flyTo(new THREE.Vector3(view.target.x, 1.5, view.target.z), 'cn', '<i class="coin"></i>', 8); }
+    if (ev.type === 'peces' && ev.gold) { const e = L.ent(S, ev.at); sfx('oro'); toast('¡Nació un pez dorado!'); if (e) burst(wp(e, .6), '#ffd23f', 20, 1); }
+    if (ev.type === 'fiesta') { sfx('fiesta'); toast('¡Empieza el festival!'); startFest(); }
+    if (ev.type === 'fiesta_fin') { endFest(); sfx('nivel'); toast(`Festival: +${ev.coins} <i class="coin"></i> +${ev.stars} <i class="star"></i> y un kiosco en Construir`, 3500); flyTo(new THREE.Vector3(view.target.x, 1.5, view.target.z), 'cn', '<i class="coin"></i>', 8); }
     if (ev.type === 'fest_item') sfx('carga');
-    if (ev.type === 'luz_recibo') toast(`Recibo de luz: −${ev.coins} <i class="coin"></i>. Hoy tus máquinas eléctricas sacan el doble`, 3000);
-    if (ev.type === 'luz_corte') { sfx('error'); toast(`No alcanzó para el recibo de luz (${ev.coins}). Hoy tus máquinas trabajan sin luz, sin deudas`, 3500); }
+    if (ev.type === 'luz_recibo') toast(`Recibo de luz: −${ev.coins} <i class="coin"></i>`);
+    if (ev.type === 'luz_corte') { sfx('error'); toast(`Sin luz hoy: faltó para el recibo (${ev.coins} <i class="coin"></i>)`, 3000); }
     if (ev.type === 'calgrande' || ev.type === 'cal_fin') queue.push(ev);
     if (ev.type === 'venta') { const e = S.ents.find(x => x.type === 'tienda'); if (e) { const p = wp(e, 2.4); floatText(p, `${icon(ev.k, 1)}×${ev.q} +${ev.coins} <i class="coin"></i>`, ev.furor ? 'gold' : ''); sfx('moneda'); if (ev.furor) burst(p, ['#ff7a3d', '#ffd23f'], 12, 1); } }
-    if (ev.type === 'furor') { sfx('logro'); toast(`<b>¡Furor por ${lower(ev.k)}!</b> Por 2 minutos se vende todo lo que pongas en tu tienda`, 5000); }
-    if (ev.type === 'receta_llega') { sfx('llega'); toast('<b>Llegó un vendedor</b> con el recetario de pasteles. Ábrelo en Pedidos', 5000); }
-    if (ev.type === 'receta_fin') { sfx('logro'); toast('<b>¡Tienes el recetario de pasteles!</b> Ya puedes hornear pasteles en la panadería', 5000); }
-    if (ev.type === 'cal_anuncio') { sfx('logro'); toast(`<b>Concurso de calabazas</b> · empieza en ${fmtT(Math.round(ev.en / 60) * 60)}. Guarda tu mejor calabaza en la alacena`, 5000); }
-    if (ev.type === 'cal_abre') { sfx('fiesta'); toast(`¡Empieza el concurso de calabazas! Elige tu calabaza en la alacena antes de ${fmtT(L.CAL.open)}`, 5000); }
+    if (ev.type === 'furor') { sfx('logro'); toast(`<b>¡Furor por ${lower(ev.k)}!</b> Ponlo en tu tienda`, 3500); }
+    if (ev.type === 'receta_llega') { sfx('llega'); toast('<b>Llegó un vendedor</b>', 3000); }
+    if (ev.type === 'receta_fin') { sfx('logro'); toast('<b>¡Ya puedes hornear pasteles!</b>', 3500); }
+    if (ev.type === 'cal_anuncio') { sfx('logro'); toast(`<b>Concurso de calabazas</b> en ${fmtT(Math.round(ev.en / 60) * 60)}`, 3500); }
+    if (ev.type === 'cal_abre') { sfx('fiesta'); toast('¡Empieza el concurso! Elige tu calabaza', 3500); }
     if (ev.type === 'insumo') { const e = L.ent(S, ev.at); if (e) { sfx('carga'); floatText(wp(e, 2.2), 'Insumos entregados', 'soft'); } }
   }
   S.events.length = 0;
-  if (queue.length && $('modal').hidden) { const q = queue.shift(); if (q.type === 'nivel') showLevel(q); else if (q.type === 'calgrande') showCalGrande(q); else showCalFin(q); }
+  if (queue.length && $('modal').hidden && $('nivel').hidden) { const q = queue.shift(); if (q.type === 'nivel') showLevel(q); else if (q.type === 'calgrande') showCalGrande(q); else showCalFin(q); }
 }
 const MEDAL = (place, big) => `<svg viewBox="0 0 40 48" width="${big ? 74 : 40}" height="${big ? 88 : 48}"><path d="M12 2 L20 16 L28 2" stroke="#c0392b" stroke-width="6" fill="none"/><circle cx="20" cy="30" r="15" fill="${place <= 3 ? '#f2c14e' : place <= 10 ? '#cfd6dc' : place > 90 ? '#9b7fd1' : '#d0905a'}" stroke="#7a5a2a" stroke-width="2"/><text x="20" y="35" text-anchor="middle" font-size="${place >= 100 ? 11 : 14}" font-weight="800" fill="#3b2a1f">${place}º</text></svg>`;
 function showCalGrande(ev) {
   sfx('oro'); const c = S.cals.find(x => x.id === ev.id);
-  $('mcard').innerHTML = `<div class="muted">¡Cosechaste una calabaza ${clsName(ev.cls).toLowerCase()}!</div><h2>${ev.h} cm</h2><div class="muted">Guárdala en la alacena de tu casa para el concurso de calabazas.</div><div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn q" id="mNo">Después</button><button class="btn g" id="mOk" ${c && S.alacena.length < L.CAL.pantry ? '' : 'disabled'}>${S.alacena.length < L.CAL.pantry ? 'Guardar en la alacena' : 'Alacena llena'}</button></div>`;
+  $('mcard').innerHTML = `<div class="muted">¡Cosechaste una calabaza ${clsName(ev.cls).toLowerCase()}!</div><h2>${ev.h} cm</h2><div class="muted">Guárdala para el concurso.</div><div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn q" id="mNo">Después</button><button class="btn g" id="mOk" ${c && S.alacena.length < L.CAL.pantry ? '' : 'disabled'}>${S.alacena.length < L.CAL.pantry ? 'Guardar en la alacena' : 'Alacena llena'}</button></div>`;
   $('modal').hidden = false; const p = new THREE.Vector3(view.target.x, 2, view.target.z); burst(p, ['#f28c28', '#ffd23f', '#ffffff'], 30, 1.4);
   $('mNo').onclick = () => { sfx('clic'); $('modal').hidden = true; };
   $('mOk').onclick = () => { $('modal').hidden = true; if (!c) return; const r = L.storeCal(S, c.id); if (!r.ok) return fail(r); sfx('moneda'); toast('Guardada en la alacena'); hud(); };
 }
 function showCalFin(ev) {
-  if (ev.none) { toast(`Terminó el concurso de calabazas #${ev.n}. No inscribiste calabaza; el próximo es en 60 min`, 4500); return; }
+  if (ev.none) { toast('Terminó el concurso. El próximo es en 60 min', 3000); return; }
   sfx('nivel'); const C = clsName(ev.cls);
   $('mcard').innerHTML = `<div class="muted">Concurso de calabazas #${ev.n}</div><div style="display:grid;place-items:center">${calabazaSVG({ lugar: ev.place, clase: ev.cls }, 110)}</div><h2>Lugar ${ev.place} de 100</h2><div class="muted">Tu calabaza ${C.toLowerCase()} de ${ev.h} cm ganó la medalla del ${ev.place}º lugar. Está en tu bolsa y la puedes vender por <i class="coin"></i> ${ev.value}${EN_GENESIS ? ' o pagar eso mismo para llevarla a tu perfil de Genesis como coleccionable' : ''}.</div><button class="btn g" id="mOk">Ver mi bolsa</button>`;
   $('modal').hidden = false; const p = new THREE.Vector3(view.target.x, 2, view.target.z); burst(p, ['#ffc83d', '#f28c28', '#7fd36b', '#ffffff'], 40, 1.6);
@@ -1138,18 +1166,18 @@ function showLevel(ev) {
   const un = ev.unlocks.map(k => `<span>${icon(SVG[k] ? k : SVG[BICON[k]] ? BICON[k] : 'nuevo')}<i>${nameOf(k)}</i></span>`).join('');
   const plots = L.maxPlots(ev.level, S) - L.maxPlots(ev.level - 1, S);
   const extra = [plots > 0 ? `<span class="pz">+${plots} parcelas</span>` : '', ev.prize ? `<span class="pz"><i class="coin"></i> +${ev.prize.coins}</span><span class="pz"><i class="star"></i> +${ev.prize.stars}</span>` : ''].join('');
-  $('mcard').innerHTML = `<div class="muted">¡Subiste de nivel!</div><h2>Nivel ${ev.level}</h2><div class="bar2" style="height:12px"><i id="lvbar" style="width:0;transition:width 1.1s ease"></i></div>${un ? `<b class="unt">Nuevo para ti</b><div class="unl">${un}</div>` : ''}${extra ? `<div class="pzr">${extra}</div>` : ''}<button class="btn g" id="mOk">Seguir</button>`;
-  $('modal').hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('lvbar'); if (b) b.style.width = '100%'; }));
+  const el = $('nivel'); el.innerHTML = `<b>¡Nivel ${ev.level}!</b>${un ? `<span class="unl">${un}</span>` : ''}${extra ? `<span class="pzr">${extra}</span>` : ''}`;
+  el.hidden = true; void el.offsetWidth; el.hidden = false; clearTimeout(nivelT); nivelT = setTimeout(() => { el.hidden = true; }, 5000);
   const p = new THREE.Vector3(view.target.x, 2, view.target.z); burst(p, ['#ffc83d', '#ff7aa8', '#7fd36b', '#4f86c6', '#ffffff'], 40, 1.6);
-  $('mOk').onclick = () => { sfx('clic'); $('modal').hidden = true; };
 }
+let nivelT; $('nivel').onclick = () => { $('nivel').hidden = true; };
 
 /* ============ Festival y clientes de la tienda ============ */
 let festG = null, folks = [];
 function festCenter() { return L.plazaCenter(); } // la plaza de eventos, fuera de tus cultivos
 let plazaG = null, plazaRota = null;
 function plazaSync() { const rota = !!S.plaza?.broken; if (plazaG && plazaRota === rota) return; if (plazaG) { scene.remove(plazaG); removeHalos(plazaG); } plazaG = makePlaza(L.PLAZA, rota); plazaRota = rota; scene.add(plazaG); }
-ACT.plaza = () => { const r = L.repairPlaza(S); if (!r.ok) return fail(r); sfx('construir'); setTimeout(() => sfx('logro'), 250); const [x, z] = L.plazaCenter(), p = new THREE.Vector3(x, 1.5, z); burst(p, ['#ffc83d', '#ff7aa8', '#7fd36b'], 26, 1.3); toast('Plaza de eventos lista: aquí serán el festival y el concurso', 3200); closeSheet?.(); };
+ACT.plaza = () => { const r = L.repairPlaza(S); if (!r.ok) return fail(r); sfx('construir'); setTimeout(() => sfx('logro'), 250); const [x, z] = L.plazaCenter(), p = new THREE.Vector3(x, 1.5, z); burst(p, ['#ffc83d', '#ff7aa8', '#7fd36b'], 26, 1.3); toast('Plaza lista'); closeSheet?.(); };
 function startFest() {
   if (festG) return; const [cx, cz] = festCenter(); festG = makeFestival(cx, cz);
   for (let k = 0; k < 14; k++) { const g = makeVillager(k / 14 + .03); g.position.set(-WORLD + k * 1.2, 0, 1.6 + (k % 2) * .8); scene.add(g); folks.push({ g, t: rnd(6), ph: rnd(6), tx: cx + rnd(-3.5, 3.5), tz: cz + rnd(-3.5, 3.5), fest: true }); }
@@ -1193,27 +1221,28 @@ function walkTo(f, x, z, dt, t, face) {
 const emptyPlot = () => S.ents.find(e => e.type === 'parcela' && !e.crop);
 const ripePlot = () => S.ents.find(e => e.type === 'parcela' && e.crop && e.prog >= 1);
 const growPlot = () => S.ents.find(e => e.type === 'parcela' && e.crop && e.prog < 1 && !e.watered);
+const roto = tipo => S.ents.find(e => e.type === tipo && e.broken);
+// Sin `msg` solo se marca el botón. Un paso cuyo lugar no existe todavía se salta.
 const TUT = [
-  { done: () => S.flags.tray || S.flags.planted, msg: 'Toca <b>Sembrar</b> para elegir la semilla', btn: 'bSem' },
-  { done: () => S.flags.planted, msg: 'Toca una parcela vacía para sembrar', at: emptyPlot },
-  { done: () => S.stats.harvests > 0, msg: 'Toca el trigo maduro para cosecharlo', at: ripePlot },
-  { done: () => S.flags.watered || S.stats.orders > 0, msg: 'Toca una planta que crece para regarla: crece al doble', at: growPlot },
-  { done: () => S.stats.orders > 0 || S.townSent.length > 0, msg: 'Cuando tengas lo que pide el camión, abre <b>Pedidos</b> y toca Enviar', btn: 'bPed' },
-  { done: () => { const n = S.ents.filter(e => e.type === 'parcela').length; return n > 6 || n >= L.maxPlots(S.level, S); }, msg: 'Compra más parcelas en <b>Construir</b>', btn: 'bCon' },
-  { done: () => S.level < 2 || !S.pier.broken, msg: 'Repara el muelle para que llegue el barco: cuesta poco', at: () => ({ pier: true }) },
-  { done: () => S.level < 2 || !S.ents.find(e => e.type === 'gallinero').broken, msg: 'Ya puedes reparar el gallinero: tócalo', at: () => S.ents.find(e => e.type === 'gallinero') },
+  { done: () => S.stats.harvests > 0, msg: 'Toca el trigo', at: ripePlot },
+  { done: () => S.flags.planted, msg: 'Toca la tierra para sembrar', at: emptyPlot },
+  { done: () => S.flags.watered || S.stats.orders > 0, msg: 'Toca la planta para regar', at: growPlot },
+  { done: () => S.stats.orders > 0 || S.townSent.length > 0 || !S.town.some(o => L.has(S, o.items)), msg: 'Envía tu pedido', btn: 'bPed' },
+  { done: () => { const n = S.ents.filter(e => e.type === 'parcela').length; return S.stats.orders < 1 || n > 6 || n >= L.maxPlots(S.level, S); }, btn: 'bCon' },
+  { done: () => S.level < 2 || !S.pier.broken, msg: 'Repara el muelle', at: () => ({ pier: true }) },
+  { done: () => S.level < 2 || !roto('gallinero'), msg: 'Repara el gallinero', at: () => roto('gallinero') },
 ];
-let tutI = 0;
+let pasoVisto = null;
 function tutorial() {
-  tutI = 0; while (tutI < TUT.length && TUT[tutI].done()) tutI++;
-  const el = $('hint'), open = $('sheet').classList.contains('open') || !$('modal').hidden;
-  const st = tutI < TUT.length && mode === 'granja' && !open ? TUT[tutI] : null;
-  if (st) { const msg = `<i>${tutI + 1}</i><span>${st.msg}</span>`; if (el._m !== msg) { el.innerHTML = msg; el._m = msg; } el.style.opacity = 1; } else el.style.opacity = 0;
-  for (const id of ['bSem', 'bPed', 'bCon']) $(id).classList.toggle('pulse', !!st && st.btn === id && !(id === 'bSem' && !$('tray').hidden));
+  const el = $('hint'), open = $('sheet').classList.contains('open') || !$('modal').hidden || !$('nivel').hidden;
+  const st = started && mode === 'granja' && !open ? TUT.find(p => !p.done() && (!p.at || p.at())) : null;
+  if (st?.msg) { if (el._m !== st.msg) el.textContent = el._m = st.msg; el.style.opacity = 1; } else el.style.opacity = 0;
+  for (const id of ['bPed', 'bCon']) $(id).classList.toggle('pulse', st?.btn === id);
   let target = null;
   if (st?.at) { const e = st.at(); if (e?.pier) target = new THREE.Vector3(PIER_X, .2, 8); else if (e) { const [x, z] = center(e); target = new THREE.Vector3(x, e.type === 'parcela' ? .1 : .2, z); } }
-  else if (showCasa() && !open && mode === 'granja') { const c = S.ents.find(e => e.type === 'casa'); const [x, z] = center(c); target = new THREE.Vector3(x, 3.2, z + 1.6); }
   arrowTarget = target;
+  // Si lo que sigue queda fuera de la pantalla, la vista va hasta ahí una sola vez
+  if (st && st !== pasoVisto) { pasoVisto = st; if (target) { proj.copy(target).project(cam); if (Math.abs(proj.x) > .85 || Math.abs(proj.y) > .75) irA(target.x, target.z); } }
 }
 let arrowTarget = null;
 function arrowAnim(t) {
@@ -1230,7 +1259,7 @@ async function goLandscape() {
   const el = document.documentElement;
   try { if (!document.fullscreenElement && el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { }
   try { if (screen.orientation?.lock) { await screen.orientation.lock('landscape'); return true; } } catch (e) { }
-  if (innerWidth < innerHeight) toast('Gira tu teléfono. Si no gira, activa la rotación automática en los ajustes rápidos.', 4500);
+  if (innerWidth < innerHeight) toast('Gira tu teléfono', 3000);
   return false;
 }
 function orient() { document.body.classList.toggle('land', innerWidth > innerHeight && innerHeight < 560); }
@@ -1240,35 +1269,35 @@ addEventListener('resize', orient); orient();
 addEventListener('resize', resize);
 let quality = 'Alta'; setQuality(quality);
 setPier(S.pier.broken);
-syncViews(); hud(); renderTray(); applyDay(dayT); placeCam();
+syncViews(); hud(); renderTray(); applyDay(dayT); verCultivo(true); placeCam();
 if (window.querenciaLista) window.querenciaLista(); else $('load')?.remove();
 const begin = land => {
   if (!$('start')) return; $('start').remove(); audioStart(); setSound(true); started = true;
   if (land) goLandscape();
-  if (awayMsg > 60) toast(S.pausa ? 'Tu granja te esperó. Está en pausa: toca el botón de pausa para seguir' : 'Tu granja te esperó: todo sigue como lo dejaste', 3500);
 };
 let started = false;
 $('goLand').onclick = ev => { ev.stopPropagation(); begin(true); };
 inicioGranjas();
-$('start').onclick = () => begin(false);
+$('start').onclick = () => begin(document.body.classList.contains('land')); // ya en horizontal: también pantalla completa
 const clock = new THREE.Clock();
-let t = 0, frames = 0, fpsT = 0, fpsSum = 0, fpsN = 0, autoQ = true, slow = 0;
+let t = 0, frames = 0, fpsT = 0, lentos = 0, cuadro = 0, slow = 0;
 function loop() {
-  const dt = Math.min(clock.getDelta(), .05); t += dt; uTime.value = t;
+  const real = clock.getDelta(), dt = Math.min(real, .05); t += dt; uTime.value = t;
   L.tick(S, dt); events();
   if (EN_GENESIS && !S.pausa && !document.hidden && performance.now() - ultimoToque < 60000) { actSeg += dt; if (actSeg >= 300) reportarXP(); }
   dayT = S.day; applyDay(dayT);
-  view.az += (view.azGoal - view.az) * Math.min(1, dt * 7); view.zoom += (view.zoomGoal - view.zoom) * Math.min(1, dt * 8); placeCam();
-  syncViews(); updateViews(dt, t); farmers(dt, t); people(dt, t); vehicles(dt, t); arrowAnim(t); if (started) playT += dt;
-  if (started && !document.hidden && !S.pausa) { S.jugado = (S.jugado || 0) + dt; if (!S.granja && S.jugado >= R.MIN_SEG && $('modal').hidden && mode === 'granja' && performance.now() > nombreLuego) pedirNombre(); }
+  camara(dt);
+  syncViews(); updateViews(dt, t); farmers(dt, t); people(dt, t); vehicles(dt, t); arrowAnim(t);
+  if (started && !document.hidden && !S.pausa) { S.jugado = (S.jugado || 0) + dt; if (!S.granja && !nombreListo && S.jugado >= R.MIN_SEG && $('modal').hidden && mode === 'granja') nombrarSola(); }
   foamMesh.material.opacity = .4 + Math.sin(t * 1.3) * .18;
   for (const b of bits) if (b.life > 0) { b.life -= dt * 1.3; b.v.y -= 9 * dt; b.m.position.addScaledVector(b.v, dt); b.m.rotation.x += dt * 6; b.m.rotation.y += dt * 4; b.m.scale.setScalar(.12 * Math.max(b.life, 0)); if (b.life <= 0) b.m.visible = false; }
+  if (cuadro++ % (quality === 'Alta' ? 2 : 3) === 0) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, cam);
   updateBubbles();
-  slow += dt; if (slow > .25) { slow = 0; hud(); tutorial(); if (sheetR && !sheetDown) renderSheet(); }
-  frames++; fpsT += dt;
-  if (fpsT >= .5) { const f = frames / fpsT; $('fps').textContent = Math.round(f) + ' fps'; frames = 0; fpsT = 0; if (autoQ && t > 2 && t < 9) { fpsSum += f; fpsN++; } if (autoQ && t >= 9 && fpsN) { autoQ = false; if (fpsSum / fpsN < 42) { quality = 'Media'; setQuality(quality); toast('Bajé la calidad para que vaya más fluido'); } } }
+  slow += dt; if (slow > .25) { slow = 0; hud(); tutorial(); $('zc').classList.toggle('on', cercaDelCultivo()); if (sheetR && !sheetDown) renderSheet(); }
+  // Si va lento 3 segundos seguidos, baja un paso la calidad (sin avisar: solo se siente más fluido)
+  if (started && !document.hidden) { frames++; fpsT += real; if (fpsT >= 1) { lentos = frames / fpsT < 45 ? lentos + 1 : 0; frames = 0; fpsT = 0; if (lentos >= 3 && quality !== 'Baja') { lentos = 0; quality = quality === 'Alta' ? 'Media' : 'Baja'; setQuality(quality); } } } else frames = fpsT = lentos = 0;
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__game = { R, ST, SAVE, pedirNombre, openGranjas, cambiarA, nuevaGranja, get S() { return S; }, L, tap, entTap, plotAct, views, farmerViews, ACT, openPedidos, openConstruir, openCasa, openCalabazas, startPlace, renderBuild, fixPier, setMode: m => mode = m, get mode() { return mode; }, get ghost() { return [gi, gj, grot]; }, setGhost: (i, j) => { gi = i; gj = j; ghostUpdate(); }, cam, view, setPlayT: v => playT = v, toScreen, truck };
+window.__game = { R, ST, SAVE, pedirNombre, openGranjas, cambiarA, nuevaGranja, get S() { return S; }, L, tap, entTap, plotAct, views, farmerViews, ACT, openPedidos, openConstruir, openCasa, openCalabazas, startPlace, renderBuild, fixPier, setMode: m => mode = m, get mode() { return mode; }, get ghost() { return [gi, gj, grot]; }, setGhost: (i, j) => { gi = i; gj = j; ghostUpdate(); }, cam, view, verCultivo, verTodo, encuadreCultivo, toScreen, truck };

@@ -246,7 +246,7 @@ async function accion(req, res, u) {
   if (!u) return res.status(401).json({ error: String(b.accion || '').startsWith('rev-promo') ? 'Entra a tu cuenta de Genesis para postular tu juego.' : 'Entra a tu cuenta para escribir en la revista.' });
   if (String(b.accion || '').startsWith('rev-promo')) {
     try { return await accionPromo(req, res, u, q); }
-    catch (e) { if (faltaTabla(e) || (e && /promociones/.test(JSON.stringify(e.detalle || '')))) return res.status(503).json({ error: 'Las postulaciones abren muy pronto: falta un cambio en la base de datos.' }); throw e; }
+    catch (e) { if (faltaTabla(e) || (e && /promociones/.test(JSON.stringify(e.detalle || '')))) return res.status(503).json({ error: 'Las postulaciones abren muy pronto.' }); throw e; }
   }
   if (!q.puede) return res.status(403).json({ error: 'Para escribir en la revista, date de alta como creador en Perfil.' });
   const id = b.id == null || b.id === '' ? null : Number(b.id);
@@ -318,7 +318,7 @@ async function accion(req, res, u) {
     }
     return res.status(400).json({ error: 'Acción desconocida.' });
   } catch (e) {
-    if (faltaTabla(e)) return res.status(503).json({ error: 'La redacción aún no está activada: falta un cambio en la base de datos.' });
+    if (faltaTabla(e)) return res.status(503).json({ error: 'La redacción no está disponible ahora.' });
     throw e;
   }
 }

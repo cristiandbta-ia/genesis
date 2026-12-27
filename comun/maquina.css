@@ -5,6 +5,11 @@ main.juego{align-items:center;gap:10px;padding:10px 12px}
 .inicio{position:absolute;inset:3px;border-radius:8px;background:rgba(26,15,46,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:22px;text-align:center}
 .inicio .etiqueta{color:var(--a2);text-shadow:0 0 8px var(--a2);font-size:18px}
 .inicio p{font-size:15px}
+/* Portada animada: el juego se ve detrás y el texto queda abajo, sobre una sombra. */
+/* La pantalla mide min(66vh,640px): el texto y los botones se achican con ella para no tapar al corredor. */
+.inicio.con-portada{background:linear-gradient(rgba(18,10,38,0) 46%,rgba(18,10,38,.92) 60%);justify-content:flex-end;gap:clamp(6px,1.1vh,10px);padding:10px 12px clamp(8px,1.6vh,18px)}
+.inicio.con-portada p{font-size:clamp(12px,1.75vh,15px);line-height:1.32}
+.inicio.con-portada .boton{min-height:42px;padding:6px 14px;font-size:clamp(13px,1.9vh,16px)}
 .mandos{display:flex;gap:10px;width:100%;max-width:400px}
 .mandos .boton{flex:1;min-height:60px;font-size:20px;font-family:var(--pixel);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #aviso{min-height:22px;text-align:center;font-size:14px;color:var(--suave)}
@@ -36,9 +41,22 @@ body[data-tipo="multi"] .pantalla{height:min(54vh,640px)}
 .palanca-boton.principal{width:88px;background:rgba(255,61,203,.32);font-size:11px}
 .palanca-boton.apretado{opacity:1;transform:scale(.94);box-shadow:0 0 14px rgba(255,255,255,.4)}
 .mandos.con-palanca{display:block}
+/* Palanca sobre la pantalla (máquinas con «palanca» en el catálogo): translúcida, abajo al centro; botones abajo a la derecha.
+   En el lienzo de 360×640: palanca con centro en (180, 591) y radio 43; botón con centro en (310, 594) y radio 36. */
+.palanca-capa.sobre-pantalla{position:absolute;inset:3px;display:block;max-width:none;margin:0;padding:0;pointer-events:none}
+.sobre-pantalla .palanca{position:absolute;left:38%;top:85.6%;width:24%;opacity:.4;pointer-events:auto}
+.sobre-pantalla .palanca.activa{opacity:.75}
+.sobre-pantalla .palanca-perilla{transition:transform .07s}
+.sobre-pantalla .palanca-botones{position:absolute;left:76.1%;top:87.2%;width:20%;pointer-events:auto}
+.sobre-pantalla .palanca-botones.izquierda{left:3.9%}
+.sobre-pantalla .palanca-boton{position:relative;touch-action:none;-webkit-touch-callout:none}
+.sobre-pantalla .palanca-boton::after{content:"";position:absolute;inset:-16%} /* el dedo no tiene que atinarle justo */
+.sobre-pantalla .palanca-boton.principal.avisa{background:rgba(124,255,79,.34);border-color:#eaffdf;opacity:1}
+.sobre-pantalla .palanca-boton.principal{width:100%;background:rgba(255,138,31,.16);border-color:rgba(255,255,255,.35);opacity:.7;font:12px var(--pixel)}
 #final-texto{white-space:pre-line}
 /* 1 vs 1: el resultado se lee de un vistazo */
 #final-titulo.resultado{font-size:30px;letter-spacing:2px}
 #final-titulo[data-resultado="gane"]{color:var(--acento);text-shadow:0 0 12px var(--acento)}
 #final-titulo[data-resultado="perdi"]{color:var(--a3);text-shadow:0 0 12px var(--a3)}
 #final-titulo[data-resultado="empate"]{color:var(--tinta)}
+.sala-portada{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:8px;image-rendering:pixelated}

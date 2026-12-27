@@ -105,20 +105,21 @@ export function dibujar(g, e, C, f, yo = 0, nombres = []) {
 }
 
 // Música: el acompañamiento sigue el pulso y cada jugador suena con su instrumento (tú más fuerte, al centro).
-const estados = new WeakMap();
+let seccionOida = 0;
 export function sonar(e, audio, yo = 0) {
   const M = musica(audio); if (!M || e.paso <= 0) return;
   const paso = e.paso - 1;
-  let st = estados.get(e); if (!st) { st = { seccion: 0 }; estados.set(e, st); }
   const idx = e.secciones.findLastIndex((x) => x.desde <= paso);
   const sec = e.secciones[idx];
   const numero = sec ? idx * TIEMPOS + Math.floor((paso - sec.desde) / sec.pulso) : 0;
   const yoP = e.jug[yo] || e.jug[0];
-  if (sec && (paso - sec.desde) % sec.pulso === 0) M.pulso(numero, 3600 / sec.pulso, Math.min(3, Math.floor(idx / 3)), yoP.doble > 0);
-  if (idx > st.seccion) { st.seccion = idx; M.efecto('seccion', numero); }
+  const previa = e.oir === 'previa', oficial = e.oir === 'oficial'; // en línea: lo tuyo suena al instante; lo de los demás, al confirmarse
+  if (!oficial && idx < seccionOida) seccionOida = Math.max(0, idx); // partida nueva
+  if (!oficial && sec && (paso - sec.desde) % sec.pulso === 0) M.pulso(numero, 3600 / sec.pulso, Math.min(3, Math.floor(idx / 3)), yoP.doble > 0);
+  if (!oficial && idx > seccionOida) { seccionOida = idx; M.efecto('seccion', numero); }
   e.jug.forEach((p, j) => {
     if (!p.ultimo) return;
-    const mio = j === yo; const pan = mio ? (p.avisoC - 1.5) * 0.2 : [-0.6, 0.6, -0.35, 0.35][j];
+    const mio = j === yo; if (mio ? oficial : previa) return; const pan = mio ? (p.avisoC - 1.5) * 0.2 : [-0.6, 0.6, -0.35, 0.35][j];
     const voz = p.avisoC + (p.instrumento === 'shaku' ? 1 : 0); const clave = `${j}:${p.avisoC}`;
     const fx = (nombre) => { if (mio) M.efecto(nombre, numero, pan); };
     switch (p.ultimo) {

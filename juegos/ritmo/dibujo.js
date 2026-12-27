@@ -47,6 +47,7 @@ export function dibujar(g, e, C, f) {
       texto(g, C, f, '×2', x, y - 7, C.fondo, 12);
     } else {
       brillo(g, color, 12); g.fillStyle = color; g.beginPath(); g.arc(x, y, 18, 0, 7); g.fill(); g.fillStyle = C.fondo; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); sinBrillo(g);
+      g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 14, 3.5, 5); g.stroke();
     }
   }
   // Marcador: puntos, multiplicador, energía, sección y ×2.
@@ -78,10 +79,9 @@ export function dibujar(g, e, C, f) {
   }
   if (e.paso < INICIO) {
     texto(g, C, f, String(Math.ceil((INICIO - e.paso) / 50)), ANCHO / 2, 200, C.a1, 40);
-    texto(g, C, f, 'Toca las notas en la línea o directo', ANCHO / 2, 270, C.tinta, 13);
-    texto(g, C, f, 'Notas largas: tócalas donde las veas y mantén', ANCHO / 2, 292, C.tinta, 13);
-    texto(g, C, f, 'Monedas +5 · Estrella = ×2 por 10 s', ANCHO / 2, 314, '#FFD84A', 13);
-    texto(g, C, f, 'Si se te escapan, baja tu energía', ANCHO / 2, 336, C.suave, 13);
+    texto(g, C, f, 'Toca cada nota en la línea', ANCHO / 2, 270, C.tinta, 13);
+    texto(g, C, f, 'En las largas, mantén presionado', ANCHO / 2, 292, C.tinta, 13);
+    texto(g, C, f, 'La estrella da puntos dobles', ANCHO / 2, 314, '#FFD84A', 13);
   }
 }
 

@@ -12,7 +12,7 @@ const llamar = async (fn, req) => { const r = res(); await fn({ headers: {}, que
 
 for (const j of JUEGOS) {
   const sim = await import(`../juegos/${j.id}/sim.js`);
-  const a = await llamar(iniciar, { method: 'POST', body: { juego: j.id, modo: 'libre' } });
+  const a = await llamar(iniciar, { method: 'POST', body: { juego: j.id, modo: 'libre', version: j.version || 1 } });
   if (a.code !== 200 || a.body.juego !== j.id || a.body.version !== (j.version || 1)) throw new Error(`${j.id} iniciar ${a.code}`);
   const entradas = [[30, sim.ACCIONES[0]], [70, sim.ACCIONES.at(-1)], [120, sim.ACCIONES[0]], [200, sim.ACCIONES.at(-1)]];
   const puntos = simular(sim, a.body.semilla, entradas).puntos;
@@ -29,6 +29,14 @@ for (const j of JUEGOS) {
 for (const j of JUEGOS.filter((x) => x.rankeable)) {
   const r = await llamar(iniciar, { method: 'POST', body: { juego: j.id, modo: 'reto' } });
   if (r.code !== 200 || r.body.juego !== j.id || r.body.modo !== 'reto') throw new Error(`moneda dorada no se pudo usar en ${j.id}`);
+}
+// Con qué reglas se valida: en la Gran Tabla, siempre las actuales; sin tabla, las que el teléfono ya tenía cargadas (sin decirlo, las primeras).
+{
+  const version = async (juego, v, modo = 'libre') => (await llamar(iniciar, { method: 'POST', body: { juego, modo, ...(v === undefined ? {} : { version: v }) } })).body.version;
+  const carrera = JUEGOS.find((x) => x.id === 'carrera').version, ruta = JUEGOS.find((x) => x.id === 'ruta-neon').version;
+  for (const [juego, v, espera] of [['carrera', 1, carrera], ['carrera', undefined, carrera], ['ruta-neon', ruta, ruta], ['ruta-neon', 1, 1], ['ruta-neon', undefined, 1], ['ruta-neon', 99, ruta], ['ruta-neon', 'x', 1]]) {
+    const da = await version(juego, v); if (da !== espera) throw new Error(`${juego} con versión ${v}: dio ${da} y debía dar ${espera}`);
+  }
 }
 // Fichas ahora es Carrera: el nombre viejo sigue sirviendo.
 const viejo = await llamar(iniciar, { method: 'POST', body: { juego: 'fichas', modo: 'reto' } });

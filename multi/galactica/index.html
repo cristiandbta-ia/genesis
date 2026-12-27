@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <meta name="robots" content="noindex">
 <title>Galactica · Genesis</title>
+<meta name="description" content="Protejan la nave nodriza">
+<meta name="theme-color" content="#5B3A8C">
+<link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/comun/img/icono-180.png">
+<meta property="og:site_name" content="Genesis">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:title" content="Galactica · Genesis">
+<meta property="og:description" content="Protejan la nave nodriza">
+<meta property="og:url" content="https://genesis-ebon-nine.vercel.app/multi/galactica/">
+<meta property="og:image" content="https://genesis-ebon-nine.vercel.app/comun/img/juegos/galactica.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/comun/estilo.css">
@@ -12,17 +24,13 @@
 </head>
 <body data-juego="galactica" data-tipo="multi">
 <header class="barra">
-<a class="marca-g" href="/#genesis" aria-label="Genesis: ver todo lo que hay">G</a>
-<div class="hud">
-<span class="hud-item" title="Tu plata (50 más cada día que entras)"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">50</b><span class="oculto"> de plata</span></span>
-<span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
-<span class="hud-nivel" id="hud-nivel">Nv 1</span>
-<a class="hud-nombre" id="hud-nombre" href="/#perfil">Invitado</a>
-</div>
+<a class="marca" href="/">GENESIS</a>
+<div class="bolsa"><span>En equipo</span></div>
 </header>
 <main class="juego">
 <p class="etiqueta" id="titulo">GALACTICA</p>
 <section class="tarjeta" id="sala">
+<img class="sala-portada" src="/comun/img/juegos/galactica.png" alt="" width="640" height="480">
 <p id="sala-ayuda"></p>
 <label class="campo">Tu nombre<input id="nombre" maxlength="16" autocomplete="nickname"></label>
 <button type="button" class="boton" id="crear">Crear sala</button>
@@ -48,7 +56,7 @@
 <section class="tarjeta oculto" id="final" aria-live="polite">
 <p class="etiqueta" id="final-titulo">FIN DE LA PARTIDA</p>
 <p id="final-texto"></p>
-<p class="sub oculto" id="final-espera">El anfitrión decide si juegan otra.</p>
+<p class="sub oculto" id="final-espera">Espera a que empiece otra partida.</p>
 <div class="acciones">
 <button type="button" class="boton" id="otra">Otra partida</button>
 <button type="button" class="boton secundario" id="a-la-sala">Volver a la sala</button>
@@ -56,6 +64,5 @@
 </section>
 </main>
 <script type="module" src="/comun/multi.js"></script>
-<script type="module" src="/comun/barra.js"></script>
 </body>
 </html>

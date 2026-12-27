@@ -10,6 +10,10 @@ export const controles = (j, n) => puestosDe(j, n).map((p) => ({ etiqueta: ETIQU
 // Qué pide cada obstáculo.
 export const PIDE = { valla: 'saltar', barra: 'agacharse', bicho: 'disparar' };
 
+// En línea (comun/prediccion.js): el explorador se corrige suave y las vidas salen de la partida oficial. En la copia que
+// va adelante (e.previa) un choque espera a confirmarse, porque un compañero pudo saltar o cubrirlo.
+export const enLinea = { suaves: (e) => [[e, 'y']], oficiales: (previa, oficial) => [[previa, 'vidas', oficial.vidas]] };
+
 export function crear(semilla, n) {
   return { r: azar(semilla), n, paso: 0, y: SUELO, vy: 0, agachado: 0, escudo: 0, cargaEscudo: 0, arma: 0, invulnerable: 0, vidas: 3, puntos: 0, metros: 0, obs: [], tiros: [], proximo: 90, nivel: 1, fin: false, ultimo: null };
 }
@@ -47,6 +51,7 @@ export function avanzar(e, acciones) {
     else if (o.tipo === 'bicho') choca = abajo > SUELO - 36;
     else { const gy = o.alto ? SUELO - 110 : SUELO - 20; if (gy > arriba - 10 && gy < abajo + 10) { o.listo = true; e.puntos += 3; e.ultimo = 'gema'; } continue; }
     if (!choca) continue;
+    if (e.previa && e.n > 1) { e.duda = true; continue; }
     o.listo = true;
     if (e.escudo > 0 || e.invulnerable > 0) { e.ultimo = 'bloqueo'; continue; }
     e.vidas -= 1; e.invulnerable = 60; e.ultimo = 'golpe';

@@ -4,6 +4,6 @@ export default function handler(req, res) {
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '';
   const clave = process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
   res.setHeader('Cache-Control', 's-maxage=300');
-  if (!url || !clave) return res.status(503).json({ error: 'Las salas en línea aún no están encendidas.' });
+  if (!url || !clave) return res.status(503).json({ error: 'Las salas en línea no están disponibles ahora.' });
   return res.status(200).json({ url, clave });
 }

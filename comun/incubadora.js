@@ -102,8 +102,8 @@ function formularioIdea(chips, conCuenta) {
   const roles = el('label', {}, 'Qué roles buscas', el('input', { name: 'buscamos', maxLength: 120, placeholder: 'Ej.: arte, música, programación' }));
   const verRoles = () => { roles.hidden = !abiertoBox.checked; }; abiertoBox.addEventListener('change', verRoles); verRoles();
   f.append(el('label', {}, 'Nombre del juego', el('input', { name: 'titulo', required: true, minLength: 3, maxLength: 60 })),
-    el('label', {}, 'Nombre del estudio', el('input', { name: 'estudio', maxLength: 60, placeholder: 'Si trabajas solo, puedes dejarlo vacío' })),
-    el('label', {}, '¿Tiene link oficial del juego?', oficialSi), campoOficial,
+    el('label', {}, 'Nombre del estudio', el('input', { name: 'estudio', maxLength: 60, placeholder: 'Opcional' })),
+    el('label', {}, '¿Ya tiene página oficial?', oficialSi), campoOficial,
     el('label', {}, 'La idea en una frase', el('input', { name: 'resumen', required: true, minLength: 10, maxLength: 160 })),
     el('label', {}, 'Cómo se juega', el('textarea', { name: 'descripcion', required: true, minLength: 10, maxLength: 1500, rows: 4 })),
     el('label', {}, 'Género', genero),
@@ -144,7 +144,7 @@ async function pintarProyecto(id, chips) {
   const acciones = el('div', { className: 'acciones' });
   if (p.yo.cuenta) acciones.append(boton(`${p.meGusta ? '♥' : '♡'} ${p.likes}`, hacer(a, { accion: 'like', id, quitar: p.meGusta }, otra)), boton(`${p.enWishlist ? '★ En tu wishlist' : '☆ Wishlist'} · ${p.wishlist}`, hacer(a, { accion: 'wishlist', id, quitar: p.enWishlist }, otra)));
   else acciones.append(el('span', { className: 'sub', textContent: `♥ ${p.likes}` }));
-  if (p.etapa === 'produccion' && p.plataforma === 'externo' && !p.conHype) acciones.append(el('span', { className: 'sub', textContent: `Se publica solo fuera de Genesis: no recibe Hype${p.hypes ? ` · ⚡ ${p.hypes}` : ''}.` }));
+  if (p.etapa === 'produccion' && p.plataforma === 'externo' && !p.conHype) acciones.append(el('span', { className: 'sub', textContent: `Fuera de Genesis: no recibe Hype${p.hypes ? ` · ⚡ ${p.hypes}` : ''}.` }));
   else if (p.etapa === 'produccion' && p.yo.cuenta && !p.yo.equipo) acciones.append(p.conHype ? el('span', { className: 'hype-dado', textContent: `⚡ Jugador Beta · ${p.hypes}` }) : boton(`⚡ Hype (1 de plata) · ${p.hypes}`, hacer(a, { accion: 'hype', id }, otra), 'boton'));
   else if (p.hypes) acciones.append(el('span', { className: 'sub', textContent: `⚡ ${p.hypes} Hype` }));
   if (p.abierto && ['idea', 'prototipo', 'produccion'].includes(p.etapa) && p.yo.cuenta && !p.yo.equipo) {
@@ -200,7 +200,7 @@ async function pintarProyecto(id, chips) {
   // Reclamo de autoría.
   const tr = tarjeta('AUTORÍA'); const ar = aviso();
   const abiertos = p.reclamos.filter((r) => r.estado === 'abierto');
-  if (abiertos.length) tr.append(el('p', { className: 'sub', textContent: 'Hay un reclamo de autoría en revisión. Las ganancias de los creadores quedan retenidas.' }));
+  if (abiertos.length) tr.append(el('p', { className: 'sub', textContent: 'Reclamo de autoría en revisión. Las ganancias están en pausa.' }));
   if (p.yo.fundador) {
     for (const r of p.reclamos) {
       tr.append(el('div', { className: 'obra' }, el('p', {}, el('strong', { textContent: r.quien }), ` · ${r.estado}`), r.texto ? el('p', { textContent: r.texto }) : null,
@@ -278,7 +278,7 @@ function secAvances(p, otra) {
   const siguiente = { idea: 'Pasar a prototipo', prototipo: 'Pasar a producción', produccion: 'Abrir la demo', demo: 'Pasar a QA', qa: 'Autorizar el lanzamiento' }[p.etapa];
   const necesitaFundador = ['produccion', 'demo', 'qa'].includes(p.etapa);
   if (siguiente && (!necesitaFundador || p.yo.fundador)) t.append(el('div', { className: 'acciones' }, boton(siguiente, hacer(a, { accion: 'etapa', id: p.id }, otra), 'boton')), el('p', { className: 'sub', textContent: 'Se publica como novedad y se avisa a quienes lo siguen.' }));
-  else if (siguiente) t.append(el('p', { className: 'sub', textContent: 'La siguiente etapa la autoriza un fundador.' }));
+  else if (siguiente) t.append(el('p', { className: 'sub', textContent: 'El equipo de Genesis autoriza la siguiente etapa.' }));
   t.append(a);
   if (!p.yo.creador) return t;
   // Fechas, dónde se publica, demo y juego.
@@ -339,7 +339,7 @@ function secEquipo(p, otra) {
   const t = tarjeta('EQUIPO'); const a = aviso();
   const pendientes = (p.postulaciones || []).filter((y) => y.estado === 'pendiente');
   t.append(el('p', { className: 'etiqueta', textContent: `POSTULANTES (${pendientes.length})` }));
-  if (!pendientes.length) t.append(el('p', { className: 'sub', textContent: p.abierto ? 'Nadie se ha postulado todavía.' : 'Abre tu equipo en Datos para recibir postulantes.' }));
+  if (!pendientes.length) t.append(el('p', { className: 'sub', textContent: p.abierto ? 'Nadie se ha postulado todavía.' : 'Abre tu equipo en Datos para recibir gente.' }));
   for (const x of pendientes) {
     t.append(el('div', { className: 'obra' }, el('p', {}, el('strong', { textContent: x.nombre }), x.rol ? ` · ${x.rol}` : ''), x.resumen ? el('p', { className: 'sub', textContent: x.resumen }) : null,
       el('div', { className: 'acciones' }, boton('Aceptar', hacer(a, { accion: 'decidir', id: p.id, usuario: x.id, aceptar: true }, otra)), boton('No', hacer(a, { accion: 'decidir', id: p.id, usuario: x.id, aceptar: false }, otra)))));
@@ -425,12 +425,12 @@ async function pintarMercado(chips) {
   const otra = () => pintarMercado(chips);
   const a = aviso();
   const proyectos = d.proyectos || [];
-  if (!proyectos.length) { c.append(tarjeta('MERCADO DE PARTICIPACIONES', el('p', { className: 'sub', textContent: 'El mercado abre cuando un proyecto llega a la demo. Aún no hay ninguno.' }))); return; }
+  if (!proyectos.length) { c.append(tarjeta('MERCADO DE PARTICIPACIONES', el('p', { className: 'sub', textContent: 'Aún no hay proyectos en venta. Se abre cuando uno llega a demo.' }))); return; }
   // Filtro por proyecto.
   const sel = el('select', { id: 'mercado-proyecto' }, el('option', { value: '', textContent: 'Todos los proyectos' }), ...proyectos.map((x) => el('option', { value: String(x.id), textContent: `${x.titulo} · ${NOMBRE_ETAPA[x.etapa]}`, selected: String(x.id) === filtroMercado })));
   sel.addEventListener('change', () => { filtroMercado = sel.value; otra(); });
   const filtra = (id) => !filtroMercado || String(id) === filtroMercado;
-  const t = tarjeta('MERCADO DE PARTICIPACIONES', el('p', { className: 'sub', textContent: 'Compra parte de las ganancias de un juego en demo, QA o ya lanzado. El precio es por cada 1 %.' }), el('div', { className: 'filtros filtros-uno' }, el('label', {}, 'Proyecto', sel)));
+  const t = tarjeta('MERCADO DE PARTICIPACIONES', el('p', { className: 'sub', textContent: 'Compra un porcentaje de las ganancias de un juego. El precio es por cada 1 %.' }), el('div', { className: 'filtros filtros-uno' }, el('label', {}, 'Proyecto', sel)));
   const ventas = d.ventas.filter((o) => filtra(o.proyecto));
   if (!ventas.length) t.append(el('p', { className: 'sub', textContent: 'No hay participaciones en venta.' }));
   for (const o of ventas) {

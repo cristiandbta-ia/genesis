@@ -44,7 +44,11 @@ export function pagina({ titulo, descripcion, ruta, origen, cuerpo, jsonld, acti
 <meta property="og:url" content="${esc(canonica)}">
 <meta property="og:site_name" content="${esc(NOMBRE)}">
 <meta property="og:locale" content="es_MX">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${esc(origen)}/comun/img/compartir.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#5B3A8C">
+<link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/comun/img/icono-180.png">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
@@ -283,7 +287,7 @@ function sticker(seccion) {
 }
 
 export function paginaSobre(origen) {
-  const cuerpo = `<section class="rv-intro"><h1>Sobre la revista</h1><p>${esc(NOMBRE)} cuenta lo que pasa en los videojuegos con mirada latina: noticias, reseñas, entrevistas, eventos, tutoriales para crear y los juegos que nacen del tablero.</p></section>
+  const cuerpo = `<section class="rv-intro"><h1>Sobre la revista</h1><p>${esc(NOMBRE)} cuenta los videojuegos con mirada latina.</p></section>
 <section class="rv-bloque"><h2>Secciones</h2><ul class="rv-secciones">${SECCIONES.map((s) => `<li><b>${esc(s.nombre)}</b><br><span class="sub">${esc(s.descripcion)}</span></li>`).join('')}</ul></section>
 <section class="rv-bloque"><h2>Cómo calificamos</h2><p>Del 0 al 10, de medio en medio punto, con cuatro criterios: ${CRITERIOS.map((c) => esc(c.nombre)).join(', ')}.</p><ul class="rv-secciones">${ESCALA.map((e, i) => `<li><b>${i === 0 ? '9 a 10' : i === 1 ? '7 a 8.5' : i === 2 ? '5 a 6.5' : '0 a 4.5'}</b> · ${esc(e.sello)}: ${esc(e.texto)}</li>`).join('')}</ul></section>
 <section class="rv-bloque"><h2>Nuestras reglas</h2><ul class="rv-reglas">
@@ -303,7 +307,7 @@ export function paginaSobre(origen) {
 }
 
 export function paginaAnunciate(origen) {
-  const cuerpo = `<section class="rv-intro"><h1>Anúnciate</h1><p>Publicidad mínima, clara y que no estorba. Llega a quienes juegan y crean juegos en Latinoamérica.</p></section>
+  const cuerpo = `<section class="rv-intro"><h1>Anúnciate</h1><p>Llega a quienes juegan y crean juegos en Latinoamérica.</p></section>
 <section class="rv-bloque"><h2>Espacios</h2><ul class="rv-secciones">${Object.values(ESPACIOS).map((e) => `<li><b>${esc(e.nombre)}</b><br><span class="sub">${esc(e.medida)}</span></li>`).join('')}<li><b>Artículo patrocinado</b><br><span class="sub">Marcado como patrocinado, escrito con la redacción. Nunca una reseña.</span></li></ul></section>
 <section class="rv-bloque"><h2>Lo que no aceptamos</h2><ul class="rv-reglas"><li>Anuncios en cuentas de niño o dirigidos a niños.</li><li>Apuestas, alcohol, tabaco, préstamos y contenido para adultos.</li><li>Anuncios que tapan el contenido, suenan solos o se abren en otra ventana.</li><li>Pedir cambios en una reseña o una calificación.</li></ul></section>
 <section class="rv-bloque"><h2>Contacto</h2><p class="sub">Muy pronto, tarifas y un formulario para marcas y estudios.</p></section>`;
@@ -328,18 +332,18 @@ export { enLinea };
 
 // ---------- Promociona tu juego ----------
 export function ctaPromo() {
-  return `<section class="rv-cta" aria-label="Promociona tu juego"><p class="rv-cta-etq">¿Hiciste un videojuego?</p><p class="rv-cta-titulo">Promociónalo en Genesis</p><p>Publicidad en el salón, reseña honesta y videos que invitan a ver su tráiler y seguirlo.</p><a class="boton" href="${BASE}/promociona">Postula tu juego</a></section>`;
+  return `<section class="rv-cta" aria-label="Promociona tu juego"><p class="rv-cta-etq">¿Hiciste un videojuego?</p><p class="rv-cta-titulo">Promociónalo en Genesis</p><p>Anuncios, reseña honesta y videos.</p><a class="boton" href="${BASE}/promociona">Postula tu juego</a></section>`;
 }
 const opciones = (lista) => lista.map((o) => `<option>${esc(o)}</option>`).join('');
 export function paginaPromociona(origen) {
-  const cuerpo = `<section class="rv-intro"><p class="rv-conv-etq">Convocatoria abierta</p><h1>Promociona tu juego</h1><p>Las postulaciones están abiertas para dar a conocer tu videojuego. Si hiciste un videojuego que vive fuera de Genesis (en Steam, itch.io, Epic, consolas o celular), postúlalo. Lo mostramos a la comunidad e invitamos a ver tu video promocional y seguirte.</p><p><a class="boton" href="#postular">Postular mi juego</a></p></section>
-<section class="rv-bloque"><h2>Qué recibe tu juego</h2><ol class="rv-paso">${PROMO.paquete.map(([t, d]) => `<li><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></li>`).join('')}</ol><p class="sub">Dura ${PROMO.semanas} semanas. Promocionamos hasta ${PROMO.cupos} juegos al mismo tiempo; si hay fila, te damos fecha.</p></section>
+  const cuerpo = `<section class="rv-intro"><p class="rv-conv-etq">Convocatoria abierta</p><h1>Promociona tu juego</h1><p>¿Hiciste un videojuego? Postúlalo y lo damos a conocer en Genesis. Puede estar en Steam, itch.io, consolas, celular o donde sea.</p><p><a class="boton" href="#postular">Postular mi juego</a></p></section>
+<section class="rv-bloque"><h2>Qué recibe tu juego</h2><ol class="rv-paso">${PROMO.paquete.map(([t, d]) => `<li><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></li>`).join('')}</ol><p class="sub">Dura ${PROMO.semanas} semanas. Si hay fila, te damos fecha.</p></section>
 <section class="rv-bloque"><h2>Cómo funciona</h2><ol class="rv-paso">
-<li><b>Postulas</b> con tu cuenta de Genesis, el enlace oficial de tu juego y tu video promocional en YouTube.</li>
-<li><b>El equipo revisa</b> en hasta ${PROMO.diasRevision} días y te avisa en Genesis si entra y en qué fechas.</li>
-<li><b>Jugamos y preparamos</b> la reseña y los videos con tu clave, tu demo o tu material.</li>
-<li><b>Promoción de ${PROMO.semanas} semanas</b>: vitrina, anuncios, reseña y videos.</li>
-<li><b>Te contamos cómo fue</b>: cuántas personas vieron tu ficha y fueron a tu video.</li>
+<li><b>Postulas</b> tu juego con su página oficial y su video.</li>
+<li><b>Te respondemos</b> en hasta ${PROMO.diasRevision} días.</li>
+<li><b>Jugamos</b> y preparamos la reseña y los videos.</li>
+<li><b>Lo promocionamos</b> durante ${PROMO.semanas} semanas.</li>
+<li><b>Te contamos</b> cuántas personas lo vieron.</li>
 </ol></section>
 <section class="rv-bloque"><h2>Reglas</h2><ul class="rv-reglas">${PROMO.reglas.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></section>
 <section class="tarjeta" id="postular" aria-labelledby="t-postular">
@@ -389,7 +393,7 @@ ${redes ? `<p class="rv-meta">Síguelo: ${redes}</p>` : ''}
 <p class="rd-botones">${video ? `<a class="boton" href="${esc(video)}" rel="sponsored noopener" target="_blank">Ver su video en YouTube</a>` : ''}${p.resena ? `<a class="boton secundario" href="${esc(p.resena)}">Leer la reseña</a>` : ''}</p>
 </article>`;
   }).join('');
-  const cuerpo = `<section class="rv-intro"><h1>Juegos promocionados</h1><p>Juegos de colegas que vale la pena conocer. Si te gusta alguno, apóyalo viendo su video.</p></section>
+  const cuerpo = `<section class="rv-intro"><h1>Juegos promocionados</h1><p>Juegos que vale la pena conocer. Apóyalos viendo su video.</p></section>
 ${tarjetas || '<p class="sub">Muy pronto, los primeros juegos.</p>'}
 ${ctaPromo()}`;
   return pagina({ titulo: 'Juegos promocionados', descripcion: 'Videojuegos de colegas promocionados en Genesis.', ruta: `${BASE}/promocionados`, origen, cuerpo, activa: 'promocionados' });

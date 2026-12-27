@@ -16,6 +16,14 @@ export const controles = () => [
   { etiqueta: '▶', accion: 2, aria: 'Mover tu nave a la derecha', fila: 2 },
 ];
 
+// En línea (comun/prediccion.js): qué se suaviza al dibujar y qué se muestra desde la partida oficial. En la copia que va
+// adelante (e.previa = tu número + 1) no se sabe aún si otra nave esquivó o usó su escudo: ese golpe espera (e.duda).
+export const enLinea = {
+  suaves: (e, yo) => e.naves.filter((_, j) => j !== yo).map((v) => [v, 'x']),
+  oficiales: (previa, oficial) => [[previa, 'base', oficial.base]],
+};
+const ajena = (e, j) => Boolean(e.previa) && j !== e.previa - 1;
+
 export function crear(semilla, n) {
   const naves = Array.from({ length: n }, (_, j) => ({
     c: n === 1 ? 2 : Math.min(CARRILES - 1, Math.round(((j + 0.5) * CARRILES) / n - 0.5)), x: 0, casco: CASCO, escudo: 0, carga: 0, arma: (j * 5) % CADENCIA,
@@ -87,13 +95,16 @@ export function avanzar(e, acciones) {
   for (const r of e.rocas) {
     if (r.hp <= 0 || r.y < NAVE_Y - 26) continue;
     const aqui = r.y <= NAVE_Y + 20 ? e.naves.filter((v) => !v.averiada && v.c === r.c && Math.abs(v.x - xCarril(r.c)) < 30) : [];
+    if (e.previa && aqui.length && aqui.every((v) => ajena(e, e.naves.indexOf(v)))) { e.duda = true; r.duda = true; continue; }
     if (!aqui.length) {
       if (r.y < PISO_Y) continue;
+      if (r.duda) { r.hp = 0; continue; }
       r.hp = 0; e.base -= r.grande ? 3 : 1; e.eventos.push({ tipo: 'nodriza', c: r.c }); continue;
     }
     r.hp = 0;
     for (const v of aqui) {
       const j = e.naves.indexOf(v);
+      if (ajena(e, j)) { e.duda = true; continue; }
       if (v.escudo > 0) { e.puntos += 1; e.eventos.push({ tipo: 'bloqueo', j }); continue; }
       v.casco -= r.grande ? 2 : 1; v.golpe = 20; e.eventos.push({ tipo: 'golpe', j });
       if (v.casco <= 0) { v.casco = 0; v.averiada = true; v.reparando = 0; e.eventos.push({ tipo: 'averiada', j }); }
