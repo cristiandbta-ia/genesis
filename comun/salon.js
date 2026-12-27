@@ -25,7 +25,7 @@ const nombreDe = (id) => (juegoPorId(id) || MULTI.find((m) => m.id === id) || { 
 
 // ---------- Pestañas ----------
 const PESTANAS = ['genesis', 'reportar', 'incubadora', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'];
-const alAbrir = { tabla: () => { cargarTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarRepeticiones(); pintarVistas(); }, mercado: () => { const m = /^#mercado-(\w+)$/.exec(location.hash); abrirMercado(chips, ...(m ? [m[1]] : [])); }, perfil: () => abrirServicio(), incubadora: () => abrirIncubadora(chips) };
+const alAbrir = { tabla: () => { abrirTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarRepeticiones(); pintarVistas(); }, mercado: () => { const m = /^#mercado-(\w+)$/.exec(location.hash); abrirMercado(chips, ...(m ? [m[1]] : [])); }, perfil: () => abrirServicio(), incubadora: () => abrirIncubadora(chips) };
 // #perfil-libros abre el Perfil en ese servicio (los enlaces del mapa de la G).
 function mostrar() {
   const h = location.hash.slice(1); const sub = h.startsWith('perfil-') ? h.slice(7) : null;
@@ -155,6 +155,23 @@ function verPartida(t, f, juego) {
   ver.setAttribute('aria-label', `Ver la partida de ${t.tipo === 'personal' ? nombreDe(juego) : f.nombre_visible || 'Jugador'}`);
   return ver;
 }
+// El avatar y el nombre abren el perfil de esa cuenta. Sin «u» (cuentas de niño) se ven igual, sin enlace.
+function quienEs(f, clase, ...hijos) {
+  if (!f.u) return el('span', { className: clase }, ...hijos);
+  const a = el('a', { className: `${clase} abre-perfil`, href: `/jugador/?u=${f.u}` }, ...hijos);
+  a.addEventListener('click', () => { try { sessionStorage.setItem(VOLVER, JSON.stringify({ juego: tablaElegida, modo: modoTabla, cual: cualSemana, temporada: temporadaElegida, y: window.scrollY || 0 })); } catch (_) { /* sin memoria */ } });
+  return a;
+}
+// Al volver de un perfil, la Gran Tabla se abre donde la dejaste.
+const VOLVER = 'genesis.tabla';
+function dondeEstabas() {
+  let v = null; try { v = JSON.parse(sessionStorage.getItem(VOLVER)); sessionStorage.removeItem(VOLVER); } catch (_) { v = null; }
+  if (!v || !RANKEABLES.some((j) => j.id === v.juego) || !MODOS_TABLA.some((m) => m[0] === v.modo)) return 0;
+  tablaElegida = v.juego; modoTabla = v.modo; cualSemana = v.cual === 'pasada' ? 'pasada' : 'actual'; temporadaElegida = String(v.temporada || '');
+  const n = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  return n && n.type === 'back_forward' ? Number(v.y) || 0 : 0;
+}
+async function abrirTabla() { const y = dondeEstabas(); await cargarTabla(); if (y) window.scrollTo(0, y); }
 function miNombre() { const s = cuenta.actual(); return (s && s.perfil && s.perfil.nombre) || null; }
 function filasTabla(c, t, vacio) {
   c.textContent = '';
@@ -184,8 +201,8 @@ function filasTabla(c, t, vacio) {
       const juego = f.juego || t.juego; const esMio = yo && f.nombre_visible === yo; if (esMio) mio = { pos: i + 1, f };
       const puntos = el('span', { className: 'podio-puntos', textContent: cifra(f.puntos) }); puntos.style.setProperty('--n', String(cifra(f.puntos).length));
       const lugar = el('div', { className: `podio-lugar lugar-${i + 1}${esMio ? ' mia' : ''}` },
-        el('span', { className: 'podio-cara' }, avatar(nombre(f, juego)), el('span', { className: 'podio-puesto', textContent: `${i + 1}º` })),
-        el('strong', { className: 'podio-nombre', textContent: nombre(f, juego) }), puntos);
+        quienEs(f, 'podio-quien', el('span', { className: 'podio-cara' }, avatar(nombre(f, juego)), el('span', { className: 'podio-puesto', textContent: `${i + 1}º` })),
+          el('strong', { className: 'podio-nombre', textContent: nombre(f, juego) })), puntos);
       if (etiqueta(f)) lugar.append(el('span', { className: 'podio-titulo', textContent: etiqueta(f) }));
       if (fecha(f, juego)) lugar.append(el('span', { className: 'podio-meta', textContent: fecha(f, juego) }));
       const pie = el('span', { className: 'podio-pie' });
@@ -206,8 +223,8 @@ function filasTabla(c, t, vacio) {
     const puntos = el('span', { className: 'rank-puntos', textContent: cifra(f.puntos) }); puntos.style.setProperty('--n', String(cifra(f.puntos).length));
     const li = el('li', { className: `rank-fila${esMio ? ' mia' : ''}` });
     if (!personal) li.append(el('span', { className: 'rank-pos', textContent: String(i + 1) }));
-    li.append(avatar(nombre(f, juego), personal ? juego : null),
-      el('span', { className: 'rank-quien' }, el('strong', { textContent: nombre(f, juego) }), detalle.length ? el('small', {}, ...detalle.map((x) => el('span', { textContent: x }))) : ''), puntos);
+    li.append(quienEs(f, 'rank-jugador', avatar(nombre(f, juego), personal ? juego : null),
+      el('span', { className: 'rank-quien' }, el('strong', { textContent: nombre(f, juego) }), detalle.length ? el('small', {}, ...detalle.map((x) => el('span', { textContent: x }))) : '')), puntos);
     const ver = verPartida(t, f, juego); if (ver) li.append(ver);
     const premio = premioCifras(f.premio, 'rank-premio'); if (premio) li.append(premio);
     lista.append(li);
