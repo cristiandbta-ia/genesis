@@ -357,6 +357,7 @@ import { tarjetaGamer } from './comun/perfil-gamer.js';
 const q=new URLSearchParams(location.search);
 if(q.has('perfil')){const p=window.MUESTRA;
 location.hash='#perfil';const c=document.getElementById('perfil-gamer');const pon=()=>{c.textContent='';const a=document.createElement('div');a.innerHTML='<div class="acciones"><a class="boton secundario">Ver mi perfil público</a></div>';c.append(tarjetaGamer(p,{propio:true,acciones:a}));c.classList.remove('oculto')};pon();setTimeout(pon,900);
+if(q.has('eq'))setTimeout(()=>{const s=document.getElementById('servicios');const e=s.lastChild.cloneNode(true);e.lastChild.textContent='Equipo';s.append(e)},1100);
 setTimeout(()=>{const b=q.get('y');if(b)scrollTo(0,+b)},1300)}
 if(q.has('g')){location.hash='#genesis'}
 if(q.has('sec')){location.hash='#'+q.get('sec').replace('~','-')}

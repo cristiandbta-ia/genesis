@@ -27,7 +27,7 @@ const ESPADA = '<svg viewBox="0 0 54 168" aria-hidden="true"><path d="M27 3 L36 
 // Destellos en píxeles alrededor del avatar: cruz grande dorada o jade y punto chico.
 const cruz = (x, y, c) => `<path d="M${x + 2} ${y}h2v2h2v2h-2v2h-2v-2h-2v-2h2z" fill="var(${c})"/>`;
 const punto = (x, y, c) => `<path d="M${x} ${y}h2v2h-2z" fill="var(${c})"/>`;
-const DESTELLOS = `<svg viewBox="0 0 120 140" shape-rendering="crispEdges" aria-hidden="true">${cruz(18, 22, '--p-3')}${cruz(98, 18, '--p-2')}${cruz(103, 78, '--p-3')}${cruz(10, 84, '--p-2')}${punto(32, 10, '--p-2')}${punto(90, 8, '--p-3')}${punto(8, 58, '--p-3')}${punto(112, 52, '--p-2')}</svg>`;
+const DESTELLOS = `<svg viewBox="0 0 120 140" shape-rendering="crispEdges" aria-hidden="true">${cruz(18, 22, '--p-3')}${cruz(96, 18, '--p-2')}${cruz(100, 78, '--p-3')}${cruz(16, 84, '--p-2')}${punto(32, 10, '--p-2')}${punto(90, 8, '--p-3')}${punto(16, 56, '--p-3')}${punto(104, 48, '--p-2')}</svg>`;
 const VARITA = '<svg class="relleno" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 1h2v3h2v2h3v2h-3v2H8v3H6v-3H4V8H1V6h3V4h2z"/></svg>';
 const PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7-4.5z" fill="currentColor"/></svg>';
 const BOLSA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';
