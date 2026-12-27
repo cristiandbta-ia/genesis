@@ -24,8 +24,8 @@ const CAPAS = {
   cuello: (c) => { const p = tonosPiel(c.piel); return `<path d="M101 160H139V204Q120 216 101 204Z" fill="${p.base}" stroke="${p.linea}" stroke-width="4" ${L}/><path d="M103 166Q120 186 137 166V186Q120 200 103 184Z" fill="${p.media}"/>`; },
 
   ropa: (c, u) => { const r = tonos(c.ropa); return `
-<clipPath id="${u}r"><path d="M20 284C21 246 34 220 74 206C92 200 148 200 166 206C206 220 219 246 220 284Z"/></clipPath>
-<path d="M20 284C21 246 34 220 74 206C92 200 148 200 166 206C206 220 219 246 220 284Z" fill="${r.base}"/>
+<clipPath id="${u}r"><path d="M33 284C33 248 43 222 76 206C94 200 146 200 164 206C197 222 207 248 207 284Z"/></clipPath>
+<path d="M33 284C33 248 43 222 76 206C94 200 146 200 164 206C197 222 207 248 207 284Z" fill="${r.base}"/>
 <g clip-path="url(#${u}r)">
 <path d="M14 290C20 246 36 224 60 214C46 236 44 262 46 290Z" fill="${r.luz}" opacity=".5"/>
 <path d="M226 290C224 246 206 220 160 206C178 226 186 250 184 290Z" fill="${r.media}"/>
@@ -33,14 +33,14 @@ const CAPAS = {
 <path d="M186 290C188 264 186 246 176 230C178 252 172 272 166 290Z" fill="${r.sombra}"/>
 <path d="M120 236L102 290H138Z" fill="${r.sombra}"/>
 <path d="M84 232C90 250 92 270 90 290M152 234C148 252 146 270 148 290" stroke="${r.sombra}" stroke-width="3" fill="none" ${L}/>
-<path d="M36 252C33 262 32 272 32 284" stroke="${r.luz}" stroke-width="3" fill="none" ${L}/>
-<path d="M210 246C215 258 217 270 217 284" stroke="${CORAL}" stroke-width="5" fill="none" opacity=".55" ${L}/>
+<path d="M46 250C43 260 42 270 42 284" stroke="${r.luz}" stroke-width="3" fill="none" ${L}/>
+<path d="M198 246C202 258 204 270 204 284" stroke="${CORAL}" stroke-width="5" fill="none" opacity=".55" ${L}/>
 <path d="M119 236C112 254 106 272 102 290M121 236C128 254 134 272 138 290" stroke="${ORO.base}" stroke-width="4.5" fill="none" ${L}/>
 <path d="M115 244C109 260 104 274 100 290" stroke="${ORO.luz}" stroke-width="1.6" fill="none" ${L}/>
-${destello(48, 266, 6, ORO.luz)}${destello(80, 262, 4, JADE, 0.9)}${destello(162, 256, 5, ORO.luz)}${destello(198, 268, 5, JADE, 0.9)}
-<circle cx="64" cy="246" r="1.8" fill="${r.luz}"/><circle cx="176" cy="276" r="1.8" fill="${r.luz}"/><circle cx="188" cy="246" r="1.6" fill="${r.luz}"/>
+${destello(57, 264, 6, ORO.luz)}${destello(84, 270, 4, JADE, 0.9)}${destello(162, 256, 5, ORO.luz)}${destello(191, 268, 5, JADE, 0.9)}
+<circle cx="68" cy="242" r="1.8" fill="${r.luz}"/><circle cx="176" cy="276" r="1.8" fill="${r.luz}"/><circle cx="188" cy="246" r="1.6" fill="${r.luz}"/>
 </g>
-<path d="M20 284C21 246 34 220 74 206M220 284C219 246 206 220 166 206" fill="none" stroke="${r.linea}" stroke-width="4.5" ${L}/>
+<path d="M33 284C33 248 43 222 76 206M207 284C207 248 197 222 164 206" fill="none" stroke="${r.linea}" stroke-width="4.5" ${L}/>
 <path d="M68 200C66 186 80 176 98 178C96 194 106 208 120 214C134 208 144 194 142 178C160 176 174 186 172 200C174 220 150 236 120 242C90 236 66 220 68 200Z" fill="${r.base}" stroke="${r.linea}" stroke-width="4.5" ${L}/>
 <path d="M74 194C74 186 84 181 95 182C94 200 104 214 119 221C100 222 78 212 74 194Z" fill="${r.luz}" opacity=".55"/>
 <path d="M145 182C156 181 166 186 167 196C168 214 146 228 121 236V221C137 214 147 200 145 182Z" fill="${r.media}"/>
@@ -95,7 +95,7 @@ ${destello(48, 266, 6, ORO.luz)}${destello(80, 262, 4, JADE, 0.9)}${destello(162
     return `<path d="M76 127L66 125M164 127L174 125" stroke="${m.linea}" stroke-width="6.500" ${L}/><path d="M76 127L66 125M164 127L174 125" stroke="${m.base}" stroke-width="2.600" ${L}/>${aro(97)}${aro(143)}<path d="M116.500 125Q120 121 123.500 125" stroke="${m.linea}" stroke-width="7" fill="none" ${L}/><path d="M116.500 125Q120 121 123.500 125" stroke="${m.base}" stroke-width="3" fill="none" ${L}/>`; },
 
   gorro: (c, u) => { const g = tonos(c.gorro); const copa = 'M178 90C170 66 160 42 140 22C130 12 116 6 102 9C88 12 78 22 64 25C70 36 84 38 95 34C92 54 74 72 62 90C96 100 144 100 178 90Z'; const ala = 'M12 108C24 86 60 80 74 80C104 90 136 90 166 80C180 80 216 86 228 108C231 116 222 119 212 115C186 104 154 100 120 100C86 100 54 104 28 115C18 119 9 116 12 108Z';
-    return `<path d="M34 112C62 97 178 97 206 112C184 116 152 108 120 106C88 108 56 116 34 112Z" fill="${g.linea}"/>
+    return `<g transform="matrix(.93 0 0 1 8.4 0)"><path d="M34 112C62 97 178 97 206 112C184 116 152 108 120 106C88 108 56 116 34 112Z" fill="${g.linea}"/>
 <clipPath id="${u}k"><path d="${copa}"/></clipPath><path d="${copa}" fill="${g.base}"/>
 <g clip-path="url(#${u}k)"><path d="M184 94C172 62 160 40 138 20C128 12 120 8 108 8C130 24 142 50 146 96Z" fill="${g.media}"/><path d="M184 94C174 66 164 46 150 30C158 52 160 74 160 96Z" fill="${g.sombra}"/>
 <path d="M66 88C80 70 94 54 98 36C104 34 106 30 108 26C112 48 98 70 84 90Z" fill="${g.luz}" opacity=".6"/><path d="M95 34C104 30 110 24 112 16M98 52C108 52 120 46 126 36M150 60C142 62 136 60 130 54" stroke="${g.sombra}" stroke-width="3" fill="none" ${L}/>
@@ -106,7 +106,7 @@ ${destello(48, 266, 6, ORO.luz)}${destello(80, 262, 4, JADE, 0.9)}${destello(162
 <path d="${ala}" fill="none" stroke="${g.linea}" stroke-width="4.500" ${L}/>
 <path d="${estrella(117, 51, 15, -6)}" fill="${ORO.base}" stroke="${ORO.linea}" stroke-width="4" ${L}/><path d="M116 38L120 47L112 56L105 47L113 46Z" fill="${ORO.luz}"/>
 ${destello(90, 60, 4, ORO.luz)}${destello(146, 46, 4, JADE, 0.95)}<circle cx="134" cy="30" r="1.700" fill="${g.luz}"/><circle cx="104" cy="24" r="1.700" fill="${g.luz}"/>
-<path d="M65 27V40" stroke="${ORO.linea}" stroke-width="4" ${L}/><path d="M65 27V40" stroke="${ORO.base}" stroke-width="1.800" ${L}/><path d="M69 39A11 11 0 1 0 75 57A9 9 0 0 1 69 39Z" fill="${JADE}" stroke="${tonos(JADE).linea}" stroke-width="3" ${L}/>`; },
+<path d="M65 27V40" stroke="${ORO.linea}" stroke-width="4" ${L}/><path d="M65 27V40" stroke="${ORO.base}" stroke-width="1.800" ${L}/><path d="M69 39A11 11 0 1 0 75 57A9 9 0 0 1 69 39Z" fill="${JADE}" stroke="${tonos(JADE).linea}" stroke-width="3" ${L}/></g>`; },
 };
 export const ORDEN = ['brillo', 'peloAtras', 'cuello', 'ropa', 'dije', 'cara', 'ojos', 'peloFrente', 'lentes', 'gorro'];
 export const COLORES = { piel: '#FFD3AE', pelo: '#7A4526', ojos: '#C9742C', gorro: '#7650B8', ropa: '#6A46AC', dije: '#63D4AA', lentes: '#4B3560', brillo: '#FF3DCB' };
