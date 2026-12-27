@@ -11,14 +11,18 @@ const el = (tag, props = {}, ...hijos) => {
   return n;
 };
 
-export function abrirEditorAvatar(actual, id, alGuardar = () => {}) {
+// viva: tu avatar en 3D (comun/perfil3d/escena.js), si está puesto en el Perfil; se ve junto al dibujo mientras lo cambias.
+export function abrirEditorAvatar(actual, id, alGuardar = () => {}, viva = null) {
   if (document.querySelector('.avatar-editor')) return;
   let cfg = normalizar(actual, id);
-  const vista = el('div', { className: 'avatar-vista' });
+  const dibujo = el('div', { className: 'avatar-plano' });
+  const vista = el('div', { className: 'avatar-vista' }, dibujo);
+  let puesto = null; // lo que la figura en 3D trae puesto
   const filas = el('div', { className: 'avatar-filas' });
   const aviso = el('p', { className: 'sub', role: 'status' });
   const pintar = () => {
-    vista.innerHTML = avatarSVG(cfg, id);
+    dibujo.innerHTML = avatarSVG(cfg, id);
+    if (viva && puesto !== cfg) { puesto = cfg; viva.viste(cfg, id); }
     filas.textContent = '';
     for (const parte of PARTES) {
       const fila = el('div', { className: 'avatar-fila' }, el('p', { className: 'etiqueta', textContent: parte.nombre.toUpperCase() }));
@@ -51,9 +55,9 @@ export function abrirEditorAvatar(actual, id, alGuardar = () => {}) {
     el('div', { className: 'avatar-panel tarjeta' },
       el('p', { className: 'etiqueta', textContent: 'CAMBIAR AVATAR' }), vista, filas,
       el('div', { className: 'acciones' }, azar, cancelar, guardar), aviso));
-  const cerrar = () => capa.remove();
+  const cerrar = (final = actual) => { if (viva) { viva.devuelve(); viva.viste(final, id); } capa.remove(); };
   azar.addEventListener('click', () => { cfg = normalizar(alAzar(), id); pintar(); });
-  cancelar.addEventListener('click', cerrar);
+  cancelar.addEventListener('click', () => cerrar());
   capa.addEventListener('click', (ev) => { if (ev.target === capa) cerrar(); });
   guardar.addEventListener('click', async () => {
     guardar.disabled = true; aviso.textContent = 'Guardando…';
@@ -61,11 +65,12 @@ export function abrirEditorAvatar(actual, id, alGuardar = () => {}) {
       const r = await fetch('/api/progreso', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ accion: 'avatar', avatar: cfg }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo guardar. Inténtalo de nuevo.');
-      alGuardar(j.avatar); cerrar();
+      alGuardar(j.avatar); cerrar(j.avatar);
     } catch (err) { aviso.textContent = err.message; guardar.disabled = false; }
   });
-  pintar();
   document.body.append(capa);
+  if (viva) viva.presta(vista);
+  pintar();
   guardar.focus({ preventScroll: true }); capa.querySelector('.avatar-panel').scrollTop = 0;
 }
 

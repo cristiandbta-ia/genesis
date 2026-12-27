@@ -143,3 +143,35 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .amigos-aviso:empty{display:none}
 .cara-mini{display:block;width:48px;height:48px;border:1px solid var(--linea);border-radius:11px;background:var(--hondo);overflow:hidden}
 .cara-mini svg{display:block;width:62px;height:72px;margin:-1px 0 0 -8px}
+
+/* Perfil en 3D (comun/perfil3d): tu avatar de cuerpo entero sobre su escena y la muestra de arma y mascota. Sin 3D no cambia nada. */
+.hogar-3d{position:relative;isolation:isolate}
+main.hogar-3d,main:has(.hogar-3d){overflow-x:clip}
+.con-3d .gamer-avatar svg{opacity:0}
+.con-3d .gamer-avatar,.avatar-prestado{background:radial-gradient(closest-side,color-mix(in srgb,var(--brillo) 46%,transparent),color-mix(in srgb,var(--brillo) 15%,transparent) 60%,transparent)}
+.avatar-3d{position:absolute;z-index:1;touch-action:pan-y;cursor:grab}
+.mascota-3d,.estrella-3d,.efecto-3d{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+.mascota-3d{will-change:transform}
+.estrella-3d{width:28px;height:28px}
+.efecto-3d{z-index:4;font:400 15px/1 Silkscreen,monospace;color:#D9C8F5}
+.efecto-3d svg,.estrella-3d svg{display:block}
+.gamer-arma.muestra{position:relative}
+.gamer-arma.muestra canvas{max-width:100%;max-height:100%}
+.gamer-arma.muestra span{position:absolute;bottom:0;font-size:11px;color:var(--suave)}
+.muestra-3d{margin-top:10px;text-align:left}
+.gamer-caja.muestra-3d .etiqueta{margin:0}
+.muestra-nota{margin:2px 0 8px;font-size:13px}
+.muestra-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.muestra-dos>div{display:grid;grid-template-columns:clamp(46px,12vw,64px) minmax(0,1fr);gap:7px 9px;align-items:center}
+.muestra-dos>div+div{border-left:1px solid var(--linea);padding-left:12px}
+.muestra-dos canvas{display:block;width:100%;aspect-ratio:1;border:1px solid var(--linea);border-radius:10px;background:var(--hondo)}
+.muestra-dos strong,.muestra-dos .sub{display:block;line-height:1.2}
+.muestra-dos .sub{margin-top:2px;font-size:13px}
+.muestra-dos .boton,.muestra-actos .boton{margin:0;min-height:40px}
+.muestra-dos .boton{grid-column:1/-1}
+.muestra-actos{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.muestra-actos[hidden]{display:none}
+.muestra-actos .boton{flex:1 1 104px}
+.muestra-ahora{margin:8px 0 0;font-size:13px;min-height:1.3em}
+.avatar-plano{display:contents}
+.avatar-prestado{position:relative;flex:0 1 44%;height:100%}

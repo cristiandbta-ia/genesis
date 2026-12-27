@@ -59,11 +59,25 @@ const vitrina = (p, editable = false) => {
       boton(VARITA, 'Cambiar avatar', 'Cambiar avatar', () => abrirEditorAvatar(p.avatar, p.id, (nuevo) => {
         p.avatar = nuevo;
         document.querySelectorAll('.gamer-avatar').forEach((x) => { x.innerHTML = avatarSVG(nuevo, p.id); });
-      })), boton(ESPADA_ICONO, '', 'Editar arma', editar('arma')))
+      }, viva)), boton(ESPADA_ICONO, '', 'Editar arma', editar('arma')))
     : null;
-  return el('div', { className: 'gamer-vitrina' }, cuarto, ...(pies ? [pies] : []));
+  const caja = el('div', { className: 'gamer-vitrina' }, cuarto, ...(pies ? [pies] : []));
+  poner3D(caja, p, editable);
+  return caja;
 };
 const fechaCorta = (f) => new Date(`${f}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+
+// Tu avatar en 3D (comun/perfil3d): llega después, encima del dibujo plano. Sin WebGL 2 o con ahorro de datos se queda el dibujo.
+let viva = null;
+function poner3D(caja, p, mia) {
+  if (typeof WebGL2RenderingContext === 'undefined' || typeof IntersectionObserver === 'undefined' || navigator.connection?.saveData) return;
+  const ojo = new IntersectionObserver((v) => {
+    if (!v.some((x) => x.isIntersecting)) return;
+    ojo.disconnect();
+    import('./perfil3d/escena.js').then((m) => m.montar(caja, { avatar: p.avatar, id: p.id, propio: mia })).then((x) => { viva = x; }).catch(() => {});
+  });
+  ojo.observe(caja);
+}
 
 const juegoDe = (id) => [...JUEGOS, ...MULTI].find((j) => j.id === id);
 const enlaceJuego = (id) => (MULTI.some((m) => m.id === id) ? `/multi/${id}/` : `/juegos/${id}/`);
