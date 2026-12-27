@@ -19,7 +19,7 @@ const VACIO = {
 };
 export function haceCuanto(f, ahora = new Date()) {
   const dia = (d) => Math.floor((d.getTime() - d.getTimezoneOffset() * 60e3) / 864e5); const x = new Date(f); const n = dia(ahora) - dia(x);
-  if (n <= 0) return 'hoy'; if (n === 1) return 'ayer'; if (n < 7) return `hace ${n} días`;
+  if (n <= 0) return 'hoy'; if (n === 1) return 'ayer'; if (n < 7) return `hace\u00a0${n}\u00a0días`;
   return x.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 }
 const DUELO = '<svg viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 1h2v1h1v1h1v1h1v1h2V4h1V3h1V2h1V1h2v2h-1v1h-1v1h-1v1H9v2h1v1h1V8h2v2h-1v1h1v2h-2v-1h-1v1H8v-2h1v-1H8V9H6v1H5v1h1v2H4v-1H3v1H1v-2h1v-1H1V8h2v1h1V8h1V6H4V5H3V4H2V3H1z" fill="currentColor"/></svg>';

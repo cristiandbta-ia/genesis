@@ -101,9 +101,9 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 /* El nombre va en Rubik: en letra de píxeles, el 2 de PLAYER2 se lee como Z. */
 .gamer-nombre{font:800 min(42px,calc((var(--v) - 76px)/(var(--n,8)*.68)))/1 var(--texto);letter-spacing:0;color:var(--tinta);text-shadow:none}
 .gamer-stats{gap:0;margin-top:9px;border:1px solid var(--linea);border-radius:12px;background:var(--hondo);overflow:hidden}
-.gamer-stats>*{border:0;border-radius:0;background:none;padding:6px 2px 5px}
-.gamer-stats>*:not(:nth-child(3n+1)){box-shadow:-1px 0 var(--linea)}
-.gamer-stats>*:nth-child(n+4){border-top:1px solid var(--linea)}
+.gamer-stats>div,.gamer-stats>button{border:0;border-radius:0;background:none;padding:6px 2px 5px}
+.gamer-stats>div:not(:nth-child(3n+1)),.gamer-stats>button:not(:nth-child(3n+1)){box-shadow:-1px 0 var(--linea)}
+.gamer-stats>div:nth-child(n+4),.gamer-stats>button:nth-child(n+4){border-top:1px solid var(--linea)}
 .gamer-stats b{font-size:22px}
 .gamer-rol{margin-top:4px}
 .gamer-frase{margin-top:3px;color:var(--p-3)}
