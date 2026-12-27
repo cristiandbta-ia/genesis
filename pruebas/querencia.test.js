@@ -84,3 +84,10 @@ assert.match(juego, /if \(S\.granja\) R\.guardar\(/, 'con nombre guarda en su es
 assert.match(juego, /openSheet\('Mis granjas'/, 'menú Mis granjas');
 console.log('querencia: Mis granjas OK (5 espacios, 30 días, nombre al 1:30)');
 
+
+// La fila de semillas se puede deslizar hasta la primera (trigo): centrar con justify-content deja
+// las primeras fuera del alcance en iPad con un Safari que no entiende «safe center».
+const pagina = readFileSync(new URL('../multi/querencia/index.html', import.meta.url), 'utf8');
+for (const [, regla] of pagina.matchAll(/#tray\{([^}]*)\}/g)) assert.doesNotMatch(regla, /justify-content:[^;]*center/, 'la fila de semillas no se centra con justify-content');
+assert.match(pagina, /#tray>:first-child\{margin-left:auto\}/, 'la fila de semillas se centra con márgenes');
+console.log('querencia: la fila de semillas llega a la primera OK');
