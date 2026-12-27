@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Prueba de concepto · Avatar · Genesis</title>
+<title>Lámina de avatares · Genesis</title>
 <meta name="theme-color" content="#5B3A8C">
 <link rel="icon" href="comun/img/icono.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,52 +13,38 @@
 <link rel="stylesheet" href="comun/identidad.css">
 <style>
 .pc-nota{margin:0;color:var(--suave);font-size:14px}
-.pc-botones{display:flex;flex-wrap:wrap;gap:8px}
-.pc-botones .chip[aria-pressed=true]{border-color:var(--p-2);background:var(--caja);color:var(--p-2)}
-.pc-chico{list-style:none;margin:0;padding:0;display:grid}
-.pc-chico li{display:grid;grid-template-columns:24px 44px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--linea)}
-.pc-chico li:last-child{border:0}
-.pc-chico .cara{width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--hondo)}
-.pc-chico svg{display:block;width:100%;height:100%}
-.pc-chico b{color:var(--tinta)}
+.pc-rejilla{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.pc-rejilla li{display:grid;gap:4px;justify-items:center;text-align:center;font-size:13px;color:var(--tinta)}
+.pc-rejilla svg{display:block;width:100%;height:auto;border-radius:12px;background:var(--hondo)}
+.pc-chico{display:flex;flex-wrap:wrap;gap:8px}
+.pc-chico svg{width:44px;height:52px;border-radius:10px;background:var(--hondo)}
 </style>
 <style>::-webkit-scrollbar{display:none}</style><script>setTimeout(()=>scrollTo(0,+(new URLSearchParams(location.search).get("y")||0)),1200)</script></head>
 <body>
 <main>
-<h1 class="titulo-pestana">Prueba de concepto: avatar</h1>
-<p class="pc-nota">Un solo avatar, para decidir el estilo. Los datos son de ejemplo.</p>
-<div class="pc-botones" id="controles"></div>
-<div id="tarjeta" inert></div>
-<section class="tarjeta">
-<p class="etiqueta">EN CHICO</p>
-<p class="pc-nota">Al tamaño de una fila de la Gran Tabla, que hoy no muestra avatares.</p>
-<ol class="pc-chico" id="chico"></ol>
-</section>
+<h1 class="titulo-pestana">Avatares nuevos</h1>
+<p class="pc-nota">Las 37 piezas y varias mezclas. Son ejemplos, no cuentas de jugadores.</p>
+<button type="button" class="boton" id="abrir">Probar Cambiar avatar</button>
+<div id="lamina" style="display:grid;gap:14px"></div>
 </main>
 <script type="module">
-import { tarjetaGamer } from './comun/perfil-gamer.js';
-import { avatarSVG } from './comun/avatar.js';
-import { magoSVG } from './mago.js';
-const q = new URLSearchParams(location.search);
-const actual = { piel: 0, cara: 5, cabello: 0, cabelloColor: 1, sombrero: 5, sombreroColor: 0, cuello: 2, cuelloColor: 5, ropa: 0, ropaColor: 0, luz: 2 };
-const p = { id: 'ejemplo', nombre: 'PLAYER2', nivel: 21, titulo: 'fundador', elite: 'A', rol: 'escritor', personaje: 'Árbol sabio', bio: 'A rockear', insignias: 46, mejorRacha: 3, fama: 10, fans: 0, siguiendo: 0, avatar: actual, decoracion: [], arma: null, jugando: { id: 'querencia' }, activoHoy: true, partidas: 120, desde: '2026-12-12', juegos: [], actividad: [], intereses: [], redes: [] };
-const OTROS = { gorro: '#2C6E8F', ropa: '#C24D3C', piel: '#9A6240', pelo: '#2A1B3A', dije: '#FF8463', brillo: '#2EE6E6' };
-const estado = { nuevo: !q.has('actual'), gorro: !q.has('singorro'), lentes: !q.has('sinlentes'), otros: q.has('otros') };
-const caja = document.getElementById('tarjeta'); const t = tarjetaGamer(p, { propio: true }); t.querySelector('.gamer-centro').remove(); caja.append(t);
-const opciones = () => ({ quitar: [estado.gorro ? '' : 'gorro', estado.lentes ? '' : 'lentes'], colores: estado.otros ? OTROS : {} });
-const viejo = () => avatarSVG({ ...actual, sombrero: estado.gorro ? 5 : 0, cara: estado.lentes ? 5 : 0, ...(estado.otros ? { piel: 5, cabelloColor: 0, sombreroColor: 8, ropaColor: 7, luz: 3 } : {}) }, 'ejemplo');
-const BOTONES = [['nuevo', 'Avatar nuevo'], ['gorro', 'Gorro'], ['lentes', 'Lentes'], ['otros', 'Otros colores']];
-function pintar() {
-  document.querySelector('.gamer-avatar').innerHTML = estado.nuevo ? magoSVG(opciones()) : viejo();
-  const chico = document.getElementById('chico'); chico.textContent = '';
-  [['PLAYER2', opciones()], ['Sin gorro', { ...opciones(), quitar: ['gorro'] }], ['Otros colores', { colores: OTROS }]].forEach(([nombre, o], i) => {
-    const li = document.createElement('li'); li.innerHTML = `<span class="rank-pos">${i + 1}</span><span class="cara"></span><b></b><span class="pc-nota">1,${980 - i * 173}</span>`;
-    li.querySelector('.cara').innerHTML = magoSVG({ ...o, busto: true }); li.querySelector('b').textContent = nombre; chico.append(li);
-  });
-  const c = document.getElementById('controles'); c.textContent = '';
-  for (const [k, texto] of BOTONES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = texto; b.setAttribute('aria-pressed', String(estado[k])); b.addEventListener('click', () => { estado[k] = !estado[k]; pintar(); }); c.append(b); }
+import { avatarSVG, PARTES, alAzar } from './comun/avatar.js';
+import { abrirEditorAvatar } from './comun/avatar-editor.js';
+const base = { piel: 1, cara: 0, cabello: 0, cabelloColor: 1, sombrero: 0, sombreroColor: 7, cuello: 0, cuelloColor: 3, ropa: 0, ropaColor: 0, luz: 2 };
+const lamina = document.getElementById('lamina');
+const seccion = (titulo, clase) => { const s = document.createElement('section'); s.className = 'tarjeta'; s.innerHTML = '<p class="etiqueta"></p>'; s.firstChild.textContent = titulo; const l = document.createElement(clase === 'pc-chico' ? 'div' : 'ul'); l.className = clase; s.append(l); lamina.append(s); return l; };
+for (const parte of PARTES.filter((x) => x.estilos)) {
+  const l = seccion(parte.nombre.toUpperCase(), 'pc-rejilla');
+  parte.estilos.forEach((nombre, k) => { const li = document.createElement('li'); li.innerHTML = avatarSVG({ ...base, [parte.estilo]: k }); li.append(nombre); l.append(li); });
 }
-pintar();
+// Mezclas siempre iguales: un generador con semilla fija.
+let n = 11; const azar = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+const mezclas = Array.from({ length: 24 }, () => alAzar(azar));
+const grande = seccion('MEZCLAS', 'pc-rejilla'); for (const m of mezclas) { const li = document.createElement('li'); li.innerHTML = avatarSVG(m); grande.append(li); }
+seccion('EN CHICO', 'pc-chico').innerHTML = mezclas.map((m) => avatarSVG(m)).join('');
+const abrir = () => abrirEditorAvatar({ ...base, sombrero: 5, cara: 5, cuello: 2 }, 'ejemplo');
+document.getElementById('abrir').addEventListener('click', abrir);
+if (new URLSearchParams(location.search).has('editor')) abrir();
 </script>
 </body>
 </html>
