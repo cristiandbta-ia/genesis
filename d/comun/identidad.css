@@ -47,7 +47,7 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 #ultimos-caja>.etiqueta{margin-bottom:12px}
 .tarjeta.reto{gap:10px;padding:18px 16px}
 #reto-texto{color:var(--suave)}
-.elegir-dorada{gap:7px}
+.elegir-dorada{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
 .elegir-dorada:empty{display:none}
 .mini{position:relative;gap:6px;cursor:pointer}
 .mini input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -91,3 +91,4 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .gamer-ahora{border-color:var(--linea);background:var(--hondo)}
 .gamer-caja{background:color-mix(in srgb,var(--fondo) 45%,transparent)}
 @media (max-width:374px){.barra{gap:8px;padding:8px 10px}.hud{gap:3px 8px;padding:5px 8px 4px}.mini{font-size:11px}.elegir-dorada{gap:5px}}
+@media (max-width:339px){.tarjeta.reto{padding:16px 11px}.reto .etiqueta{font-size:15px}.mini{font-size:10px}.elegir-dorada{gap:4px}}
