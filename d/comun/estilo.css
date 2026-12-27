@@ -82,7 +82,6 @@ nav.menu a.activo{color:var(--a1)}
 .mini .portada{height:auto;aspect-ratio:1;border:2px solid var(--oro-moneda,#FFD84A);border-radius:8px}
 .mini:hover .portada,.mini:focus-visible .portada{box-shadow:0 0 12px rgba(255,216,74,.6)}
 .maquina .costo.dorada-si{color:var(--a2)}
-.servicios .chip{font-size:13px}
 .servicio{display:flex;flex-direction:column;gap:14px}
 .libro{display:flex;gap:14px;align-items:center;padding:6px 0}
 .libro svg{flex:none}
@@ -209,8 +208,12 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .estado{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;vertical-align:2px;border:1.5px solid currentColor}
 .estado.listo{color:#5BE37D}.estado.obra{color:var(--a3)}.estado.pronto{color:var(--suave)}.estado.prueba{color:var(--a2)}.estado.equipo{color:var(--a1)}
 /* Secciones del Perfil: todas a la vista en el teléfono (cuadrícula, sin deslizar) */
-.chips.servicios{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;overflow:visible}
-.servicios .chip{padding:0 6px;font-size:12.5px;text-align:center}
+/* Menú del Perfil: un ícono y su nombre por sección. Cuatro por renglón en teléfonos angostos, uno solo desde 480 px. */
+.chips.servicios{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--linea);border-radius:12px;background:var(--hondo,#160c29);overflow:visible}
+.servicios .chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:50px;padding:5px 0 4px;border:2px solid transparent;border-radius:9px;font-size:11.5px;line-height:1.1;color:var(--suave)}
+.servicio-ico svg{display:block;height:20px;width:auto}
+@media (min-width:480px){.chips.servicios{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px}.servicio-ico svg{height:24px}}
+@media (min-width:700px){.servicios .chip{font-size:13px;min-height:58px}}
 /* Incubadora */
 .proyecto-fila{display:block;padding:10px 2px;border-bottom:1px solid var(--linea);color:var(--tinta);text-decoration:none;line-height:1.35}
 .proyecto-fila:last-child{border-bottom:0}
@@ -425,37 +428,36 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .gamer-nombre{margin:0;font-family:'Silkscreen',monospace;font-size:min(30px,calc((var(--v) - 72px) / (var(--n,8) * .8)));line-height:1.1;color:var(--a1);text-shadow:0 0 10px var(--a1);word-break:break-word}
 .gamer-rol{margin:6px 0 0;font-size:15px;color:var(--a2);font-weight:600}
 .gamer-frase{margin:6px auto 0;max-width:30ch;font-style:italic;color:var(--tinta);font-size:15px}
-/* Tu salón: repisa a la izquierda, avatar al centro y arma a la derecha, los tres parados en el mismo piso.
-   Las medidas salen del ancho del teléfono: --rep y --arm son las columnas de los lados y --alto la altura de los muebles. */
-.gamer-escena{--rep:calc(var(--v) * .27);--arm:calc(var(--v) * .19);--alto:calc(var(--v) * .56);position:relative;margin:14px -16px 0;border-block:2px solid var(--linea);background:linear-gradient(180deg,#24143f,#3a2168)}
-.gamer-letrero{position:relative;z-index:1;padding:12px 12px 10px}
-.gamer-letrero-titulo{margin:0;font-family:'Silkscreen',monospace;font-size:15px;line-height:1.3;color:var(--tinta);text-shadow:0 0 8px var(--a1);overflow-wrap:anywhere}
-.gamer-letrero-sub{margin:3px 0 0;font-size:13px;color:var(--suave)}
+/* Tu escena: repisa a la izquierda, avatar al centro (lo más grande) y arma a la derecha, sin caja de fondo.
+   Las medidas salen del ancho del teléfono: --lado son las columnas de los lados. */
+.gamer-escena{--lado:calc(var(--v) * .23);position:relative;margin:4px -8px 0}
 .gamer-vitrina{position:relative}
-.gamer-cuarto,.gamer-pies{display:grid;grid-template-columns:var(--rep) minmax(0,1fr) var(--arm);gap:6px;padding:0 12px}
-.gamer-cuarto{position:relative;align-items:end;justify-items:center;border-bottom:4px solid #8a63cf}
-.gamer-ciudad{position:absolute;left:0;right:0;bottom:0;height:62%;display:block;opacity:.6;-webkit-mask:linear-gradient(transparent,#000 60%);mask:linear-gradient(transparent,#000 60%)}
-.gamer-ciudad svg{width:100%;height:100%}
-.gamer-repisa,.gamer-arma{position:relative;width:100%;height:var(--alto);margin-bottom:10px;padding:0;border:3px solid #7A55B5;border-radius:10px;background:#160c29;box-shadow:0 6px 14px rgba(0,0,0,.4),inset 0 0 18px rgba(155,107,255,.28)}
-.gamer-repisa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:0 2px;padding:4px 3px 0}
-.gamer-hueco{position:relative;display:flex;align-items:flex-end;justify-content:center;min-width:0;padding-bottom:6px;font-size:calc(var(--rep) * .3);line-height:1}
-.gamer-hueco::after{content:'';position:absolute;left:-3px;right:-3px;bottom:0;height:5px;background:linear-gradient(#a07ae0,#6a47a3)}
-/* Lugar vacío: una marca tenue de que ahí cabe algo. */
-.gamer-hueco:not(.lleno)::before{content:'';width:66%;aspect-ratio:1;margin-bottom:5px;border:2px dashed rgba(217,200,245,.26);border-radius:9px}
-.gamer-hueco.con-dibujo svg,.gamer-hueco.con-dibujo img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
-.gamer-arma{display:grid;place-items:center;padding:8px 4px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#3a2168,#160c29 75%)}
+.gamer-cuarto,.gamer-pies{display:grid;grid-template-columns:var(--lado) minmax(0,1fr) var(--lado);gap:8px;align-items:center;justify-items:center}
+.gamer-cuarto{position:relative}
+.gamer-repisa{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px;border:2px solid var(--linea);border-radius:12px;background:var(--hondo,#160c29)}
+.gamer-hueco{display:grid;place-items:center;min-width:0;aspect-ratio:1;padding:3px;border:2px solid var(--linea);border-radius:8px;font-size:calc(var(--lado) * .26);line-height:1;overflow:hidden}
+.gamer-hueco:not(.lleno){border-color:color-mix(in srgb,var(--linea) 55%,transparent)}
+.gamer-hueco.con-dibujo svg,.gamer-hueco.con-dibujo img{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+.gamer-arma{display:grid;place-items:center;width:100%;height:calc(var(--v) * .43)}
 .gamer-arma svg,.gamer-arma img{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
-.gamer-arma.vacia svg{fill:rgba(217,200,245,.09);stroke:rgba(217,200,245,.42);stroke-width:1.6;stroke-dasharray:4 3}
-.gamer-arma.lleno{border-color:var(--a3);box-shadow:0 6px 14px rgba(0,0,0,.4),inset 0 0 22px rgba(255,138,31,.35)}
+.gamer-arma.vacia svg{fill:color-mix(in srgb,var(--suave) 9%,transparent);stroke:color-mix(in srgb,var(--suave) 50%,transparent);stroke-width:1.6;stroke-dasharray:4 3}
 .gamer-arma.lleno svg,.gamer-arma.lleno img{filter:drop-shadow(0 3px 5px rgba(0,0,0,.55))}
-.gamer-arma .icono{font-size:calc(var(--arm) * .62);line-height:1}
-/* El avatar se dibuja más ancho que su columna: su cuerpo ocupa el centro y el brillo pasa por detrás de los muebles. */
-.gamer-avatar{position:relative;z-index:1;display:block;width:calc(var(--v) * .55);height:calc(var(--v) * .6417);pointer-events:none}
-.gamer-avatar svg{display:block;width:100%;height:100%}
-.gamer-pies{padding-top:10px;padding-bottom:12px;align-items:center}
-.gamer-pies span.pie{font-size:13px;font-weight:600;color:var(--suave)}
-.gamer-pies .boton{min-width:0;min-height:42px;gap:5px;padding:0 4px;font-size:13px;line-height:1.15;background:rgba(0,0,0,.28)}
-.gamer-pies svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gamer-arma .icono{font-size:calc(var(--lado) * .6);line-height:1}
+/* El avatar se dibuja más ancho que su columna: su cuerpo ocupa el centro y el brillo pasa por detrás de los lados. */
+.gamer-avatar{position:relative;z-index:1;display:block;width:calc(var(--v) * .54);height:calc(var(--v) * .63);pointer-events:none}
+.gamer-destellos{position:absolute;left:50%;top:0;display:block;width:calc(var(--v) * .54);height:calc(var(--v) * .63);transform:translateX(-50%);pointer-events:none}
+.gamer-avatar svg,.gamer-destellos svg{display:block;width:100%;height:100%}
+.gamer-pies{position:relative;z-index:2;margin-top:-12px}
+.gamer-pies .boton{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:46px;min-width:0;min-height:46px;padding:0;line-height:1.15}
+.gamer-pies .ancho{width:100%;font-size:16px}
+.gamer-pies svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gamer-pies svg.relleno{width:20px;height:20px;fill:currentColor;stroke:none}
+/* El letrero de su salón, al pie de la primera pantalla. */
+.gamer-letrero{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px;padding:10px 12px;border:2px solid var(--linea);border-radius:12px}
+.gamer-letrero>div{min-width:0}
+.gamer-letrero-titulo{margin:0;font-size:15px;line-height:1.25;color:var(--tinta);overflow-wrap:anywhere}
+.gamer-letrero-sub{margin:2px 0 0;font-size:13px;color:var(--suave)}
+.gamer-letrero-ico{flex:none;display:block}
 .gamer-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0}
 .gamer-stats div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 2px 9px;border:2px solid var(--linea);border-radius:12px;background:rgba(0,0,0,.25)}
 .gamer-stats b{font-size:24px;line-height:1.05;color:var(--tinta)}
@@ -468,18 +470,20 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .vitrina-actual{text-align:center;font-size:18px;margin:6px 0}
 .boton.chico{font-size:13px;padding:5px 10px;display:block;margin:0 auto 8px}
 .gamer-ahora{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px;border:2px solid var(--linea);border-radius:12px;background:rgba(0,0,0,.25);text-align:left}
-.gamer-ahora .gamer-portada{flex:none;width:66px;box-shadow:none}
+.gamer-ahora-ir{position:relative;flex:none;display:block}
+.gamer-ahora .gamer-portada{display:block;width:64px;box-shadow:none}
+.gamer-ahora-play{position:absolute;left:-14px;top:50%;display:grid;place-items:center;width:34px;height:34px;margin-top:-17px;border-radius:50%;background:var(--a1);color:var(--a1tinta)}
+.gamer-ahora-play svg{width:14px;height:14px;margin-left:2px}
 .gamer-ahora-datos{flex:1;min-width:0}
 .gamer-ahora .etiqueta{margin:0;font-size:min(12px,3.1vw);letter-spacing:0;white-space:nowrap}
 .gamer-ahora strong{display:block;margin-top:2px;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
-.gamer-ahora .ver{flex:none;width:44px;height:44px;padding:0}
-.gamer-ahora .ver svg{width:16px;height:16px;margin-left:2px}
 .gamer-estado{margin:3px 0 0;font-size:13px;color:var(--suave);display:flex;align-items:center;gap:6px}
 .gamer-estado .punto{width:9px;height:9px;border-radius:50%;background:var(--suave)}
 .gamer-estado.activo{color:#7CFF4F}
 .gamer-estado.activo .punto{background:#7CFF4F;box-shadow:0 0 8px #7CFF4F}
 .gamer-centro{padding:14px 16px 16px}
 .gamer-centro>.etiqueta{margin:16px 0 8px}
+.gamer-lado .gamer-acciones{margin-top:10px}
 .gamer-acciones .acciones{display:flex;flex-wrap:wrap;gap:8px}
 .gamer-acciones .acciones .boton{flex:1 1 130px}
 .gamer-acciones .sub:empty{display:none}

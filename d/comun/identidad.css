@@ -95,20 +95,23 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 
 /* Perfil: cifras en un solo panel arriba del avatar, títulos en jade y sin brillos. */
 .gamer .etiqueta{color:var(--p-2)}
-.gamer .ver svg{color:var(--p-2)}
-.gamer-lado{padding-top:22px;background:none}
+.gamer-lado{padding:16px 16px 14px;border:0;background:none}
 .gamer-titulo{font-size:13px}
 /* El nombre va en Rubik: en letra de píxeles, el 2 de PLAYER2 se lee como Z. */
-.gamer-nombre{font:800 min(46px,calc((var(--v) - 76px)/(var(--n,8)*.68)))/1.05 var(--texto);letter-spacing:0;color:var(--tinta);text-shadow:none}
-.gamer-stats{gap:0;border:1px solid var(--linea);border-radius:12px;background:var(--hondo);overflow:hidden}
-.gamer-stats div{border:0;border-radius:0;background:none;padding:12px 2px 11px}
+.gamer-nombre{font:800 min(44px,calc((var(--v) - 76px)/(var(--n,8)*.68)))/1 var(--texto);letter-spacing:0;color:var(--tinta);text-shadow:none}
+.gamer-stats{gap:0;margin-top:10px;border:1px solid var(--linea);border-radius:12px;background:var(--hondo);overflow:hidden}
+.gamer-stats div{border:0;border-radius:0;background:none;padding:7px 2px 6px}
 .gamer-stats div:not(:nth-child(3n+1)){box-shadow:-1px 0 var(--linea)}
 .gamer-stats div:nth-child(n+4){border-top:1px solid var(--linea)}
-.gamer-stats b{font-size:26px}
-.gamer-stats span{font-size:13px}
-.gamer-escena{background:linear-gradient(180deg,var(--fondo),color-mix(in srgb,var(--panel) 60%,var(--fondo)))}
-.gamer-letrero-titulo{font-family:var(--texto);font-size:14px;font-weight:700;letter-spacing:.02em;text-shadow:none}
-.gamer-ciudad path{fill:color-mix(in srgb,var(--linea) 30%,transparent);stroke:color-mix(in srgb,var(--linea) 80%,transparent)}
+.gamer-stats b{font-size:22px}
+.gamer-rol{margin-top:4px}
+.gamer-frase{margin-top:3px;color:var(--p-3)}
+.gamer-pies .boton{border-color:var(--linea);background:var(--hondo)}
+.gamer-pies .ancho{border-color:var(--p-2)} .gamer-pies .relleno{color:var(--p-3)}
+.gamer-letrero{border-color:var(--p-2);background:linear-gradient(90deg,color-mix(in srgb,var(--p-2) 16%,var(--hondo)),var(--hondo) 50%,color-mix(in srgb,var(--p-3) 14%,var(--hondo)))}
+.gamer-letrero-titulo{font-weight:700;letter-spacing:.03em}
+.gamer-ahora-play{background:var(--p-1);color:var(--p-1t)}
+.servicios .chip.activo{border-color:var(--p-2);background:var(--caja);color:var(--p-2)}
 .gamer-ahora{border-color:var(--linea);background:var(--hondo)}
 .gamer-caja{background:color-mix(in srgb,var(--fondo) 45%,transparent)}
 @media (max-width:374px){.barra{gap:8px;padding:8px 10px}.hud{gap:3px 8px;padding:5px 8px 4px}.mini{font-size:11px}.elegir-dorada{gap:5px}}
