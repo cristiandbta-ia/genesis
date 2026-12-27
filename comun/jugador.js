@@ -86,7 +86,7 @@ function pintar(p) {
     const g = el('div', { className: 'coleccion' });
     for (const x of p.logros) {
       const d = el('div', { className: 'insignia alcanzada' }, medalla(x, true), el('strong', { textContent: x.nombre }), el('span', { className: 'logro', textContent: x.como }));
-      d.style.setProperty('--color', COLOR_DIFICULTAD[x.dificultad] || 'var(--a1)');
+      d.style.setProperty('--color', COLOR_DIFICULTAD[x.dificultad] || '#FF3DCB');
       g.append(d);
     }
     c.append(tarjeta('LOGROS DESTACADOS', g));

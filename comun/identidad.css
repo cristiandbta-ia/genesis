@@ -1,10 +1,11 @@
-/* Genesis · identidad: el logo, la barra, el menú, el marco de esquinas cortadas, el Salón y el Perfil.
+/* Genesis · identidad: el logo, la barra, el menú, el marco de esquinas cortadas y los colores de todas las secciones.
    Va después de estilo.css. Los acentos son cuatro variables:
-   --p-1 botón principal (--p-1t, su texto encima), uno por pantalla y el único con brillo · --p-2 títulos, enlaces y lo elegido · --p-3 avisos.
-   Para volver a los de antes: --p-1:var(--a1); --p-1t:var(--a1tinta); --p-2:var(--a2); --p-3:var(--a3).
-   Las monedas y las rarezas conservan sus colores. */
+   --p-1 botón principal (--p-1t, su texto encima) · --p-2 títulos, enlaces, cifras y lo elegido · --p-3 avisos. Brillo, solo en el botón principal de la G y del Salón.
+   Para volver a los de antes: --p-1:#FF3DCB; --p-1t:#1A0F2E; --p-2:#2EE6E6; --p-3:#FF8A1F.
+   Las monedas, las rarezas y el color de cada máquina no cambian. */
 :root{
   --p-1:#FF8463; --p-1t:#2A0E07; --p-2:#63D4AA; --p-3:#F0CF8E;
+  --a1:var(--p-2); --a2:var(--p-2); --a3:var(--p-3);
   --caja:color-mix(in srgb,var(--panel) 58%,var(--fondo)); --hondo:color-mix(in srgb,var(--pantalla) 78%,var(--fondo));
   --titular:'Jersey 10','Silkscreen',monospace;
 }
@@ -31,14 +32,39 @@ nav.menu a{gap:5px;font-size:11px}
 nav.menu .ico-menu{width:28px;height:26px;fill:currentColor}
 nav.menu .dos{opacity:.55}
 nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav.menu a.activo .dos{fill:var(--tinta);opacity:1}
-.banner{--a1:var(--p-2)}
 
 /* Marco de esquinas cortadas. --corte: cuánto se corta; --borde y --relleno, sus colores. */
-.marco-g,.tarjeta.reto,.tarjeta.gamer,.mini-marco{--corte:14px;--borde:var(--linea);--relleno:var(--caja);border:2px solid var(--borde);border-radius:0;box-shadow:none;
+.marco-g,.tarjeta.reto,.tarjeta.gamer,#tabla-tarjeta,#destacada,.tienda-hero,#m-biblioteca>.tarjeta:first-child,.mini-marco{--corte:14px;--borde:var(--linea);--relleno:var(--caja);border:2px solid var(--borde);border-radius:0;box-shadow:none;
   background:linear-gradient(135deg,var(--borde) 50%,transparent 50.5%) 0 0,linear-gradient(225deg,var(--borde) 50%,transparent 50.5%) 100% 0,linear-gradient(45deg,var(--borde) 50%,transparent 50.5%) 0 100%,linear-gradient(315deg,var(--borde) 50%,transparent 50.5%) 100% 100%,var(--relleno);
   background-size:calc(var(--corte) + 3px) calc(var(--corte) + 3px),calc(var(--corte) + 3px) calc(var(--corte) + 3px),calc(var(--corte) + 3px) calc(var(--corte) + 3px),calc(var(--corte) + 3px) calc(var(--corte) + 3px),auto;background-repeat:no-repeat;background-origin:border-box;background-clip:border-box;
   -webkit-clip-path:polygon(var(--corte) 0,calc(100% - var(--corte)) 0,100% var(--corte),100% calc(100% - var(--corte)),calc(100% - var(--corte)) 100%,var(--corte) 100%,0 calc(100% - var(--corte)),0 var(--corte));
   clip-path:polygon(var(--corte) 0,calc(100% - var(--corte)) 0,100% var(--corte),100% calc(100% - var(--corte)),calc(100% - var(--corte)) 100%,var(--corte) 100%,0 calc(100% - var(--corte)),0 var(--corte))}
+
+/* En todas las secciones: títulos y lo elegido en jade, botón principal en coral, sin brillos. */
+.tarjeta{background-color:var(--caja)}
+.boton:not(.secundario){background:var(--p-1);color:var(--p-1t);box-shadow:none}
+.titulo-pestana,.xp-cifra{text-shadow:none}
+.tarjeta>.etiqueta,.tienda-hero .etiqueta,.tarjeta-etiqueta{font-size:17px;letter-spacing:.06em;color:var(--p-2)}
+.chip.activo,.segmentos .chip.activo,.formulario input:focus,.filtros select:focus{box-shadow:none}
+.segmentos,.selector{background-color:var(--hondo)}
+.xp-cifra{color:var(--p-2)} .xp-relleno{background:var(--p-2)}
+.chip-ico{--a1:#FF3DCB;--a2:#2EE6E6;--a3:#FF8A1F}
+.estado-obra.rechazada{color:var(--p-1)}
+.pase-barra,.pase-mision.hecha .pase-barra{box-shadow:none}
+
+/* Gran Tabla: cifras en tinta para que manden sobre los títulos; las medallas conservan su color. */
+#tabla-tarjeta,#destacada,#m-biblioteca>.tarjeta:first-child,.tienda-hero{padding:18px 16px}
+.podio-lugar{border-radius:10px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 20%,var(--hondo)),var(--hondo) 46%)}
+.podio-lugar.lugar-1{box-shadow:none}
+.podio-puntos,.rank-puntos{color:var(--tinta)}
+.tu-lugar{background:var(--hondo)}
+
+/* Mercado: el dibujo de cada producto guarda su color; la caja ya no brilla. */
+.tienda-hero{margin-bottom:12px}
+.tienda-titulo{font:400 30px/1 var(--titular)}
+.tienda-producto{border-radius:10px;background:var(--caja)}
+.tienda-producto:hover,.tienda-producto:focus-visible{border-color:var(--p-2);box-shadow:none}
+.tienda-ficha{border-color:var(--linea)}
 
 /* Salón: títulos en jade, la moneda dorada con su máquina elegida y un solo botón con brillo. */
 #salon{gap:16px}
@@ -66,13 +92,8 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .maquina .nombre{font:400 25px/1 var(--titular);letter-spacing:.03em;text-transform:uppercase}
 .maquina .lema{font-size:14px;line-height:1.35}
 .maquina .costo{margin-top:auto;padding-top:5px;font-family:var(--texto);font-size:14px;font-weight:700;color:var(--p-2)}
-#salon-pase{--a1:var(--p-2);--a2:var(--p-2)}
 
 /* Perfil: cifras en un solo panel arriba del avatar, títulos en jade y sin brillos. */
-#perfil>.titulo-pestana,#servicios{--a1:var(--p-2);--a2:var(--p-2)}
-#perfil>.titulo-pestana{text-shadow:none} #servicios .chip.activo,.gamer .boton{box-shadow:none}
-.tarjeta.gamer{--a1:var(--p-1);--a1tinta:var(--p-1t);--a2:var(--p-2);--a3:var(--p-3)}
-.gamer-actividad{--a1:#FF3DCB;--a2:#2EE6E6;--a3:#FF8A1F}
 .gamer .etiqueta{color:var(--p-2)}
 .gamer .ver svg{color:var(--p-2)}
 .gamer-lado{padding-top:22px;background:none}

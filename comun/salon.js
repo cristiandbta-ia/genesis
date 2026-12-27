@@ -364,7 +364,7 @@ async function pintarColeccion(grupo = grupoColeccion) {
   for (const x of lista) {
     const tiene = Boolean(ganados[x.id]);
     const d = el('div', { className: `insignia${tiene ? ' alcanzada' : ' bloqueada'}` });
-    d.style.setProperty('--color', COLOR_DIFICULTAD[x.dificultad] || 'var(--a1)');
+    d.style.setProperty('--color', COLOR_DIFICULTAD[x.dificultad] || '#FF3DCB');
     // Siempre dice lo que pide; la ganada se ilumina.
     d.append(medalla(x, tiene), el('strong', { textContent: x.nombre }),
       el('span', { className: tiene ? 'logro' : 'vacia', textContent: !tiene && x.pronto ? `Pronto · ${x.como}` : !tiene && x.otorga ? `La da el equipo · ${x.como}` : x.como }),
