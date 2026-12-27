@@ -72,7 +72,7 @@ export async function cargarEpub(datos) {
 
 // ---------- Pantalla del lector ----------
 // Tres modos: 'fijo' (EPUB ilustrado, páginas armadas), 'flujo' (EPUB de texto que se acomoda) y 'pdf' (archivos viejos).
-// Libros interactivos (más adelante): irán como EPUB con piezas de Genesis que este lector dibuja por su cuenta;
+// Libros interactivos (más adelante): irán como EPUB con piezas de Génesis que este lector dibuja por su cuenta;
 // las páginas nunca ejecutan scripts del archivo.
 const $ = (id) => document.getElementById(id);
 let estado = null;

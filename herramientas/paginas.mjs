@@ -11,15 +11,15 @@ const cabeza = (j, ruta) => `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <meta name="robots" content="noindex">
-<title>${j.nombre} · Genesis</title>
+<title>${j.nombre} · Génesis</title>
 <meta name="description" content="${j.lema || j.ayuda}">
 <meta name="theme-color" content="#5B3A8C">
 <link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/comun/img/icono-180.png">
-<meta property="og:site_name" content="Genesis">
+<meta property="og:site_name" content="Génesis">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
-<meta property="og:title" content="${j.nombre} · Genesis">
+<meta property="og:title" content="${j.nombre} · Génesis">
 <meta property="og:description" content="${j.lema || j.ayuda}">
 <meta property="og:url" content="${SITIO}${ruta}">
 <meta property="og:image" content="${SITIO}${miniaturaDe(j)}">
@@ -33,7 +33,7 @@ for (const j of JUEGOS.filter((x) => !x.propia)) { // propia: la página del jue
   const html = `${cabeza(j, `/juegos/${j.id}/`)}
 <body data-juego="${j.id}">
 <header class="barra">
-<a class="marca" id="volver" href="/">GENESIS</a>
+<a class="marca" id="volver" href="/">GÉNESIS</a>
 <div class="bolsa"><span id="modo"></span></div>
 </header>
 <main class="juego">
@@ -77,7 +77,7 @@ for (const j of MULTI.filter((x) => !x.propia)) {
   const html = `${cabeza(j, `/multi/${j.id}/`)}
 <body data-juego="${j.id}" data-tipo="multi">
 <header class="barra">
-<a class="marca" href="/">GENESIS</a>
+<a class="marca" href="/">GÉNESIS</a>
 <div class="bolsa"><span>${j.tipo === 'duelo' ? '1 vs 1' : 'En equipo'}</span></div>
 </header>
 <main class="juego">

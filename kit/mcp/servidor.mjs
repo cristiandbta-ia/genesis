@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Genesis · servidor MCP privado del kit. Corre en la computadora del desarrollador por stdio:
+// Génesis · servidor MCP privado del kit. Corre en la computadora del desarrollador por stdio:
 // no abre puertos, no usa la red y no toca la base de datos. Lo arranca el agente (Claude Code, Codex, Cursor).
 // Claude Code, desde la raíz del repositorio:  claude mcp add genesis -- node kit/mcp/servidor.mjs
 import { createInterface } from 'node:readline';
@@ -9,7 +9,7 @@ const VERSION_PROTOCOLO = '2025-06-18';
 const HERRAMIENTAS = [
   {
     name: 'genesis_guia',
-    description: 'Lee la guía de Genesis: filosofía, qué necesita un juego para ser compatible con el salón y cómo avanza en la Incubadora. Léela antes de crear o cambiar un juego.',
+    description: 'Lee la guía de Génesis: filosofía, qué necesita un juego para ser compatible con el salón y cómo avanza en la Incubadora. Léela antes de crear o cambiar un juego.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -34,7 +34,7 @@ const HERRAMIENTAS = [
   },
   {
     name: 'genesis_ficha',
-    description: 'Arma la ficha para «Iniciar una idea» en la Incubadora. No la envía: el creador la pega en Genesis con su cuenta.',
+    description: 'Arma la ficha para «Iniciar una idea» en la Incubadora. No la envía: el creador la pega en Génesis con su cuenta.',
     inputSchema: { type: 'object', properties: { juego: { type: 'string' }, frase: { type: 'string' }, inspiracion: { type: 'string' }, dondeSePublica: { type: 'string', enum: ['genesis', 'externo', 'exclusivo'] } }, required: ['juego'] },
   },
 ];
@@ -55,7 +55,7 @@ async function atender(m) {
   const { id, method, params } = m;
   if (id === undefined) return; // avisos (notifications/initialized y demás)
   try {
-    if (method === 'initialize') return enviar({ jsonrpc: '2.0', id, result: { protocolVersion: params?.protocolVersion || VERSION_PROTOCOLO, capabilities: { tools: {} }, serverInfo: { name: 'genesis-kit', version: '0.2.0' }, instructions: 'Kit privado de Genesis. Lee genesis_guia antes de crear un juego; corre genesis_probar y genesis_simular antes de darlo por terminado.' } });
+    if (method === 'initialize') return enviar({ jsonrpc: '2.0', id, result: { protocolVersion: params?.protocolVersion || VERSION_PROTOCOLO, capabilities: { tools: {} }, serverInfo: { name: 'genesis-kit', version: '0.2.0' }, instructions: 'Kit privado de Génesis. Lee genesis_guia antes de crear un juego; corre genesis_probar y genesis_simular antes de darlo por terminado.' } });
     if (method === 'ping') return enviar({ jsonrpc: '2.0', id, result: {} });
     if (method === 'tools/list') return enviar({ jsonrpc: '2.0', id, result: { tools: HERRAMIENTAS } });
     if (method === 'tools/call') {

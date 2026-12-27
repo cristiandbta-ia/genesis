@@ -1,6 +1,6 @@
 // Perfil gamer: la tarjeta grande del jugador (perfil público y Perfil › Cuenta).
 // Avatar ilustrado, nombre, nivel, fans y siguiendo, qué está jugando, sus juegos más jugados con portada,
-// actividad reciente, «Sobre mí» y accesos a sus juegos y repeticiones. Estilo neón violeta de Genesis.
+// actividad reciente, «Sobre mí» y accesos a sus juegos y repeticiones. Estilo neón violeta de Génesis.
 import { cuenta } from './genesis.js';
 import { etiquetaDe, ROLES, PERSONAJES, INTERESES, etapaDe } from './progreso.js';
 import { COLOR_DIFICULTAD } from './progreso-cliente.js';
@@ -121,7 +121,7 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
     p.nino ? el('p', { className: 'sub', textContent: 'Cuenta de niño: solo se ve su juego.' }) : !p.bio ? el('p', { className: 'sub', textContent: propio ? 'Agrega tu frase en «Editar mi perfil».' : 'Sin frase todavía.' }) : null,
     (p.intereses || []).length ? el('div', { className: 'perfil-intereses' }, ...p.intereses.map((x) => el('span', { className: 'chip', textContent: (INTERESES.find(([k]) => k === x) || [x, x])[1] }))) : null,
     (p.redes || []).length ? el('div', { className: 'perfil-intereses gamer-redes' }, ...p.redes.map((u) => el('a', { className: 'chip', href: u, target: '_blank', rel: 'noopener noreferrer nofollow ugc', textContent: `${nombreRed(u)} ↗` }))) : null,
-    el('p', { className: 'sub', textContent: `${p.partidas} ${p.partidas === 1 ? 'partida' : 'partidas'} · en Genesis desde ${new Date(p.desde).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}` }));
+    el('p', { className: 'sub', textContent: `${p.partidas} ${p.partidas === 1 ? 'partida' : 'partidas'} · en Génesis desde ${new Date(p.desde).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}` }));
   centro.append(el('div', { className: 'gamer-dos' }, actividad, sobre));
   centro.append(el('div', { className: 'gamer-botones' },
     (p.proyectos || []).length ? el('a', { className: 'boton', href: propio ? `/jugador/?u=${p.id}#proyectos` : '#proyectos', textContent: propio ? 'Mis juegos' : 'Sus juegos' }) : el('a', { className: 'boton', href: '/#salon', textContent: 'Juegos' }),

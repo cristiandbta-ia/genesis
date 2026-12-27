@@ -54,7 +54,7 @@ export const material = (n) => CAJAS[n].nombre.replace(/^CAJA (DE )?/, ''); // �
 const MITICA = 5, guardada = (n, semilla) => (n === MITICA ? [4, semilla, 1] : [n, semilla]);
 export const tipoCaja = ([n, , mejor]) => (n === 4 && mejor ? MITICA : n);
 
-// Los dos trofeos, con lo que dice de ellos el perfil de Genesis. perfil: { casco: día, copa: día } = cuándo lo llevaste a tu perfil.
+// Los dos trofeos, con lo que dice de ellos el perfil de Génesis. perfil: { casco: día, copa: día } = cuándo lo llevaste a tu perfil.
 export const TROFEOS = { casco: ['Casco dorado', 'Casco dorado de Persever Z: ganó su primer campeonato.'], copa: ['Copa de la colección', 'Copa de la colección de Persever Z: tiene los 6 autos.'] };
 const idAuto = (id) => AUTOS.some((a) => a.id === id), ent = (x, max = 1e9) => Math.max(0, Math.min(max, Math.floor(Number(x) || 0)));
 export const CONTADORES = ['campeonatos', 'titulos', 'leyendas', 'podios', 'carreras', 'ganadas', 'rebases', 'rebufos', 'embestidas', 'ganados'];
@@ -100,7 +100,7 @@ export function poner(p, id, ranura, n) { // viste un auto tuyo con algo que tie
 }
 export function vestir(p, id, look) { if (!Array.isArray(look)) return { error: 'Falta el look.' }; for (let k = 0; k < RANURAS.length; k += 1) { const r = poner(p, id, k, ent(look[k], 99)); if (r.error) return r; } return { auto: id }; }
 
-// Lleva un trofeo tuyo al perfil de Genesis; en la vitrina del juego se queda.
+// Lleva un trofeo tuyo al perfil de Génesis; en la vitrina del juego se queda.
 export function llevar(p, k, dia = 1) { if (!Object.hasOwn(TROFEOS, k) || !p[k]) return { error: 'Todavía no ganas ese trofeo.' }; if (!p.perfil[k]) p.perfil[k] = dia; return { trofeo: k }; }
 
 // Abre la caja número i. Si aún te falta algo de la rareza que salió, siempre es algo nuevo; si ya lo tienes todo, da neones y un bono. ORO, LEYENDA y MÍTICA dan monedas siempre.

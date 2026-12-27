@@ -1,4 +1,4 @@
-/* Tienda de juegos de mesa de Genesis. Conserva el estilo que compartía con la Revista antes de su identidad nueva. */
+/* Tienda de juegos de mesa de Génesis. Conserva el estilo que compartía con la Revista antes de su identidad nueva. */
 body.rv{max-width:760px}
 .rv-main{gap:18px}
 .rv-intro{display:flex;flex-direction:column;gap:8px}

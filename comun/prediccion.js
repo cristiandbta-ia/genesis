@@ -1,4 +1,4 @@
-// Genesis · motor en línea sin espera: lo que haces se ve al instante en tu teléfono, seas anfitrión o invitado.
+// Génesis · motor en línea sin espera: lo que haces se ve al instante en tu teléfono, seas anfitrión o invitado.
 //
 // La partida oficial sigue siendo una sola: el anfitrión la corre y manda los toques de todos en cada «tic».
 // El invitado lleva dos copias de esa misma partida:

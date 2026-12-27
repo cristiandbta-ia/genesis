@@ -1,4 +1,4 @@
-// Genesis · piezas de dibujo compartidas por las máquinas (solo navegador).
+// Génesis · piezas de dibujo compartidas por las máquinas (solo navegador).
 export const ANCHO = 360, ALTO = 640;
 export function fondo(g, C) { g.fillStyle = C.fondo; g.fillRect(0, 0, ANCHO, ALTO); }
 export function brillo(g, color, n = 10) { g.shadowColor = color; g.shadowBlur = n; }

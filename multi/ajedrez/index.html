@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Ajedrez contrarreloj · Genesis</title>
+<title>Ajedrez contrarreloj · Génesis</title>
 <meta name="description" content="Ajedrez en 3D con 30 segundos por jugada.">
 <meta name="theme-color" content="#5B3A8C">
 <link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/comun/img/icono-180.png">
-<meta property="og:site_name" content="Genesis">
+<meta property="og:site_name" content="Génesis">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
-<meta property="og:title" content="Ajedrez contrarreloj · Genesis">
+<meta property="og:title" content="Ajedrez contrarreloj · Génesis">
 <meta property="og:description" content="Ajedrez en 3D con 30 segundos por jugada.">
 <meta property="og:url" content="https://genesis-ebon-nine.vercel.app/multi/ajedrez/">
 <meta property="og:image" content="https://genesis-ebon-nine.vercel.app/comun/img/juegos/ajedrez.png">
@@ -680,7 +680,7 @@ async function newMatch() {
   startGame('bot', level, h);
 }
 
-/* ---------- En línea: salas de Genesis por Supabase Realtime ---------- */
+/* ---------- En línea: salas de Génesis por Supabase Realtime ---------- */
 // Quien crea la sala es el anfitrión: cuando entra el rival lanza la moneda y los dos ven el mismo resultado.
 // Cada jugada viaja con su número; cada quien manda sobre su propio reloj y avisa si se le acabó.
 let canal = null, salaCodigo = '', soyAnfitrion = false, rival = null, revanchas = { yo: false, el: false }, partidasSala = 0, marcaPartida = '', inicioPartida = 0, pendiente = null;
@@ -803,7 +803,7 @@ $('lInvitar').onclick = async () => {
   try { if (navigator.share) { await navigator.share({ title: 'Ajedrez contrarreloj', text: `Juguemos ajedrez contrarreloj. Sala ${salaCodigo}`, url }); return; } } catch (_) { return; }
   try { await navigator.clipboard.writeText(url); toast('Invitación copiada'); } catch (_) { toast('Código de la sala: ' + salaCodigo); }
 };
-/* Experiencia de Genesis al terminar (con cuenta o en este teléfono) */
+/* Experiencia de Génesis al terminar (con cuenta o en este teléfono) */
 async function reportar(w) {
   try {
     const pc = await import('/comun/progreso-cliente.js');

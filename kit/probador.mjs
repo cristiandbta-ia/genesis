@@ -1,4 +1,4 @@
-// Genesis · probador de compatibilidad para una máquina del salón.
+// Génesis · probador de compatibilidad para una máquina del salón.
 // Uso: node kit/probador.mjs juegos/<id> [--json]
 // Revisa lo que el salón y el servidor necesitan para correr el juego, cobrar la moneda y validar el puntaje.
 // No revisa estilo: colores, música y arte son libres. Sale con código 1 si falla una regla obligatoria.
@@ -181,7 +181,7 @@ export async function infoDe(id) {
 
 export function informe(r) {
   const marca = { ok: '✓', falla: '✗', aviso: '!', info: '·' };
-  return [`Probador de Genesis · ${r.juego} · kit ${r.versionKit}`, ...r.resultados.map((x) => `${marca[x.estado]} [${x.regla}] ${x.texto}`), r.ok ? 'Listo: es compatible con el salón.' : 'Hay que arreglar lo marcado con ✗.'].join('\n');
+  return [`Probador de Génesis · ${r.juego} · kit ${r.versionKit}`, ...r.resultados.map((x) => `${marca[x.estado]} [${x.regla}] ${x.texto}`), r.ok ? 'Listo: es compatible con el salón.' : 'Hay que arreglar lo marcado con ✗.'].join('\n');
 }
 
 // Desde la línea de comandos

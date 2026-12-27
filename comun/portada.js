@@ -1,4 +1,4 @@
-// Portada de Genesis (la G): qué es Genesis y sus seis áreas. Tocar un área abre sus accesos debajo; una a la vez.
+// Portada de Génesis (la G): qué es Génesis y sus seis áreas. Tocar un área abre sus accesos debajo; una a la vez.
 import { COLECCIONABLES } from './progreso.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';

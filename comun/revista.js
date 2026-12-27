@@ -1,4 +1,4 @@
-// Revista de Genesis · lo poco que corre en el navegador: anuncios de la casa, copiar prompts y compartir.
+// Revista de Génesis · lo poco que corre en el navegador: anuncios de la casa, copiar prompts y compartir.
 // Las páginas ya llegan completas del servidor; esto solo suma comodidad.
 import { banner } from './anuncios.js';
 import { cuenta, esNinos } from './genesis.js';

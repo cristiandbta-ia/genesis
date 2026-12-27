@@ -1,4 +1,4 @@
-// Biblioteca de Genesis: libros publicados por creadores, ligados a la cuenta de su autor.
+// Biblioteca de Génesis: libros publicados por creadores, ligados a la cuenta de su autor.
 //   GET                               → libros publicados (y los tuyos comprados, si tienes cuenta)
 //   POST { accion: 'comprar', id }    → cobra el precio en monedas; el autor recibe el 80 % en regalías
 //   POST { accion: 'leer', id }       → enlace temporal para leerlo (solo si lo compraste o es tuyo)
@@ -40,7 +40,7 @@ export default async function handler(req, res) {
         activo: true, conCuenta: Boolean(u),
         libros: libros.map((l) => {
           const c = compras.find((x) => x.libro_id === l.id);
-          return { id: l.id, titulo: l.titulo, descripcion: l.descripcion, edad: l.edad, precio: l.precio, lectores: l.lectores, autor: (autores.find((a) => a.usuario_id === l.autor_id) || {}).nombre || 'Creador de Genesis', mio: Boolean(u && u.id === l.autor_id), comprado: Boolean(c), leido: Boolean(c && c.leido), terminado: Boolean(c && c.terminado) };
+          return { id: l.id, titulo: l.titulo, descripcion: l.descripcion, edad: l.edad, precio: l.precio, lectores: l.lectores, autor: (autores.find((a) => a.usuario_id === l.autor_id) || {}).nombre || 'Creador de Génesis', mio: Boolean(u && u.id === l.autor_id), comprado: Boolean(c), leido: Boolean(c && c.leido), terminado: Boolean(c && c.terminado) };
         }),
       });
     }

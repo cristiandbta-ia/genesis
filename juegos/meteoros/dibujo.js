@@ -81,7 +81,7 @@ export function dibujar(g, e, C, f) {
   else if (AVISO[e.aviso] && hace < 60) texto(g, C, f, AVISO[e.aviso], ANCHO / 2, NAVE_Y - 90, C.a2, 15);
 }
 
-// Sonido con el motor de música de Genesis: acompañamiento que se acelera en la lluvia y efectos afinados con el acorde.
+// Sonido con el motor de música de Génesis: acompañamiento que se acelera en la lluvia y efectos afinados con el acorde.
 const estados = new WeakMap();
 export function sonar(e, audio) {
   const M = musica(audio); if (!M || e.paso <= 0) return;

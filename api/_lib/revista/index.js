@@ -1,4 +1,4 @@
-// Revista de Genesis · vive dentro de /api/biblioteca (el plan de Vercel permite 12 funciones y ya están todas).
+// Revista de Génesis · vive dentro de /api/biblioteca (el plan de Vercel permite 12 funciones y ya están todas).
 //   GET ?revista=<ruta>            → páginas armadas en el servidor: portada, sobre, anunciate, <sección>, <sección>/<artículo>,
 //                                     sitemap.xml y rss.xml. /revista y /revista/* llegan aquí por vercel.json.
 //   GET ?revista=_redaccion        → (con cuenta) tus artículos, formatos y, si eres del equipo, lo que espera revisión.
@@ -99,7 +99,7 @@ export async function promosActivas() {
   const hoy = hoyMx();
   try { return await sb(`promociones?select=${COLUMNAS_PROMO}&estado=eq.aceptada&inicio=lte.${hoy}&fin=gte.${hoy}&order=inicio.asc&limit=20`); } catch { return []; }
 }
-// Aviso pequeño la próxima vez que la cuenta entra a Genesis.
+// Aviso pequeño la próxima vez que la cuenta entra a Génesis.
 async function avisar(usuarioId, texto) {
   try { await cambiarProgresoDe(usuarioId, (s) => { s.cont.pendientes = [...(s.cont.pendientes || []), [texto, 0]].slice(-30); }); } catch { /* el aviso no es crítico */ }
 }
@@ -157,7 +157,7 @@ async function accionPromo(req, res, u, q) {
     const inicio = /^\d{4}-\d{2}-\d{2}$/.test(String(b.inicio || '')) ? b.inicio : hoyMx();
     const fin = new Date(`${inicio}T12:00:00Z`); fin.setUTCDate(fin.getUTCDate() + PROMO.semanas * 7 - 1);
     await sb(`promociones?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ estado: 'aceptada', nota, inicio, fin: fin.toISOString().slice(0, 10), revisado_por: u.id, actualizado: ahora }) });
-    await avisar(p.usuario_id, `¡${p.juego} entró a la promoción de Genesis! Empieza el ${inicio}.`);
+    await avisar(p.usuario_id, `¡${p.juego} entró a la promoción de Génesis! Empieza el ${inicio}.`);
     return res.status(200).json({ ok: true });
   }
   if (b.accion === 'rev-promo-terminar') {
@@ -207,7 +207,7 @@ export function faltantes(a) {
   if (largo(a.titulo) < LIMITES.titulo[0]) f.push('Título');
   if (largo(a.entrada) < LIMITES.entrada[0]) f.push('Entrada');
   if (largo(a.cuerpo) < LIMITES.cuerpo[0]) f.push(`Texto (mínimo ${LIMITES.cuerpo[0]} letras)`);
-  // Los juegos de Genesis se reseñan sin calificación: no piden nota ni horas.
+  // Los juegos de Génesis se reseñan sin calificación: no piden nota ni horas.
   const deLaCasa = a.seccion === 'resenas' && (a.ficha || {}).copia === 'Juego de la casa';
   for (const c of FORMATOS[a.seccion] || []) if (c.obligatorio && (a.ficha || {})[c.id] === undefined && !(deLaCasa && ['nota', 'horas'].includes(c.id))) f.push(c.nombre);
   if ((a.seccion === 'noticias' || a.seccion === 'eventos') && !(a.fuentes || []).length) f.push('Al menos una fuente con enlace');
@@ -243,7 +243,7 @@ async function redaccion(req, res, u) {
 async function accion(req, res, u) {
   const b = req.body || {};
   const q = await quienEscribe(u);
-  if (!u) return res.status(401).json({ error: String(b.accion || '').startsWith('rev-promo') ? 'Entra a tu cuenta de Genesis para postular tu juego.' : 'Entra a tu cuenta para escribir en la revista.' });
+  if (!u) return res.status(401).json({ error: String(b.accion || '').startsWith('rev-promo') ? 'Entra a tu cuenta de Génesis para postular tu juego.' : 'Entra a tu cuenta para escribir en la revista.' });
   if (String(b.accion || '').startsWith('rev-promo')) {
     try { return await accionPromo(req, res, u, q); }
     catch (e) { if (faltaTabla(e) || (e && /promociones/.test(JSON.stringify(e.detalle || '')))) return res.status(503).json({ error: 'Las postulaciones abren muy pronto.' }); throw e; }

@@ -1,4 +1,4 @@
-// Genesis · Ajedrez contrarreloj: reglas completas del ajedrez y la máquina (sin dependencias).
+// Génesis · Ajedrez contrarreloj: reglas completas del ajedrez y la máquina (sin dependencias).
 // Lo usan el teléfono y las pruebas (node pruebas/ajedrez.test.js).
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const FILES = 'abcdefgh';

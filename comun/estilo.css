@@ -1,4 +1,4 @@
-/* Genesis · paleta Neón violeta: magenta y cian sobre violeta, lima y naranja de acento. */
+/* Génesis · paleta Neón violeta: magenta y cian sobre violeta, lima y naranja de acento. */
 :root{
   --fondo:#2A1A4A; --panel:#5B3A8C; --linea:#7A55B5; --tinta:#F3EAFF; --suave:#D9C8F5;
   --a1:#FF3DCB; --a2:#2EE6E6; --a3:#FF8A1F; --acento:#7CFF4F; --a1tinta:#1A0F2E;
@@ -197,7 +197,7 @@ body.leyendo{overflow:hidden}
 nav.menu a{flex-direction:column;gap:2px;font-size:10px;font-weight:700;letter-spacing:.02em}
 nav.menu .ico-menu{width:24px;height:24px}
 nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
-/* Mapa de la G: todo Genesis por secciones */
+/* Mapa de la G: todo Génesis por secciones */
 .mapa-lista{list-style:none;margin:0;padding:0}
 .mapa-lista li{border-bottom:1px solid var(--linea)}
 .mapa-lista li:last-child{border-bottom:0}

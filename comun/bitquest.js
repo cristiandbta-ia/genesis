@@ -1,4 +1,4 @@
-// BitQuest · la página de la cadena simulada de Genesis: minar, wallet, historial, red y monitoreo.
+// BitQuest · la página de la cadena simulada de Génesis: minar, wallet, historial, red y monitoreo.
 // El teléfono busca la prueba de trabajo con sus núcleos (Workers); la base la verifica y agrega el bloque.
 import { cuenta } from './genesis.js';
 
@@ -77,7 +77,7 @@ function pintarMinar(c) {
     el('div', {}, el('p', { className: 'etiqueta', textContent: 'TU SALDO' }), el('strong', { className: 'bq-cifra', textContent: bq(w.saldo) })),
     el('div', {}, el('p', { className: 'etiqueta', textContent: 'BLOQUES' }), el('strong', { className: 'bq-cifra', textContent: cifra(w.bloques) })),
     el('div', {}, el('p', { className: 'etiqueta', textContent: 'NÚCLEOS' }), el('strong', { className: 'bq-cifra', textContent: String(nucleos()) }))));
-  if (datos.red.pausada) c.append(tarjeta('RED EN PAUSA', el('p', { textContent: 'El minado está en pausa por el equipo de Genesis. Tu saldo está a salvo.' })));
+  if (datos.red.pausada) c.append(tarjeta('RED EN PAUSA', el('p', { textContent: 'El minado está en pausa por el equipo de Génesis. Tu saldo está a salvo.' })));
   const niveles = el('div', { className: 'bq-niveles', role: 'radiogroup', 'aria-label': 'Dificultad' });
   for (const n of datos.reglas.niveles) {
     const pago = (datos.pagos.find((p) => p.nivel === n.nivel) || {}).pago || 0;

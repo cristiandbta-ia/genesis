@@ -8,7 +8,7 @@
 // ni ahorrando todo el camino alcanza para todas (4 / 0.828 + la reserva = 4.93). Una sola parada basta; los rivales también paran. Al quedarte seco avanzas despacio un 10 % de vuelta más.
 // Versiones: esta es la 4. La 1 está congelada en v1/. La 3 son estas mismas reglas con el MAMUT de antes (autosDe) y la 2, además, con los rivales de antes (caracterDe y pilotosDe):
 // crear(semilla, 3) y crear(semilla, 2), que es lo que usan v3/ y v2/. Si algo más cambia, pruebas/ruta-neon.test.js avisa que las partidas viejas ya no se repiten igual.
-// Reglas de Genesis: todo el azar sale de azar(semilla); solo sumas, restas, multiplicaciones, divisiones y Math.floor/ceil/min/max/abs;
+// Reglas de Génesis: todo el azar sale de azar(semilla); solo sumas, restas, multiplicaciones, divisiones y Math.floor/ceil/min/max/abs;
 // una acción como máximo por paso; 0 es «no hizo nada».
 // Acciones: 102…118 = posición del volante (110 al centro), como la manda la palanca; -1 y 1 = volante casi a tope (botones, teclas y mitades; al soltar mandan 110);
 // 2 = nitro (en la cuenta, arrancar; en pits, salir); 3 = pisar el freno, 4 = soltarlo; 138 = seguir; 200…209 = cifras de la preparación.

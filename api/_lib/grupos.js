@@ -1,4 +1,4 @@
-// Equipos y clanes de Genesis.
+// Equipos y clanes de Génesis.
 //   Equipo: el equipo competitivo, máximo 4 personas. Clan: un grupo más grande, hasta 50 (propuesta).
 //   Cada cuenta puede estar en un equipo y en un clan a la vez. Las cuentas de niño no participan.
 //   Se entra por invitación del líder o pidiendo entrar (el líder acepta).

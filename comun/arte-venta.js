@@ -127,7 +127,7 @@ export async function pintarArteBazar(idCaja = 'arte-bazar') {
       o.descripcion ? el('span', { textContent: o.descripcion }) : null, comprar));
   }
   c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'COLECCIONABLES · ARTE Y AUDIO' }),
-    el('p', { className: 'sub', textContent: 'Copias numeradas de artistas de Genesis. El autor conserva sus derechos y gana 5 % de cada reventa.' }), lista, av));
+    el('p', { className: 'sub', textContent: 'Copias numeradas de artistas de Génesis. El autor conserva sus derechos y gana 5 % de cada reventa.' }), lista, av));
 }
 
 // ---------- Revisar (Equipo › Obras) ----------
@@ -142,7 +142,7 @@ export function panelArteRevision(lista, alTerminar = () => {}) {
       el('strong', { textContent: o.nombre }),
       el('span', { className: 'sub', textContent: `De ${o.autorNombre} · ${o.tipo === 'imagen' ? 'Imagen' : `Audio de ${duracion(o.duracion)}`} · ${o.copias} copias a ${o.precio} ${nombreMoneda(o.moneda)}` }),
       o.descripcion ? el('span', { textContent: o.descripcion }) : null,
-      el('span', { className: 'sub', textContent: 'Revisa que sea obra de quien la sube y que sea apta para todo Genesis.' }),
+      el('span', { className: 'sub', textContent: 'Revisa que sea obra de quien la sube y que sea apta para todo Génesis.' }),
       nota, el('div', { className: 'acciones' }, boton('Aprobar', 'aprobar'), boton('Rechazar', 'rechazar')), av));
   }
   return t;

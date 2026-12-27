@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Genesis · programa de comandos del kit privado para desarrolladores.
+// Génesis · programa de comandos del kit privado para desarrolladores.
 // Uso (desde la raíz del repositorio):
 //   node kit/genesis-kit.mjs guia                              muestra la guía
 //   node kit/genesis-kit.mjs nuevo <id> "<Nombre>" [Género]    crea juegos/<id>/ desde la plantilla y lo registra
@@ -108,7 +108,7 @@ export async function probarJuego(objetivo) {
 
 export const simular = (objetivo, op = {}) => simularJuego(objetivo.includes('/') ? objetivo : `juegos/${objetivo}`, op);
 
-// Ficha para el formulario «Iniciar una idea» (Incubadora). Se llena a mano en Genesis: el kit no la envía.
+// Ficha para el formulario «Iniciar una idea» (Incubadora). Se llena a mano en Génesis: el kit no la envía.
 export async function ficha(id, extra = {}) {
   const info = await infoDe(id);
   const genero = extra.genero || info?.genero;
@@ -117,15 +117,15 @@ export async function ficha(id, extra = {}) {
     frase: extra.frase || '(la idea en una frase: de 10 a 160 letras)',
     comoSeJuega: extra.comoSeJuega || info?.ayuda || '(cómo se juega: de 10 a 1500 letras)',
     genero: GENEROS.includes(genero) ? genero : `(elige uno: ${GENEROS.join(', ')})`,
-    inspiracion: extra.inspiracion || '(ninguna, un juego de Genesis o el nombre de un juego externo)',
+    inspiracion: extra.inspiracion || '(ninguna, un juego de Génesis o el nombre de un juego externo)',
     dondeSePublica: extra.dondeSePublica || 'genesis',
     buscoEquipo: extra.buscoEquipo || false,
     roles: extra.roles || '',
-    nota: 'Pégala en Genesis › Incubadora › Iniciar una idea, con tu cuenta. El kit no envía nada.',
+    nota: 'Pégala en Génesis › Incubadora › Iniciar una idea, con tu cuenta. El kit no envía nada.',
   };
 }
 
-const AYUDA = `Kit de desarrolladores de Genesis (privado)
+const AYUDA = `Kit de desarrolladores de Génesis (privado)
   guia                                   muestra la guía de trabajo
   nuevo <id> "<Nombre>" [Género] [--sin-registrar]   crea juegos/<id>/ desde la plantilla y lo registra
   registrar <id>                         lo agrega al catálogo y al servidor

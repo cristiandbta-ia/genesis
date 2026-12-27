@@ -25,7 +25,7 @@ for (const tipo of ['competitivo', 'libre', 'semana', 'reto']) {
 sinPerfiles = true; const r = await pedir('libre'); assert.ok(r.activa && r.filas.length === 2 && r.filas.every((f) => !f.u), 'si no se sabe quién es niño, la tabla sale sin enlaces');
 console.log('tabla ok · los nombres abren su perfil, menos los de cuentas de niño');
 
-// Genesis TV: monedas doradas de los últimos 7 días de los mejores y de los amigos. Base falsa que sí filtra.
+// Génesis TV: monedas doradas de los últimos 7 días de los mejores y de los amigos. Base falsa que sí filtra.
 {
   const { hoy } = await import('../api/_lib/firma.js');
   const dia = (n) => { const d = new Date(`${hoy()}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };

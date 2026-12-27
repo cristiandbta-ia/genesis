@@ -1,4 +1,4 @@
-// Genesis · juegos en línea: 5 en equipo (cooperativos) y 3 de 1 vs 1.
+// Génesis · juegos en línea: 5 en equipo (cooperativos) y 3 de 1 vs 1.
 // Se juegan en salas: quien crea la sala es el anfitrión, comparte el código y los demás entran desde su teléfono.
 // Todos corren la misma simulación con la misma semilla; el anfitrión ordena los toques de cada jugador.
 export const MULTI = [

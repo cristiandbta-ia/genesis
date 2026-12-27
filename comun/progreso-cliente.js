@@ -1,4 +1,4 @@
-// Genesis · progreso en el teléfono: con cuenta lo guarda el servidor; sin cuenta, este teléfono (y pasa a la cuenta al entrar).
+// Génesis · progreso en el teléfono: con cuenta lo guarda el servidor; sin cuenta, este teléfono (y pasa a la cuenta al entrar).
 // También dibuja los premios al terminar una partida: experiencia, nivel e insignias nuevas.
 import { guardado, cuenta, fechaLocal } from './genesis.js';
 import { avisarProgreso } from './avisos.js';
