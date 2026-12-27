@@ -14,10 +14,17 @@ import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
 //   ?tipo=hoy                       → la mejor partida de moneda dorada de hoy en cada máquina
 export const LIMITES = { competitivo: 100, libre: 50, semana: 30, reto: 10 };
 const sinRepeticion = (filas) => filas.map(({ id, ...f }) => f);
-// Quita la cuenta de cada fila y deja su título y su Élite para mostrarlo junto al nombre.
+// Cuentas cuyo nombre abre su perfil: todas menos las de niño. Si no se puede saber, ninguna.
+async function conPerfil(ids) {
+  const unicos = [...new Set(ids.filter(Boolean))]; if (!unicos.length) return new Set();
+  try { return new Set((await sb(`perfiles?select=id,tipo&id=in.(${unicos.join(',')})`)).filter((p) => p.tipo && p.tipo !== 'nino').map((p) => p.id)); }
+  catch { return new Set(); }
+}
+// Cambia la cuenta de cada fila por su título y su Élite, y deja «u» (su perfil público) si se puede abrir.
 async function conTitulos(filas) {
-  const t = await titulosDe(filas.map((f) => f._u || f.usuario_id));
-  return filas.map(({ _u, usuario_id: x, ...f }) => ({ ...f, ...(t[_u || x] || {}) }));
+  const ids = filas.map((f) => f._u || f.usuario_id);
+  const [t, abre] = await Promise.all([titulosDe(ids), conPerfil(ids)]);
+  return filas.map(({ _u, usuario_id: x, ...f }) => ({ ...f, ...(t[_u || x] || {}), ...(abre.has(_u || x) ? { u: _u || x } : {}) }));
 }
 // Un puntaje por cuenta: el mejor de cada quien (las filas ya vienen de mayor a menor).
 export function unaPorCuenta(filas, limite) {
