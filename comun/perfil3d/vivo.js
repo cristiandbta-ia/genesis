@@ -15,6 +15,7 @@ export class Vivo extends Personaje {
     if (this.gesto === 'lentes') { this.i = [.13, .5 + Math.sin(clamp(f * 2 - .5, 0, 1) * Math.PI) * .03, .27]; m('cabeza', .1, .08, .05); }
     else if (this.gesto === 'piensa') { this.i = [.075, .335 + Math.sin(t * 5) * .006, .2]; m('cabeza', -.08 + Math.sin(t * 1.3) * .03, .22, .13); }
     else if (this.gesto === 'espada') { m('brD', -1.35, -.35, -.62); m('coD', -.85, 0, .1); m('maD', Math.sin(t * 2.2) * .12, Math.sin(t * 1.6) * .5, .2); m('cabeza', -.14, -.42, -.05); m('torso', -.04, -.14, .05); }
+    else if (this.gesto === 'festeja' && this.ar) { m('brD', -1.35, -.35, -.62); m('coD', -.85, 0, .1); m('maD', Math.sin(t * 9) * .12, 0, .2); } // la espada, a un lado del sombrero
     else if (this.gesto === 'saluda') { m('brI', -.2, 0, 1.55); m('coI', -.12, 0, .85 + Math.sin(this.gt * 10) * .42); m('cabeza', -.06, .05, .12); }
     else if (this.gesto === 'acaricia') { m('torso', .5, -.12, 0); m('cabeza', -.28, 0, .05); m('brD', .5, 0, -.42); m('coD', -.35, 0, 0); m('brI', -1.12 + Math.sin(this.gt * 5.2) * .14, 0, .02); }
     else if (this.gesto === 'magia') { m('brI', -1.05, 0, .75 + Math.sin(t * 3) * .08); m('coI', -.75, 0, 0); m('maI', -.9, 0, .1); m('cabeza', -.12, .42, .05); }
@@ -22,6 +23,10 @@ export class Vivo extends Personaje {
   cuadro(dt) {
     this.suelto -= dt; const meta = this.gesto === 'acaricia' ? this.gA : this.base, r = this.suelto > 0 ? 0 : 1; let d = (meta - this.ry) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; this.vg += (d * 38 * r - this.vg * (r ? 10.5 : 4)) * dt; this.ry += this.vg * dt;
     if (this.ar) { const g = this.ar.g, q = this.gesto === 'acaricia' ? 0 : 1; this.guar = (this.guar ?? 1) + (q - (this.guar ?? 1)) * Math.min(1, dt * 12); g.visible = this.guar > .06; g.scale.setScalar(this.tam * Math.max(.06, this.guar)); } // guarda la espada para no estorbar
-    const p = this.pet, libre = !this.gesto || this.gesto === 'acaricia'; let x = 0, y = 0; if (p && libre) { x = clamp(p[0] - this.ry, -.95, .95); y = clamp(p[1], -.3, .5); } else if (!p) x = clamp(-this.ry * .6 + Math.sin(this.t * .37) * .25, -.6, .6); this.miraA.set(x, y); this.g.rotation.y = this.ry; this.avanza(dt, 0, clamp(this.vg * .6, -4, 4));
+    const p = this.pet, libre = !this.gesto || this.gesto === 'acaricia'; let x = 0, y = 0; 
+    this.at = (this.at ?? 4) - dt; if (this.at < 0) { this.ve = !this.ve; this.at = this.ve ? 1.4 + Math.random() : 3.5 + Math.random() * 3; } // mira a la mascota por ratos y vuelve al frente
+    if (p && this.gesto === 'acaricia') { x = clamp(p[0] - this.ry, -.95, .95); y = clamp(p[1], -.3, .2); }
+    else if (p && libre && this.ve) { x = clamp(p[0] - this.ry, -.6, .6); y = clamp(p[1], -.3, .15); }
+    else if (p && libre) { x = clamp(-this.ry * .6 + Math.sin(this.t * .37) * .15, -.6, .6); } else if (!p) x = clamp(-this.ry * .6 + Math.sin(this.t * .37) * .25, -.6, .6); this.miraA.set(x, y); this.g.rotation.y = this.ry; this.avanza(dt, 0, clamp(this.vg * .6, -4, 4));
   }
 }

@@ -90,6 +90,8 @@ async function traeMascota() {
 let arr = null, movio = 0, toques = 0;
 function escucha(c) {
   if (vivos.has(c)) return; vivos.add(c); c.addEventListener('pointerdown', () => { movio = 0; }, true);
+  // Si la mascota está encima de un botón o un enlace, el toque es para ella. Con teclado (detail 0) el botón siempre responde, y los de su propia ficha también.
+  c.addEventListener('click', e => { if (calma || !pet || !est.m || !propio || prestado || c !== caja || !e.detail) return; const b = e.target.closest('button,a'); if (!b || b.closest('.muestra-3d') || !visible()) return; const a = caja.getBoundingClientRect(), x = e.clientX - a.left, y = e.clientY - a.top, s = pet.s, S = mundo.S; if (Math.abs(x - s.x) < .3 * S && y < s.y + 4 && y > s.y - .7 * S) { e.stopPropagation(); e.preventDefault(); pet.haz('caricia'); } }, true);
   c.addEventListener('click', e => {
     if (calma || !mg || c !== caja || e.target.closest('button,a,input,textarea,select,label')) return; if (movio > 8) { movio = 0; return; } mide(); const a = caja.getBoundingClientRect(), x = e.clientX - a.left, y = e.clientY - a.top, S = mundo.S, hay = pet && est.m && propio;
     if (hay && Math.abs(x - pet.s.x) < .42 * S && y < pet.s.y + 8 && y > pet.s.y - .85 * S) { pet.haz('caricia'); return; }
