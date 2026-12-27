@@ -124,7 +124,7 @@ function cierre(e, t, X) {
 // Con velocidad, un aviso en la orilla dice qué viene antes de que se vea.
 function avisos(e, X, Y, vel) {
   if (vel < 7 || e.fase !== 'corre') return; const hasta = X + ANCHO + 8 + vel * 17; let puesto = -99;
-  for (const o of e.obs) { if (o.tipo === 'resorte' || o.roto || o.x < X + ANCHO + 4 || o.x > hasta || o.x - puesto < 40) continue; puesto = o.x; const c = colorDe(o.tipo), y = Y(o.z + (o.tipo === 'colgante' ? 24 : Math.min(o.h, 40) / 2)), p = e.paso % 8 < 4 ? 1 : 0; b.fillStyle = '#120a26'; b.fillRect(332 - p, y - 13, 24, 26); b.fillStyle = c; b.fillRect(334 - p, y - 11, 20, 22); b.fillStyle = '#d01c3c'; b.fillRect(342 - p, y - 8, 4, 9); b.fillRect(342 - p, y + 4, 4, 4); }
+  for (const o of e.obs) { if (o.tipo === 'resorte' || o.roto || o.x < X + ANCHO + 4 || o.x > hasta || o.x - puesto < 40) continue; puesto = o.x; const c = colorDe(o.tipo), y = Y(o.z + (o.tipo === 'colgante' ? 24 : Math.min(o.h, 40) / 2)), p = e.paso % 8 < 4 ? 1 : 0; b.fillStyle = '#120a26'; b.fillRect(332 - p, y - 13, 24, 26); b.fillStyle = c; b.fillRect(334 - p, y - 11, 20, 22); b.fillStyle = c === '#ff2f4e' ? '#ffffff' : '#120a26'; b.fillRect(342 - p, y - 8, 4, 9); b.fillRect(342 - p, y + 4, 4, 4); }
 }
 function sucesos(e, t, X, Y) {
   for (const s of e.sucesos) {
