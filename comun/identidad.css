@@ -1,56 +1,94 @@
-/* Genesis · identidad: la G con anillo, la barra, el menú y el marco de esquinas escalonadas (huella de las grecas).
-   Va después de estilo.css. Todo lo de aquí se pinta con cuatro variables, así cambiar los acentos es cambiar una línea:
-   --p-1 acción y acento (--p-1t, su texto encima), --p-2 segundo acento, --p-3 avisos. Por defecto son los colores de siempre.
-   Regla de brillo: uno por pantalla, en lo principal. Las monedas y las rarezas conservan sus colores. */
+/* Genesis · identidad: el logo, la barra, el menú, el marco de esquinas cortadas, el Salón y el Perfil.
+   Va después de estilo.css. Los acentos son cuatro variables:
+   --p-1 botón principal (--p-1t, su texto encima), uno por pantalla y el único con brillo · --p-2 títulos, enlaces y lo elegido · --p-3 avisos.
+   Para volver a los de antes: --p-1:var(--a1); --p-1t:var(--a1tinta); --p-2:var(--a2); --p-3:var(--a3).
+   Las monedas y las rarezas conservan sus colores. */
 :root{
-  --p-1:var(--a1); --p-1t:var(--a1tinta); --p-2:var(--a2); --p-3:var(--a3);
-  --caja:color-mix(in srgb,var(--panel) 45%,var(--fondo)); --titular:'Jersey 10','Silkscreen',monospace;
-  --e1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' shape-rendering='crispEdges'%3E%3Cpath d='M8 0h12v1h-12zM8 1h1v1h-1zM6 2h3v1h-3zM6 3h1v1h-1zM4 4h3v1h-3zM4 5h1v1h-1zM10 5h8v1h-8zM2 6h3v1h-3zM10 6h1v1h-1zM2 7h1v1h-1zM8 7h3v1h-3zM0 8h3v1h-3zM8 8h1v1h-1zM0 9h1v1h-1zM6 9h3v1h-3zM0 10h1v1h-1zM6 10h1v1h-1zM0 11h1v1h-1zM6 11h1v1h-1zM0 12h1v1h-1zM6 12h1v1h-1zM0 13h1v1h-1zM6 13h1v1h-1zM0 14h1v1h-1zM6 14h1v1h-1zM0 15h1v1h-1zM6 15h1v1h-1zM0 16h1v1h-1zM6 16h1v1h-1zM0 17h1v1h-1zM6 17h1v1h-1zM0 18h1v1h-1zM0 19h1v1h-1z'/%3E%3C/svg%3E");--e2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h12v1h-12zM11 1h1v1h-1zM11 2h3v1h-3zM13 3h1v1h-1zM13 4h3v1h-3zM2 5h8v1h-8zM15 5h1v1h-1zM9 6h1v1h-1zM15 6h3v1h-3zM9 7h3v1h-3zM17 7h1v1h-1zM11 8h1v1h-1zM17 8h3v1h-3zM11 9h3v1h-3zM19 9h1v1h-1zM13 10h1v1h-1zM19 10h1v1h-1zM13 11h1v1h-1zM19 11h1v1h-1zM13 12h1v1h-1zM19 12h1v1h-1zM13 13h1v1h-1zM19 13h1v1h-1zM13 14h1v1h-1zM19 14h1v1h-1zM13 15h1v1h-1zM19 15h1v1h-1zM13 16h1v1h-1zM19 16h1v1h-1zM13 17h1v1h-1zM19 17h1v1h-1zM19 18h1v1h-1zM19 19h1v1h-1z'/%3E%3C/svg%3E");--e3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM0 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM0 9h1v1h-1zM0 10h1v1h-1zM0 11h3v1h-3zM2 12h1v1h-1zM2 13h3v1h-3zM4 14h1v1h-1zM4 15h3v1h-3zM6 16h1v1h-1zM6 17h3v1h-3zM8 18h1v1h-1zM8 19h12v1h-12z'/%3E%3C/svg%3E");--e4:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' shape-rendering='crispEdges'%3E%3Cpath d='M19 0h1v1h-1zM19 1h1v1h-1zM19 2h1v1h-1zM19 3h1v1h-1zM19 4h1v1h-1zM19 5h1v1h-1zM19 6h1v1h-1zM19 7h1v1h-1zM19 8h1v1h-1zM19 9h1v1h-1zM19 10h1v1h-1zM17 11h3v1h-3zM17 12h1v1h-1zM15 13h3v1h-3zM15 14h1v1h-1zM13 15h3v1h-3zM13 16h1v1h-1zM11 17h3v1h-3zM11 18h1v1h-1zM0 19h12v1h-12z'/%3E%3C/svg%3E");
-  --escalon:polygon(16px 0,16px 4px,12px 4px,12px 8px,8px 8px,8px 12px,4px 12px,4px 16px,0 16px,0 calc(100% - 16px),4px calc(100% - 16px),4px calc(100% - 12px),8px calc(100% - 12px),8px calc(100% - 8px),12px calc(100% - 8px),12px calc(100% - 4px),16px calc(100% - 4px),16px 100%,calc(100% - 16px) 100%,calc(100% - 16px) calc(100% - 4px),calc(100% - 12px) calc(100% - 4px),calc(100% - 12px) calc(100% - 8px),calc(100% - 8px) calc(100% - 8px),calc(100% - 8px) calc(100% - 12px),calc(100% - 4px) calc(100% - 12px),calc(100% - 4px) calc(100% - 16px),100% calc(100% - 16px),100% 16px,calc(100% - 4px) 16px,calc(100% - 4px) 12px,calc(100% - 8px) 12px,calc(100% - 8px) 8px,calc(100% - 12px) 8px,calc(100% - 12px) 4px,calc(100% - 16px) 4px,calc(100% - 16px) 0);
+  --p-1:#FF8463; --p-1t:#2A0E07; --p-2:#63D4AA; --p-3:#F0CF8E;
+  --caja:color-mix(in srgb,var(--panel) 58%,var(--fondo)); --hondo:color-mix(in srgb,var(--pantalla) 78%,var(--fondo));
+  --titular:'Jersey 10','Silkscreen',monospace;
 }
 /* Al abrir con #seccion, el navegador salta a ella y escondía la barra: con este margen queda arriba. */
 .pestana{scroll-margin-top:240px}
-/* La G: la letra y su anillo son dos máscaras, cada una con su color. */
-.marca-g{position:relative;width:60px;height:44px;border:0;border-radius:0;box-shadow:none;text-shadow:none;color:transparent;font-size:0}
-.marca-g::before,.marca-g::after{content:'';position:absolute;inset:0;background:var(--p-1);-webkit-mask:url(/comun/img/g-letra.svg) center/contain no-repeat;mask:url(/comun/img/g-letra.svg) center/contain no-repeat}
-.marca-g::after{background:var(--p-2);-webkit-mask-image:url(/comun/img/g-anillo.svg);mask-image:url(/comun/img/g-anillo.svg)}
-/* Barra: las monedas juntas en una pastilla y el nivel en su placa. */
-.barra{padding:8px 14px}
-.hud{gap:9px}
-.hud-item{min-height:32px;padding:0 9px;background:var(--caja);border:solid var(--linea);border-width:1px 1px 1px 0;border-radius:0 9px 9px 0}
-.hud-item:first-child{margin-right:-9px;padding-right:3px;border-width:1px 0 1px 1px;border-radius:9px 0 0 9px}
+
+/* Barra: logo con su palabra (si no cabe junto a las cifras, queda solo la G) y todo lo tuyo en un panel. */
+.barra{gap:12px;padding:10px 14px}
+.marca-g{flex:1 1 0;display:flex;flex-wrap:wrap;column-gap:8px;min-width:52px;width:auto;height:44px;overflow:hidden;border:0;border-radius:0;box-shadow:none;text-shadow:none;color:var(--tinta)}
+.marca-icono{position:relative;width:52px;height:44px;font-size:0}
+.marca-icono::before,.marca-icono::after{content:'';position:absolute;inset:0;background:var(--tinta);-webkit-mask:url(/comun/img/g-letra.svg) center/contain no-repeat;mask:url(/comun/img/g-letra.svg) center/contain no-repeat}
+.marca-icono::after{background:var(--suave);-webkit-mask-image:url(/comun/img/g-anillo.svg);mask-image:url(/comun/img/g-anillo.svg)}
+.marca-palabra{font:400 17px/44px var(--pixel);letter-spacing:.04em}
+.hud{flex:none;display:grid;grid-template-columns:auto auto auto;align-items:center;justify-content:end;gap:3px 11px;max-width:calc(100% - 64px);padding:6px 10px 5px;border:1px solid var(--linea);border-radius:10px;background:var(--hondo)}
 .hud .ico-moneda,.hud .dorada{box-shadow:none}
-.hud-nivel{flex:none;margin:0 3px;padding:4px 7px;border:0;border-radius:0;box-shadow:0 -2px var(--p-3),0 2px var(--p-3),-2px 0 var(--p-3),2px 0 var(--p-3);color:var(--p-3);white-space:nowrap}
-.hud-titulo{color:var(--p-2)}
+.hud-nivel{padding:2px 7px;border:1px solid var(--linea);border-radius:6px;background:var(--caja);color:var(--p-2);white-space:nowrap}
+.hud-nombre{grid-column:1/-1;display:flex;flex-direction:row-reverse;justify-content:flex-start;gap:4px;max-width:none;padding:3px 0;font-size:12px;font-weight:600;line-height:1.3;color:var(--tinta)}
+.hud-titulo{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;font-size:inherit;line-height:inherit;letter-spacing:0;text-transform:none;font-weight:400;color:var(--suave)}
+.hud-titulo::before{content:'· '}
+
 /* Menú: íconos en píxeles de dos tonos sobre fondo oscuro, para que se lea la sección activa. */
 nav.menu{background:var(--fondo);padding-top:8px}
 nav.menu a{gap:5px;font-size:11px}
 nav.menu .ico-menu{width:28px;height:26px;fill:currentColor}
-nav.menu .dos{fill:var(--p-2);opacity:.75}
-nav.menu a.activo{color:var(--tinta)} nav.menu a.activo .ico-menu{color:var(--p-1);filter:none} nav.menu a.activo .dos{opacity:1}
-/* Marco: borde de dos tonos con esquinas en escalera. Se pone sobre cualquier tarjeta. */
-.marco-g,.tarjeta.gamer{position:relative;border:0;border-radius:0;box-shadow:none;background:var(--caja);-webkit-clip-path:var(--escalon);clip-path:var(--escalon)}
-.marco-g::after,.tarjeta.gamer::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(90deg,var(--p-2) 14%,var(--linea) 42% 58%,var(--p-1) 86%);
-  --m:var(--e1) 0 0/40px 40px no-repeat,var(--e2) 100% 0/40px 40px no-repeat,var(--e3) 0 100%/40px 40px no-repeat,var(--e4) 100% 100%/40px 40px no-repeat,linear-gradient(#000 0 0) 50% 0/calc(100% - 80px) 2px no-repeat,linear-gradient(#000 0 0) 50% 100%/calc(100% - 80px) 2px no-repeat,linear-gradient(#000 0 0) 0 50%/2px calc(100% - 80px) no-repeat,linear-gradient(#000 0 0) 100% 50%/2px calc(100% - 80px) no-repeat;
-  -webkit-mask:var(--m);mask:var(--m)}
-/* Perfil: mismo contenido, cifras en un solo panel y el brillo solo detrás del avatar. */
-#perfil>.titulo-pestana,#servicios,.tarjeta.gamer{--a1:var(--p-1);--a1tinta:var(--p-1t);--a2:var(--p-2);--a3:var(--p-3)}
-.gamer-actividad{--a1:#FF3DCB;--a2:#2EE6E6;--a3:#FF8A1F}
+nav.menu .dos{opacity:.55}
+nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav.menu a.activo .dos{fill:var(--tinta);opacity:1}
+.banner{--a1:var(--p-2)}
+
+/* Marco de esquinas cortadas. --corte: cuánto se corta; --borde y --relleno, sus colores. */
+.marco-g,.tarjeta.reto,.tarjeta.gamer,.mini-marco{--corte:14px;--borde:var(--linea);--relleno:var(--caja);border:2px solid var(--borde);border-radius:0;box-shadow:none;
+  background:linear-gradient(135deg,var(--borde) 50%,transparent 50.5%) 0 0,linear-gradient(225deg,var(--borde) 50%,transparent 50.5%) 100% 0,linear-gradient(45deg,var(--borde) 50%,transparent 50.5%) 0 100%,linear-gradient(315deg,var(--borde) 50%,transparent 50.5%) 100% 100%,var(--relleno);
+  background-size:calc(var(--corte) + 3px) calc(var(--corte) + 3px),calc(var(--corte) + 3px) calc(var(--corte) + 3px),calc(var(--corte) + 3px) calc(var(--corte) + 3px),calc(var(--corte) + 3px) calc(var(--corte) + 3px),auto;background-repeat:no-repeat;background-origin:border-box;background-clip:border-box;
+  -webkit-clip-path:polygon(var(--corte) 0,calc(100% - var(--corte)) 0,100% var(--corte),100% calc(100% - var(--corte)),calc(100% - var(--corte)) 100%,var(--corte) 100%,0 calc(100% - var(--corte)),0 var(--corte));
+  clip-path:polygon(var(--corte) 0,calc(100% - var(--corte)) 0,100% var(--corte),100% calc(100% - var(--corte)),calc(100% - var(--corte)) 100%,var(--corte) 100%,0 calc(100% - var(--corte)),0 var(--corte))}
+
+/* Salón: títulos en jade, la moneda dorada con su máquina elegida y un solo botón con brillo. */
+#salon{gap:16px}
+#salon>.etiqueta,#ultimos-caja>.etiqueta,.reto .etiqueta{font-size:17px;letter-spacing:.06em;color:var(--p-2);text-shadow:none}
+#salon>.etiqueta{margin-top:8px}
+#ultimos-caja>.etiqueta{margin-bottom:12px}
+.tarjeta.reto{gap:10px;padding:18px 16px}
+#reto-texto{color:var(--suave)}
+.elegir-dorada{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.elegir-dorada:empty{display:none}
+.mini{position:relative;gap:6px;cursor:pointer}
+.mini input{position:absolute;z-index:1;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.mini-marco{--corte:7px;--relleno:var(--hondo);display:block;width:100%;padding:3px}
+.mini .portada,.mini:hover .portada{border:0;border-radius:0;box-shadow:none}
+.mini:has(input:checked){color:var(--p-2)} .mini:has(input:checked) .mini-marco{--borde:var(--p-2)}
+.mini:has(input:focus-visible) .mini-marco{--borde:var(--tinta)}
+.reto-jugar{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;margin-top:4px;padding:0 16px;border-radius:10px;background:var(--p-1);color:var(--p-1t);font-size:17px;font-weight:700;text-decoration:none;box-shadow:0 0 22px color-mix(in srgb,var(--p-1) 45%,transparent)}
+.reto-jugar:hover{color:var(--p-1t);filter:brightness(1.06)}
+.reto-jugar .dorada{width:20px;height:20px;box-shadow:none;animation:none}
+.maquina{background:var(--caja)}
+.maquina:hover,.maquina:focus-visible{border-color:var(--p-2)}
+.maquina .marco{border-bottom:0}
+.maquinas .maquina:last-child:nth-child(odd) .marco{border-right:0}
+.maquina-texto{flex:1;gap:4px;padding:11px 12px 12px}
+.maquina .nombre{font:400 25px/1 var(--titular);letter-spacing:.03em;text-transform:uppercase}
+.maquina .lema{font-size:14px;line-height:1.35}
+.maquina .costo{margin-top:auto;padding-top:5px;font-family:var(--texto);font-size:14px;font-weight:700;color:var(--p-2)}
+#salon-pase{--a1:var(--p-2);--a2:var(--p-2)}
+
+/* Perfil: cifras en un solo panel arriba del avatar, títulos en jade y sin brillos. */
+#perfil>.titulo-pestana,#servicios{--a1:var(--p-2);--a2:var(--p-2)}
 #perfil>.titulo-pestana{text-shadow:none} #servicios .chip.activo,.gamer .boton{box-shadow:none}
-.gamer-lado{padding-top:26px;background:none}
+.tarjeta.gamer{--a1:var(--p-1);--a1tinta:var(--p-1t);--a2:var(--p-2);--a3:var(--p-3)}
+.gamer-actividad{--a1:#FF3DCB;--a2:#2EE6E6;--a3:#FF8A1F}
+.gamer .etiqueta{color:var(--p-2)}
+.gamer .ver svg{color:var(--p-2)}
+.gamer-lado{padding-top:22px;background:none}
 .gamer-titulo{font-size:13px}
-.gamer-nombre{font:400 min(62px,calc((var(--v) - 76px)/(var(--n,8)*.44)))/.95 var(--titular);text-shadow:none;background:linear-gradient(var(--tinta) 34%,var(--a1) 82%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.gamer-stats{gap:0;border:2px solid var(--linea);border-radius:12px;background:color-mix(in srgb,var(--fondo) 62%,transparent);overflow:hidden}
+/* El nombre va en Rubik: en letra de píxeles, el 2 de PLAYER2 se lee como Z. */
+.gamer-nombre{font:800 min(46px,calc((var(--v) - 76px)/(var(--n,8)*.68)))/1.05 var(--texto);letter-spacing:0;color:var(--tinta);text-shadow:none}
+.gamer-stats{gap:0;border:1px solid var(--linea);border-radius:12px;background:var(--hondo);overflow:hidden}
 .gamer-stats div{border:0;border-radius:0;background:none;padding:12px 2px 11px}
-.gamer-stats div:not(:nth-child(3n+1)){box-shadow:-1px 0 color-mix(in srgb,var(--p-2) 40%,transparent)}
-.gamer-stats div:nth-child(n+4){border-top:1px solid color-mix(in srgb,var(--p-2) 40%,transparent)}
+.gamer-stats div:not(:nth-child(3n+1)){box-shadow:-1px 0 var(--linea)}
+.gamer-stats div:nth-child(n+4){border-top:1px solid var(--linea)}
 .gamer-stats b{font-size:26px}
 .gamer-stats span{font-size:13px}
 .gamer-escena{background:linear-gradient(180deg,var(--fondo),color-mix(in srgb,var(--panel) 60%,var(--fondo)))}
-.gamer-letrero-titulo{text-shadow:none}
-.gamer-ciudad path{fill:color-mix(in srgb,var(--p-2) 14%,transparent);stroke:color-mix(in srgb,var(--p-2) 45%,transparent)}
-.gamer-avatar::before{content:'';position:absolute;inset:-6% -4% 0;z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--p-1) 55%,transparent),transparent)}
-.gamer-ahora{border-color:color-mix(in srgb,var(--p-2) 60%,var(--linea));background:color-mix(in srgb,var(--p-2) 10%,var(--fondo))}
-.gamer-ahora strong{color:var(--p-2)}
+.gamer-letrero-titulo{font-family:var(--texto);font-size:14px;font-weight:700;letter-spacing:.02em;text-shadow:none}
+.gamer-ciudad path{fill:color-mix(in srgb,var(--linea) 30%,transparent);stroke:color-mix(in srgb,var(--linea) 80%,transparent)}
+.gamer-ahora{border-color:var(--linea);background:var(--hondo)}
 .gamer-caja{background:color-mix(in srgb,var(--fondo) 45%,transparent)}
-@media (max-width:374px){.marca-g{width:52px;height:38px}.barra{gap:6px;padding:8px 10px}.hud{gap:7px}.hud-item:first-child{margin-right:-7px}.hud-item{padding:0 6px}}
+@media (max-width:374px){.barra{gap:8px;padding:8px 10px}.hud{gap:3px 8px;padding:5px 8px 4px}.mini{font-size:11px}.elegir-dorada{gap:5px}}
+@media (max-width:339px){.tarjeta.reto{padding:16px 11px}.reto .etiqueta{font-size:15px}.mini{font-size:10px}.elegir-dorada{gap:4px}}

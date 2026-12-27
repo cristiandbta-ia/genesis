@@ -234,7 +234,9 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   await import(`${new URL('comun/barra.js', raiz)}?c=${carga += 1}`); await espera(); await espera();
   if (!d.querySelector('header .marca-g') || !/^\d+$/.test(d.getElementById('hud-monedas').textContent) || !/^[01]$/.test(d.getElementById('hud-doradas').textContent) || !/^Nv \d+$/.test(d.getElementById('hud-nivel').textContent) || d.getElementById('hud-nombre').textContent !== 'Invitado') throw new Error('barra de arriba incompleta: ' + d.querySelector('header').textContent);
   if (d.querySelectorAll('#maquinas a.maquina').length !== JUEGOS.length) throw new Error('faltan máquinas en el salón');
-  if (d.querySelectorAll('#reto-maquinas a[href*="modo=reto"]').length !== RANKEABLES.length) throw new Error('la moneda dorada no deja elegir máquina');
+  { const r = [...d.querySelectorAll('#reto-maquinas input[type=radio]')]; const boton = d.getElementById('reto-jugar'); const ultimo = r[r.length - 1];
+    if (r.length !== RANKEABLES.length || r.filter((x) => x.checked).length !== 1 || boton.classList.contains('oculto')) throw new Error('la moneda dorada no deja elegir máquina');
+    ultimo.checked = true; ultimo.dispatchEvent(new w.Event('change')); if (boton.getAttribute('href') !== `/juegos/${ultimo.value}/?modo=reto` || !/^Competir en /.test(boton.textContent)) throw new Error('el botón de la moneda dorada no lleva a la máquina elegida'); }
   const enSalon = (tipo) => MULTI.filter((x) => x.tipo === tipo && !x.prueba).length; // los juegos en pausa o de prueba no salen
   if (d.querySelectorAll('#equipo a.maquina').length !== enSalon('equipo') || d.querySelectorAll('#duelos a.maquina').length !== enSalon('duelo')) throw new Error('faltan juegos en línea en el salón');
   for (const p of ['genesis', 'tabla', 'repeticiones', 'mercado', 'perfil', 'salon']) {
