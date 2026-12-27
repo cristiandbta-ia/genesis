@@ -162,7 +162,7 @@ main.hogar-3d,main:has(.hogar-3d){overflow-x:clip}
 .gamer-caja.muestra-3d .etiqueta{margin:0}
 .muestra-nota{margin:2px 0 8px;font-size:13px}
 .muestra-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.muestra-dos>div{display:grid;grid-template-columns:clamp(46px,12vw,64px) minmax(0,1fr);gap:7px 9px;align-items:center}
+.muestra-dos>div{display:grid;grid-template-columns:clamp(46px,12vw,64px) minmax(0,1fr);gap:7px 9px;align-items:center;align-content:start}
 .muestra-dos>div+div{border-left:1px solid var(--linea);padding-left:12px}
 .muestra-dos canvas{display:block;width:100%;aspect-ratio:1;border:1px solid var(--linea);border-radius:10px;background:var(--hondo)}
 .muestra-dos strong,.muestra-dos .sub{display:block;line-height:1.2}

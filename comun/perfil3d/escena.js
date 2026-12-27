@@ -1,15 +1,16 @@
 // El Perfil en 3D: tu avatar de cuerpo entero en su escena y, solo en tu propio perfil, una muestra del arma y la mascota.
 // Se carga después de la página y encima del dibujo plano (comun/avatar.js): si el navegador no puede con 3D, se queda el dibujo.
 // Hay dos lienzos pequeños y transparentes. El de la mascota viaja con ella, así no se despega de los menús al deslizar.
-// La muestra (espada, nivel, alebrije) vive solo en este teléfono: no toca la cuenta, la economía ni la base de datos.
+// La muestra (arma, nivel, alebrije) vive solo en este teléfono: no toca la cuenta, la economía ni la base de datos.
 import { THREE, clamp } from './formas.js';
 import { U } from './toon.js';
-import { espada } from './arma.js';
+import { ARMAS } from './arma.js';
 import { Vivo } from './vivo.js';
 import { normalizar, COLORES } from '../avatar.js';
 
 const calma = matchMedia('(prefers-reduced-motion:reduce)').matches, tactil = matchMedia('(pointer:coarse)').matches, espera = () => new Promise(ok => setTimeout(ok, 0));
-const LLAVE = 'genesis.muestra3d', est = { n: 3, m: true }; try { const g = JSON.parse(localStorage.getItem(LLAVE) || '{}'); if (g.n >= 1 && g.n <= 5) est.n = g.n | 0; if (g.m === false) est.m = false; } catch (e) { /* sin memoria en este navegador */ }
+const LLAVE = 'genesis.muestra3d', est = { a: 0, ns: [3, 3, 3], m: true }; try { const g = JSON.parse(localStorage.getItem(LLAVE) || '{}'); const vale = q => q >= 1 && q <= 5; if (vale(g.n)) est.ns[0] = g.n | 0; if (Array.isArray(g.ns)) est.ns = est.ns.map((q, i) => vale(g.ns[i]) ? g.ns[i] | 0 : q); if (ARMAS[g.a]) est.a = g.a | 0; if (g.m === false) est.m = false; } catch (e) { /* sin memoria en este navegador */ }
+const nv = () => est.ns[est.a]; // el nivel del arma puesta; cada una guarda el suyo
 const guarda = () => { try { localStorage.setItem(LLAVE, JSON.stringify(est)); } catch (e) { /* nada */ } };
 const nodo = (tag, clase = '', html = '') => { const n = document.createElement(tag); n.className = clase; n.innerHTML = html; return n; };
 
@@ -59,25 +60,26 @@ function efecto(t, x, y) {
     const s = i % 2 ? 1 : -1, dx = p ? s * (18 + Math.random() * 22) : t === 'zz' ? 14 : (Math.random() - .5) * 26, dy = p ? -4 - Math.random() * 8 : -34 - Math.random() * 14, k = (f, q) => `translate(${x - 8 + dx * f}px,${y - 8 + dy * f}px) scale(${q})`; const f = e.animate([{ transform: k(0, .4), opacity: 0 }, { transform: k(.3, 1), opacity: 1, offset: .22 }, { transform: k(1, p ? .3 : 1.05), opacity: 0 }], { duration: p ? 420 : t === 'zz' ? 1900 : 1100, easing: 'ease-out' }); f.onfinish = f.oncancel = () => e.remove(); }
 }
 
-/* ---------- La muestra: espada y alebrije ---------- */
+/* ---------- La muestra: arma y alebrije ---------- */
 const suelta = g => g.traverse(o => o.geometry && o.geometry.dispose());
-function ponArma() { if (arma) suelta(arma.g); arma = null; if (!propio) { mg.arma(null); return; } arma = espada(mg.A, est.n); mg.tam = .86 + est.n * .045; arma.g.scale.setScalar(mg.tam); mg.arma(arma); }
-function retratosArma() { const e = new THREE.Scene(), q = espada(mg.A, est.n); e.add(q.g); const hueco = cuarto.querySelector('.gamer-arma canvas'); if (hueco) { q.g.rotation.set(0, .3, 0); q.g.position.set(0, -.27, 0); retrato(RM, e, cerca(0, 0, .92), hueco); } q.g.rotation.set(0, .25, -.72); q.g.position.set(-.2, -.22, 0); retrato(RM, e, cerca(0, 0, .82), ficha.querySelector('.muestra-arma canvas')); suelta(q.g); }
+function ponArma() { if (arma) suelta(arma.g); arma = null; if (!propio) { mg.arma(null); return; } arma = ARMAS[est.a][1](mg.A, nv()); mg.tam = .86 + nv() * .045; arma.g.scale.setScalar(mg.tam); mg.arma(arma); }
+function retratosArma() { const e = new THREE.Scene(), [nombre, hace, [ax, ay, alto, rz]] = ARMAS[est.a], q = hace(mg.A, nv()); e.add(q.g); const hueco = cuarto.querySelector('.gamer-arma.muestra canvas'); if (hueco) { hueco.parentNode.title = `${nombre}, de muestra`; q.g.rotation.set(0, .3, 0); q.g.position.set(0, -.27, 0); retrato(RM, e, cerca(0, 0, .92), hueco); } q.g.rotation.set(0, .25, rz); q.g.position.set(ax, ay, 0); retrato(RM, e, cerca(0, 0, alto), ficha.querySelector('.muestra-arma canvas')); suelta(q.g); }
 const TXT = { mirar: 'mirando alrededor', sentarse: 'sentado, tranquilo', lavarse: 'lavándose la cara', rascarse: 'rascándose la oreja', estirarse: 'estirándose', bostezar: 'bostezando', sacudirse: 'sacudiéndose', amasar: 'amasando', echarse: 'echado', dormir: 'durmiendo', revolcarse: 'panza arriba', colita: 'persiguiendo su cola', acechar: 'acechando algo', cazar: 'cazando la estrella', jugar: 'con ganas de jugar', olfatear: 'olfateando', pasear: 'paseando', carreras: 'corriendo como loco', saltar: 'buscando a dónde saltar', caricia: 'feliz con tu caricia', mimo: 'pidiéndote un mimo' };
 const BOTONES = [['caricia', 'Acariciar'], ['mimo', 'Venir contigo'], ['jugar', 'Jugar'], ['lavarse', 'Lavarse'], ['acechar', 'Acechar'], ['revolcarse', 'Panza arriba'], ['colita', 'Seguir su cola'], ['estirarse', 'Estirarse'], ['carreras', 'Correr'], ['dormir', 'Dormir']];
 function haceFicha() {
   const f = nodo('div', 'gamer-caja muestra-3d', `<p class="etiqueta">ARMA Y MASCOTA</p><p class="sub muestra-nota">Muestra: todavía no se consiguen.</p>
-<div class="muestra-dos"><div class="muestra-arma"><canvas width="144" height="144" aria-hidden="true"></canvas><div><strong>Espada Astral</strong><span class="sub"></span></div><button type="button" class="boton secundario chico">Ver otro nivel</button></div>
+<div class="muestra-dos"><div class="muestra-arma"><canvas width="144" height="144" aria-hidden="true"></canvas><div><strong>Espada Astral</strong><span class="sub"></span></div><button type="button" class="boton secundario chico" data-b="nivel">Ver otro nivel</button><button type="button" class="boton secundario chico" data-b="arma">Cambiar arma</button></div>
 <div class="muestra-pet"><canvas width="144" height="144" aria-hidden="true"></canvas><div><strong>Alebrije</strong><span class="sub">Solo compañía</span></div><button type="button" class="boton secundario chico" aria-expanded="false" aria-controls="muestra-actos">Cuidar</button></div></div>
 <div id="muestra-actos" class="muestra-actos" hidden>${BOTONES.map(([a, t]) => `<button type="button" class="boton secundario chico" data-a="${a}">${t}</button>`).join('')}<button type="button" class="boton secundario chico" data-a="-">Quitarlo</button></div><p class="sub muestra-ahora"></p>`);
   f.setAttribute('aria-live', 'off'); // lo que hace la mascota no se lee en voz alta a cada rato
-  const [bA, bP] = f.querySelectorAll('.muestra-dos button'), actos = f.querySelector('.muestra-actos');
-  bA.onclick = () => { est.n = est.n % 5 + 1; guarda(); nivel(); ponArma(); retratosArma(); if (calma) fijo(); else { mg.gesto = null; mg.haz('espada'); for (let i = 0; i < est.n; i++) setTimeout(() => efecto('chispa', mr.px - (.3 + Math.random() * .3) * mr.S, mr.py - (.9 + Math.random() * .6) * mr.S), 250 + i * 130); } };
+  const [bN, bA, bP] = f.querySelectorAll('.muestra-dos button'), actos = f.querySelector('.muestra-actos');
+  const luce = () => { guarda(); nivel(); ponArma(); retratosArma(); if (calma) fijo(); else { mg.gesto = null; mg.haz('espada'); for (let i = 0; i < nv(); i++) setTimeout(() => efecto('chispa', mr.px - (.3 + Math.random() * .3) * mr.S, mr.py - (.9 + Math.random() * .6) * mr.S), 250 + i * 130); } };
+  bN.onclick = () => { est.ns[est.a] = nv() % 5 + 1; luce(); }; bA.onclick = () => { est.a = (est.a + 1) % ARMAS.length; luce(); };
   bP.onclick = () => { if (!est.m) { est.m = true; mascota(); if (pet) { entra(); if (calma) fijo(); } return; } actos.hidden = !actos.hidden; bP.setAttribute('aria-expanded', String(!actos.hidden)); if (pet) pet.reubica(); };
   actos.onclick = e => { const b = e.target.closest('button'); if (!b || !pet) return; if (b.dataset.a === '-') { est.m = false; mascota(); bP.focus(); return; } pet.haz(b.dataset.a); if (calma) fijo(); };
   return f;
 }
-function nivel() { ficha.querySelector('.muestra-arma .sub').textContent = `Nivel ${est.n} de 5`; }
+function nivel() { const q = ficha.querySelector('.muestra-arma'); q.querySelector('strong').textContent = ARMAS[est.a][0]; q.querySelector('.sub').textContent = `Nivel ${nv()} de 5`; }
 function mascota() { const m = est.m, q = ficha.querySelector('.muestra-pet'), b = q.querySelector('button'); if (cvP) cvP.style.display = m && pet ? 'block' : 'none'; if (!m) { toy.style.display = 'none'; ficha.querySelector('.muestra-actos').hidden = true; if (mg) mg.pet = null; } q.querySelector('canvas').style.opacity = m ? 1 : .22; q.querySelector('strong').textContent = m ? 'Alebrije' : 'Sin mascota'; q.querySelector('.sub').textContent = m ? 'Solo compañía' : 'Lugar vacío'; b.textContent = m ? 'Cuidar' : 'Traerlo'; b.setAttribute('aria-expanded', 'false'); if (m) ficha.querySelector('.muestra-actos').hidden = true; ficha.querySelector('.muestra-ahora').textContent = m ? '' : 'Tu perfil también se ve bien sin mascota.'; guarda(); qu = ''; }
 function entra() { const l = mundo.suelos(), i = Math.max(0, l.findIndex(p => p.id === 'escena')); pet.pon(i, l[i].x1); pet.haz(calma ? 'sentarse' : 'mirar'); Ma.ya(); }
 async function traeMascota() {
@@ -134,7 +136,7 @@ export async function montar(lugar, { avatar, id, propio: mio = false }) {
     cuarto.append(cvM); cuarto.classList.add('con-3d'); brillo(normalizar(avatar, id)); ponArma(); mide(); ajusta(); for (let i = 0; i < 50; i++) mg.cuadro(1 / 60); dibujaYo(); await espera();
     if (propio) {
       if (!toy) { toy = nodo('span', 'estrella-3d', '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="M0-10 3-3.5 10-3 4.8 2 6.3 9.5 0 5.5-6.3 9.5-4.8 2-10-3-3-3.5Z" fill="#FFD84A" stroke="#2A1036" stroke-width="2.6" stroke-linejoin="round"/></svg>'); toy.setAttribute('aria-hidden', 'true'); toy.style.display = 'none'; }
-      if (!ficha) ficha = haceFicha(); const ahora = tarjeta.querySelector('.gamer-ahora'); ahora.after(ficha); caja.append(toy); const h = cuarto.querySelector('.gamer-arma.vacia'); if (h) { h.innerHTML = '<canvas width="132" height="240" aria-hidden="true"></canvas><span>Muestra</span>'; h.classList.replace('vacia', 'muestra'); h.title = 'Espada Astral, de muestra'; }
+      if (!ficha) ficha = haceFicha(); const ahora = tarjeta.querySelector('.gamer-ahora'); ahora.after(ficha); caja.append(toy); const h = cuarto.querySelector('.gamer-arma.vacia'); if (h) { h.innerHTML = '<canvas width="132" height="240" aria-hidden="true"></canvas><span>Muestra</span>'; h.classList.replace('vacia', 'muestra'); }
       nivel(); retratosArma(); mascota(); if (cvP) { caja.append(cvP); mide(); ajusta(); pet.reubica(); mascota(); } else await traeMascota().catch(() => { est.m = false; mascota(); });
     }
     if (ojo) ojo.disconnect(); ojo = new ResizeObserver(() => { if (!visible()) return; mide(); if (pet) pet.reubica(); if (calma) fijo(); }); ojo.observe(caja);

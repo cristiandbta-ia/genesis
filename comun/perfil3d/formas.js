@@ -116,6 +116,18 @@ export class B {
   bola(r, x, y, z, color, o = {}) { return this.esf(r, r, r, x, y, z, color, o); }
   domo(r, h, x, y, z, color, { seg = 16, tapa = 6, m = 0, rx = 0, rz = 0 } = {}) { return this.suma(media(seg, tapa), M(x, y, z, rx, 0, rz, r, h, r), color, m); }
   dona(R, r, x, y, z, color, { rx = 0, ry = 0, rz = 0, a = 7, b = 26, arco = TAU, m = 0, jit } = {}) { return this.suma(dona(+R.toFixed(3), +r.toFixed(3), a, b, arco), M(x, y, z, rx, ry, rz), color, m, jit); }
+  // Torno: perfil [[radio, alto], ...]; color texto o función(gajo, tramo, totalGajos)
+  torno(perfil, x, y, z, color, { seg = 18, m = 0, liso = true, rx = 0, rz = 0, ry = 0, cerrar = false } = {}) {
+    const f = { P: [], N: [], I: [] }, n = perfil.length, cols = [], fn = typeof color === 'function';
+    const nor = []; for (let k = 0; k < n; k++) { const a = perfil[Math.max(0, k - 1)], b = perfil[Math.min(n - 1, k + 1)]; const dr = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dr, dy) || 1; nor.push([dy / l, -dr / l]); }
+    for (let s = 0; s < seg; s++) for (let k = 0; k < n - 1; k++) {
+      const o = f.P.length / 3, a0 = s / seg * TAU, a1 = (s + 1) / seg * TAU, A = perfil[k], C = perfil[k + 1];
+      let nA = nor[k], nC = nor[k + 1]; if (!liso) { const dr = C[0] - A[0], dy = C[1] - A[1], l = Math.hypot(dr, dy) || 1; nA = nC = [dy / l, -dr / l]; }
+      for (const [r, a, h, nn] of [[A[0], a0, A[1], nA], [A[0], a1, A[1], nA], [C[0], a1, C[1], nC], [C[0], a0, C[1], nC]]) { f.P.push(Math.sin(a) * r, h, Math.cos(a) * r); f.N.push(Math.sin(a) * nn[0], nn[1], Math.cos(a) * nn[0]); if (fn) cols.push(color(s, k, seg)); }
+      f.I.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    }
+    let q = 0; return this.suma(f, M(x, y, z, rx, ry, rz), fn ? (() => cols[q++]) : color, m, fn ? 0 : undefined);
+  }
   // Tubo que sigue una lista de puntos
   tubo(pts, r, color, { seg = 6, m = 2, cerrado = false, jit } = {}) {
     const f = { P: [], N: [], I: [] }, n = pts.length, V = pts.map(p => p.isVector3 ? p : new THREE.Vector3(...p));
