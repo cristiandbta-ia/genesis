@@ -18,7 +18,7 @@
 <meta property="og:image" content="https://genesis-ebon-nine.vercel.app/comun/img/compartir.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600;700&family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
 
 
 <style>/* Genesis · paleta Neón violeta: magenta y cian sobre violeta, lima y naranja de acento. */
@@ -666,8 +666,8 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
    --p-1 acción y acento, --p-2 segundo acento, --p-3 avisos y estados. Las monedas y las rarezas conservan sus colores. */
 :root{
   --p-fondo:#0F2A2C; --p-panel:#173B3D; --p-linea:#2F5F5D; --p-tinta:#F8F1E3; --p-suave:#B9CEC7;
-  --p-1:#FF8463; --p-1t:#2A0E07; --p-2:#63D4AA; --p-2t:#06241B; --p-3:#F0CF8E;
-  --titular:'Pixelify Sans','Silkscreen',monospace;
+  --p-1:#FF8463; --p-1t:#2A0E07; --p-2:#63D4AA; --p-3:#F0CF8E;
+  --titular:'Jersey 10','Silkscreen',monospace;
 }
 /* Mientras se ve la portada, la barra, el anuncio y el menú toman su paleta. */
 :root.en-portada{
@@ -679,26 +679,26 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .en-portada .marca-g,.en-portada nav.menu a.activo .ico-menu{text-shadow:none;filter:none;box-shadow:none}
 .portada{gap:0;padding-bottom:12px}
 .portada-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(30px,7vw,72px) 0 clamp(34px,6vw,60px)}
-.portada-marca{font:600 18px/1.2 var(--titular);letter-spacing:.06em;color:var(--p-2)}
-.portada-frase{margin:18px 0 20px;max-width:12.5em;font:700 clamp(38px,10.8vw,80px)/1.04 var(--titular);color:var(--p-tinta);text-wrap:balance}
+.portada-marca{font:400 24px/1.1 var(--titular);letter-spacing:.05em;color:var(--p-2)}
+.portada-frase{margin:14px 0 22px;max-width:10em;font:400 clamp(54px,15.6vw,124px)/.86 var(--titular);color:var(--p-tinta);text-wrap:balance}
 .portada-frase .uno{color:var(--p-1)} .portada-frase .dos{color:var(--p-2)}
 .portada-texto{max-width:33em;font-size:clamp(17px,2.2vw,20px);line-height:1.55;color:var(--p-suave);text-wrap:pretty}
 .portada-botones{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%;margin:30px 0 34px}
-.portada-boton{flex:0 1 260px;display:flex;align-items:center;justify-content:center;min-height:58px;padding:0 20px;border-radius:12px;background:var(--p-1);color:var(--p-1t);font:700 21px/1 var(--titular);text-decoration:none;transition:transform .12s}
-.portada-boton.segundo{background:var(--p-2);color:var(--p-2t)}
-.portada-boton:hover{color:var(--p-1t);filter:brightness(1.08)} .portada-boton.segundo:hover{color:var(--p-2t)}
+.portada-boton{flex:1 1 280px;max-width:340px;display:flex;align-items:center;justify-content:center;min-height:58px;padding:0 20px;border-radius:12px;background:var(--p-1);color:var(--p-1t);font:400 28px/1 var(--titular);text-decoration:none;transition:transform .12s}
+.portada-boton.segundo{background:var(--p-panel);color:var(--p-2);box-shadow:inset 0 0 0 2px var(--p-2)}
+.portada-boton:hover{color:var(--p-1t);filter:brightness(1.08)} .portada-boton.segundo:hover{color:var(--p-2)}
 .portada-boton:active{transform:translateY(2px)}
 .portada-datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;width:min(440px,100%);color:var(--p-suave);font-size:15px;line-height:1.35}
-.portada-datos b{display:block;margin-bottom:4px;font:700 34px/1 var(--titular);color:var(--p-3)}
+.portada-datos b{display:block;margin-bottom:4px;font:400 48px/.9 var(--titular);color:var(--p-3)}
 /* Greca escalonada en píxeles: la huella latina de la identidad. */
 .greca{height:28px;margin:0 -16px;background:var(--p-2);opacity:.55;--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v1H0zM0 1h1v5H0zM6 1h1v3H6zM14 1h2v1h-2zM2 2h3v1H2zM12 2h4v1h-4zM2 3h1v1H2zM10 3h6v1h-6zM2 4h5v1H2zM8 4h8v1H8zM6 5h10v1H6zM0 6h16v1H0z'/%3E%3C/svg%3E");-webkit-mask:var(--g) 50% 0/64px 28px repeat-x;mask:var(--g) 50% 0/64px 28px repeat-x}
-.portada-pregunta{margin:clamp(30px,5vw,52px) 0 16px;font:700 clamp(25px,4vw,34px)/1.15 var(--titular);color:var(--p-tinta)}
+.portada-pregunta{margin:clamp(30px,5vw,52px) 0 16px;font:400 clamp(34px,5vw,46px)/1 var(--titular);color:var(--p-tinta)}
 .areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;gap:12px}
 .area{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:16px 14px 15px;border:2px solid transparent;border-radius:12px;background:var(--p-panel);color:var(--p-tinta);font:16px/1.4 var(--texto);text-align:left;cursor:pointer;transition:border-color .15s}
 .area:hover{border-color:var(--p-linea)}
 .area[aria-expanded=true]{border-color:var(--p-1)}
 .area-ico{display:flex;align-items:flex-end;height:36px;margin-bottom:9px}
-.area-nombre{font:700 clamp(20px,5.4vw,25px)/1.15 var(--titular)}
+.area-nombre{font:400 clamp(28px,7.4vw,34px)/1 var(--titular)}
 .area-texto{font-size:14px;color:var(--p-suave)}
 .area-panel{grid-column:1/-1;padding:4px 16px;border-radius:12px;background:var(--p-panel);animation:area-abre .18s ease-out}
 .area-panel[hidden]{display:none}
@@ -711,7 +711,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 @keyframes area-abre{from{opacity:0;transform:translateY(-6px)}}
 @media (min-width:760px){.areas{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.area{padding:22px 20px 20px}.area-texto{font-size:15px}.area-panel{columns:2;column-gap:36px;padding:10px 22px}.area-panel li{break-inside:avoid}}
 @media (prefers-reduced-motion:reduce){.area-panel{animation:none}.portada-boton{transition:none}}
-:root{--p-fondo:#15235B;--p-panel:#20327A;--p-linea:#3F559F;--p-tinta:#F5F6FF;--p-suave:#BCC8EE;--p-1:#FFCB52;--p-1t:#241A02;--p-2:#8CCBFF;--p-2t:#071F3A;--p-3:#FF9E83}</style></head>
+:root{--p-fondo:#15235B;--p-panel:#20327A;--p-linea:#3F559F;--p-tinta:#F5F6FF;--p-suave:#BCC8EE;--p-1:#FFCB52;--p-1t:#241A02;--p-2:#8CCBFF;--p-3:#FF9E83}</style></head>
 <body>
 <header class="barra">
 <a class="marca-g" href="/#genesis" aria-label="Genesis: ver todo lo que hay">G</a>
@@ -727,7 +727,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 <section class="pestana portada" id="genesis" aria-labelledby="t-genesis">
 <div class="portada-hero">
 <p class="portada-marca">Esto es Genesis</p>
-<h1 class="portada-frase" id="t-genesis">El ecosistema <span class="uno">gaming</span> y&nbsp;<span class="dos">creativo</span> latinoamericano</h1>
+<h1 class="portada-frase" id="t-genesis">El ecosistema <span class="uno">gaming</span> y <span class="dos">creativo</span> latinoamericano</h1>
 <p class="portada-texto">Juega gratis, compite y aprende. Crea lo tuyo, compártelo y véndelo en el mismo lugar.</p>
 <div class="portada-botones"><a class="portada-boton" href="#salon">Jugar ahora</a><a class="portada-boton segundo" href="#perfil-creadores">Empezar a crear</a></div>
 <div class="portada-datos"><p><b id="portada-juegos">15</b>juegos gratis, sin descargar</p><p><b id="portada-logros">170</b>logros por conseguir</p></div>
