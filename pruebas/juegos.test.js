@@ -242,7 +242,7 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   if (c.escudo !== car.MAX_ESCUDOS) throw new Error(`carrera: los escudos no se acumularon (${c.escudo})`);
   c.objs = [{ c: c.carril, y: car.LINEA_Y, tipo: 'cono' }]; car.avanzar(c, 0);
   if (c.escudo !== 2 || c.vidas !== 3) throw new Error('carrera: el choque no gastó un escudo');
-  // Salto v4: un escudo salva de un golpe, caerle encima a un monstruo suma, y las monedas guía marcan dónde saltar.
+  // Salto v5: un escudo salva de un golpe, caerle encima a un monstruo suma, y las monedas guía marcan dónde saltar.
   const sal = await import('../juegos/salto/sim.js'); const { MUNDOS } = await import('../juegos/salto/mundos.js');
   const listo = (semilla) => { const g = sal.crear(semilla); while (g.fase !== 'corre' || !g.piso) sal.avanzar(g, 0); g.obs = []; return g; };
   const g = listo(11); g.escudos = 1; g.obs = [{ tipo: 'bajo', x: g.dist + sal.JX, z: g.z, w: 26, h: 34, k: 0, roto: '', pasado: false }]; sal.avanzar(g, 0);
@@ -255,10 +255,11 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   // Recorrido completo sin chocar: pasa por todos los mundos, la velocidad se reinicia en cada uno y el camino trae de todo.
   const w = sal.crear(5); const vistos = new Set(); let alturas = 0, huecos = 0, tuneles = 0, v0 = 0; const inicios = [];
   while (!w.fin && w.mundo <= MUNDOS.length) {
-    w.intocable = 99; sal.avanzar(w, w.fase === 'corre' && w.piso && sal.sueloEn(w, w.dist + sal.JX + 60) === null ? 1 : 0); vistos.add(w.mundo % MUNDOS.length);
+    w.intocable = 99; w.escudos = 3; sal.avanzar(w, w.fase === 'corre' && w.piso && sal.sueloEn(w, w.dist + sal.JX + 60) === null ? 1 : 0); vistos.add(w.mundo % MUNDOS.length);
     if (w.ultimo === 'mundo') { if (sal.velocidad(w) >= v0) throw new Error(`salto: el mundo ${w.mundo + 1} no reinició la velocidad`); inicios.push(sal.velocidad(w)); }
     v0 = sal.velocidad(w); if (w.piso && w.z > 60) alturas += 1; if (sal.sueloEn(w, w.dist + sal.JX) === null) huecos += 1; if (sal.techoEn(w, w.dist + sal.JX) !== null) tuneles += 1;
   }
+  for (let n = 0; n < 12; n += 1) { const L = sal.largoDe(n), v = (k) => sal.velocidad({ mundo: n, dist: L * k }); if (v(0.99) - v(0.66) <= v(0.6) - v(0.3)) throw new Error(`salto: el mundo ${n + 1} no acelera más al final`); }
   if (vistos.size !== MUNDOS.length || inicios.length < MUNDOS.length || !alturas || !huecos || !tuneles) throw new Error(`salto: al recorrido le faltó algo (${[...vistos]}, ${alturas}, ${huecos}, ${tuneles})`);
   // Ritmo v4: nunca tres dedos; la larga se toma tocándola arriba o con el dedo ya puesto; bono de racha.
   const rit = await import('../juegos/ritmo/sim.js');

@@ -11,8 +11,8 @@ export const JUEGOS = [
     toque: 'mitades', controles: [{ etiqueta: '◀', accion: -1, aria: 'Mover a la izquierda' }, { etiqueta: '▶', accion: 1, aria: 'Mover a la derecha' }],
   },
   {
-    id: 'salto', nombre: 'Salto', genero: 'Corredor', lema: 'Seis mundos y un solo dedo', color: '--a2', version: 4, rankeable: true, sinLimite: true, nitido: true,
-    ayuda: 'Toca para saltar y otra vez en el aire para el doble salto. Las monedas con aro te dicen cuándo. Cae encima de los monstruos y llega a la puerta de cada mundo.',
+    id: 'salto', nombre: 'Salto', genero: 'Corredor', lema: 'Seis mundos y un solo dedo', color: '--a2', version: 5, rankeable: true, sinLimite: true, nitido: true,
+    ayuda: 'Toca para saltar; otra vez en el aire, doble salto. Borde blanco: esquívalo. Borde dorado: písalo.',
     toque: 'uno', controles: [{ etiqueta: 'SALTAR', accion: 1, aria: 'Saltar' }],
   },
   {

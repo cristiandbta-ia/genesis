@@ -121,6 +121,7 @@ export function isla(e, m, p) {
 }
 // Adornos sobre el piso: su lugar sale de la posición, así la repetición se ve igual.
 export function adornos(e, m, X, dibuja) {
+  if (!m.adornos.length) return;
   for (let i = Math.floor((X - 60) / 58); i <= (X + 400) / 58; i += 1) {
     const r = azarEn(i, e.mundo, 77); if (r > 0.62) continue; const q = m.adornos[Math.floor(azarEn(i, e.mundo, 13) * m.adornos.length)], x = Math.round(i * 58 + azarEn(i, 3, 5) * 26), a = q.width / 2;
     const s = e.segs.find((t) => x < t.x + t.w); if (!s || s.hueco || s.a !== s.b || x - a < s.x + 2 || x + a > s.x + s.w - 2) continue;
