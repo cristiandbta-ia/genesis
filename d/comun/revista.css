@@ -17,6 +17,7 @@ body.rv{--lila:#C9B0FA;--sec:var(--p-2);--fino:color-mix(in srgb,var(--linea) 60
 .rv-nav a.rv-nav-cta{border-color:color-mix(in srgb,var(--p-1) 60%,transparent);color:var(--p-1)}
 .rv-nav a.rv-nav-cta.activo{border-color:var(--p-1);background:var(--caja)}
 .rv-convocatoria{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 16px 0;padding:12px 14px;border:1px solid var(--linea);border-radius:12px;background:var(--hondo);color:var(--tinta);text-decoration:none}
+.rv-convocatoria:hover,.rv-marca:hover{color:var(--tinta)} .rv-convocatoria:hover,.rv-convocatoria:focus-visible{border-color:var(--p-1)}
 .rv-conv-etq,.rv-cta-etq{margin:0;font:400 17px/1 var(--titular);letter-spacing:.05em;text-transform:uppercase;color:var(--p-3)}
 .rv-conv-etq{flex:1 0 100%}
 .rv-conv-texto{flex:1 1 190px;font-size:15px;line-height:1.4}
