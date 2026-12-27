@@ -76,12 +76,12 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
     nombre,
     el('p', { className: 'gamer-rol', textContent: `${p.personaje || PERSONAJES[p.rol] || 'Ninja'} · ${ROLES[p.rol] || 'Jugador'}` }),
     p.bio ? el('p', { className: 'gamer-frase', textContent: `«${p.bio}»` }) : null,
+    stats,
     el('div', { className: 'gamer-escena' },
       el('div', { className: 'gamer-letrero' },
         el('p', { className: 'gamer-letrero-titulo', textContent: `EL SALÓN DE ${p.nombre.toUpperCase()}` }),
         el('p', { className: 'gamer-letrero-sub', textContent: `Etapa: ${etapaDe(p.nivel)}` })),
       vitrina(p, Boolean(propio || p.mio))),
-    stats,
     el('div', { className: 'gamer-ahora' },
       jugando ? portadaJuego(jugando, 'gamer-portada') : null,
       el('div', { className: 'gamer-ahora-datos' },
@@ -105,7 +105,7 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   if ((p.actividad || []).length) {
     actividad.append(el('ul', { className: 'gamer-actividad' }, ...p.actividad.map((a) => {
       const li = el('li', {}, el('span', { className: 'gamer-ico', 'aria-hidden': 'true', textContent: '★' }), el('span', {}, el('strong', { textContent: `Logro: «${a.texto}»` }), el('small', { textContent: `${a.como} · ${fechaCorta(a.fecha)}` })));
-      li.style.setProperty('--color', COLOR_DIFICULTAD[a.dificultad] || 'var(--a1)');
+      li.style.setProperty('--color', COLOR_DIFICULTAD[a.dificultad] || '#FF3DCB');
       return li;
     })));
   } else actividad.append(el('p', { className: 'sub', textContent: 'Todavía nada por aquí.' }));

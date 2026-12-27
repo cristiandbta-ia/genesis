@@ -1,5 +1,5 @@
 // Genesis · el salón: pestañas Salón, Gran Tabla, Repeticiones y Perfil (con su menú de servicios).
-import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, monedasDeCuenta } from './genesis.js';
+import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, monedasDeCuenta, guardado } from './genesis.js';
 import { refrescarBarra } from './barra.js';
 import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, prepararCanje, esDelEquipo, pintarEquipo } from './mercado.js';
 import { portadaJuego, miniaturaDe } from './arte.js';
@@ -16,6 +16,7 @@ import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, PERSONAJES, etiquetaDe } from '
 import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
+import { prepararPortada } from './portada.js';
 
 const $ = (x) => document.getElementById(x);
 const el = (tag, props = {}, ...hijos) => { const n = document.createElement(tag); Object.assign(n, props); for (const h of hijos) n.append(h); return n; };
@@ -30,10 +31,13 @@ function mostrar() {
   if (sub) servicio = sub === 'equipo' || SERVICIOS.some(([x]) => x === sub) ? sub : 'cuenta';
   const proy = /^incubadora-(\d+)$/.exec(h); if (proy) irAProyecto(proy[1]);
   const merc = /^mercado-(biblioteca|tienda|bazar|juegos)$/.exec(h);
+  const parte = /^salon-(arcade|equipo|duelos|propios)$/.test(h) ? $(h) : null; // la G lleva directo a esa parte del Salón
   const p = sub ? 'perfil' : proy ? 'incubadora' : merc ? 'mercado' : PESTANAS.includes(h) ? h : 'salon';
   for (const x of PESTANAS) $(x).classList.toggle('oculto', x !== p);
+  document.documentElement.classList.toggle('en-portada', p === 'genesis'); // la portada usa más ancho en escritorio
   document.querySelectorAll('nav.menu a').forEach((a) => { const activo = a.dataset.pestana === p; a.classList.toggle('activo', activo); if (activo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   window.scrollTo(0, 0);
+  if (parte && parte.scrollIntoView) parte.scrollIntoView();
   if (alAbrir[p]) alAbrir[p]();
 }
 window.addEventListener('hashchange', mostrar);
@@ -42,9 +46,8 @@ window.addEventListener('hashchange', mostrar);
 function maquina(j, enLinea = false) {
   const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/juegos/${j.id}/` });
   const jugadores = j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores`;
-  a.append(el('span', { className: 'marco' }, portadaJuego(j), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : precio(j.costo || 1)),
-    el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: j.lema || '' }), el('span', { className: 'genero', textContent: j.genero })));
-  a.style.setProperty('--color', `var(${j.color})`);
+  a.append(el('span', { className: 'marco' }, portadaJuego(j)),
+    el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : precio(j.costo || 1)));
   return a;
 }
 // Costo de una máquina: la moneda plateada y cuántas cuesta.
@@ -57,11 +60,23 @@ async function pintarSalon() {
   const srv = await monedasDeCuenta();
   const doradaLibre = srv ? srv.dorada : dorada.disponible();
   const elegir = $('reto-maquinas'); elegir.textContent = '';
+  $('reto-jugar').classList.toggle('oculto', !doradaLibre);
   if (!doradaLibre) {
     $('reto-texto').textContent = 'Ya la usaste. Mañana recibes otra.';
   } else {
-    $('reto-texto').textContent = 'Elige una máquina y juega por un lugar en la Gran Tabla.';
-    for (const j of RANKEABLES) elegir.append(el('a', { className: 'mini', href: `/juegos/${j.id}/?modo=reto` }, portadaJuego(j), el('span', { textContent: j.nombre })));
+    // Se elige la máquina y el botón lleva a ella; la moneda se usa hasta confirmar allá. Recuerda la última elegida.
+    $('reto-texto').textContent = 'Elige una máquina. Tienes una partida para subir en la Gran Tabla.';
+    const elegida = (j) => {
+      const b = $('reto-jugar'); b.textContent = ''; b.append(el('span', { className: 'dorada', ariaHidden: 'true' }), `Competir en ${j.nombre}`);
+      b.href = `/juegos/${j.id}/?modo=reto`; guardado.escribir('genesis.dorada-maquina', j.id);
+    };
+    const primera = RANKEABLES.find((j) => j.id === guardado.leer('genesis.dorada-maquina', '')) || RANKEABLES[0];
+    for (const j of RANKEABLES) {
+      const r = el('input', { type: 'radio', name: 'dorada-maquina', value: j.id, checked: j === primera });
+      r.addEventListener('change', () => elegida(j));
+      elegir.append(el('label', { className: 'mini' }, r, el('span', { className: 'mini-marco' }, portadaJuego(j)), el('span', { textContent: j.nombre })));
+    }
+    elegida(primera);
   }
   const m = $('maquinas'); m.textContent = '';
   for (const j of JUEGOS) m.append(maquina(j));
@@ -349,7 +364,7 @@ async function pintarColeccion(grupo = grupoColeccion) {
   for (const x of lista) {
     const tiene = Boolean(ganados[x.id]);
     const d = el('div', { className: `insignia${tiene ? ' alcanzada' : ' bloqueada'}` });
-    d.style.setProperty('--color', COLOR_DIFICULTAD[x.dificultad] || 'var(--a1)');
+    d.style.setProperty('--color', COLOR_DIFICULTAD[x.dificultad] || '#FF3DCB');
     // Siempre dice lo que pide; la ganada se ilumina.
     d.append(medalla(x, tiene), el('strong', { textContent: x.nombre }),
       el('span', { className: tiene ? 'logro' : 'vacia', textContent: !tiene && x.pronto ? `Pronto · ${x.como}` : !tiene && x.otorga ? `La da el equipo · ${x.como}` : x.como }),
@@ -452,6 +467,7 @@ banner($('banner'));
       boton.disabled = false;
     });
   } }
+prepararPortada();
 // Mapa de la G: los nombres de los juegos salen del catálogo.
 { const nombres = (l) => { const n = l.map((x) => x.nombre); return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : n.join(''); };
   const poner = (id, l) => { const e = $(id); if (e && l.length) e.textContent = nombres(l); };
