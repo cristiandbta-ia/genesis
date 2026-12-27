@@ -690,7 +690,7 @@ async function newMatch() {
 /* ---------- En línea: salas de Genesis por Supabase Realtime ---------- */
 // Quien crea la sala es el anfitrión: cuando entra el rival lanza la moneda y los dos ven el mismo resultado.
 // Cada jugada viaja con su número; cada quien manda sobre su propio reloj y avisa si se le acabó.
-let canal = null, salaCodigo = '', soyAnfitrion = false, rival = null, revanchas = { yo: false, el: false }, partidasSala = 0, inicioPartida = 0, pendiente = null;
+let canal = null, salaCodigo = '', soyAnfitrion = false, rival = null, revanchas = { yo: false, el: false }, partidasSala = 0, marcaPartida = '', inicioPartida = 0, pendiente = null;
 const azarTxt = (n, letras) => { const v = new Uint32Array(n); crypto.getRandomValues(v); return [...v].map(x => letras[x % letras.length]).join(''); };
 const miId = (() => { const nuevo = () => azarTxt(10, 'abcdefghijkmnopqrstuvwxyz23456789'); try { let v = sessionStorage.getItem('ajedrez.id'); if (!v) { v = nuevo(); sessionStorage.setItem('ajedrez.id', v); } return v; } catch (_) { return nuevo(); } })();
 try { $('lNombre').value = localStorage.getItem('genesis.nombre') || ''; } catch (_) {}
@@ -735,8 +735,11 @@ function salirSala() {
   history.replaceState(null, '', location.pathname);
 }
 const estadoDe = () => ({ blancas: human === 'w' ? miId : rival.id, uci: G.log.map(l => l.uci) });
-async function empezarEnLinea(blancas) {
+// La marca de cada partida la pone el anfitrión: así el servidor sabe que los dos avisan la misma.
+const nuevaMarca = () => Math.random().toString(36).slice(2, 12).padEnd(6, '0');
+async function empezarEnLinea(blancas, marca = '') {
   if (tossing) return;
+  marcaPartida = marca;
   tossing = true;
   partidasSala++; revanchas = { yo: false, el: false }; pendiente = null;
   $('lobby').classList.remove('show'); $('menu').classList.remove('show'); closeAll(); clearTimeout(botTimer);
@@ -757,7 +760,7 @@ function pedirRevancha() {
 function probarRevancha() {
   if (!(revanchas.yo && revanchas.el && soyAnfitrion)) return;
   const blancas = Math.random() < 0.5 ? miId : rival.id;
-  enviar('empieza', { blancas, para: rival.id, nombre: miNombre() }); empezarEnLinea(blancas);
+  const marca = nuevaMarca(); enviar('empieza', { blancas, marca, para: rival.id, nombre: miNombre() }); empezarEnLinea(blancas, marca);
 }
 function alMensaje(ev, d) {
   if (!d || !d.de || d.de === miId) return;
@@ -768,14 +771,14 @@ function alMensaje(ev, d) {
     rival = { id: d.de, nombre: String(d.nombre || 'Rival').slice(0, 16) };
     enviar('sala', { para: d.de, nombre: miNombre() });
     if (vuelve && mode === 'net' && !over) { enviar('estado', { para: d.de, ...estadoDe() }); return; }
-    if (!vuelve) { const blancas = Math.random() < 0.5 ? miId : rival.id; enviar('empieza', { blancas, para: d.de, nombre: miNombre() }); empezarEnLinea(blancas); }
+    if (!vuelve) { const blancas = Math.random() < 0.5 ? miId : rival.id; const marca = nuevaMarca(); enviar('empieza', { blancas, marca, para: d.de, nombre: miNombre() }); empezarEnLinea(blancas, marca); }
     return;
   }
   if (ev === 'sala' && d.para === miId) { rival = { id: d.de, nombre: String(d.nombre || 'Rival').slice(0, 16) }; return; }
   if (ev === 'llena' && d.para === miId) { $('lAviso').textContent = 'Esa sala ya tiene dos jugadores.'; return; }
   if (ev === 'empieza' && !rival && !soyAnfitrion && d.para === miId) rival = { id: d.de, nombre: String(d.nombre || 'Rival').slice(0, 16) };
   if (!rival || d.de !== rival.id) return;
-  if (ev === 'empieza') empezarEnLinea(d.blancas);
+  if (ev === 'empieza') empezarEnLinea(d.blancas, String(d.marca || '').slice(0, 24));
   else if (ev === 'estado' && d.para === miId && Array.isArray(d.uci)) { $('lobby').classList.remove('show'); startGame('net', level, d.blancas === miId ? 'w' : 'b', d.uci); }
   else if (ev === 'pide-estado' && mode === 'net') enviar('estado', { para: d.de, ...estadoDe() });
   else if (ev === 'jugada' && mode === 'net' && !over) {
@@ -811,7 +814,7 @@ $('lInvitar').onclick = async () => {
 async function reportar(w) {
   try {
     const pc = await import('/comun/progreso-cliente.js');
-    const r = await pc.enLinea({ juego: 'ajedrez', personas: mode === 'net' ? 2 : 1, anfitrion: mode === 'net' && soyAnfitrion, invitado: mode === 'net' && !soyAnfitrion, revancha: mode === 'net' && partidasSala > 1, gane: mode === 'net' ? w === human : undefined, segundos: Math.min(3600, Math.round((performance.now() - inicioPartida) / 1000)) });
+    const r = await pc.enLinea({ juego: 'ajedrez', personas: mode === 'net' ? 2 : 1, anfitrion: mode === 'net' && soyAnfitrion, invitado: mode === 'net' && !soyAnfitrion, revancha: mode === 'net' && partidasSala > 1, gane: mode === 'net' ? w === human : undefined, partida: mode === 'net' && marcaPartida ? `${salaCodigo}-${marcaPartida}` : undefined, segundos: Math.min(3600, Math.round((performance.now() - inicioPartida) / 1000)) });
     if (r && r.xp > 0) setTimeout(() => toast(`+${r.xp} XP`), 1400);
   } catch (_) {}
 }

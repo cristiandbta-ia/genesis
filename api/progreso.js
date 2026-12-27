@@ -1,5 +1,6 @@
 // Progreso de la cuenta: insignias, experiencia y nivel.
 //   GET                                 → tu progreso
+//   GET ?social=<id>                    → amigos, fans, seguidos y (solo los tuyos) recientes
 //   POST { accion: 'visita' }           → XP del día (se multiplica por la racha)
 //   POST { accion: 'actividad', que }   → insignias de actividad del salón (ver repeticiones, clips…)
 //   POST { accion: 'enlinea', datos }   → partida en línea terminada
@@ -10,6 +11,7 @@ import { cargar, guardar, respuesta, ahoraMexico, insigniasDeCierreDeMes, premio
 import { sumarMonedas, pagarConDorada, aLaBolsa, cobrarMonedas, leerMonedas } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
+import { socialDe, anotarPartida } from './_lib/amigos.js';
 import { grupos } from './_lib/grupos.js';
 import { exportarCalabaza, conColeccion } from './_lib/querencia.js';
 import { coleccionDe } from './_lib/coleccion.js';
@@ -37,6 +39,14 @@ export default async function handler(req, res) {
       const p = await perfilPublico(req.query.publico, u ? u.id : null, admin);
       return p ? res.status(200).json({ activo: true, perfil: p }) : res.status(404).json({ error: 'Ese jugador no existe.' });
     } catch (_) { return res.status(200).json({ activo: false, error: 'No se pudo leer el perfil.' }); }
+  }
+  // Sus amigos, fans, seguidos y, si es tu cuenta, con quién jugaste.
+  if (req.method === 'GET' && req.query && req.query.social) {
+    if (!esId(req.query.social)) return res.status(400).json({ error: 'Jugador desconocido.' });
+    try {
+      const social = await socialDe(req.query.social, u ? u.id : null);
+      return social ? res.status(200).json({ activo: true, yo: u ? u.id : null, social }) : res.status(404).json({ error: 'Ese jugador no existe.' });
+    } catch (_) { return res.status(200).json({ activo: false, error: 'No se pudieron leer las listas.' }); }
   }
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
   // Querencia: la calabaza de una medalla del concurso pasa a tu perfil como coleccionable.
@@ -123,6 +133,7 @@ export default async function handler(req, res) {
     else if (b.accion === 'actividad' && ACTIVIDADES.includes(b.que)) r = registrarActividad(s, b.que, fecha);
     else if (b.accion === 'enlinea' && b.datos && JUEGOS_CON_XP_EN_LINEA.includes(b.datos.juego)) {
       const d = b.datos;
+      if (Number(d.personas) >= 2) await anotarPartida(u, d.juego, d.partida); // con quién jugaste (Perfil › Recientes)
       // Tope diario para que no se pueda inflar: hasta 40 partidas en línea con XP por día.
       s.cont.enLineaDia = s.cont.enLineaFecha === fecha ? (s.cont.enLineaDia || 0) + 1 : 1; s.cont.enLineaFecha = fecha;
       if (s.cont.enLineaDia > 40) return res.status(200).json({ activo: true, ...respuesta(s, { xp: 0, insignias: [], detalle: [] }, xp0) });
