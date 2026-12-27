@@ -53,7 +53,7 @@ function pintar(e, resto) {
   return vista;
 }
 function alGirar(cambio) {
-  if (jugando) { if (cambio && !pausa) { cola = []; pausa = { fin: performance.now() + 2400, giro: true }; } } // 3, 2, 1 para acomodar las manos
+  if (jugando) { if (cambio && (!pausa || pausa.giro)) { cola = []; pausa = { giro: true }; } } // 3, 2, 1 para acomodar las manos
   else if (dibujado && !document.body.classList.contains('repitiendo')) pintar(dibujado);
 }
 
@@ -91,7 +91,7 @@ lienzo.addEventListener('pointerdown', (ev) => {
   if (info.toqueHasta && y > info.toqueHasta && !menuAbierto()) return; // abajo solo cuentan la palanca y sus botones
   const zonas = menuAbierto();
   if (zonas) { const z = zonas.find((k) => x * 360 >= k.x && x * 360 < k.x + k.w && y * 640 >= k.y && y * 640 < k.y + k.h); if (z) accion(z.accion); return; }
-  if (acostado?.activo()) { if (repitiendo) { if (!acostado.grabando()) corrida += 1; } else if (!pausa) accion(acostado.toque(x, y)); return; }
+  if (acostado?.activo()) { if (repitiendo) { if (!acostado.grabando()) { corrida += 1; $('aviso').textContent = ''; } } else if (!pausa) accion(acostado.toque(x, y)); return; }
   const a = toque(x, y); accion(a);
   const carril = Math.min(2, Math.max(0, Math.floor(x * 3)));
   if (info.toque === 'tablero' && info.controles[carril]?.soltar) sostenidos.set(ev.pointerId, info.controles[carril].soltar);
@@ -232,6 +232,7 @@ function jugar(semilla, preparacion = []) {
   return animar((ahora) => {
     if (dejada) return false;
     if (pausa) {
+      if (pausa.giro && !pausa.fin) pausa.fin = ahora + 2400;
       if (pausa.fin && ahora >= pausa.fin) { if (pausa.giro) cola = []; pausa = null; pasos.reiniciar(); if (palanca && !menuAbierto()) palanca.classList.remove('oculto'); }
       else if (pausa.giro) { pintar(e); acostado.cuenta(g, Math.max(1, Math.ceil((pausa.fin - ahora) / 800)), C, fuente); return true; }
       else { pantalla.pausa.dibujar(g, e, ahora, pausa.fin ? Math.ceil((pausa.fin - ahora) / 800) : 0); return true; }
@@ -275,7 +276,7 @@ function reproducir(semilla, entradas, { soloFinal = false, alEmpezar = null, tr
     if (alAvanzar) alAvanzar((e.paso - inicio) / (Math.min(final, total.paso) - inicio || 1));
     if (e.fin || e.paso >= final) cierre += 1 + n;
     return cierre < 36;
-  }).then((completa) => { enRepeticion(false); $('ver').disabled = false; $('grabar').disabled = false; return { completa, e }; });
+  }).then((completa) => { enRepeticion(false); if (acostado?.activo()) pintar(e); $('ver').disabled = false; $('grabar').disabled = false; return { completa, e }; });
 }
 
 async function verRepeticion(r) {
@@ -322,6 +323,7 @@ function armarClips(r, e) {
 
 // ---------- Pantallas ----------
 function esperarToque(titulo, texto, boton, conDorada = false, doradaLibre = dorada.disponible()) {
+  if (acostado?.activo()) pintar(sim.crear(1)); // detrás del botón, el cielo limpio y no la partida anterior
   return new Promise((listo) => {
     $('inicio-titulo').textContent = titulo; $('inicio-texto').textContent = texto;
     if (Array.isArray(boton)) conPrecio($('empezar'), ...boton); else $('empezar').textContent = boton;

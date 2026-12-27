@@ -129,7 +129,7 @@ export function dibujarAcostado(g, e, C, f, { W, H, ox, oy }) {
   if (!e.lluvia && faltan <= 180) texto(g, C, f, `LLUVIA EN ${Math.ceil(faltan / 60)}`, medio, oy + 14, C.a3, 18);
 
   const hace = e.paso - e.avisoPaso;
-  if (e.aviso === 'oleada' && hace < 120) {
+  if (e.aviso === 'oleada' && hace < 120 && e.paso > 0) { // antes de empezar, ahí va el botón de jugar
     const nota = NOVEDAD[e.oleada] ? renglones(NOVEDAD[e.oleada], 24) : [], alto = 50 + nota.length * 18, y = oy + (ANCHO - alto) / 2;
     g.fillStyle = 'rgba(26,15,46,.66)'; g.fillRect(medio - 118, y, 236, alto);
     texto(g, C, f, `OLEADA ${e.oleada}`, medio, y + 10, C.acento, 28);

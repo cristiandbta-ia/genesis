@@ -65,7 +65,7 @@ export function armarAcostado({ lienzo, info, accion, puede, alGirar }) {
   return {
     activo: () => activo,
     llenar,
-    vertical(si) { vertical = si; }, grabando: () => vertical,
+    vertical(si) { vertical = si; cuerpo.classList.toggle('grabando', si); }, grabando: () => vertical,
     mandos(si) { capa.classList.toggle('oculto', !si); if (!si) soltar(); },
     // Deja el lienzo del tamaño que toca y dice cómo dibujar: { W, H, ox, oy } acostado, o null si va parado.
     preparar(pantalla) {
