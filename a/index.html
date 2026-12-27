@@ -305,8 +305,7 @@ const p={id:'prueba',nombre:q.get('perfil')||'PLAYER2',nivel:21,titulo:'fundador
 location.hash='#perfil';const c=document.getElementById('perfil-gamer');const pon=()=>{c.textContent='';const a=document.createElement('div');a.innerHTML='<div class="acciones"><a class="boton secundario">Ver mi perfil público</a></div>';c.append(tarjetaGamer(p,{propio:true,acciones:a}));c.classList.remove('oculto')};pon();setTimeout(pon,900);
 setTimeout(()=>{const b=q.get('y');if(b)scrollTo(0,+b)},1300)}
 if(q.has('g')){location.hash='#genesis'}
-if(q.has('sec')){location.hash='#'+q.get('sec')}
-if(q.has('img')){const e=document.createElement('div');e.className='portada-imagen';e.innerHTML='<img alt="" src="https://genesis-ebon-nine.vercel.app/comun/img/juegos/ruta-neon.jpg">';document.querySelector('.portada-hero').prepend(e)}
+if(q.has('sec')){location.hash='#'+q.get('sec').replace('~','-')}
 if(q.has('hud')){setTimeout(()=>{document.getElementById('hud-monedas').textContent=q.get('hud')=='2'?'128,450':'9,321';document.getElementById('hud-nivel').textContent='Nv 28';document.getElementById('hud-nombre').innerHTML='<span class="hud-titulo">Fundador · Élite A</span>PLAYER2'},1000)}
 if(q.has('ult'))setTimeout(()=>{const u=document.getElementById('ultimos'),m=document.getElementById('maquinas');u.append(m.children[0].cloneNode(true),m.children[2].cloneNode(true));document.getElementById('ultimos-caja').classList.remove('oculto')},1000)
 setTimeout(()=>document.querySelector(q.has('antes')?'[data-acento=antes]':'[data-acento=jade]')?.click(),600);

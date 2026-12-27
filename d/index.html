@@ -51,9 +51,10 @@ if(q.has('repes'))localStorage.setItem('genesis.repes',JSON.stringify([{j:'salto
 
 <section class="pestana inicio oculto" id="genesis" aria-labelledby="t-genesis">
 <div class="portada-hero marco-g">
-<!-- Ilustración de la portada: guardar en comun/img/ como WebP de 800 y 1600 de ancho (16:9, menos de 90 KB y 220 KB) y quitar este comentario.
-<div class="portada-imagen"><img src="comun/img/portada-800.webp" srcset="comun/img/portada-800.webp 800w, /comun/img/portada-1600.webp 1600w" sizes="(min-width:1040px) 1008px, 100vw" width="1600" height="900" alt="" loading="lazy" decoding="async"></div>
--->
+<picture class="portada-imagen">
+<source media="(min-width:760px)" srcset="comun/img/portada-escritorio-960.webp 960w, comun/img/portada-escritorio-1680.webp 1680w" sizes="850px" width="1680" height="945">
+<img src="comun/img/portada-telefono-1080.webp" srcset="comun/img/portada-telefono-720.webp 720w, comun/img/portada-telefono-1080.webp 1080w" sizes="100vw" width="1080" height="694" alt="Un salón arcade latinoamericano de noche: jóvenes que juegan en las máquinas, una chica que dibuja un personaje y un chico que muestra su juego a sus amigos." loading="lazy" decoding="async">
+</picture>
 <p class="portada-marca">Esto es Genesis</p>
 <h1 class="portada-frase" id="t-genesis">El ecosistema <span class="uno">gaming</span> y <span class="dos">creativo</span> latinoamericano</h1>
 <p class="portada-texto">Juega gratis, compite y aprende. Crea lo tuyo, compártelo y véndelo en el mismo lugar.</p>
@@ -358,8 +359,7 @@ const p={id:'prueba',nombre:q.get('perfil')||'PLAYER2',nivel:21,titulo:'fundador
 location.hash='#perfil';const c=document.getElementById('perfil-gamer');const pon=()=>{c.textContent='';const a=document.createElement('div');a.innerHTML='<div class="acciones"><a class="boton secundario">Ver mi perfil público</a></div>';c.append(tarjetaGamer(p,{propio:true,acciones:a}));c.classList.remove('oculto')};pon();setTimeout(pon,900);
 setTimeout(()=>{const b=q.get('y');if(b)scrollTo(0,+b)},1300)}
 if(q.has('g')){location.hash='#genesis'}
-if(q.has('sec')){location.hash='#'+q.get('sec')}
-if(q.has('img')){const e=document.createElement('div');e.className='portada-imagen';e.innerHTML='<img alt="" src="https://genesis-ebon-nine.vercel.app/comun/img/juegos/ruta-neon.jpg">';document.querySelector('.portada-hero').prepend(e)}
+if(q.has('sec')){location.hash='#'+q.get('sec').replace('~','-')}
 if(q.has('hud')){setTimeout(()=>{document.getElementById('hud-monedas').textContent=q.get('hud')=='2'?'128,450':'9,321';document.getElementById('hud-nivel').textContent='Nv 28';document.getElementById('hud-nombre').innerHTML='<span class="hud-titulo">Fundador · Élite A</span>PLAYER2'},1000)}
 if(q.has('ult'))setTimeout(()=>{const u=document.getElementById('ultimos'),m=document.getElementById('maquinas');u.append(m.children[0].cloneNode(true),m.children[2].cloneNode(true));document.getElementById('ultimos-caja').classList.remove('oculto')},1000)
 setTimeout(()=>document.querySelector(q.has('antes')?'[data-acento=antes]':'[data-acento=jade]')?.click(),600);
