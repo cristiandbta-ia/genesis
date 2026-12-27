@@ -16,6 +16,7 @@ import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, PERSONAJES, etiquetaDe } from '
 import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
+import { prepararPortada } from './portada.js';
 
 const $ = (x) => document.getElementById(x);
 const el = (tag, props = {}, ...hijos) => { const n = document.createElement(tag); Object.assign(n, props); for (const h of hijos) n.append(h); return n; };
@@ -30,10 +31,13 @@ function mostrar() {
   if (sub) servicio = sub === 'equipo' || SERVICIOS.some(([x]) => x === sub) ? sub : 'cuenta';
   const proy = /^incubadora-(\d+)$/.exec(h); if (proy) irAProyecto(proy[1]);
   const merc = /^mercado-(biblioteca|tienda|bazar|juegos)$/.exec(h);
+  const parte = /^salon-(arcade|equipo|duelos|propios)$/.test(h) ? $(h) : null; // la G lleva directo a esa parte del Salón
   const p = sub ? 'perfil' : proy ? 'incubadora' : merc ? 'mercado' : PESTANAS.includes(h) ? h : 'salon';
   for (const x of PESTANAS) $(x).classList.toggle('oculto', x !== p);
+  document.documentElement.classList.toggle('en-portada', p === 'genesis'); // la portada usa su propia paleta
   document.querySelectorAll('nav.menu a').forEach((a) => { const activo = a.dataset.pestana === p; a.classList.toggle('activo', activo); if (activo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   window.scrollTo(0, 0);
+  if (parte && parte.scrollIntoView) parte.scrollIntoView();
   if (alAbrir[p]) alAbrir[p]();
 }
 window.addEventListener('hashchange', mostrar);
@@ -452,6 +456,7 @@ banner($('banner'));
       boton.disabled = false;
     });
   } }
+prepararPortada();
 // Mapa de la G: los nombres de los juegos salen del catálogo.
 { const nombres = (l) => { const n = l.map((x) => x.nombre); return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : n.join(''); };
   const poner = (id, l) => { const e = $(id); if (e && l.length) e.textContent = nombres(l); };

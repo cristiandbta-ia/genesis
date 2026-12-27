@@ -1,0 +1,50 @@
+/* Genesis · portada (la G). Paleta complementaria de la identidad: «Jade y coral» junto al violeta de siempre.
+   --p-1 acción y acento, --p-2 segundo acento, --p-3 avisos y estados. Las monedas y las rarezas conservan sus colores. */
+:root{
+  --p-fondo:#0F2A2C; --p-panel:#173B3D; --p-linea:#2F5F5D; --p-tinta:#F8F1E3; --p-suave:#B9CEC7;
+  --p-1:#FF8463; --p-1t:#2A0E07; --p-2:#63D4AA; --p-3:#F0CF8E;
+  --titular:'Jersey 10','Silkscreen',monospace;
+}
+/* Mientras se ve la portada, la barra, el anuncio y el menú toman su paleta. */
+:root.en-portada{
+  --fondo:var(--p-fondo); --panel:var(--p-panel); --linea:var(--p-linea); --tinta:var(--p-tinta); --suave:var(--p-suave);
+  --a1:var(--p-1); --a2:var(--p-2); --a3:var(--p-3); --a1tinta:var(--p-1t);
+  background:var(--p-fondo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' shape-rendering='crispEdges' fill='%23fff'%3E%3Cpath opacity='.34' d='M22 31h2v2h-2zM141 12h2v2h-2zM228 74h2v2h-2zM88 118h2v2h-2zM182 171h2v2h-2zM35 203h2v2h-2z'/%3E%3Cpath opacity='.16' d='M66 64h2v2h-2zM196 33h2v2h-2zM12 138h2v2h-2zM130 87h2v2h-2zM246 146h2v2h-2zM112 226h2v2h-2zM216 238h2v2h-2zM62 168h2v2h-2z'/%3E%3C/svg%3E") 50% 0/260px 260px;
+}
+.en-portada{overflow-x:clip}
+.en-portada body{max-width:1040px}
+.en-portada .marca-g,.en-portada nav.menu a.activo .ico-menu{text-shadow:none;filter:none;box-shadow:none}
+.portada{gap:0;padding-bottom:12px}
+.portada-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(30px,7vw,72px) 0 clamp(34px,6vw,60px)}
+.portada-marca{font:400 24px/1.1 var(--titular);letter-spacing:.05em;color:var(--p-2)}
+.portada-frase{margin:14px 0 22px;max-width:7.4em;font:400 clamp(42px,13.4vw,104px)/.88 var(--titular);color:var(--p-tinta);text-wrap:balance}
+.portada-frase .uno{color:var(--p-1)} .portada-frase .dos{color:var(--p-2)}
+.portada-texto{max-width:33em;font-size:clamp(17px,2.2vw,20px);line-height:1.55;color:var(--p-suave);text-wrap:pretty}
+.portada-botones{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%;margin:30px 0 34px}
+.portada-boton{flex:1 1 280px;max-width:340px;display:flex;align-items:center;justify-content:center;min-height:58px;padding:0 20px;border-radius:12px;background:var(--p-1);color:var(--p-1t);font:400 28px/1 var(--titular);text-decoration:none;transition:transform .12s}
+.portada-boton.segundo{background:var(--p-panel);color:var(--p-2);box-shadow:inset 0 0 0 2px var(--p-2)}
+.portada-boton:hover{color:var(--p-1t);filter:brightness(1.08)} .portada-boton.segundo:hover{color:var(--p-2)}
+.portada-boton:active{transform:translateY(2px)}
+.portada-datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;width:min(440px,100%);color:var(--p-suave);font-size:15px;line-height:1.35}
+.portada-datos b{display:block;margin-bottom:4px;font:400 48px/.9 var(--titular);color:var(--p-3)}
+/* Greca escalonada en píxeles: la huella latina de la identidad. */
+.greca{height:28px;margin:0 calc(50% - 50vw);background:var(--p-2);opacity:.55;--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v1H0zM0 1h1v5H0zM6 1h1v3H6zM14 1h2v1h-2zM2 2h3v1H2zM12 2h4v1h-4zM2 3h1v1H2zM10 3h6v1h-6zM2 4h5v1H2zM8 4h8v1H8zM6 5h10v1H6zM0 6h16v1H0z'/%3E%3C/svg%3E");-webkit-mask:var(--g) 50% 0/64px 28px repeat-x;mask:var(--g) 50% 0/64px 28px repeat-x}
+.portada-pregunta{margin:clamp(30px,5vw,52px) 0 16px;font:400 clamp(34px,5vw,46px)/1 var(--titular);color:var(--p-tinta)}
+.areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;gap:12px}
+.area{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:16px 14px 15px;border:2px solid transparent;border-radius:12px;background:var(--p-panel);color:var(--p-tinta);font:16px/1.4 var(--texto);text-align:left;cursor:pointer;transition:border-color .15s}
+.area:hover{border-color:var(--p-linea)}
+.area[aria-expanded=true]{border-color:var(--p-1)}
+.area-ico{display:flex;align-items:flex-end;height:36px;margin-bottom:9px}
+.area-nombre{font:400 clamp(28px,7.4vw,34px)/1 var(--titular)}
+.area-texto{font-size:14px;color:var(--p-suave)}
+.area-panel{grid-column:1/-1;padding:4px 16px;border-radius:12px;background:var(--p-panel);animation:area-abre .18s ease-out}
+.area-panel[hidden]{display:none}
+.portada .mapa-lista li{border-color:var(--p-linea)}
+.portada .mapa-lista .sub{display:block}
+.portada .estado{margin-left:8px}
+.portada-pie{margin-top:22px;text-align:center}
+.portada-pie a{display:inline-flex;align-items:center;min-height:44px;color:var(--p-suave)}
+.portada :focus-visible{outline:3px solid var(--p-3);outline-offset:3px}
+@keyframes area-abre{from{opacity:0;transform:translateY(-6px)}}
+@media (min-width:760px){.areas{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.area{padding:22px 20px 20px}.area-texto{font-size:15px}.area-panel{columns:2;column-gap:36px;padding:10px 22px}.area-panel li{break-inside:avoid}}
+@media (prefers-reduced-motion:reduce){.area-panel{animation:none}.portada-boton{transition:none}}

@@ -246,6 +246,16 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   if (d.querySelector('nav.menu a[data-pestana="perfil"]') || d.querySelectorAll('nav.menu a').length !== 4) throw new Error('el menú de abajo debe tener 4 íconos, sin Perfil');
   if (d.querySelector('header .marca-g').getAttribute('href') !== '/#genesis' || d.getElementById('hud-nombre').getAttribute('href') !== '/#perfil') throw new Error('la G o el nombre no llevan a donde deben');
   if (d.querySelectorAll('#genesis .mapa-lista li').length < 14 || !d.querySelector('#genesis a[href="#reportar"]') || d.querySelectorAll('#reporte-juego option').length < 12 || /títulos/i.test(d.getElementById('genesis').textContent) || !/Galactica/.test(d.getElementById('mapa-equipo').textContent)) throw new Error('el mapa de la G está incompleto');
+  // Portada de la G: seis áreas, una abierta a la vez, cifras del catálogo y paleta propia solo ahí.
+  { const areas = [...d.querySelectorAll('#areas .area')]; const abiertos = () => [...d.querySelectorAll('#areas .area-panel')].filter((x) => !x.hidden).map((x) => x.id).join();
+    if (areas.length !== 6 || abiertos() || areas.some((b) => !b.querySelector('svg rect') || !d.getElementById(b.getAttribute('aria-controls')).querySelector('a'))) throw new Error('la portada no trae sus seis áreas cerradas');
+    areas[0].click(); areas[3].click(); if (abiertos() !== 'area-comercializar' || areas[0].getAttribute('aria-expanded') !== 'false') throw new Error('la portada debe abrir un área a la vez: ' + abiertos());
+    areas[3].click(); if (abiertos()) throw new Error('tocar de nuevo un área la cierra');
+    if (Number(d.getElementById('portada-juegos').textContent) !== JUEGOS.length + MULTI.filter((x) => !x.prueba).length || !(Number(d.getElementById('portada-logros').textContent) > 100)) throw new Error('cifras de la portada');
+    const paleta = () => d.documentElement.classList.contains('en-portada');
+    if (paleta()) throw new Error('la paleta de la portada se quedó en el Salón');
+    w.location.hash = '#genesis'; await new Promise((r) => setTimeout(r, 5)); if (!paleta()) throw new Error('la portada no puso su paleta');
+    w.location.hash = '#salon-equipo'; await new Promise((r) => setTimeout(r, 5)); if (paleta() || vis().join() !== 'salon') throw new Error('la portada no lleva a esa parte del Salón'); }
   w.location.hash = '#perfil-libros'; await new Promise((r) => setTimeout(r, 5)); await espera();
   if (vis().join() !== 'perfil' || d.getElementById('s-libros').classList.contains('oculto')) throw new Error('el mapa no abre Perfil › Libros');
   w.location.hash = '#salon'; await new Promise((r) => setTimeout(r, 5)); await espera();
