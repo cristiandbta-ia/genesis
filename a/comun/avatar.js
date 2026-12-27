@@ -129,7 +129,7 @@ export function avatarSVG(cfg, id = '') {
   const [o, b] = CARA[c.cara];
   const tapa = [2, 3, 4, 5].includes(c.sombrero); // gorras, gorro y mago cubren la parte de arriba del cabello
   return `<svg viewBox="0 0 120 140" aria-hidden="true">
-<defs><radialGradient id="aura${h}${c.luz}" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="${luz}" stop-opacity=".45"/><stop offset="1" stop-color="${luz}" stop-opacity="0"/></radialGradient></defs>
+<defs><radialGradient id="aura${h}${c.luz}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${luz}" stop-opacity=".45"/><stop offset="1" stop-color="${luz}" stop-opacity="0"/></radialGradient></defs>
 <circle cx="60" cy="62" r="58" fill="url(#aura${h}${c.luz})"/>
 ${tapa ? `<clipPath id="bajo${h}"><rect x="0" y="40" width="120" height="100"/></clipPath><g clip-path="url(#bajo${h})">${cabelloAtras(c.cabello, pelo)}</g>` : cabelloAtras(c.cabello, pelo)}
 ${ropa(c.ropa, COLORES[c.ropaColor], luz)}

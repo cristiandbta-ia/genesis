@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prueba de concepto · Avatar · Genesis</title>
+<meta name="theme-color" content="#5B3A8C">
+<link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Rubik:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/comun/estilo.css">
+<link rel="stylesheet" href="/comun/identidad.css">
+<style>
+.pc-nota{margin:0;color:var(--suave);font-size:14px}
+.pc-botones{display:flex;flex-wrap:wrap;gap:8px}
+.pc-botones .chip[aria-pressed=true]{border-color:var(--p-2);background:var(--caja);color:var(--p-2)}
+.pc-chico{list-style:none;margin:0;padding:0;display:grid}
+.pc-chico li{display:grid;grid-template-columns:24px 44px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--linea)}
+.pc-chico li:last-child{border:0}
+.pc-chico .cara{width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--hondo)}
+.pc-chico svg{display:block;width:100%;height:100%}
+.pc-chico b{color:var(--tinta)}
+</style>
+</head>
+<body>
+<main>
+<h1 class="titulo-pestana">Prueba de concepto: avatar</h1>
+<p class="pc-nota">Un solo avatar, para decidir el estilo. Los datos son de ejemplo.</p>
+<div class="pc-botones" id="controles"></div>
+<div id="tarjeta" inert></div>
+<section class="tarjeta">
+<p class="etiqueta">EN CHICO</p>
+<p class="pc-nota">Al tamaño de una fila de la Gran Tabla, que hoy no muestra avatares.</p>
+<ol class="pc-chico" id="chico"></ol>
+</section>
+</main>
+<script type="module">
+import { tarjetaGamer } from '/comun/perfil-gamer.js';
+import { avatarSVG } from '/comun/avatar.js';
+import { magoSVG } from './mago.js';
+const q = new URLSearchParams(location.search);
+const actual = { piel: 0, cara: 5, cabello: 0, cabelloColor: 1, sombrero: 5, sombreroColor: 0, cuello: 2, cuelloColor: 5, ropa: 0, ropaColor: 0, luz: 2 };
+const p = { id: 'ejemplo', nombre: 'PLAYER2', nivel: 21, titulo: 'fundador', elite: 'A', rol: 'escritor', personaje: 'Árbol sabio', bio: 'A rockear', insignias: 46, mejorRacha: 3, fama: 10, fans: 0, siguiendo: 0, avatar: actual, decoracion: [], arma: null, jugando: { id: 'querencia' }, activoHoy: true, partidas: 120, desde: '2026-12-12', juegos: [], actividad: [], intereses: [], redes: [] };
+const OTROS = { gorro: '#2C6E8F', ropa: '#C24D3C', piel: '#9A6240', pelo: '#2A1B3A', dije: '#FF8463', brillo: '#2EE6E6' };
+const estado = { nuevo: !q.has('actual'), gorro: !q.has('sin-gorro'), lentes: !q.has('sin-lentes'), otros: q.has('otros') };
+const caja = document.getElementById('tarjeta'); const t = tarjetaGamer(p, { propio: true }); t.querySelector('.gamer-centro').remove(); caja.append(t);
+const opciones = () => ({ quitar: [estado.gorro ? '' : 'gorro', estado.lentes ? '' : 'lentes'], colores: estado.otros ? OTROS : {} });
+const viejo = () => avatarSVG({ ...actual, sombrero: estado.gorro ? 5 : 0, cara: estado.lentes ? 5 : 0, ...(estado.otros ? { piel: 5, cabelloColor: 0, sombreroColor: 8, ropaColor: 7, luz: 3 } : {}) }, 'ejemplo');
+const BOTONES = [['nuevo', 'Avatar nuevo'], ['gorro', 'Gorro'], ['lentes', 'Lentes'], ['otros', 'Otros colores']];
+function pintar() {
+  document.querySelector('.gamer-avatar').innerHTML = estado.nuevo ? magoSVG(opciones()) : viejo();
+  const chico = document.getElementById('chico'); chico.textContent = '';
+  [['PLAYER2', opciones()], ['Sin gorro', { ...opciones(), quitar: ['gorro'] }], ['Otros colores', { colores: OTROS }]].forEach(([nombre, o], i) => {
+    const li = document.createElement('li'); li.innerHTML = `<span class="rank-pos">${i + 1}</span><span class="cara"></span><b></b><span class="pc-nota">1,${980 - i * 173}</span>`;
+    li.querySelector('.cara').innerHTML = magoSVG({ ...o, busto: true }); li.querySelector('b').textContent = nombre; chico.append(li);
+  });
+  const c = document.getElementById('controles'); c.textContent = '';
+  for (const [k, texto] of BOTONES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = texto; b.setAttribute('aria-pressed', String(estado[k])); b.addEventListener('click', () => { estado[k] = !estado[k]; pintar(); }); c.append(b); }
+}
+pintar();
+</script>
+</body>
+</html>

@@ -12,7 +12,7 @@ const ICONOS = {
   aprender: ['......##......', '....######....', '..##########..', '##############', '..##########.o', '...oo####oo..o', '...oooooooo..o', '...oooooooo.oo', '....oooooo..oo'],
   emprender: ['.........####.', '.......######.', '......###oo##.', '.....####oo#..', '..#########...', '.#########....', '.##.#####.....', '....####......', '..oo.###......', '.ooo.##.......', 'ooo...........'],
 };
-function dibujar(filas) {
+export function dibujar(filas) {
   const ancho = Math.max(...filas.map((f) => f.length));
   let r = '';
   filas.forEach((f, y) => { for (const m of f.matchAll(/#+|o+/g)) r += `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1" fill="var(${m[0][0] === '#' ? '--tinta' : '--p-2'})"/>`; });

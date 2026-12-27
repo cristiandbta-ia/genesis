@@ -17,6 +17,7 @@ import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla, C
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 import { prepararPortada } from './portada.js';
+import { iconoPerfil } from './iconos-perfil.js';
 
 const $ = (x) => document.getElementById(x);
 const el = (tag, props = {}, ...hijos) => { const n = document.createElement(tag); Object.assign(n, props); for (const h of hijos) n.append(h); return n; };
@@ -314,6 +315,7 @@ function abrirServicio(s = servicio) {
   servicio = s;
   const lista = equipo ? [...SERVICIOS, ['equipo', 'Equipo']] : SERVICIOS;
   chips($('servicios'), lista, s, (v) => abrirServicio(v));
+  [...$('servicios').children].forEach((b, k) => { const i = el('span', { className: 'servicio-ico' }); i.setAttribute('aria-hidden', 'true'); i.innerHTML = iconoPerfil(lista[k][0]); b.prepend(i); });
   for (const [x] of [...SERVICIOS, ['equipo']]) $(`s-${x}`).classList.toggle('oculto', x !== s);
   if (s === 'equipo') pintarEquipo();
   if (s === 'cuenta') { pintarNumeros(); pintarPaseComprado('perfil-pase'); pintarMiGamer(); pintarGuiaRoles(); }
