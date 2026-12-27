@@ -51,13 +51,14 @@ export function pagina({ titulo, descripcion, ruta, origen, cuerpo, jsonld, acti
 <link rel="apple-touch-icon" href="/comun/img/icono-180.png">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/comun/estilo.css">
+<link rel="stylesheet" href="/comun/identidad.css">
 <link rel="stylesheet" href="/comun/revista.css">
 </head>
 <body class="rv">
 <header class="barra">
-<a class="marca-g" href="/#genesis" aria-label="Genesis: ver todo lo que hay">G</a>
+<a class="marca-g" href="/#genesis" aria-label="Genesis: ver todo lo que hay"><span class="marca-icono">G</span><span class="marca-palabra" aria-hidden="true">GENESIS</span></a>
 <div class="hud">
 <span class="hud-item" title="Tu plata (50 más cada día que entras)"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">50</b><span class="oculto"> de plata</span></span>
 <span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
@@ -102,10 +103,10 @@ function imagenDe(a, clase = '') {
 export function tarjeta(a, destacada = false) {
   const s = seccionPorId(a.seccion);
   const nota = a.seccion === 'resenas' && a.ficha && a.ficha.nota != null ? `<span class="rv-mini-nota">${esc(String(a.ficha.nota))}</span>` : '';
-  return `<article class="rv-tarjeta${destacada ? ' destacada' : ''}">
+  return `<article class="rv-tarjeta rv-sec-${esc(a.seccion)}${destacada ? ' destacada' : ''}">
 <a href="${urlDe(a)}">${a.imagen ? imagenDe(a, 'rv-img-tarjeta') : arte(a.seccion, destacada)}${nota}</a>
 <div class="rv-tarjeta-texto">
-<p class="rv-seccion" style="color:var(${s ? s.color : '--a2'})">${esc(s ? s.nombre : a.seccion)}</p>
+<p class="rv-seccion">${esc(s ? s.nombre : a.seccion)}</p>
 <h${destacada ? 2 : 3} class="rv-titular"><a href="${urlDe(a)}">${esc(a.titulo)}</a></h${destacada ? 2 : 3}>
 ${destacada ? `<p class="rv-entrada">${esc(a.entrada)}</p>` : ''}
 <p class="rv-meta">${esc(fechaLarga(a.fecha))} · ${minutosDeLectura(a.cuerpo)} min</p>
@@ -116,14 +117,14 @@ ${destacada ? `<p class="rv-entrada">${esc(a.entrada)}</p>` : ''}
 // Portada: 4 banners grandes con imagen y título, un patrocinio y, si hay más, una lista corta.
 function banner(a) {
   const sec = seccionPorId(a.seccion);
-  return `<a class="rv-banner" href="${urlDe(a)}">${imagenDe(a, 'rv-img-banner')}<span class="rv-banner-texto"><span class="rv-banner-sec">${esc(sec ? sec.nombre : a.seccion)}</span><span class="rv-banner-titulo">${esc(a.titulo)}</span></span></a>`;
+  return `<a class="rv-banner rv-sec-${esc(a.seccion)}" href="${urlDe(a)}">${imagenDe(a, 'rv-img-banner')}<span class="rv-banner-texto"><span class="rv-banner-sec">${esc(sec ? sec.nombre : a.seccion)}</span><span class="rv-banner-titulo">${esc(a.titulo)}</span></span></a>`;
 }
 export function portada(articulos, origen) {
   const cuatro = articulos.slice(0, 4); const resto = articulos.slice(4, 10);
   const cuerpo = `<h1 class="oculto">${esc(NOMBRE)}</h1>
 <section class="rv-banners" aria-label="Lo más nuevo">${cuatro.map(banner).join('')}</section>
 ${anuncio('portada-patrocinio')}
-${resto.length ? `<section class="rv-bloque" aria-labelledby="b-mas"><div class="rv-bloque-cabeza"><h2 id="b-mas">Más en la revista</h2></div><ul class="rv-mas">${resto.map((a) => `<li><a href="${urlDe(a)}"><span class="rv-banner-sec">${esc((seccionPorId(a.seccion) || {}).nombre || '')}</span>${esc(a.titulo)}</a></li>`).join('')}</ul></section>` : ''}`;
+${resto.length ? `<section class="rv-bloque" aria-labelledby="b-mas"><div class="rv-bloque-cabeza"><h2 id="b-mas">Más en la revista</h2></div><ul class="rv-mas">${resto.map((a) => `<li class="rv-sec-${esc(a.seccion)}"><a href="${urlDe(a)}"><span class="rv-banner-sec">${esc((seccionPorId(a.seccion) || {}).nombre || '')}</span>${esc(a.titulo)}</a></li>`).join('')}</ul></section>` : ''}`;
   return pagina({
     titulo: '', descripcion: `${NOMBRE}: noticias, reseñas, entrevistas, eventos, devlog y juegos de mesa. ${LEMA}.`, ruta: BASE, origen, cuerpo, activa: '',
     jsonld: { '@context': 'https://schema.org', '@type': 'WebSite', name: NOMBRE, url: `${origen}${BASE}`, inLanguage: 'es' },
@@ -132,7 +133,7 @@ ${resto.length ? `<section class="rv-bloque" aria-labelledby="b-mas"><div class=
 
 export function paginaSeccion(sec, articulos, origen) {
   const lista = articulos.filter((a) => a.seccion === sec.id);
-  const cuerpo = `<section class="rv-intro"><h1 style="color:var(${sec.color})">${esc(sec.nombre)}</h1><p>${esc(sec.descripcion)}</p></section>
+  const cuerpo = `<section class="rv-intro rv-sec-${esc(sec.id)}"><h1>${esc(sec.nombre)}</h1><p>${esc(sec.descripcion)}</p></section>
 ${anuncio('seccion-patrocinio')}
 ${lista.length ? `<div class="rv-lista">${lista.map((a, i) => tarjeta(a, i === 0)).join('')}</div>` : '<p class="sub">Muy pronto.</p>'}`;
   return pagina({ titulo: sec.nombre, descripcion: sec.descripcion, ruta: `${BASE}/${sec.id}`, origen, cuerpo, activa: sec.id,
@@ -237,12 +238,12 @@ export function paginaArticulo(a, todos, origen) {
 <p class="rv-migas"><a href="${BASE}">Revista</a> › <a href="${BASE}/${esc(a.seccion)}">${esc(s ? s.nombre : a.seccion)}</a></p>
 <header class="rv-portadilla">
 <span class="rv-lomo" aria-hidden="true">${esc(s ? s.corto : a.seccion)}</span>
-<div class="rv-marco">
+<div class="rv-marco marco-g">
 ${kicker ? `<p class="rv-kicker">${esc(kicker)}</p>` : ''}
 <h1>${esc(a.titulo)}</h1>
 <p class="rv-firma">Por ${esc(a.autor || 'Redacción')}${a.apodo ? ` «${esc(a.apodo)}»` : ''}</p>
-<span class="rv-rombos" aria-hidden="true"><i></i><i></i></span>
 </div>
+<span class="rv-rombos" aria-hidden="true"><i></i><i></i></span>
 </header>
 <p class="rv-entrada">${esc(a.entrada)}</p>
 ${a.imagen ? `<figure class="rv-portada-img">${imagenDe(a)}</figure>` : ''}

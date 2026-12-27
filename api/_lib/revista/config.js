@@ -7,17 +7,17 @@ export const BASE = '/revista';
 
 // Secciones fijas. frecuencia = PROPUESTA (pensada para 1 hora diaria de trabajo editorial).
 export const SECCIONES = [
-  { id: 'noticias', nombre: 'Noticias', corto: 'Noticias', color: '--a2', frecuencia: '2 por semana (martes y viernes)',
+  { id: 'noticias', nombre: 'Noticias', corto: 'Noticias', frecuencia: '2 por semana (martes y viernes)',
     descripcion: 'Lo que pasa en los videojuegos, con foco en Latinoamérica.' },
-  { id: 'resenas', nombre: 'Reseñas', corto: 'Reseñas', color: '--a1', frecuencia: '1 cada 2 semanas (lunes)',
+  { id: 'resenas', nombre: 'Reseñas', corto: 'Reseñas', frecuencia: '1 cada 2 semanas (lunes)',
     descripcion: 'Juegos calificados del 0 al 10 y para quién son.' },
-  { id: 'entrevistas', nombre: 'Entrevistas', corto: 'Entrevistas', color: '--acento', frecuencia: '1 al mes',
+  { id: 'entrevistas', nombre: 'Entrevistas', corto: 'Entrevistas', frecuencia: '1 al mes',
     descripcion: 'Conversaciones con quienes hacen juegos en la región.' },
-  { id: 'eventos', nombre: 'Eventos', corto: 'Eventos', color: '--a3', frecuencia: 'Cuando pasan, más una agenda al mes',
+  { id: 'eventos', nombre: 'Eventos', corto: 'Eventos', frecuencia: 'Cuando pasan, más una agenda al mes',
     descripcion: 'Ferias, premios, game jams y torneos.' },
-  { id: 'devlog', nombre: 'Devlog', corto: 'Devlog', color: '--a2', frecuencia: '1 por semana (miércoles)',
+  { id: 'devlog', nombre: 'Devlog', corto: 'Devlog', frecuencia: '1 por semana (miércoles)',
     descripcion: 'Aprende a crear juegos, con prompts listos para copiar.' },
-  { id: 'mesa', nombre: 'De la mesa a la pantalla', corto: 'Mesa', color: '--a3', frecuencia: '1 al mes',
+  { id: 'mesa', nombre: 'De la mesa a la pantalla', corto: 'Mesa', frecuencia: '1 al mes',
     descripcion: 'Videojuegos inspirados en juegos de mesa.' },
 ];
 export const seccionPorId = (id) => SECCIONES.find((s) => s.id === id) || null;

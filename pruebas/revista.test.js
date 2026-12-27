@@ -34,7 +34,7 @@ assert.equal(new Set(ARTICULOS.map((a) => a.slug)).size, ARTICULOS.length, 'slug
 const portada = await pedir('portada');
 assert.equal(portada.estado, 200); assert.ok(portada.tipo.startsWith('text/html'));
 for (const a of ARTICULOS) assert.ok(portada.cuerpo.includes(`/revista/${a.seccion}/${a.slug}`), `portada sin ${a.slug}`);
-assert.ok(portada.cuerpo.includes('rv-anuncio') && (portada.cuerpo.match(/class="rv-banner"/g) || []).length === 4, 'portada sin 4 banners o sin patrocinio');
+assert.ok(portada.cuerpo.includes('rv-anuncio') && (portada.cuerpo.match(/class="rv-banner[" ]/g) || []).length === 4, 'portada sin 4 banners o sin patrocinio');
 for (const s of SECCIONES) {
   const p = await pedir(s.id); assert.equal(p.estado, 200, s.id);
 }
