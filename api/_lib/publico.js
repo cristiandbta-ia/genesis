@@ -1,5 +1,5 @@
 // Perfil público de un jugador: lo básico de su juego, sus mejores logros, intereses, lo que vende,
-// sus publicaciones y sus fans. Solo datos públicos. Las cuentas de niño muestran solo lo de juego.
+// sus publicaciones y cuántos fans tiene (las listas van aparte, en amigos.js). Solo datos públicos. Las cuentas de niño muestran solo lo de juego.
 import { vitrinaDe } from '../../comun/vitrina.js';
 import { conColeccion } from './querencia.js';
 import { coleccionDe } from './coleccion.js';
@@ -40,7 +40,7 @@ export async function perfilPublico(id, yo = null, admin = false) {
     partidas: s.partidas || 0, insignias: Object.keys(ins).length, mejorRacha: s.mejorRachaVisita || 0, logros, juegos, mio: yo === id, admin,
     avatar: s.avatar || null, ...vitrinaDe(conColeccion(s, await coleccionDe(id))), jugando: ultimo ? { id: ultimo, nombre: nombreJuego(ultimo), enLinea: MULTI.some((m) => m.id === ultimo) } : null, visto, activoHoy: visto === ahoraMexico().fecha, actividad,
   };
-  if (nino) return { ...base, intereses: [], bio: null, redes: [], fama: 0, productos: [], proyectos: [], publicaciones: [], fans: 0, siguiendo: 0, fansNombres: [], sigo: false };
+  if (nino) return { ...base, intereses: [], bio: null, redes: [], fama: 0, productos: [], proyectos: [], publicaciones: [], fans: 0, siguiendo: 0, sigo: false };
   const [libros, ordenes, proyectos, pubs, fans, siguiendo] = await Promise.all([
     sb(`libros?select=id,titulo,precio&autor_id=eq.${id}&publicado=eq.true&order=creado.desc&limit=12`),
     sb(`inc_ordenes?select=id,proyecto,restante,precio&vendedor=eq.${id}&activa=eq.true&restante=gt.0&limit=12`),
@@ -73,12 +73,10 @@ export async function perfilPublico(id, yo = null, admin = false) {
     grupos = await gruposPublicos(id);
     if (yo && yo !== id) { const m = await gruposDe(yo); misGrupos = { equipo: m.equipo ? { id: m.equipo.id, lider: m.equipo.lider === yo } : null, clan: m.clan ? { id: m.clan.id, lider: m.clan.lider === yo } : null }; }
   } catch (_) {}
-  const primeros = fans.slice(0, 8).map((f) => f.seguidor);
-  const nombres = primeros.length ? await sb(`perfiles?select=id,nombre_visible&id=in.(${primeros.join(',')})`) : [];
   return {
     ...base, bio: p.bio || null, redes: normalizarRedes(s.redes), fama: (cr && cr.fama) || 0, intereses: (p.intereses || []).filter((x) => INTERESES.some(([k]) => k === x)),
     productos, proyectos: proyectos.map((x) => ({ id: x.id, titulo: x.titulo, etapa: x.etapa })), publicaciones: pubs,
-    fans: fans.length, siguiendo: siguiendo.length, fansNombres: primeros.map((q) => ({ id: q, nombre: (nombres.find((n) => n.id === q) || {}).nombre_visible || 'Jugador' })),
+    fans: fans.length, siguiendo: siguiendo.length,
     sigo: Boolean(yo && fans.some((f) => f.seguidor === yo)), grupos, misGrupos, arte,
   };
 }

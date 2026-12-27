@@ -1,11 +1,12 @@
 // Genesis · perfil público de un jugador (/jugador/?u=<id>; sin ?u= muestra el tuyo).
 // Arriba lo básico: nombre, nivel, rol, título, frase, intereses y fans. Después sus mejores logros,
-// lo que vende, sus proyectos, sus publicaciones y quiénes lo siguen. Las cuentas de niño solo muestran su juego.
+// lo que vende, sus proyectos, sus amigos, fans y seguidos, y sus publicaciones. Las cuentas de niño solo muestran su juego.
 import { MAX_REDES } from './redes.js';
 import { cuenta } from './genesis.js';
 import { etiquetaDe, ROLES, PERSONAJES, INTERESES, etapaDe } from './progreso.js';
 import { COLOR_DIFICULTAD, medalla } from './progreso-cliente.js';
 import { tarjetaGamer } from './perfil-gamer.js';
+import { pintarAmigos } from './amigos.js';
 import { reproductorMuestra } from './arte-venta.js';
 
 const $ = (id) => document.getElementById(id);
@@ -58,6 +59,8 @@ function pintar(p) {
     acciones.append(botonReportar(p, aviso));
   } else acciones.append(el('a', { className: 'boton secundario', href: '/#perfil', textContent: 'Entra para hacerte fan' }));
   c.append(tarjetaGamer(p, { acciones: el('div', {}, acciones, aviso), propio: p.mio }));
+  // ---- Amigos, fans, siguiendo y, en el tuyo, recientes ----
+  if (!p.nino) { const caja = el('div', { className: 'amigos-caja' }); c.append(caja); pintarAmigos(caja, p.id, { propio: p.mio }); }
   // ---- Arte y audio en venta (Pegaso y Nigromante) ----
   if (p.arte && (p.arte.obras.length || p.arte.vendidas)) {
     const lista = el('div', { className: 'arte-lista' }, ...p.arte.obras.map((o) => el('div', { className: 'arte-obra' },
@@ -115,8 +118,6 @@ function pintar(p) {
     pubs.append(caja);
   }
   c.append(pubs);
-  // ---- Fans ----
-  if (p.fansNombres.length) c.append(tarjeta('FANS', el('div', { className: 'perfil-intereses' }, ...p.fansNombres.map((f) => el('a', { className: 'chip', href: `/jugador/?u=${f.id}`, textContent: f.nombre }))), p.fans > p.fansNombres.length ? el('p', { className: 'sub', textContent: `y ${p.fans - p.fansNombres.length} más` }) : null));
 }
 
 // Editar tu frase y tus intereses (las cuentas de niño solo eligen intereses).

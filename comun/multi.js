@@ -280,6 +280,7 @@ function empezar(semillaRecibida) {
   const n = jugadores.length;
   yo = Math.max(0, jugadores.findIndex((p) => p.id === miId));
   const semilla = semillaRecibida || 1 + Math.floor(Math.random() * 2147483646);
+  semillaActual = semilla;
   if (anfitrion && canal) canal.enviar('empieza', { v: VERSION_SALA, semilla, jugadores });
   const enviar = (evento, datos) => { if (canal) canal.enviar(evento, anfitrion ? datos : { id: miId, ...datos }); };
   const suave = crearSuavizador(sim, yo); const oido = crearOido(sonar, yo);
@@ -322,7 +323,7 @@ function empezar(semillaRecibida) {
   requestAnimationFrame(cuadro);
 }
 
-let partidasSala = 0;
+let partidasSala = 0; let semillaActual = 0;
 // Logros de cada juego en línea que dan insignia.
 function logrosDe(e) {
   const l = [];
@@ -368,6 +369,7 @@ function terminar(e) {
   // Experiencia e insignias de la partida en línea (solo cuenta como en línea si jugaron otras personas).
   partidasSala += 1;
   const datos = { juego: id, personas: humanos, anfitrion: anfitrion && humanos >= 2, invitado: !anfitrion, revancha: duelo && partidasSala > 1, logros: logrosDe(e), segundos: segundosActivos(misToques, e.paso) };
+  if (canal && humanos >= 2) datos.partida = `${codigo}-${semillaActual.toString(36).padStart(6, '0')}`; // el servidor junta a quienes avisan la misma partida
   if (duelo && humanos === 2) { datos.gane = e.ganador === yo; datos.perfecto = datos.gane && e.marcador[1 - yo] === 0; }
   enLinea(datos).then((r) => { mostrarPremios($('final'), r); if (r && r.ahora) actualizarBarra({ nivel: r.ahora.nivel }, fraccionesDe(r)); }).catch(() => {});
   $('otra').classList.toggle('oculto', !anfitrion);

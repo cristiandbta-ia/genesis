@@ -10,6 +10,7 @@ import { dibujoObjeto } from './dibujo-objeto.js';
 import { abrirEditorAvatar, abrirEditorVitrina } from './avatar-editor.js';
 import { iconoPerfil } from './iconos-perfil.js';
 import { nombreRed } from './redes.js';
+import { pintarAmigos } from './amigos.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 
@@ -71,7 +72,7 @@ const enlaceJuego = (id) => (MULTI.some((m) => m.id === id) ? `/multi/${id}/` : 
 export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   const etiqueta = etiquetaDe(p.titulo, p.elite); const mia = Boolean(propio || p.mio);
   const stats = el('div', { className: 'gamer-stats' },
-    ...[[p.nivel, 'Nivel'], [p.insignias, 'Logros'], [p.mejorRacha, p.mejorRacha === 1 ? 'Día de racha' : 'Días de racha'], ...(p.nino ? [] : [[p.fama, 'Fama'], [p.fans, p.fans === 1 ? 'Fan' : 'Fans'], [p.siguiendo, 'Siguiendo']])].map(([n, t]) => el('div', {}, el('b', { textContent: Number(n || 0).toLocaleString('es-MX') }), el('span', { textContent: t }))));
+    ...[[p.nivel, 'Nivel'], [p.insignias, 'Logros'], [p.mejorRacha, p.mejorRacha === 1 ? 'Día de racha' : 'Días de racha'], ...(p.nino ? [] : [[p.fama, 'Fama'], [p.fans, p.fans === 1 ? 'Fan' : 'Fans', 'fans'], [p.siguiendo, 'Siguiendo', 'siguiendo']])].map(([n, t, lista]) => el(lista ? 'button' : 'div', lista ? { type: 'button', 'data-lista': lista } : {}, el('b', { textContent: Number(n || 0).toLocaleString('es-MX') }), el('span', { textContent: t })))); // Fans y Siguiendo abren su lista (comun/amigos.js)
   const jugando = p.jugando && juegoDe(p.jugando.id);
   const estado = p.activoHoy ? el('p', { className: 'gamer-estado activo' }, el('span', { className: 'punto', 'aria-hidden': 'true' }), 'Activo hoy')
     : el('p', { className: 'gamer-estado' }, el('span', { className: 'punto', 'aria-hidden': 'true' }), p.visto ? `Visto el ${fechaCorta(p.visto)}` : 'Sin actividad');
@@ -139,6 +140,7 @@ export async function pintarMiGamer(idCaja = 'perfil-gamer') {
     if (!d.perfil) throw new Error();
     c.textContent = '';
     c.append(tarjetaGamer(d.perfil, { propio: true, acciones: el('div', {}, el('div', { className: 'acciones' }, el('a', { className: 'boton secundario', href: `/jugador/?u=${yo.id}`, textContent: 'Ver mi perfil público' }))) }));
+    if (!d.perfil.nino) { const caja = el('div', { className: 'amigos-caja' }); c.append(caja); pintarAmigos(caja, yo.id, { propio: true }); }
     c.classList.remove('oculto');
   } catch (_) { c.classList.add('oculto'); }
 }
