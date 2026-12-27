@@ -11,7 +11,7 @@ const $ = (id) => document.getElementById(id);
 
 function pintar(d) {
   if (!$('hud-monedas')) return;
-  $('hud-monedas').textContent = d.monedas;
+  $('hud-monedas').textContent = typeof d.monedas === 'number' ? d.monedas.toLocaleString('es-MX') : d.monedas;
   $('hud-doradas').textContent = d.doradas;
   $('hud-dorada').classList.toggle('usada', !d.doradas);
   $('hud-nivel').textContent = `Nv ${Math.max(1, d.nivel || 1)}`;
