@@ -273,6 +273,17 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   d.querySelectorAll('#tabla-modos .chip')[3].click(); await espera(); await espera(); await espera();
   if (!/TU MEJOR PUNTAJE/.test(d.getElementById('tabla-titulo').textContent) || !d.getElementById('tabla-chips').classList.contains('oculto')) throw new Error('la sección personal no se abrió');
   d.querySelectorAll('#tabla-modos .chip')[0].click(); await espera();
+  // Los nombres abren el perfil; una cuenta sin «u» se ve igual, sin enlace. Y al volver, la tabla queda donde estaba.
+  { const real = api['/api/tabla']; const filas = ['Ana', 'Leo', 'Caro', 'Dani', 'Eli'].map((n, i) => ({ nombre_visible: n, puntos: 900 - i, version: 9, creado: '2026-12-26', ...(n === 'Leo' || n === 'Eli' ? {} : { u: `cuenta-${n}` }) }));
+    api['/api/tabla'] = async (q, r) => r.status(200).json({ activa: true, tipo: q.query.tipo, juego: q.query.juego, filas });
+    d.querySelectorAll('#tabla-modos .chip')[1].click(); d.querySelectorAll('#tabla-chips .chip')[1].click(); await espera(); await espera(); await espera();
+    const enlaces = [...d.querySelectorAll('#tabla-lista a.abre-perfil')];
+    if (enlaces.map((a) => `${a.querySelector('strong').textContent}:${a.getAttribute('href')}`).join() !== 'Ana:/jugador/?u=cuenta-Ana,Caro:/jugador/?u=cuenta-Caro,Dani:/jugador/?u=cuenta-Dani') throw new Error('los nombres de la Gran Tabla no abren su perfil: ' + enlaces.length);
+    if (d.querySelectorAll('#tabla-lista .podio-quien').length !== 3 || d.querySelectorAll('#tabla-lista .rank-jugador').length !== 2) throw new Error('una fila sin enlace perdió su nombre');
+    enlaces[0].click(); d.querySelectorAll('#tabla-modos .chip')[0].click(); d.querySelectorAll('#tabla-chips .chip')[0].click(); await espera(); await espera();
+    w.location.hash = '#salon'; await new Promise((r) => setTimeout(r, 5)); w.location.hash = '#tabla'; await new Promise((r) => setTimeout(r, 5)); await espera(); await espera();
+    if (!d.querySelectorAll('#tabla-modos .chip')[1].classList.contains('activo') || !d.querySelectorAll('#tabla-chips .chip')[1].classList.contains('activo')) throw new Error('al volver de un perfil, la Gran Tabla no quedó donde estaba');
+    api['/api/tabla'] = real; d.querySelectorAll('#tabla-modos .chip')[0].click(); await espera(); }
   // Mercado: 4 partes y la Biblioteca pide cuenta para comprar.
   w.location.hash = '#mercado'; await new Promise((r) => setTimeout(r, 5)); await espera(); await espera();
   if ([...d.querySelectorAll('#mercado-subs .chip')].map((b) => b.textContent).join() !== 'Biblioteca,Tienda,Bazar,Juegos') throw new Error('mercado sin sus 4 partes');
