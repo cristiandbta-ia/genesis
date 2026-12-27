@@ -48,12 +48,12 @@ ${destello(57, 264, 6, ORO.luz)}${destello(84, 270, 4, JADE, 0.9)}${destello(162
 <path d="M100 184C101 196 109 206 120 211C131 206 139 196 140 184" fill="none" stroke="${r.sombra}" stroke-width="4" ${L}/>
 <path d="M158 190C162 200 156 212 144 220" stroke="${r.sombra}" stroke-width="2.6" fill="none" ${L}/>`; },
 
-  dije: (c, u) => { const g = tonos(c.dije); return `
+  dije: (c, u) => { const g = tonos(c.dije); return `<g transform="translate(0 -9)">
 <path d="M90 212C98 226 108 234 117 238M150 212C142 226 132 234 123 238" stroke="${ORO.linea}" stroke-width="5.5" fill="none" ${L}/><path d="M90 212C98 226 108 234 117 238M150 212C142 226 132 234 123 238" stroke="${ORO.base}" stroke-width="2.6" stroke-dasharray="4 3.4" fill="none" ${L}/>
 <radialGradient id="${u}d"><stop offset="0" stop-color="${g.luz}" stop-opacity=".75"/><stop offset="1" stop-color="${g.base}" stop-opacity="0"/></radialGradient><circle cx="120" cy="254" r="26" fill="url(#${u}d)"/>
 <path d="M120 233L138 253L120 278L102 253Z" fill="${ORO.base}" stroke="${ORO.linea}" stroke-width="4" ${L}/>
 <path d="M120 240L132 253L120 270L108 253Z" fill="${g.base}"/><path d="M120 240L108 253H120Z" fill="${g.luz}"/><path d="M120 240L132 253H120Z" fill="${mezcla(g.luz, '#FFFFFF', 0.45)}"/><path d="M132 253L120 270V253Z" fill="${g.media}"/>
-<path d="M120 240L132 253L120 270L108 253Z" fill="none" stroke="${ORO.sombra}" stroke-width="1.6" ${L}/><path d="M112 250L117 244.5" stroke="#fff" stroke-width="2" ${L}/>`; },
+<path d="M120 240L132 253L120 270L108 253Z" fill="none" stroke="${ORO.sombra}" stroke-width="1.6" ${L}/><path d="M112 250L117 244.5" stroke="#fff" stroke-width="2" ${L}/></g>`; },
 
   cara: (c, u, con) => { const p = tonosPiel(c.piel); return `
 <path d="M71 118C58 112 52 122 55 134C58 146 66 150 74 145ZM169 118C182 112 188 122 185 134C182 146 174 150 166 145Z" fill="${p.base}" stroke="${p.linea}" stroke-width="4" ${L}/>
