@@ -5,7 +5,7 @@
 if(q.has('sesion'))localStorage.setItem('genesis.sesion',JSON.stringify({access_token:'x',refresh_token:'x',expira:9e12,expires_at:9e12,perfil:{id:'p',nombre:'PLAYER2'}}));else localStorage.removeItem('genesis.sesion');
 const pr=[{monedas:87500,xp:8000,doradas:250},{monedas:60000,xp:6000,doradas:150},{monedas:40000,xp:4500,doradas:100},{monedas:25000,xp:3000,doradas:50}];
 const N=['Ana','Beto','PLAYER2','Caro','Dani','Eli','Fer','Gabo','Hugo'];
-const filas=N.map((n,i)=>({nombre_visible:n,puntos:1980-i*173,titulo:i==2?'fundador':null,elite:i==2?'A':null,creado:'2026-12-2'+(i%6),id:'x'+i,de:'retos',version:9,premio:pr[Math.min(i,3)]}));
+const filas=N.map((n,i)=>({...(i==3?{}:{u:'e'+i}),nombre_visible:n,puntos:1980-i*173,titulo:i==2?'fundador':null,elite:i==2?'A':null,creado:'2026-12-2'+(i%6),id:'x'+i,de:'retos',version:9,premio:pr[Math.min(i,3)]}));
 const ob=(nombre,rareza,juego,descripcion)=>({nombre,rareza,juego,descripcion});
 const R={
 '/api/tabla':u=>u.searchParams.get('tipo')=='hoy'?{activa:true,filas:[{juego:'salto',nombre_visible:'Ana',puntos:412,id:'a'},{juego:'torre',nombre_visible:'PLAYER2',puntos:38,id:'b'}]}:{activa:true,tipo:u.searchParams.get('tipo'),juego:u.searchParams.get('juego'),de:'retos',filas,temporada:{id:1,nombre:'Temporada 1',inicio:'2026-12-15',cerrada:false},temporadas:[{id:1,nombre:'Temporada 1'}]},
