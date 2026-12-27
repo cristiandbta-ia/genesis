@@ -34,7 +34,7 @@ function mostrar() {
   const parte = /^salon-(arcade|equipo|duelos|propios)$/.test(h) ? $(h) : null; // la G lleva directo a esa parte del Salón
   const p = sub ? 'perfil' : proy ? 'incubadora' : merc ? 'mercado' : PESTANAS.includes(h) ? h : 'salon';
   for (const x of PESTANAS) $(x).classList.toggle('oculto', x !== p);
-  document.documentElement.classList.toggle('en-portada', p === 'genesis'); // la portada usa su propia paleta
+  document.documentElement.classList.toggle('en-portada', p === 'genesis'); // la portada usa más ancho en escritorio
   document.querySelectorAll('nav.menu a').forEach((a) => { const activo = a.dataset.pestana === p; a.classList.toggle('activo', activo); if (activo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   window.scrollTo(0, 0);
   if (parte && parte.scrollIntoView) parte.scrollIntoView();
