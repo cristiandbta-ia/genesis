@@ -12,6 +12,9 @@ for (const a of document.querySelectorAll('.rv-anuncio')) {
   banner(c).catch(() => {});
 }
 
+// En el teléfono las secciones se deslizan: la elegida queda a la vista.
+{ const nav = document.querySelector('.rv-nav'); const x = nav && nav.querySelector('.activo'); if (x) nav.scrollLeft = x.offsetLeft - nav.offsetLeft - (nav.clientWidth - x.offsetWidth) / 2; }
+
 // Copiar los prompts del devlog.
 for (const b of document.querySelectorAll('.rv-copiar')) {
   b.addEventListener('click', async () => {

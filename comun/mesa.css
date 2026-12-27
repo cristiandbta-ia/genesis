@@ -1,4 +1,10 @@
-/* Tienda de juegos de mesa de Genesis */
+/* Tienda de juegos de mesa de Genesis. Conserva el estilo que compartía con la Revista antes de su identidad nueva. */
+body.rv{max-width:760px}
+.rv-main{gap:18px}
+.rv-intro{display:flex;flex-direction:column;gap:8px}
+.rv-intro h1{margin:0;font-family:var(--pixel);font-weight:400;font-size:24px;line-height:1.25;color:var(--a2);text-shadow:0 0 10px color-mix(in srgb,var(--a2) 60%,transparent)}
+.rv-propuesta{border-left:4px solid var(--a3);padding:6px 10px;color:var(--a3);font-size:14px;background:color-mix(in srgb,var(--a3) 10%,transparent);border-radius:0 8px 8px 0}
+@media (max-width:420px){.rv-intro h1{font-size:20px}}
 .mesa-filtros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .mesa-filtros select{min-height:44px;padding:0 10px;border-radius:8px;border:2px solid var(--linea);background:var(--fondo);color:var(--tinta);font:15px var(--texto)}
 .mesa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
