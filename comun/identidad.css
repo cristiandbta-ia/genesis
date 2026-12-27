@@ -101,9 +101,9 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 /* El nombre va en Rubik: en letra de píxeles, el 2 de PLAYER2 se lee como Z. */
 .gamer-nombre{font:800 min(42px,calc((var(--v) - 76px)/(var(--n,8)*.68)))/1 var(--texto);letter-spacing:0;color:var(--tinta);text-shadow:none}
 .gamer-stats{gap:0;margin-top:9px;border:1px solid var(--linea);border-radius:12px;background:var(--hondo);overflow:hidden}
-.gamer-stats div{border:0;border-radius:0;background:none;padding:6px 2px 5px}
-.gamer-stats div:not(:nth-child(3n+1)){box-shadow:-1px 0 var(--linea)}
-.gamer-stats div:nth-child(n+4){border-top:1px solid var(--linea)}
+.gamer-stats>div,.gamer-stats>button{border:0;border-radius:0;background:none;padding:6px 2px 5px}
+.gamer-stats>div:not(:nth-child(3n+1)),.gamer-stats>button:not(:nth-child(3n+1)){box-shadow:-1px 0 var(--linea)}
+.gamer-stats>div:nth-child(n+4),.gamer-stats>button:nth-child(n+4){border-top:1px solid var(--linea)}
 .gamer-stats b{font-size:22px}
 .gamer-rol{margin-top:4px}
 .gamer-frase{margin-top:3px;color:var(--p-3)}
@@ -117,3 +117,29 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .gamer-caja{background:color-mix(in srgb,var(--fondo) 45%,transparent)}
 @media (max-width:374px){.barra{gap:8px;padding:8px 10px}.hud{gap:3px 8px;padding:5px 8px 4px}.mini{font-size:11px}.elegir-dorada{gap:5px}}
 @media (max-width:339px){.tarjeta.reto{padding:16px 11px}.reto .etiqueta{font-size:15px}.mini{font-size:10px}.elegir-dorada{gap:4px}}
+
+/* Amigos, fans, siguiendo y recientes: cuatro listas en una tarjeta del Perfil. */
+.gamer-stats button{display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;cursor:pointer}
+.gamer-stats button span{text-decoration:underline;text-decoration-color:var(--p-2);text-underline-offset:3px}
+.gamer-stats button:focus-visible,.gamer-stats button:hover{background:var(--caja)}
+.tarjeta.amigos{display:grid;gap:12px;scroll-margin-top:90px}
+.tarjeta.amigos>.etiqueta{margin:0}
+.amigos-listas .chip{display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;gap:1px;min-height:46px;line-height:1.15}
+.amigos-listas .chip b{font-size:16px}
+.amigos-lista{list-style:none;margin:0;padding:0;display:grid}
+.amigos-lista li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--linea)}
+.amigos-lista li:last-child{border:0;padding-bottom:0}
+.amigos-datos{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:11px;color:inherit;text-decoration:none}
+.amigos-datos>span:last-child{display:grid;gap:3px;min-width:0}
+.amigos-datos strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;color:var(--tinta)}
+.amigos-datos:hover strong{color:var(--p-2)}
+.amigos-datos .sub{margin:0;font-size:13px;line-height:1.35}
+.amigos-como{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--p-2)}
+.amigos-como.rival{color:var(--p-1)}
+.amigos-como svg{width:12px;height:12px}
+.amigos-lista .boton{display:inline-flex;align-items:center;justify-content:center;min-width:86px;min-height:38px;margin:0;padding:0 12px;font-size:14px;white-space:nowrap}
+.amigos-vacio{display:grid;gap:4px;justify-items:center;padding:14px 8px 6px;text-align:center}
+.amigos-vacio p{margin:0}.amigos-vacio .boton{margin-top:8px}
+.amigos-aviso:empty{display:none}
+.cara-mini{display:block;width:48px;height:48px;border:1px solid var(--linea);border-radius:11px;background:var(--hondo);overflow:hidden}
+.cara-mini svg{display:block;width:62px;height:72px;margin:-1px 0 0 -8px}
