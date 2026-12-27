@@ -22,7 +22,7 @@ export const JUEGOS = [
   },
   {
     id: 'meteoros', nombre: 'Meteoros', genero: 'Disparos', lema: 'Defiende tu nave', color: '--a3', version: 2, rankeable: true, sinLimite: true,
-    ayuda: 'Tu nave dispara sola: tú muévela. Guarda las bombas para la lluvia de meteoros.',
+    ayuda: 'Tu nave dispara sola: tú muévela. Guarda las bombas para la lluvia de meteoros.', acostado: true,
     toque: 'mitades', controles: [{ etiqueta: '◀', accion: -1, aria: 'Mover a la izquierda' }, { etiqueta: 'BOMBA', accion: 2, aria: 'Usar bomba' }, { etiqueta: '▶', accion: 1, aria: 'Mover a la derecha' }],
   },
   {

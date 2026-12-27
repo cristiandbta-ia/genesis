@@ -1,0 +1,26 @@
+/* Genesis · pantalla acostada: el juego llena la pantalla y los controles van encima, transparentes, a los lados. */
+.acostado-mandos,.solo-acostado{display:none}
+body.acostado{max-width:none;min-height:100dvh;overscroll-behavior:none}
+body.acostado .barra,body.acostado #titulo,body.acostado .mandos{display:none}
+body.acostado .pantalla{position:fixed;inset:0;width:auto;height:auto;max-width:none;aspect-ratio:auto;z-index:1;background:#07040F}
+body.acostado .pantalla canvas{border:0;border-radius:0;object-fit:contain}
+body.acostado .inicio{inset:0;border-radius:0;background:rgba(16,8,34,.72);gap:min(14px,3vh);padding:12px 20vw}
+body.acostado .solo-acostado{display:inline-block;color:var(--suave);font-size:14px;padding:8px}
+/* El final y el clip van encima del juego, lado a lado, y se deslizan si no caben. Mientras se ve una repetición se esconden. */
+body.acostado main.juego{position:relative;z-index:2;flex-direction:row;flex-wrap:wrap;align-items:flex-start;align-content:center;justify-content:center;gap:12px;padding:12px 16px;pointer-events:none}
+body.acostado main.juego .pantalla,body.acostado main.juego .tarjeta{pointer-events:auto}
+body.acostado main.juego .tarjeta{position:relative;z-index:2;max-width:min(420px,58vw);background:color-mix(in srgb,var(--panel) 40%,rgba(26,15,46,.94))}
+body.acostado main.juego #clip{max-width:min(280px,34vw)}
+body.acostado.repitiendo main.juego .tarjeta{display:none}
+body.acostado #aviso{position:fixed;left:20vw;right:20vw;bottom:6px;z-index:3;min-height:0;text-shadow:0 1px 4px #000;pointer-events:none}
+/* Medidas con la altura de la pantalla: en cualquier teléfono quedan bajo los pulgares. */
+body.acostado .acostado-mandos{display:block;position:absolute;inset:0;pointer-events:none}
+.acostado-palanca{position:absolute;left:max(8px,2.5vh);bottom:9vh;width:min(34vh,150px);aspect-ratio:1;border-radius:50%;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;opacity:.5;transition:opacity .15s;background:radial-gradient(circle,rgba(255,255,255,.14),rgba(255,255,255,.04));border:2px solid rgba(255,255,255,.45)}
+.acostado-palanca.activa{opacity:.85}
+.acostado-palanca::before{content:"";position:absolute;inset:-14% -10%} /* el dedo no tiene que atinarle justo */
+.acostado-palanca::after{content:"▲\A\A▼";white-space:pre;position:absolute;inset:7% 0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:min(3.6vh,16px);line-height:min(13.6vh,60px);color:rgba(255,255,255,.75);pointer-events:none}
+.acostado-perilla{position:absolute;left:28%;top:28%;width:44%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85),rgba(46,230,230,.55));border:2px solid rgba(255,255,255,.6);pointer-events:none;z-index:1}
+.acostado-botones{position:absolute;right:max(10px,3vh);bottom:11vh;display:flex;flex-direction:column;gap:3vh;align-items:flex-end}
+.acostado-boton{position:relative;width:min(24vh,104px);aspect-ratio:1;border-radius:50%;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:2px solid rgba(255,255,255,.45);background:rgba(255,61,203,.26);color:#fff;font:min(3.6vh,15px) var(--pixel);opacity:.72}
+.acostado-boton::after{content:"";position:absolute;inset:-16%}
+.acostado-boton.apretado{opacity:1;transform:scale(.94);box-shadow:0 0 14px rgba(255,61,203,.6)}
