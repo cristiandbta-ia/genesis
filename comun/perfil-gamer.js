@@ -6,8 +6,9 @@ import { etiquetaDe, ROLES, PERSONAJES, INTERESES, etapaDe } from './progreso.js
 import { COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { portadaJuego } from './arte.js';
 import { avatarSVG } from './avatar.js';
-import { calabazaSVG } from '../multi/querencia/calabaza-svg.js';
+import { dibujoObjeto } from './dibujo-objeto.js';
 import { abrirEditorAvatar, abrirEditorVitrina } from './avatar-editor.js';
+import { iconoPerfil } from './iconos-perfil.js';
 import { nombreRed } from './redes.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
@@ -20,81 +21,88 @@ const el = (tag, props = {}, ...hijos) => {
 };
 const svg = (html, clase) => { const s = el('span', { className: clase }); s.innerHTML = html; return s; };
 
-// Repisa de 6 lugares (objetos decorativos) a la izquierda y el lugar del arma a la derecha. Aún no hay objetos ni armas: van vacíos.
-const ESPADA = '<svg viewBox="0 0 40 150" aria-hidden="true"><path d="M20 2 L25 12 L25 100 L15 100 L15 12 Z" /><path d="M4 100 H36 Q38 104 36 108 H4 Q2 104 4 100 Z" /><rect x="17" y="108" width="6" height="26" rx="2" /><circle cx="20" cy="140" r="6" /></svg>';
-// Íconos chicos para editar (solo en tu propio perfil).
-const BOLSA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none"/></svg>';
-const ESPADA_ICONO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3l2 0 0 2-10 10-2-2L19 3Z"/><path d="M6 13l5 5M8 16l-4 4M3 19l2 2" fill="none"/></svg>';
+// La escena del perfil: repisa de 6 lugares a la izquierda, avatar al centro y el arma a la derecha, sin caja de fondo.
+// Los objetos se ganan en los juegos; aún no hay armas. El hueco del arma es vertical, con la punta hacia arriba.
+const ESPADA = '<svg viewBox="0 0 54 168" aria-hidden="true"><path d="M27 3 L36 20 V114 H18 V20 Z"/><path d="M3 114 Q27 106 51 114 L48 124 Q27 118 6 124 Z"/><path d="M23 123 H31 V149 H23 Z"/><circle cx="27" cy="157" r="8"/></svg>';
+// Destellos en píxeles alrededor del avatar: cruz grande dorada o jade y punto chico.
+const cruz = (x, y, c) => `<path d="M${x + 2} ${y}h2v2h2v2h-2v2h-2v-2h-2v-2h2z" fill="var(${c})"/>`;
+const punto = (x, y, c) => `<path d="M${x} ${y}h2v2h-2z" fill="var(${c})"/>`;
+const DESTELLOS = `<svg viewBox="0 0 120 140" shape-rendering="crispEdges" aria-hidden="true">${cruz(18, 22, '--p-3')}${cruz(96, 18, '--p-2')}${cruz(100, 78, '--p-3')}${cruz(16, 84, '--p-2')}${punto(32, 10, '--p-2')}${punto(90, 8, '--p-3')}${punto(16, 56, '--p-3')}${punto(104, 48, '--p-2')}</svg>`;
+const VARITA = '<svg class="relleno" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 1h2v3h2v2h3v2h-3v2H8v3H6v-3H4V8H1V6h3V4h2z"/></svg>';
+const PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7-4.5z" fill="currentColor"/></svg>';
+const BOLSA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';
+const ESPADA_ICONO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3l2 0 0 2-10 10-2-2L19 3Z"/><path d="M6 13l5 5M8 16l-4 4M3 19l2 2"/></svg>';
 const vitrina = (p, editable = false) => {
   const objetos = Array.isArray(p.decoracion) ? p.decoracion.slice(0, 6) : [];
-  const repisa = el('div', { className: 'gamer-repisa', title: 'Tu repisa de objetos' },
+  const repisa = el('div', { className: 'gamer-repisa' },
     ...Array.from({ length: 6 }, (_, k) => {
       const o = objetos[k];
-      if (o && o.dibujo && o.dibujo.tipo === 'calabaza') { const h = el('span', { className: 'gamer-hueco lleno con-dibujo', title: o.descripcion || o.nombre }); h.innerHTML = calabazaSVG(o.dibujo, 40); return h; }
+      if (o && o.dibujo) { const h = el('span', { className: 'gamer-hueco lleno con-dibujo', title: o.descripcion || o.nombre }); h.innerHTML = dibujoObjeto(o.dibujo, 48); return h; }
       return el('span', { className: `gamer-hueco${o ? ' lleno' : ''}`, title: o?.descripcion || o?.nombre || 'Lugar vacío', textContent: o?.icono || '' });
     }));
-  const arma = p.arma
-    ? el('div', { className: 'gamer-arma lleno', title: p.arma.nombre || 'Arma' })
-    : svg(ESPADA, 'gamer-arma');
-  if (!p.arma) arma.title = 'Aquí irá tu arma cuando consigas una';
-  const lado = (cosa, icono, etiqueta, tipo) => {
-    if (!editable) return cosa;
-    const b = el('button', { type: 'button', className: 'gamer-icono', 'aria-label': etiqueta, title: etiqueta });
-    b.innerHTML = icono;
-    b.addEventListener('click', () => abrirEditorVitrina(tipo, (v) => {
-      p.decoracion = v.decoracion; p.arma = v.arma;
-      const vieja = document.querySelector('.gamer-vitrina'); if (vieja) vieja.replaceWith(vitrina(p, editable));
-    }));
-    return el('div', { className: 'gamer-columna' }, cosa, b);
+  const arma = el('div', { className: `gamer-arma ${p.arma ? 'lleno' : 'vacia'}`, title: p.arma ? p.arma.descripcion || p.arma.nombre || 'Arma' : 'Aquí irá tu arma cuando consigas una' });
+  if (p.arma && p.arma.icono && !p.arma.dibujo) arma.append(el('span', { className: 'icono', textContent: p.arma.icono }));
+  else arma.innerHTML = p.arma && p.arma.dibujo ? dibujoObjeto(p.arma.dibujo, 160) : ESPADA;
+  const cuarto = el('div', { className: 'gamer-cuarto' }, repisa, svg(DESTELLOS, 'gamer-destellos'), svg(avatarSVG(p.avatar, p.id), 'gamer-avatar'), arma);
+  // En tu perfil, cada cosa tiene abajo su botón para cambiarla; en el de otros no hay nada que cambiar.
+  const boton = (icono, texto, etiqueta, alTocar) => {
+    const b = el('button', { type: 'button', className: `boton secundario${texto ? ' ancho' : ''}`, 'aria-label': etiqueta, title: etiqueta });
+    b.innerHTML = icono; if (texto) b.append(el('span', { textContent: texto })); b.addEventListener('click', alTocar); return b;
   };
-  return el('div', { className: 'gamer-vitrina' },
-    lado(repisa, BOLSA, 'Editar repisa', 'repisa'), svg(avatarSVG(p.avatar, p.id), 'gamer-avatar'), lado(arma, ESPADA_ICONO, 'Editar arma', 'arma'));
+  const editar = (tipo) => () => abrirEditorVitrina(tipo, (v) => {
+    p.decoracion = v.decoracion; p.arma = v.arma;
+    const vieja = document.querySelector('.gamer-vitrina'); if (vieja) vieja.replaceWith(vitrina(p, editable));
+  });
+  const pies = editable
+    ? el('div', { className: 'gamer-pies' }, boton(BOLSA, '', 'Editar repisa', editar('repisa')),
+      boton(VARITA, 'Cambiar avatar', 'Cambiar avatar', () => abrirEditorAvatar(p.avatar, p.id, (nuevo) => {
+        p.avatar = nuevo;
+        document.querySelectorAll('.gamer-avatar').forEach((x) => { x.innerHTML = avatarSVG(nuevo, p.id); });
+      })), boton(ESPADA_ICONO, '', 'Editar arma', editar('arma')))
+    : null;
+  return el('div', { className: 'gamer-vitrina' }, cuarto, ...(pies ? [pies] : []));
 };
 const fechaCorta = (f) => new Date(`${f}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
-
-// Ciudad neón del letrero de arriba.
-const CIUDAD = '<svg viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 V40 H18 V26 H34 V44 H48 V18 H66 V36 H80 V30 H96 V50 H110 V22 H124 V12 H140 V40 H156 V28 H172 V46 H186 V20 H204 V34 H220 V16 H236 V42 H252 V30 H268 V48 H284 V24 H300 V38 H320 V60 Z" fill="rgba(46,230,230,.16)" stroke="rgba(46,230,230,.5)" stroke-width="1"/></svg>';
 
 const juegoDe = (id) => [...JUEGOS, ...MULTI].find((j) => j.id === id);
 const enlaceJuego = (id) => (MULTI.some((m) => m.id === id) ? `/multi/${id}/` : `/juegos/${id}/`);
 
-// p: el perfil público (api/_lib/publico.js). acciones: botones (Seguir, Editar…) que van bajo el letrero.
+// p: el perfil público (api/_lib/publico.js). acciones: botones (Seguir, Editar…): bajo la escena en el perfil de otra persona, bajo el letrero en el tuyo.
 export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
-  const etiqueta = etiquetaDe(p.titulo, p.elite);
-  const stats = el('div', { className: `gamer-stats${p.nino ? '' : ' seis'}` },
+  const etiqueta = etiquetaDe(p.titulo, p.elite); const mia = Boolean(propio || p.mio);
+  const stats = el('div', { className: 'gamer-stats' },
     ...[[p.nivel, 'Nivel'], [p.insignias, 'Logros'], [p.mejorRacha, p.mejorRacha === 1 ? 'Día de racha' : 'Días de racha'], ...(p.nino ? [] : [[p.fama, 'Fama'], [p.fans, p.fans === 1 ? 'Fan' : 'Fans'], [p.siguiendo, 'Siguiendo']])].map(([n, t]) => el('div', {}, el('b', { textContent: Number(n || 0).toLocaleString('es-MX') }), el('span', { textContent: t }))));
   const jugando = p.jugando && juegoDe(p.jugando.id);
   const estado = p.activoHoy ? el('p', { className: 'gamer-estado activo' }, el('span', { className: 'punto', 'aria-hidden': 'true' }), 'Activo hoy')
     : el('p', { className: 'gamer-estado' }, el('span', { className: 'punto', 'aria-hidden': 'true' }), p.visto ? `Visto el ${fechaCorta(p.visto)}` : 'Sin actividad');
+  const nombre = el('h1', { className: 'gamer-nombre', textContent: p.nombre }); // un nombre largo se achica para caber en un renglón (--n)
   const lado = el('div', { className: 'gamer-lado' },
     etiqueta ? el('p', { className: 'gamer-titulo', textContent: etiqueta }) : null,
-    el('h1', { className: 'gamer-nombre', textContent: p.nombre }),
+    nombre,
     el('p', { className: 'gamer-rol', textContent: `${p.personaje || PERSONAJES[p.rol] || 'Ninja'} · ${ROLES[p.rol] || 'Jugador'}` }),
     p.bio ? el('p', { className: 'gamer-frase', textContent: `«${p.bio}»` }) : null,
     stats,
-    vitrina(p, Boolean(propio || p.mio)),
-    propio || p.mio ? (() => {
-      const bt = el('button', { type: 'button', className: 'boton secundario gamer-cambiar', textContent: 'Cambiar avatar' });
-      bt.addEventListener('click', () => abrirEditorAvatar(p.avatar, p.id, (nuevo) => {
-        p.avatar = nuevo;
-        document.querySelectorAll('.gamer-avatar').forEach((x) => { x.innerHTML = avatarSVG(nuevo, p.id); });
-      }));
-      return bt;
-    })() : null,
+    el('div', { className: 'gamer-escena' }, vitrina(p, mia)),
+    mia ? null : acciones, // en el perfil de otra persona, «Hacerme fan» queda a la vista
     el('div', { className: 'gamer-ahora' },
-      el('p', { className: 'etiqueta', textContent: 'JUGANDO AHORA' }),
-      jugando ? el('a', { href: enlaceJuego(jugando.id), textContent: jugando.nombre }) : el('span', { className: 'sub', textContent: 'Aún no juega' }),
-      estado));
-  const centro = el('div', { className: 'gamer-centro' },
-    el('div', { className: 'gamer-banner' }, svg(CIUDAD, 'gamer-ciudad'),
-      el('p', { className: 'gamer-banner-titulo', textContent: `EL SALÓN DE ${p.nombre.toUpperCase()}` }),
-      el('p', { className: 'gamer-banner-sub', textContent: `Etapa: ${etapaDe(p.nivel)}` })),
-    acciones);
+      el('div', { className: 'gamer-ahora-datos' },
+        el('p', { className: 'etiqueta', textContent: 'JUGANDO AHORA' }),
+        jugando ? el('strong', { textContent: jugando.nombre }) : el('span', { className: 'sub', textContent: 'Aún no juega' }),
+        estado),
+      jugando ? el('a', { className: 'gamer-ahora-ir', href: enlaceJuego(jugando.id), 'aria-label': `Jugar ${jugando.nombre}` }, portadaJuego(jugando, 'gamer-portada'), svg(PLAY, 'gamer-ahora-play')) : null),
+    el('div', { className: 'gamer-letrero' }, svg(iconoPerfil('arcade'), 'gamer-letrero-ico'),
+      el('div', {},
+        el('p', { className: 'gamer-letrero-titulo', textContent: `EL SALÓN DE ${p.nombre.toUpperCase()}` }),
+        el('p', { className: 'gamer-letrero-sub', textContent: `Etapa: ${etapaDe(p.nivel)}` })),
+      svg(iconoPerfil('coleccionables'), 'gamer-letrero-ico')));
+  lado.style.setProperty('--n', String(p.nombre.length));
+  if (acciones) acciones.classList.add('gamer-acciones');
+  const centro = el('div', { className: 'gamer-centro' }, mia ? acciones : null);
   // Juegos más jugados, con la pantalla de su máquina como portada.
   const juegos = (p.juegos || []).filter((x) => juegoDe(x.id || ''));
   centro.append(el('p', { className: 'etiqueta', textContent: 'JUEGOS MÁS JUGADOS' }));
   if (juegos.length) {
-    centro.append(el('div', { className: 'gamer-juegos' }, ...juegos.map((x) => {
+    centro.append(el('div', { className: `gamer-juegos${juegos.length === 2 || juegos.length === 4 ? ' de-dos' : ''}` }, ...juegos.map((x) => {
       const a = el('a', { className: 'gamer-juego', href: enlaceJuego(x.id) }, portadaJuego(juegoDe(x.id), 'gamer-portada'), el('strong', { textContent: x.juego }), el('span', { textContent: `${x.partidas} ${x.partidas === 1 ? 'partida' : 'partidas'}${x.mejor && !x.enLinea ? ` · mejor ${x.mejor}` : ''}` }));
       return a;
     })));
@@ -104,7 +112,7 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   if ((p.actividad || []).length) {
     actividad.append(el('ul', { className: 'gamer-actividad' }, ...p.actividad.map((a) => {
       const li = el('li', {}, el('span', { className: 'gamer-ico', 'aria-hidden': 'true', textContent: '★' }), el('span', {}, el('strong', { textContent: `Logro: «${a.texto}»` }), el('small', { textContent: `${a.como} · ${fechaCorta(a.fecha)}` })));
-      li.style.setProperty('--color', COLOR_DIFICULTAD[a.dificultad] || 'var(--a1)');
+      li.style.setProperty('--color', COLOR_DIFICULTAD[a.dificultad] || '#FF3DCB');
       return li;
     })));
   } else actividad.append(el('p', { className: 'sub', textContent: 'Todavía nada por aquí.' }));
@@ -117,7 +125,7 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   centro.append(el('div', { className: 'gamer-botones' },
     (p.proyectos || []).length ? el('a', { className: 'boton', href: propio ? `/jugador/?u=${p.id}#proyectos` : '#proyectos', textContent: propio ? 'Mis juegos' : 'Sus juegos' }) : el('a', { className: 'boton', href: '/#salon', textContent: 'Juegos' }),
     el('a', { className: 'boton secundario', href: '/#repeticiones', textContent: 'Repeticiones' })));
-  return el('section', { className: 'tarjeta gamer' }, el('div', { className: 'gamer-hero' }, lado, centro));
+  return el('section', { className: 'tarjeta gamer' }, lado, centro);
 }
 
 // Tu tarjeta gamer en Perfil › Cuenta (con un acceso a tu perfil público).
@@ -130,7 +138,7 @@ export async function pintarMiGamer(idCaja = 'perfil-gamer') {
     const d = await r.json();
     if (!d.perfil) throw new Error();
     c.textContent = '';
-    c.append(tarjetaGamer(d.perfil, { propio: true, acciones: el('div', { className: 'acciones' }, el('a', { className: 'boton secundario', href: `/jugador/?u=${yo.id}`, textContent: 'Ver mi perfil público' })) }));
+    c.append(tarjetaGamer(d.perfil, { propio: true, acciones: el('div', {}, el('div', { className: 'acciones' }, el('a', { className: 'boton secundario', href: `/jugador/?u=${yo.id}`, textContent: 'Ver mi perfil público' }))) }));
     c.classList.remove('oculto');
   } catch (_) { c.classList.add('oculto'); }
 }

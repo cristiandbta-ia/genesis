@@ -25,6 +25,8 @@ export function banco(ctx) {
   B.comprar = (id) => hacer((p) => G.comprar(p, id, hoy()), 'ruta-comprar', { auto: id });
   B.elegir = (id) => (B.p.auto === id ? { auto: id } : hacer((p) => G.elegir(p, id), 'ruta-elegir', { auto: id }));
   B.abrir = (i) => hacer((p) => G.abrir(p, i), 'ruta-abrir', { caja: i });
+  // Lleva un trofeo al perfil de Genesis: hace falta una cuenta, y se confirma con lo que diga el servidor
+  B.llevar = (k) => { if (B.donde !== 'cuenta') { B.avisa = 'ENTRA CON TU CUENTA PARA LLEVARLO'; return { error: 'Sin cuenta.' }; } return hacer((p) => G.llevar(p, k, hoy()), 'ruta-perfil', { trofeo: k }); };
   // Ponerse algo se ve de una vez; se manda al servidor un momento después de dejar de probar
   B.poner = (id, ranura, n) => { const r = G.poner(B.p, id, ranura, n); if (r.error) return r; clearTimeout(vestido && vestido.t); const va = () => { vestido = null; mandar('ruta-vestir', { auto: id, look: G.lookDe(B.p, id) }); }; if (vestido && vestido.id !== id) vestido.va(); vestido = { id, va, t: setTimeout(va, 1200) }; return r; };
   B.asentar = () => { if (vestido) { clearTimeout(vestido.t); vestido.va(); } };

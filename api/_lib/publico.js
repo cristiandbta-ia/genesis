@@ -1,7 +1,8 @@
 // Perfil público de un jugador: lo básico de su juego, sus mejores logros, intereses, lo que vende,
 // sus publicaciones y sus fans. Solo datos públicos. Las cuentas de niño muestran solo lo de juego.
 import { vitrinaDe } from '../../comun/vitrina.js';
-import { decorativosDe, conColeccion } from './querencia.js';
+import { conColeccion } from './querencia.js';
+import { coleccionDe } from './coleccion.js';
 import { gruposPublicos, gruposDe } from './grupos.js';
 import { normalizarRedes } from '../../comun/redes.js';
 import { enlaceLectura, sb } from './supabase.js';
@@ -37,7 +38,7 @@ export async function perfilPublico(id, yo = null, admin = false) {
   const base = {
     id, nombre: p.nombre_visible, nino, desde: p.creado, nivel: nivelDe(xp).nivel, rol: rolDe({ insignias: {}, cont: {}, ...s }), personaje: personajeDe(rolDe({ insignias: {}, cont: {}, ...s }), { insignias: {}, cont: {}, ...s }), titulo: t.titulo || null, elite: t.elite || null,
     partidas: s.partidas || 0, insignias: Object.keys(ins).length, mejorRacha: s.mejorRachaVisita || 0, logros, juegos, mio: yo === id, admin,
-    avatar: s.avatar || null, ...vitrinaDe(conColeccion(s, await decorativosDe(id))), jugando: ultimo ? { id: ultimo, nombre: nombreJuego(ultimo), enLinea: MULTI.some((m) => m.id === ultimo) } : null, visto, activoHoy: visto === ahoraMexico().fecha, actividad,
+    avatar: s.avatar || null, ...vitrinaDe(conColeccion(s, await coleccionDe(id))), jugando: ultimo ? { id: ultimo, nombre: nombreJuego(ultimo), enLinea: MULTI.some((m) => m.id === ultimo) } : null, visto, activoHoy: visto === ahoraMexico().fecha, actividad,
   };
   if (nino) return { ...base, intereses: [], bio: null, redes: [], fama: 0, productos: [], proyectos: [], publicaciones: [], fans: 0, siguiendo: 0, fansNombres: [], sigo: false };
   const [libros, ordenes, proyectos, pubs, fans, siguiendo] = await Promise.all([

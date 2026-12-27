@@ -44,7 +44,7 @@ export function abrirMercado(chips, p = parte) {
 
 // ---------- Bazar ----------
 // Objetos de los juegos que venden y compran los jugadores, en 4 monedas. Filtros por juego, rareza y moneda.
-const RAREZA = { comun: ['Común', 'var(--suave)'], 'poco-comun': ['Poco común', 'var(--acento)'], rara: ['Rara', 'var(--a2)'], epica: ['Épica', 'var(--a1)'], legendaria: ['Legendaria', 'var(--a3)'], mitica: ['Mítica', '#C77DFF'], magnifica: ['Magnífica', '#FFD84A'] };
+const RAREZA = { comun: ['Común', 'var(--suave)'], 'poco-comun': ['Poco común', 'var(--acento)'], rara: ['Rara', '#2EE6E6'], epica: ['Épica', '#FF3DCB'], legendaria: ['Legendaria', '#FF8A1F'], mitica: ['Mítica', '#C77DFF'], magnifica: ['Magnífica', '#FFD84A'] };
 const MONEDA = { comun: ['Plata', 'plata'], dorada: ['Doradas', 'moneda dorada'], diamante: ['Diamantes', 'diamante'], bq: ['BitQuest (BQ)', 'BQ'] };
 const filtrosBazar = { juego: '', rareza: '', moneda: '', orden: 'recientes' };
 const nombreJuego = (id) => ([...JUEGOS, ...MULTI].find((j) => j.id === id) || { nombre: { otro: 'Otro', arte: 'Arte (Pegaso)', audio: 'Audio (Nigromante)' }[id] || id }).nombre;

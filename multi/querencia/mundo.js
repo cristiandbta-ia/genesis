@@ -16,6 +16,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = false; // el bucle las pide cada pocos cuadros: el sol se mueve despacio
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 export const scene = new THREE.Scene();
 export const cam = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
@@ -41,8 +42,8 @@ sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 scene.add(hemi, sun, sun.target);
 export function setQuality(q) {
   const dpr = window.devicePixelRatio || 1;
-  renderer.setPixelRatio(q === 'Alta' ? Math.min(dpr, 2) : Math.min(dpr, 1.25));
-  const s = q === 'Alta' ? 2048 : 1024; sun.shadow.mapSize.set(s, s);
+  renderer.setPixelRatio(Math.min(dpr, q === 'Alta' ? 2 : q === 'Media' ? 1.25 : 1));
+  const s = q === 'Alta' ? 2048 : 1024; renderer.shadowMap.needsUpdate = true; sun.shadow.mapSize.set(s, s);
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   resize();
 }

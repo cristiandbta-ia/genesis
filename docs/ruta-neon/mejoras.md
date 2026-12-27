@@ -111,6 +111,117 @@ Son tiempos del piloto automático: una persona puede tardar más. Conviene ajus
 - Tiempos para comprar: NEÓN en 2 campeonatos, OCELOTE en 5, JABALÍ en 11, MAMUT en 1.5 h y QUETZAL en 8.3 h.
 - **Descuento del NEÓN:** con 100 rebufos llegaba en el quinto campeonato, cuando el auto ya se había comprado en el segundo. Con 40 llega antes de la compra en 7 de cada 10 cuentas que usan el rebufo; quien casi no lo usa no lo alcanza a tiempo.
 
+## Ronda del 25 de diciembre de 2026 (misión, cajas y perfil)
+
+> Para Las misiones del último carro ejecuta una reducción a 1500 rebases y a 500 rebufos. Añade que las dos mejores cajas den monedas también, y bono adicional en caso que ya demos premios repetidos o no de nada.
+> O no de nada aun así recibir dinero en compensación.
+> Haz que el casco y el otro premio se puedan extraer del juego hacia el perfil en genesis.
+
+| Pedido | Cómo quedó |
+|---|---|
+| Misión del QUETZAL | 1500 rebases y 500 rebufos (antes 1300 rebufos). Baja 25 %. La del MAMUT bajó a 1200 rebases (antes 1800), porque el descuento llegaba tarde. |
+| Monedas en las dos mejores cajas | Oro: de 150 a 300 neones. Leyenda: de 400 a 800. Siempre, además del adorno. |
+| Si sale repetida | Paga según la rareza (20, 40, 80, 150, 300 o 600) más un bono según la caja (40, 80, 150, 250 o 500). Ninguna caja se queda en nada. |
+| Casco y copa al perfil | En MISIONES Y VITRINA, «LLEVAR A MI PERFIL». Va al primer lugar vacío de la repisa; si está llena, queda entre tus objetos. En el juego también se queda. Pide cuenta, y el servidor revisa que lo hayas ganado. No se vende en el Bazar. |
+
+- Medido con el piloto (6 cuentas, abriendo todas las cajas): la misión del QUETZAL se cumple en 1.7 h (antes 4.6) y el auto se compra en 6.6 h (antes 7.0). Lo que tarda es juntar el dinero.
+- **Misión del MAMUT:** Cristian aprobó bajarla a 1200 rebases («Si, baja a 1200 y aplica a oficial»). Se cumple en 1.1 h y el auto se compra en 1.3 h: el descuento llega a tiempo en las 6 cuentas. Con los rivales nuevos, el QUETZAL se compra en 6.4 h.
+
+## Ronda del 25 de diciembre de 2026, segunda parte (rivales)
+
+> Agrega un poco mas de variación entre el top 3. Casi siempre ya dedde la primera carrera esta 1 2 y 3 los mismos 3 personajes. Haz que ellos tengan varianza , con carreras buenas y unas que se queden mas atras. Además agregar a jugadores promedios medio alto que puedan quedar en el top en una que otra vez. Casi siempre queda primero uno de los 3 excelentes corredores.
+> En la copa avanzada haz que sean nuevos nombres y banderas diferentes a los de la copa normal. Agrega de todo el mundo. Pero primordialmente de América.
+
+| Entre los rivales (piloto con OCELOTE) | Antes | Ahora |
+|---|---|---|
+| Carreras que gana un as | 81 % | 46 % |
+| Copas que gana un as | 99 % | 80 % |
+| Los tres ases quedan 1-2-3 en una carrera | 25 % | 2 % |
+| Los tres ases son el trío de arriba al final | 79 % | 20 % |
+| Mismo trío tras la primera y la tercera carrera | 26 % | 5 % |
+| Carreras que gana un promedio a la alta | 0 % | 19 % |
+
+- La dificultad casi no cambió. Copas que gana el piloto, antes y ahora: NEÓN 6 % y 3 %, OCELOTE 16 % y 22 %, JABALÍ 51 % y 52 %, QUETZAL en Copa Leyenda 89 % y 93 %.
+- Copa Leyenda: 29 pilotos nuevos, 16 de América (Estados Unidos, Canadá, el Caribe, Belice, Guyana y Surinam) y 13 del resto del mundo. Ninguna bandera se repite con la copa normal, que ya usa casi toda Latinoamérica.
+- Las reglas pasan a la versión 3. 60 partidas de la versión 2 se repitieron idénticas a las del sitio oficial.
+
+## Ronda del 26 de diciembre de 2026 (MAMUT, premios y caja nueva)
+
+> El mamut le falta mas velocidad base, no logra alcanzar a los primero de la copa avanzada, ademas añade 3 cargas de rebufo. En la copa avanzada has que se gane mas monedas por los primeros lugares y ademas añade en el escalafón una caja mas avanzada para el primero así mejora las recompensas en los siguientes puestos de la pool position
+>
+> Monedas: mejora toda la escalera en general y asegúrate de si dar mínimo el doble de lo que se gana en la copa basica.
+
+| Pedido | Cómo quedó |
+|---|---|
+| MAMUT más veloz | Velocidad 124 (antes 115). El QUETZAL sigue en 130. |
+| 3 cargas de rebufo | Ahora las juntan el MAMUT y el QUETZAL. |
+| Más monedas en la Copa Leyenda | Los 30 lugares pagan entre 2.4 y 3.5 veces lo de la Copa Neón. Podio en carrera: 450, 300 y 180 (antes 300, 200 y 120; en la Neón, 150, 100 y 60). La Neón no cambia. |
+| Caja más avanzada | CAJA MÍTICA, solo para quien gana la Copa Leyenda: 40 % especial, 35 % única y 25 % magnífica, de 1000 a 1600 neones y bono de 1000 si sale repetida. Las demás bajan un puesto en la Copa Leyenda. |
+
+La velocidad, los montos, el nombre y las suertes los propuso Claude; Cristian puede cambiarlos.
+
+### MAMUT en la Copa Leyenda (300 campeonatos por fila)
+
+| Manejo del piloto | Gana la copa | Podio final | Lugar promedio |
+|---|---|---|---|
+| Normal (0.5), antes | 0 % | 3 % | 7.7 |
+| Normal (0.5), ahora | 22 % | 67 % | 3.4 |
+| Bueno (0.75), antes | 1 % | 13 % | 7.2 |
+| Bueno (0.75), ahora | 41 % | 82 % | 3.4 |
+
+- El QUETZAL gana cerca del 80 % de esas mismas copas: sigue siendo el mejor.
+- Con velocidad 122 ganaba 8 % con manejo normal; con 125, cerca de 33 %.
+- **Efecto en el QUETZAL:** como la Copa Leyenda ya conviene más que la Neón, se compra a las 4 o 5 h de juego (antes, 6.5 h).
+
+### Copa Leyenda, lugar por lugar
+
+| Lugar | Copa Neón | Leyenda antes | Leyenda ahora | Caja antes | Caja ahora |
+|---|---|---|---|---|---|
+| 1.º | 1000 | 2000 | **3500** | Leyenda | Mítica |
+| 2.º | 750 | 1500 | **2500** | Leyenda | Leyenda |
+| 3.º | 600 | 1200 | **1900** | Leyenda | Leyenda |
+| 4.º | 500 | 1000 | **1550** | Bronce | Oro |
+| 5.º | 440 | 880 | **1320** | Bronce | Oro |
+| 6.º | 390 | 780 | **1150** | Bronce | Oro |
+| 7.º | 350 | 700 | **1000** | Bronce | Plata |
+| 8.º | 320 | 640 | **900** | Bronce | Plata |
+| 9.º | 290 | 580 | **800** | Bronce | Plata |
+| 10.º | 270 | 540 | **730** | Bronce | Plata |
+| 11.º | 250 | 500 | **670** | Madera | Bronce |
+| 12.º | 235 | 470 | **620** | Madera | Bronce |
+| 13.º | 220 | 440 | **570** | Madera | Bronce |
+| 14.º | 205 | 410 | **530** | Madera | Bronce |
+| 15.º | 190 | 380 | **490** | Madera | Bronce |
+| 16.º | 175 | 350 | **450** | Madera | Bronce |
+| 17.º | 160 | 320 | **410** | Madera | Bronce |
+| 18.º | 150 | 300 | **380** | Madera | Bronce |
+| 19.º | 140 | 280 | **350** | Madera | Bronce |
+| 20.º | 130 | 260 | **325** | Madera | Bronce |
+| 21.º | 90 | 180 | **225** | ninguna | ninguna |
+| 22.º | 85 | 170 | **210** | ninguna | ninguna |
+| 23.º | 80 | 160 | **200** | ninguna | ninguna |
+| 24.º | 75 | 150 | **185** | ninguna | ninguna |
+| 25.º | 70 | 140 | **175** | ninguna | ninguna |
+| 26.º | 55 | 110 | **135** | ninguna | ninguna |
+| 27.º | 50 | 100 | **125** | ninguna | ninguna |
+| 28.º | 45 | 90 | **110** | ninguna | ninguna |
+| 29.º | 40 | 80 | **100** | ninguna | ninguna |
+| 30.º | 35 | 70 | **85** | ninguna | ninguna |
+
+## Ronda del 26 de diciembre de 2026, segunda parte (ruedas y la Z de la portada)
+
+> No se ve que rueden las ruedas y parece que flota. Los rines parecen salirse de la rueda.
+
+> Mira lo del rin aquí y tambien mejora la Z conforme a la pantalla de carga
+
+Solo cambia el dibujo: las reglas siguen en la versión 4 y las repeticiones no se tocan.
+
+- **Por qué no rodaban:** la llanta solo alternaba dos tonos casi iguales. Ahora el labrado (en flecha) y los rayos del rin se dibujan en 6 pasos con números de color propios (128 a 157) y `rodar()` los corre en la paleta. No se forja nada de más. Gira según la velocidad, con un tope para que no parezca ir al revés, y se detiene en los pits.
+- **Por qué flotaba:** la sombra era una caja calculada aparte y, al ladearse el auto en las curvas, también se alzaban las ruedas. Ahora la carrocería se ladea y las ruedas no (`M.firme`), y la sombra sale del mismo dibujo (`huella`): una para el auto y una bajo cada rueda. La luz de piso queda debajo del chasis.
+- **Por qué se salía el rin:** era un disco pintado sobre la cara de la llanta, y además dos de las cuatro se veían volteadas. Ahora cada rueda tiene hombro, costado y el rin hundido.
+- **En qué autos:** la causa era la misma en los siete, así que se corrigió en todos, y también en portada, garaje y celebración.
+- **La Z:** copia la de `carga.webp`: bloque con canto, marco de cromo, vidrio magenta y rayos rosas y cian que se mueven.
+
 ---
 
 ## Texto original
