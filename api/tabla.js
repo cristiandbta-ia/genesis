@@ -6,16 +6,19 @@ import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
 
 // Gran Tabla. Las marcas y las monedas doradas se guardan para siempre en la base de datos.
 //   Un puntaje por cuenta en cada lista: el mejor de cada quien.
-//   ?juego=carrera&tipo=competitivo → las 40 mejores partidas con moneda dorada (con repetición)
+//   ?juego=carrera&tipo=competitivo → las 100 mejores partidas con moneda dorada (con repetición)
 //   ?juego=carrera&tipo=libre       → las 50 mejores en modo libre (sin repetición)
-//   ?juego=carrera&tipo=semana      → las 30 mejores de esta semana (sin repetición)
+//   ?juego=carrera&tipo=semana      → las 50 mejores de esta semana (sin repetición; premio hasta el 30)
+//   En esas tres, «cambio» dice cuántos lugares subió (+) o bajó (−) cada quien, o «nuevo»; «desde», contra qué se compara.
 //   ?tipo=personal                  → tu mejor puntaje en cada máquina (con repetición; pide sesión)
 //   ?juego=carrera&tipo=reto        → moneda dorada de hoy en esa máquina
 //   ?tipo=hoy                       → la mejor partida de moneda dorada de hoy en cada máquina
 //   ?tipo=tv                        → partidas con moneda dorada de los últimos 7 días de quienes están en Competitivo
 //   ?tipo=tv&de=amigos              → las de tus amigos en esos 7 días (pide sesión)
-export const LIMITES = { competitivo: 100, libre: 50, semana: 30, reto: 10, tv: 100 };
+export const LIMITES = { competitivo: 100, libre: 50, semana: 50, reto: 10, tv: 100 };
 export const DIAS_TV = 7;
+export const DIAS_CAMBIO = 7;
+const TOPE_FILAS = 1000; // lo más que entrega la base en una consulta
 const sinRepeticion = (filas) => filas.map(({ id, ...f }) => f);
 // Cuentas cuyo nombre abre su perfil: todas menos las de niño. Si no se puede saber, ninguna.
 async function conPerfil(ids) {
@@ -35,6 +38,16 @@ export function unaPorCuenta(filas, limite) {
   for (const { usuario_id: u, ...f } of filas) { if (vistos.has(u)) continue; vistos.add(u); fuera.push({ ...f, _u: u }); if (fuera.length === limite) break; }
   return fuera;
 }
+
+// Cuánto subió (+) o bajó (−) cada cuenta frente a la lista de antes; «nuevo» si no estaba. Las dos vienen de mayor a menor.
+// Sin lista de antes no se dice nada, y si la consulta llegó cortada, quien falta se queda sin dato.
+export function conCambio(filas, antes, leidas = antes) {
+  if (!antes || !antes.length) return filas;
+  const lugar = new Map(unaPorCuenta(antes, Infinity).map((f, i) => [f._u, i + 1]));
+  const falta = leidas.length < TOPE_FILAS ? 'nuevo' : null;
+  return filas.map((f, i) => ({ ...f, cambio: lugar.has(f._u) ? lugar.get(f._u) - (i + 1) : falta }));
+}
+const diasAntes = (fecha, n) => { const d = new Date(`${fecha}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
 
 const juegoDe = (f) => (juegoPorId(f.juego) || {}).id;
 // El lugar de cada cuenta en Competitivo (temporada actual), por máquina: { salto: Map(cuenta → lugar) }.
@@ -59,7 +72,7 @@ async function amigosDe(id) {
 // Genesis TV: lo más nuevo primero y, en el mismo día, quien va más arriba en la Gran Tabla.
 async function partidasTV(fecha, amigos) {
   if (amigos && !amigos.length) return [];
-  const d = new Date(`${fecha}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - (DIAS_TV - 1)); const desde = d.toISOString().slice(0, 10);
+  const desde = diasAntes(fecha, DIAS_TV - 1);
   const quien = amigos ? `usuario_id=in.(${amigos.join(',')})` : 'usuario_id=not.is.null';
   const filas = (await sb(`retos?select=id,juego,puntos,nombre_visible,fecha,usuario_id&valido=eq.true&${quien}&fecha=gte.${desde}&order=fecha.desc,puntos.desc&limit=1000`))
     .filter((f) => (juegoPorId(f.juego) || {}).rankeable).map((f) => ({ ...f, juego: juegoDe(f) }));
@@ -115,12 +128,12 @@ export default async function handler(req, res) {
   const j = juegoPorId(q.juego || '');
   const juego = j && j.rankeable ? j.id : RANKEABLES[0].id;
   const tipo = ['competitivo', 'libre', 'reto'].includes(q.tipo) ? q.tipo : 'semana';
-  const semanaPedida = (() => { const sm = semanaDe(fecha); if (q.cual !== 'pasada') return sm; const d = new Date(`${sm}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7); return d.toISOString().slice(0, 10); })();
+  const semanaPedida = q.cual === 'pasada' ? diasAntes(semanaDe(fecha), 7) : semanaDe(fecha);
   const base = tipo === 'semana' ? { tipo, juego, semana: semanaPedida, cual: q.cual === 'pasada' ? 'pasada' : 'actual' } : tipo === 'reto' ? { tipo, juego, fecha } : { tipo, juego };
   if (!hayBaseDeDatos()) return res.status(200).json({ ...base, activa: false, filas: [] });
   const campos = 'id,puntos,nombre_visible,version,creado';
   try {
-    let filas;
+    let filas; let desde = null;
     let temporadas = null; let temporada = null;
     if (tipo === 'competitivo') {
       // Competitivo: el top 100 de la temporada (la actual o una pasada), todas con repetición.
@@ -130,16 +143,30 @@ export default async function handler(req, res) {
       // Con el cierre programado, la tabla cuenta hasta el día del corte (lo que se juega después va a la siguiente).
       const hasta = temporada && (temporada.fin || temporada.cierre_corte);
       const rango = temporada ? `&fecha=gte.${temporada.inicio}${hasta ? `&fecha=lte.${hasta}` : ''}` : '';
-      filas = unaPorCuenta(await sbConVersion(`retos?select=${campos},usuario_id&${filtroJuego(juego)}&valido=eq.true&usuario_id=not.is.null${rango}&order=puntos.desc,creado.asc&limit=5000`), LIMITES.competitivo)
-        .map((f, i) => ({ ...f, premio: premioDeTemporada(i + 1) }));
+      const todas = await sbConVersion(`retos?select=${campos},fecha,usuario_id&${filtroJuego(juego)}&valido=eq.true&usuario_id=not.is.null${rango}&order=puntos.desc,creado.asc&limit=5000`);
+      filas = unaPorCuenta(todas, LIMITES.competitivo);
+      // Una temporada cerrada ya no se mueve.
+      if (!temporada || !temporada.cerrada) { const corte = diasAntes(fecha, DIAS_CAMBIO); filas = conCambio(filas, todas.filter((f) => f.fecha <= corte), todas); desde = 'dias'; }
+      filas = filas.map(({ fecha: _f, ...f }) => f).map((f, i) => ({ ...f, premio: premioDeTemporada(i + 1) }));
     }
     else if (tipo === 'reto') filas = await sbConVersion(`retos?select=${campos},usuario_id&${filtroJuego(juego)}&fecha=eq.${fecha}&valido=eq.true&usuario_id=not.is.null&order=puntos.desc,creado.asc&limit=${LIMITES.reto}`);
-    else if (tipo === 'libre') filas = sinRepeticion(unaPorCuenta(await sbConVersion(`marcas?select=${campos},usuario_id&${filtroJuego(juego)}&order=puntos.desc,creado.asc&limit=2000`), LIMITES.libre));
-    else filas = sinRepeticion(await sbConVersion(`marcas?select=${campos},usuario_id&${filtroJuego(juego)}&semana=eq.${base.semana}&order=puntos.desc,creado.asc&limit=${LIMITES.semana}`));
+    else if (tipo === 'libre') {
+      // Cada cuenta guarda una marca por semana: sin las de esta semana queda la tabla como estaba el lunes.
+      const todas = await sbConVersion(`marcas?select=${campos},semana,usuario_id&${filtroJuego(juego)}&order=puntos.desc,creado.asc&limit=2000`);
+      const lunes = semanaDe(fecha);
+      filas = sinRepeticion(conCambio(unaPorCuenta(todas, LIMITES.libre), todas.filter((f) => f.semana < lunes), todas)).map(({ semana: _s, ...f }) => f); desde = 'lunes';
+    }
+    else {
+      const [estas, antes] = await Promise.all([
+        sbConVersion(`marcas?select=${campos},usuario_id&${filtroJuego(juego)}&semana=eq.${base.semana}&order=puntos.desc,creado.asc&limit=${TOPE_FILAS}`),
+        sb(`marcas?select=usuario_id&${filtroJuego(juego)}&semana=eq.${diasAntes(base.semana, 7)}&order=puntos.desc,creado.asc&limit=${TOPE_FILAS}`).catch(() => null),
+      ]);
+      filas = sinRepeticion(conCambio(unaPorCuenta(estas, LIMITES.semana), antes)); desde = 'semana';
+    }
     if (tipo === 'semana') filas = filas.map((f, i) => ({ ...f, premio: premioDeLugar(i + 1) }));
     filas = await conTitulos(filas);
     const conRepeticion = tipo === 'competitivo' || tipo === 'reto';
-    return res.status(200).json({ ...base, activa: true, repeticion: conRepeticion, de: conRepeticion ? 'retos' : null, filas, ...(temporadas ? { temporadas, temporada } : {}) });
+    return res.status(200).json({ ...base, activa: true, repeticion: conRepeticion, de: conRepeticion ? 'retos' : null, ...(desde ? { desde } : {}), filas, ...(temporadas ? { temporadas, temporada } : {}) });
   } catch {
     return res.status(200).json({ ...base, activa: false, filas: [] });
   }

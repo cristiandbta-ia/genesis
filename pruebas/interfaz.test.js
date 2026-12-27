@@ -283,6 +283,17 @@ for (const m of MULTI.filter((x) => !x.propia)) {
     enlaces[0].click(); d.querySelectorAll('#tabla-modos .chip')[0].click(); d.querySelectorAll('#tabla-chips .chip')[0].click(); await espera(); await espera();
     w.location.hash = '#salon'; await new Promise((r) => setTimeout(r, 5)); w.location.hash = '#tabla'; await new Promise((r) => setTimeout(r, 5)); await espera(); await espera();
     if (!d.querySelectorAll('#tabla-modos .chip')[1].classList.contains('activo') || !d.querySelectorAll('#tabla-chips .chip')[1].classList.contains('activo')) throw new Error('al volver de un perfil, la Gran Tabla no quedó donde estaba');
+    // Lista completa: 50 renglones con su cambio y, si hay más, hasta el 100. En el resumen, podio y hasta el 10.
+    const muchas = Array.from({ length: 100 }, (_, i) => ({ nombre_visible: `J${i + 1}`, puntos: 900 - i, version: 9, cambio: [3, -1, 0, 'nuevo'][i % 4] }));
+    api['/api/tabla'] = async (q, r) => r.status(200).json({ activa: true, tipo: q.query.tipo, juego: q.query.juego, desde: 'dias', filas: muchas });
+    d.querySelectorAll('#tabla-modos .chip')[0].click(); d.querySelectorAll('#tabla-chips .chip')[3].click(); await espera(); await espera(); await espera();
+    const cuenta = () => `${d.querySelectorAll('#tabla-lista .podio-lugar').length}+${d.querySelectorAll('#tabla-lista .rank-fila').length}`;
+    const tocar = (texto) => { const b = [...d.querySelectorAll('.tabla-botones button')].find((x) => x.textContent === texto); if (!b) throw new Error(`falta el botón «${texto}»`); b.click(); };
+    if (cuenta() !== '3+7') throw new Error('resumen de la Gran Tabla: ' + cuenta());
+    tocar('Ver lista completa'); if (cuenta() !== '0+50') throw new Error('lista completa: ' + cuenta());
+    if ([...d.querySelectorAll('#tabla-lista .cambio')].slice(0, 4).map((x) => x.textContent).join() !== '▲3Subió 3 lugares,▼1Bajó 1 lugar,=Sigue igual,NuevoNuevo en la tabla') throw new Error('la lista no dice quién subió o bajó');
+    tocar('Ver hasta el 100'); if (cuenta() !== '0+100') throw new Error('hasta el 100: ' + cuenta());
+    tocar('Ver menos'); if (cuenta() !== '3+7') throw new Error('ver menos: ' + cuenta());
     api['/api/tabla'] = real; d.querySelectorAll('#tabla-modos .chip')[0].click(); await espera(); }
   // Mercado: 4 partes y la Biblioteca pide cuenta para comprar.
   w.location.hash = '#mercado'; await new Promise((r) => setTimeout(r, 5)); await espera(); await espera();

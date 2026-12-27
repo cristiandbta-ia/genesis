@@ -58,3 +58,35 @@ console.log('tabla ok · los nombres abren su perfil, menos los de cuentas de ni
   quien = null; t = await tv('amigos'); assert.ok(t.sinCuenta && !t.filas.length);
   console.log('tv ok · doradas de 7 días de la Gran Tabla y de amigos');
 }
+
+// Lista completa: cuánto subió o bajó cada quien en cada sección. Base falsa que filtra por igualdad y por fecha.
+{
+  const { hoy } = await import('../api/_lib/firma.js'); const { semanaDe } = await import('../juegos/catalogo.js'); const { conCambio } = await import('../api/tabla.js');
+  const menos = (f, n) => { const d = new Date(`${f}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+  const lunes = semanaDe(hoy()); const pasada = menos(lunes, 7); const [BETO, CARO] = [id(3), id(4)]; const nombres = { [ANA]: 'Ana', [LEO]: 'Leo', [BETO]: 'Beto', [CARO]: 'Caro' }; let n = 0;
+  const f = (usuario_id, puntos, x) => ({ id: n += 1, usuario_id, nombre_visible: nombres[usuario_id], juego: 'salto', puntos, version: 1, creado: '2026-12-26', valido: true, ...x });
+  const B = {
+    perfiles: Object.keys(nombres).map((i) => ({ id: i, tipo: i === LEO ? 'nino' : 'adulto' })), titulos: [], temporadas: [{ id: 2, nombre: 'T2', inicio: menos(hoy(), 60), cerrada: false }, { id: 1, nombre: 'T1', inicio: menos(hoy(), 60), fin: hoy(), cerrada: true }],
+    retos: [f(BETO, 90, { fecha: menos(hoy(), 6) }), f(ANA, 80, { fecha: menos(hoy(), 7) }), f(LEO, 70, { fecha: menos(hoy(), 9) }), f(CARO, 60, { fecha: hoy() }), f(BETO, 50, { fecha: menos(hoy(), 8) })],
+    marcas: [f(LEO, 95, { semana: lunes }), f(ANA, 90, { semana: pasada }), f(BETO, 80, { semana: pasada }), f(CARO, 75, { semana: lunes }), f(LEO, 40, { semana: pasada }), f(ANA, 30, { semana: lunes })],
+  };
+  let falla = false;
+  globalThis.fetch = async (url) => {
+    const u = new URL(url); const t = u.pathname.split('/').pop();
+    if (falla && t === 'marcas' && u.searchParams.get('semana') === `eq.${pasada}`) return { ok: false, status: 500, text: async () => '{}' };
+    const pasa = (x) => [...u.searchParams].every(([k, v]) => { const [, o, y] = /^(eq|gte|lte)\.(.*)$/.exec(v) || []; return !o || (o === 'eq' ? String(x[k]) === y : o === 'gte' ? x[k] >= y : x[k] <= y); });
+    const filas = B[t].filter(pasa); if ((u.searchParams.get('order') || '').startsWith('puntos')) filas.sort((a, b) => b.puntos - a.puntos);
+    return { ok: true, status: 200, text: async () => JSON.stringify(filas) };
+  };
+  const ver = async (query) => { const r = { setHeader() {}, status() { return r; }, json(b) { r.b = b; return r; } }; await tabla({ method: 'GET', headers: {}, query: { juego: 'salto', ...query } }, r); assert.ok(r.b.activa); assert.ok(!JSON.stringify(r.b).includes(LEO)); return r.b; };
+  const cambios = (t) => t.filas.map((x) => [x.nombre_visible, x.cambio]);
+  let t = await ver({ tipo: 'competitivo' });
+  assert.deepEqual(cambios(t), [['Beto', 2], ['Ana', -1], ['Leo', -1], ['Caro', 'nuevo']], 'competitivo: contra hace 7 días'); assert.equal(t.desde, 'dias'); assert.ok(t.filas.every((x) => x.premio && !('fecha' in x)));
+  t = await ver({ tipo: 'competitivo', temporada: '1' }); assert.ok(t.filas.length === 4 && t.filas.every((x) => x.cambio === undefined) && !t.desde, 'una temporada cerrada no se mueve');
+  t = await ver({ tipo: 'libre' }); assert.deepEqual(cambios(t), [['Leo', 2], ['Ana', -1], ['Beto', -1], ['Caro', 'nuevo']], 'libre: contra el lunes'); assert.ok(t.filas.every((x) => !('id' in x) && !('semana' in x)));
+  t = await ver({ tipo: 'semana' }); assert.deepEqual(cambios(t), [['Leo', 2], ['Caro', 'nuevo'], ['Ana', -2]], 'semanal: contra la semana anterior');
+  t = await ver({ tipo: 'semana', cual: 'pasada' }); assert.ok(t.filas.length === 3 && t.filas.every((x) => x.cambio === undefined), 'sin semana anterior no se dice nada');
+  falla = true; t = await ver({ tipo: 'semana' }); assert.ok(t.filas.length === 3 && t.filas.every((x) => x.cambio === undefined), 'si falla la semana anterior, la tabla sale igual');
+  assert.equal(conCambio([{ _u: 'x' }], Array.from({ length: 1000 }, (_, i) => ({ usuario_id: `u${i}` })))[0].cambio, null, 'con la consulta cortada no se dice «nuevo»');
+  console.log('cambios ok · subió, bajó, igual o nuevo en Competitivo, Libre y Semanal');
+}
