@@ -4,47 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Lámina de avatares · Genesis</title>
+<title>Prueba de concepto · Tus jugadores · Genesis</title>
 <meta name="theme-color" content="#5B3A8C">
 <link rel="icon" href="comun/img/icono.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Rubik:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="comun/estilo.css">
 <link rel="stylesheet" href="comun/identidad.css">
-<style>
-.pc-nota{margin:0;color:var(--suave);font-size:14px}
-.pc-rejilla{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
-.pc-rejilla li{display:grid;gap:4px;justify-items:center;text-align:center;font-size:13px;color:var(--tinta)}
-.pc-rejilla svg{display:block;width:100%;height:auto;border-radius:12px;background:var(--hondo)}
-.pc-chico{display:flex;flex-wrap:wrap;gap:8px}
-.pc-chico svg{width:44px;height:52px;border-radius:10px;background:var(--hondo)}
-</style>
-<style>::-webkit-scrollbar{display:none}</style><script>setTimeout(()=>scrollTo(0,+(new URLSearchParams(location.search).get("y")||0)),1200)</script></head>
+<style>::-webkit-scrollbar{display:none}</style></head>
 <body>
 <main>
-<h1 class="titulo-pestana">Avatares nuevos</h1>
-<p class="pc-nota">Las 37 piezas y varias mezclas. Son ejemplos, no cuentas de jugadores.</p>
-<button type="button" class="boton" id="abrir">Probar Cambiar avatar</button>
-<div id="lamina" style="display:grid;gap:14px"></div>
+<h1 class="titulo-pestana">Tus jugadores</h1>
+<p class="sub">Todo aquí es de ejemplo: nombres, avatares y partidas inventados.</p>
+<div id="con"></div>
+<p class="sub">Así se ve al empezar, sin nadie:</p>
+<div id="sin"></div>
 </main>
 <script type="module">
-import { avatarSVG, PARTES, alAzar } from './comun/avatar.js';
-import { abrirEditorAvatar } from './comun/avatar-editor.js';
-const base = { piel: 1, cara: 0, cabello: 0, cabelloColor: 1, sombrero: 0, sombreroColor: 7, cuello: 0, cuelloColor: 3, ropa: 0, ropaColor: 0, luz: 2 };
-const lamina = document.getElementById('lamina');
-const seccion = (titulo, clase) => { const s = document.createElement('section'); s.className = 'tarjeta'; s.innerHTML = '<p class="etiqueta"></p>'; s.firstChild.textContent = titulo; const l = document.createElement(clase === 'pc-chico' ? 'div' : 'ul'); l.className = clase; s.append(l); lamina.append(s); return l; };
-for (const parte of PARTES.filter((x) => x.estilos)) {
-  const l = seccion(parte.nombre.toUpperCase(), 'pc-rejilla');
-  parte.estilos.forEach((nombre, k) => { const li = document.createElement('li'); li.innerHTML = avatarSVG({ ...base, [parte.estilo]: k }); li.append(nombre); l.append(li); });
-}
-// Mezclas siempre iguales: un generador con semilla fija.
-let n = 11; const azar = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
-const mezclas = Array.from({ length: 24 }, () => alAzar(azar));
-const grande = seccion('MEZCLAS', 'pc-rejilla'); for (const m of mezclas) { const li = document.createElement('li'); li.innerHTML = avatarSVG(m); grande.append(li); }
-seccion('EN CHICO', 'pc-chico').innerHTML = mezclas.map((m) => avatarSVG(m)).join('');
-const abrir = () => abrirEditorAvatar({ ...base, sombrero: 5, cara: 5, cuello: 2 }, 'ejemplo');
-document.getElementById('abrir').addEventListener('click', abrir);
-if (new URLSearchParams(location.search).has('editor')) abrir();
+import { tarjetaAmigos } from './comun/amigos.js';
+import { alAzar } from './comun/avatar.js';
+let n = 5; const azar = () => { n = (n * 16807) % 2147483647; return n / 2147483647; }; for (let k = 0; k < 9; k += 1) azar();
+const N = ['Ana de ejemplo', 'Beto de ejemplo', 'Caro de ejemplo', 'Dani de ejemplo', 'Eli de ejemplo', 'Fer de ejemplo'];
+const id = (k) => `ejemplo-${k}`; const personas = Object.fromEntries(N.map((nombre, k) => [id(k), { nombre, nivel: [21, 9, 14, 3, 30, 6][k], avatar: alAzar(azar) }]));
+const hace = (d) => new Date(Date.now() - d * 864e5).toISOString();
+const d = { amigos: [id(0), id(1)], fans: [id(0), id(1), id(2)], siguiendo: [id(0), id(1), id(4)], totales: { amigos: 2, fans: 3, siguiendo: 3 }, personas, sigo: [id(0), id(1), id(4)],
+  recientes: [{ id: id(3), juego: 'rebote', como: 'rival', fecha: hace(0) }, { id: id(0), juego: 'banda', como: 'companero', fecha: hace(1) }, { id: id(5), juego: 'ajedrez', como: 'rival', fecha: hace(3) }, { id: id(1), juego: 'galactica', como: 'companero', fecha: hace(5) }] };
+const q = new URLSearchParams(location.search);
+const pinta = (lista) => { const t = tarjetaAmigos(d, { propio: true, conCuenta: true, lista, seguir: async (x) => { const donde = t.lista(); d.sigo.push(x); d.siguiendo.unshift(x); d.totales.siguiendo += 1; if (d.fans.includes(x)) { d.amigos.push(x); d.totales.amigos += 1; } pinta(donde); } }); document.getElementById('con').replaceChildren(t); };
+pinta(q.get('lista') || 'recientes');
+document.getElementById('sin').append(tarjetaAmigos({ amigos: [], fans: [], siguiendo: [], recientes: [], totales: { amigos: 0, fans: 0, siguiendo: 0 }, personas: {}, sigo: [] }, { propio: true, conCuenta: true, lista: q.get('vacia') || 'amigos' }));
+document.addEventListener('click', (ev) => { const a = ev.target.closest('a[href^="/jugador/"]'); if (a) ev.preventDefault(); }); // los de ejemplo no tienen perfil
 </script>
 </body>
 </html>

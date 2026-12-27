@@ -96,11 +96,13 @@ ${trazo(CARA, p.linea, 4.5)}${trazo('M117 145Q121 149 125 145', p.sombra, 3)}${p
 
 const IRIS = '#C9742C'; const PUPILA = '#1B0C22'; const PESTANA = '#25102B';
 const bordeOjo = (d) => trazo(d, PESTANA, 5);
-function unOjo(tipo, lado, u) {
+function unOjo(tipo, lado, u, p) {
   const x = lado ? 143 : 97; const s = lado ? -1 : 1; const X = (v) => x + v * s; // s: hacia la nariz
-  if (tipo === 'feliz') return bordeOjo(`M${x - 13} 136C${x - 9} 121 ${x + 9} 121 ${x + 13} 136`);
-  if (tipo === 'cerrado') return `${bordeOjo(`M${x - 13} 128C${x - 8} 139 ${x + 8} 139 ${x + 13} 128`)}${trazo(`M${X(-12)} 132L${X(-17)} 135M${X(-8)} 136L${X(-11)} 141`, PESTANA, 3.2)}`;
-  if (tipo === 'guino') return `${bordeOjo(`M${x - 13} 133C${x - 8} 124 ${x + 8} 124 ${x + 13} 133`)}${trazo(`M${X(-12)} 131L${X(-17)} 127M${X(-13)} 134L${X(-18)} 134`, PESTANA, 3.2)}`;
+  // En piel oscura, el párpado lleva una luz detrás para que el trazo se note.
+  const luz = claridad(p.base) < 0.42 ? `<ellipse cx="${x}" cy="131" rx="17" ry="11" fill="${p.luz}" opacity=".5"/>` : '';
+  if (tipo === 'feliz') return luz + bordeOjo(`M${x - 13} 136C${x - 9} 121 ${x + 9} 121 ${x + 13} 136`);
+  if (tipo === 'cerrado') return `${luz}${bordeOjo(`M${x - 13} 128C${x - 8} 139 ${x + 8} 139 ${x + 13} 128`)}${trazo(`M${X(-12)} 132L${X(-17)} 135M${X(-8)} 136L${X(-11)} 141`, PESTANA, 3.2)}`;
+  if (tipo === 'guino') return `${luz}${bordeOjo(`M${x - 13} 133C${x - 8} 124 ${x + 8} 124 ${x + 13} 133`)}${trazo(`M${X(-12)} 131L${X(-17)} 127M${X(-13)} 134L${X(-18)} 134`, PESTANA, 3.2)}`;
   if (tipo === 'estrella') return `<ellipse cx="${x}" cy="131" rx="16" ry="16" fill="#FFF3C9" opacity=".35"/>${pieza(estrella(x, 131, 15.5, lado ? 6 : -6, 0.52), ORO.base, ORO.linea, 4)}${forma(`M${x - 1} 119L${x + 2} 127L${x - 6} 134L${x - 12} 127L${x - 4} 126Z`, ORO.luz)}${punto(x + 4, 127, 2, '#fff')}`;
   const g = tipo === 'grande'; const rx = g ? 13.5 : 11.5; const ry = g ? 16 : 13; const y = g ? 130 : 131; const d = tipo === 'decidido';
   return `<clipPath id="${u}o${lado}">${d ? `<path d="M${X(-13)} 119L${X(13)} 128C${X(13)} 138 ${X(7)} 144.500 ${x} 144.500C${X(-8)} 144.500 ${X(-13)} 138 ${X(-13)} 128Z"/>` : `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`}</clipPath><g clip-path="url(#${u}o${lado})"><rect x="${x - 16}" y="112" width="32" height="38" fill="#FFFDF6"/>
@@ -129,7 +131,7 @@ function boca(tipo, p) {
 // Ojo izquierdo, ojo derecho, cejas y boca de cada cara.
 const GESTO = [['normal', 'normal', 'normal', 'sonrisa'], ['feliz', 'feliz', 'alta', 'abierta'], ['normal', 'guino', 'picara', 'sonrisa'], ['grande', 'grande', 'alta', 'sonrisa'], ['decidido', 'decidido', 'fuerte', 'seria'], ['normal', 'normal', 'normal', 'abierta'], ['estrella', 'estrella', 'alta', 'abierta'], ['feliz', 'feliz', 'normal', 'gato'], ['cerrado', 'cerrado', 'calma', 'calma'], ['normal', 'guino', 'picara', 'lengua']];
 const gesto = (tipo, p, pelo, u) => { const [i, d, c, b] = GESTO[tipo];
-  return `<linearGradient id="${u}i" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mezcla(IRIS, PUPILA, 0.6)}"/><stop offset="1" stop-color="${IRIS}"/></linearGradient>${boca(b, p)}${unOjo(i, 0, u)}${unOjo(d, 1, u)}${trazo(CEJAS[c], claridad(pelo.base) > 0.6 ? mezcla(pelo.sombra, p.linea, 0.35) : pelo.sombra, 5)}`; };
+  return `<linearGradient id="${u}i" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mezcla(IRIS, PUPILA, 0.6)}"/><stop offset="1" stop-color="${IRIS}"/></linearGradient>${boca(b, p)}${unOjo(i, 0, u, p)}${unOjo(d, 1, u, p)}${trazo(CEJAS[c], claridad(pelo.base) > 0.6 ? mezcla(pelo.sombra, p.linea, 0.35) : pelo.sombra, 5)}`; };
 const lentes = () => { const m = { ...tonos('#4B3560') }; const aro = (x) => `${punto(x, 131, 21, '#BFF3E4', 'opacity=".13"')}${trazo(`M${x - 14} 124C${x - 11} 117 ${x - 5} 114 ${x} 113.500`, '#fff', 3.2, 'opacity=".75"')}${trazo(`M${x + 6} 147L${x + 15} 137`, '#fff', 2.6, 'opacity=".4"')}<circle cx="${x}" cy="131" r="20.500" fill="none" stroke="${m.linea}" stroke-width="6.600"/><circle cx="${x}" cy="131" r="20.500" fill="none" stroke="${m.base}" stroke-width="2.800"/>${trazo(`M${x - 20.5} 127A21 21 0 0 1 ${x - 5} 110.700`, m.luz, 2.4)}`;
   return `${trazo('M76 127L66 125M164 127L174 125', m.linea, 6.5)}${trazo('M76 127L66 125M164 127L174 125', m.base, 2.6)}${aro(97)}${aro(143)}${trazo('M116.500 125Q120 121 123.500 125', m.linea, 7)}${trazo('M116.500 125Q120 121 123.500 125', m.base, 3)}`; };
 
@@ -195,6 +197,12 @@ ${pieza('M120 233L138 253L120 278L102 253Z', ORO.base, ORO.linea, 4)}${forma('M1
 ];
 
 // ---------- Sombreros ----------
+function orejas(g) {
+  const una = (k) => `${pieza('M60 92C50 62 48 34 56 12C78 20 100 36 112 56Z', k ? g.media : g.base, g.linea)}${k ? '' : forma('M58 68C54 48 54 32 58 18C66 22 72 26 78 30C66 34 60 48 58 68Z', g.luz, 'opacity=".7"')}${pieza('M70 78C62 58 61 42 64 29C78 37 90 47 98 58Z', '#FF9FB0', mezcla('#FF9FB0', '#7A2B4B', 0.55), 2.6)}${trazo('M72 70C68 58 67 50 68 42M80 66C75 56 73 50 73 46', '#FFE3DA', 2.4)}`;
+  return `${una(0)}${espejo(una(1))}`;
+}
+// Con pelo rizado las orejas van por delante, con unos rizos que les tapan la base.
+const RIZOS_OREJA = [[58, 80, 14], [76, 64, 15], [97, 52, 14], [182, 80, 14], [164, 64, 15], [143, 52, 14]];
 // Los que cubren la cabeza solo dejan ver el pelo por debajo de esta altura.
 const CORTE = { 2: 98, 3: 98, 4: 100, 5: 96 };
 const CUPULA = 'M53 104C47 60 78 31 120 31C162 31 193 60 187 104Z';
@@ -231,14 +239,14 @@ ${pieza('M93 78C110 74 130 74 147 78L148 98C130 94 110 94 92 98Z', ACERO.base, A
   (g, luz, u, w, t) => { const y = Math.max(0, t - 44); const d = 'M78 60L72 24L93 40L104 14L120 34L136 14L147 40L168 24L162 60C140 68 100 68 78 60Z';
     return `<g transform="translate(0 ${y})">${forma('M80 62C100 72 140 72 160 62V68C140 78 100 78 80 68Z', '#170A2C', 'opacity=".35"')}${pieza(d, ORO.base, ORO.linea)}${recorte(`${u}k`, d, `${forma('M136 10L148 40L170 22L162 72H132Z', ORO.media)}${forma('M76 32L92 44L90 62H82ZM105 20L114 32L104 62H98Z', ORO.luz, 'opacity=".85"')}${trazo('M76 53C100 61 140 61 164 53', ORO.sombra, 3)}`)}${trazo(d, ORO.linea, 4.5)}
 ${[[72, 23], [104, 13], [136, 13], [168, 23]].map(([x, z]) => punto(x, z, 5, g.base, `stroke="${g.linea}" stroke-width="3"`) + punto(x - 1.4, z - 1.4, 1.5, '#fff')).join('')}${pieza('M120 40L129 49L120 59L111 49Z', g.base, g.linea, 3.2)}${forma('M120 43L114 49H120Z', '#fff', 'opacity=".75"')}${punto(94, 52, 3.4, g.base, `stroke="${g.linea}" stroke-width="2.2"`)}${punto(146, 52, 3.4, g.base, `stroke="${g.linea}" stroke-width="2.2"`)}</g>`; },
-  () => '',
+  // Orejas de gato: van por detrás de la cabeza (sombreroAtras), salvo con pelo rizado
+  (g, luz, u, w, t, pelo) => (w !== MEDIDA[4][0] ? '' : `<g transform="translate(5 2) scale(.96)">${orejas(g)}</g>${RIZOS_OREJA.map(([x, y, r]) => punto(x, y, r + 2.2, pelo.linea)).join('')}${RIZOS_OREJA.map(([x, y, r]) => punto(x, y, r - 2.2, x > 150 ? pelo.media : pelo.base)).join('')}${RIZOS_OREJA.map((c) => rizo(c, pelo, 1)).join('')}`),
 ];
 // Lo que un sombrero dibuja por detrás de la cabeza: las orejas, la visera y las puntas de la banda.
 function sombreroAtras(tipo, g, w, t) {
   if (tipo === 3) return `${pieza('M66 92C44 92 22 106 14 128C34 132 56 128 72 120Z', g.media, g.linea)}${forma('M58 98C42 100 28 110 22 122C36 112 50 108 66 106Z', g.luz, 'opacity=".6"')}`;
   if (tipo === 6) { const x = 120 + w; return `${pieza(`M${x - 6} 92C${x + 14} 90 ${x + 24} 104 ${x + 22} 124L${x + 13} 120C${x + 12} 110 ${x + 6} 104 ${x - 6} 104Z`, g.base, g.linea, 4)}${pieza(`M${x - 6} 96C${x + 8} 100 ${x + 13} 118 ${x + 7} 146L${x - 3} 138C${x} 122 ${x - 2} 112 ${x - 10} 106Z`, g.media, g.linea, 4)}`; }
-  if (tipo === 8) { const alto = Math.max(-6, Math.min(14, t - 44)); const oreja = (k) => { const c = k ? g.media : g.base; return `${pieza('M60 92C50 62 48 34 56 12C78 20 100 36 112 56Z', c, g.linea)}${k ? '' : forma('M58 68C54 48 54 32 58 18C66 22 72 26 78 30C66 34 60 48 58 68Z', g.luz, 'opacity=".7"')}${pieza('M70 78C62 58 61 42 64 29C78 37 90 47 98 58Z', '#FF9FB0', mezcla('#FF9FB0', '#7A2B4B', 0.55), 2.6)}${trazo('M72 70C68 58 67 50 68 42M80 66C75 56 73 50 73 46', '#FFE3DA', 2.4)}`; };
-    return `<g transform="translate(0 ${alto})">${oreja(0)}${espejo(oreja(1))}</g>`; }
+  if (tipo === 8 && w !== MEDIDA[4][0]) return `<g transform="translate(0 ${Math.max(-6, Math.min(14, t - 44))})">${orejas(g)}</g>`;
   return '';
 }
 
