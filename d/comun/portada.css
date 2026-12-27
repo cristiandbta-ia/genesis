@@ -5,14 +5,14 @@
 .portada-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(38px,6vw,64px) clamp(16px,5vw,48px) clamp(24px,4vw,44px)}
 /* Ilustración de arriba. En el teléfono toma el alto que sobra en la pantalla para que «Jugar ahora» siga a la vista sin
    deslizar; en escritorio va completa. Los bordes se funden con el panel. Si se quita la imagen, la portada queda como antes. */
-.portada-imagen{display:block;align-self:stretch;height:clamp(128px,100svh - 552px,64vw);margin:0;-webkit-clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%,0 15px);clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%,0 15px);-webkit-mask:linear-gradient(#000 74%,transparent);mask:linear-gradient(#000 74%,transparent)}
+.portada-imagen{display:block;align-self:stretch;height:clamp(128px,100svh - 510px,64vw);margin:0;-webkit-clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%,0 15px);clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%,0 15px);-webkit-mask:linear-gradient(#000 74%,transparent);mask:linear-gradient(#000 74%,transparent)}
 .portada-imagen img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 46%}
 .portada-hero:has(.portada-imagen){padding-top:0;padding-inline:0}
 .portada-hero:has(.portada-imagen)>:not(.portada-imagen){margin-inline:clamp(16px,5vw,48px)}
 .portada-hero:has(.portada-imagen)>.portada-frase{margin-block:6px 12px}
 .portada-hero:has(.portada-imagen)>.portada-botones{width:auto;align-self:stretch;margin-block:20px 24px}
 @media (min-width:760px){
-.portada-imagen{align-self:center;height:clamp(240px,100svh - 500px,520px);aspect-ratio:16/9;max-width:100%;margin-bottom:4px;-webkit-clip-path:none;clip-path:none;-webkit-mask:linear-gradient(#000 82%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(#000 82%,transparent) intersect,linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.portada-imagen{align-self:center;height:clamp(240px,100svh - 440px,520px);aspect-ratio:16/9;max-width:100%;margin-bottom:4px;-webkit-clip-path:none;clip-path:none;-webkit-mask:linear-gradient(#000 82%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(#000 82%,transparent) intersect,linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
 .portada-hero:has(.portada-imagen)>.portada-frase{max-width:none;font-size:clamp(48px,7vw,72px)}
 .portada-hero:has(.portada-imagen)>.portada-texto{max-width:none}}
 .portada-marca{font:400 24px/1.1 var(--titular);letter-spacing:.05em;color:var(--p-2)}

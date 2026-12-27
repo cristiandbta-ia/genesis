@@ -56,10 +56,10 @@ if(q.has('repes'))localStorage.setItem('genesis.repes',JSON.stringify([{j:'salto
 <img src="comun/img/portada-telefono-1080.webp" srcset="comun/img/portada-telefono-720.webp 720w, comun/img/portada-telefono-1080.webp 1080w" sizes="100vw" width="1080" height="694" alt="Un salón arcade latinoamericano de noche: jóvenes que juegan en las máquinas, una chica que dibuja un personaje y un chico que muestra su juego a sus amigos." loading="lazy" decoding="async">
 </picture>
 <p class="portada-marca">Esto es Genesis</p>
-<h1 class="portada-frase" id="t-genesis">El ecosistema <span class="uno">gaming</span> y <span class="dos">creativo</span> latinoamericano</h1>
-<p class="portada-texto">Juega gratis, compite y aprende. Crea lo tuyo, compártelo y véndelo en el mismo lugar.</p>
-<div class="portada-botones"><a class="portada-boton" href="#salon">Jugar ahora</a><a class="portada-boton segundo" href="#perfil-creadores">Empezar a crear</a></div>
-<div class="portada-datos"><p><b id="portada-juegos">15</b>juegos gratis, sin descargar</p><p><b id="portada-logros">170</b>logros por conseguir</p></div>
+<h1 class="portada-frase" id="t-genesis">Un lugar para <span class="uno">jugar</span> y <span class="dos">competir</span></h1>
+<p class="portada-texto">Juegos gratis, sin descargar. Juega a tu ritmo o con amigos y sube en la Gran Tabla.</p>
+<div class="portada-botones"><a class="portada-boton" href="#salon">Jugar ahora</a><a class="portada-boton segundo" href="#tabla">Ver la Gran Tabla</a></div>
+<div class="portada-datos"><p><b id="portada-juegos">15</b>juegos para elegir</p><p><b id="portada-logros">170</b>logros por conseguir</p></div>
 </div>
 <h2 class="portada-pregunta">¿Qué quieres hacer hoy?</h2>
 <div class="areas" id="areas">
@@ -70,7 +70,7 @@ if(q.has('repes'))localStorage.setItem('genesis.repes',JSON.stringify([{j:'salto
 <li><a href="#salon-duelos"><strong>1 contra 1</strong><span class="sub" id="mapa-duelos">Rebote y Frente a frente</span></a></li>
 <li><a href="#salon-propios"><strong>A tu ritmo</strong><span class="sub" id="mapa-propios">Querencia</span></a></li>
 <li><a href="#salon"><strong>Moneda dorada</strong><span class="sub">Tu partida del día por la Gran Tabla.</span></a></li>
-<li><a href="#tabla"><strong>Gran Tabla</strong><span class="sub">Compite por premios cada semana y cada temporada.</span></a></li>
+<li><a href="#tabla"><strong>Gran Tabla</strong><span class="sub">Tu lugar de la semana y de la temporada.</span></a></li>
 </ul>
 <button class="area" type="button" aria-expanded="false" aria-controls="area-crear"><span class="area-ico" data-icono="crear" aria-hidden="true"></span><span class="area-nombre">Crear</span><span class="area-texto">Juegos, libros, arte y audio.</span></button>
 <ul class="mapa-lista area-panel" id="area-crear" hidden>
@@ -86,7 +86,7 @@ if(q.has('repes'))localStorage.setItem('genesis.repes',JSON.stringify([{j:'salto
 <li><a href="/revista"><strong>Revista Retro Neón</strong><span class="sub">Noticias, reseñas y entrevistas.</span></a></li>
 <li><strong>Foro</strong><span class="estado pronto">Próximo</span></li>
 </ul>
-<button class="area" type="button" aria-expanded="false" aria-controls="area-comercializar"><span class="area-ico" data-icono="comercializar" aria-hidden="true"></span><span class="area-nombre">Comercializar</span><span class="area-texto">Compra y vende con monedas del juego.</span></button>
+<button class="area" type="button" aria-expanded="false" aria-controls="area-comercializar"><span class="area-ico" data-icono="comercializar" aria-hidden="true"></span><span class="area-nombre">Comercializar</span><span class="area-texto">Biblioteca, Tienda y Bazar.</span></button>
 <ul class="mapa-lista area-panel" id="area-comercializar" hidden>
 <li><a href="#mercado"><strong>Biblioteca</strong><span class="sub">Libros de la comunidad.</span></a></li>
 <li><a href="#mercado-tienda"><strong>Tienda</strong><span class="sub">Pase de batalla, doradas y protectores.</span></a></li>
@@ -94,14 +94,14 @@ if(q.has('repes'))localStorage.setItem('genesis.repes',JSON.stringify([{j:'salto
 <li><a href="/mesa/"><strong>Juegos de mesa</strong><span class="estado obra">En construcción</span></a></li>
 <li class="solo-fundadores oculto"><a href="/bitquest/"><strong>BitQuest</strong><span class="sub">Mina y envía BQ.</span></a></li>
 </ul>
-<button class="area" type="button" aria-expanded="false" aria-controls="area-aprender"><span class="area-ico" data-icono="aprender" aria-hidden="true"></span><span class="area-nombre">Aprender</span><span class="area-texto">Elige un rol y haz tu primer juego.</span></button>
+<button class="area" type="button" aria-expanded="false" aria-controls="area-aprender"><span class="area-ico" data-icono="aprender" aria-hidden="true"></span><span class="area-nombre">Aprender</span><span class="area-texto">Tu rol y una guía para tu primer juego.</span></button>
 <ul class="mapa-lista area-panel" id="area-aprender" hidden>
 <li><a href="#perfil-cuenta"><strong>Tu camino</strong><span class="sub">Elige un rol y sube de rango.</span></a></li>
 <li><a href="/revista/devlog"><strong>Haz tu primer juego</strong><span class="sub">Paso a paso, en el Devlog de la revista.</span></a></li>
 <li><strong>Tutoriales y academias</strong><span class="estado pronto">Próximo</span></li>
 <li><strong>Herramientas para crear</strong><span class="estado pronto">Próximo</span></li>
 </ul>
-<button class="area" type="button" aria-expanded="false" aria-controls="area-emprender"><span class="area-ico" data-icono="emprender" aria-hidden="true"></span><span class="area-nombre">Emprender</span><span class="area-texto">Lleva tu idea al lanzamiento.</span></button>
+<button class="area" type="button" aria-expanded="false" aria-controls="area-emprender"><span class="area-ico" data-icono="emprender" aria-hidden="true"></span><span class="area-nombre">Emprender</span><span class="area-texto">Propón una idea o apoya otra.</span></button>
 <ul class="mapa-lista area-panel" id="area-emprender" hidden>
 <li><a href="#incubadora"><strong>Incubadora</strong><span class="sub">Propón una idea o súmate a un equipo.</span></a></li>
 <li><a href="#incubadora"><strong>Apoyar proyectos</strong><span class="sub">Da Hype con tu plata del juego.</span></a></li>
