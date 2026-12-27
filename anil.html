@@ -222,7 +222,6 @@ nav.menu a{flex-direction:column;gap:2px;font-size:10px;font-weight:700;letter-s
 nav.menu .ico-menu{width:24px;height:24px}
 nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 /* Mapa de la G: todo Genesis por secciones */
-.titulo-mapa{font-family:var(--pixel);font-size:22px;color:var(--a1);margin:4px 0 2px;text-shadow:0 0 10px var(--a1)}
 .mapa-lista{list-style:none;margin:0;padding:0}
 .mapa-lista li{border-bottom:1px solid var(--linea)}
 .mapa-lista li:last-child{border-bottom:0}
@@ -580,11 +579,6 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .arte-audio{display:flex;flex-direction:column;gap:4px}
 .arte-audio audio{width:100%}
 .arte-obra input{min-height:38px;padding:0 10px;border-radius:8px;border:2px solid var(--linea);background:var(--fondo);color:var(--tinta)}
-.mapa-lema{font-family:var(--pixel);font-size:14px;line-height:1.5;color:var(--a2);margin:2px 0 4px}
-.mapa-area{display:flex;gap:12px;align-items:flex-start;margin-bottom:6px}
-.mapa-ico{flex:none;width:34px;height:34px;padding:6px;border-radius:10px;border:2px solid var(--linea);fill:none;stroke:var(--a1);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.mapa-nombre{font-size:20px;margin:0;color:var(--tinta)}
-.mapa-area .sub{margin:2px 0 0}
 /* Coleccionables: número de ejemplar grande, código y autor; historial de la pieza. */
 .coleccionable{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px}
 .coleccionable-num{font-family:var(--pixel,inherit);font-weight:700;padding:2px 8px;border:2px solid var(--a3);border-radius:8px;color:var(--a3)}
@@ -675,12 +669,13 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
   --a1:var(--p-1); --a2:var(--p-2); --a3:var(--p-3); --a1tinta:var(--p-1t);
   background:var(--p-fondo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' shape-rendering='crispEdges' fill='%23fff'%3E%3Cpath opacity='.34' d='M22 31h2v2h-2zM141 12h2v2h-2zM228 74h2v2h-2zM88 118h2v2h-2zM182 171h2v2h-2zM35 203h2v2h-2z'/%3E%3Cpath opacity='.16' d='M66 64h2v2h-2zM196 33h2v2h-2zM12 138h2v2h-2zM130 87h2v2h-2zM246 146h2v2h-2zM112 226h2v2h-2zM216 238h2v2h-2zM62 168h2v2h-2z'/%3E%3C/svg%3E") 50% 0/260px 260px;
 }
+.en-portada{overflow-x:clip}
 .en-portada body{max-width:1040px}
 .en-portada .marca-g,.en-portada nav.menu a.activo .ico-menu{text-shadow:none;filter:none;box-shadow:none}
 .portada{gap:0;padding-bottom:12px}
 .portada-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(30px,7vw,72px) 0 clamp(34px,6vw,60px)}
 .portada-marca{font:400 24px/1.1 var(--titular);letter-spacing:.05em;color:var(--p-2)}
-.portada-frase{margin:14px 0 22px;max-width:7.4em;font:400 clamp(42px,13.4vw,124px)/.88 var(--titular);color:var(--p-tinta);text-wrap:balance}
+.portada-frase{margin:14px 0 22px;max-width:7.4em;font:400 clamp(42px,13.4vw,104px)/.88 var(--titular);color:var(--p-tinta);text-wrap:balance}
 .portada-frase .uno{color:var(--p-1)} .portada-frase .dos{color:var(--p-2)}
 .portada-texto{max-width:33em;font-size:clamp(17px,2.2vw,20px);line-height:1.55;color:var(--p-suave);text-wrap:pretty}
 .portada-botones{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%;margin:30px 0 34px}
@@ -691,7 +686,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .portada-datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;width:min(440px,100%);color:var(--p-suave);font-size:15px;line-height:1.35}
 .portada-datos b{display:block;margin-bottom:4px;font:400 48px/.9 var(--titular);color:var(--p-3)}
 /* Greca escalonada en píxeles: la huella latina de la identidad. */
-.greca{height:28px;margin:0 -16px;background:var(--p-2);opacity:.55;--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v1H0zM0 1h1v5H0zM6 1h1v3H6zM14 1h2v1h-2zM2 2h3v1H2zM12 2h4v1h-4zM2 3h1v1H2zM10 3h6v1h-6zM2 4h5v1H2zM8 4h8v1H8zM6 5h10v1H6zM0 6h16v1H0z'/%3E%3C/svg%3E");-webkit-mask:var(--g) 50% 0/64px 28px repeat-x;mask:var(--g) 50% 0/64px 28px repeat-x}
+.greca{height:28px;margin:0 calc(50% - 50vw);background:var(--p-2);opacity:.55;--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v1H0zM0 1h1v5H0zM6 1h1v3H6zM14 1h2v1h-2zM2 2h3v1H2zM12 2h4v1h-4zM2 3h1v1H2zM10 3h6v1h-6zM2 4h5v1H2zM8 4h8v1H8zM6 5h10v1H6zM0 6h16v1H0z'/%3E%3C/svg%3E");-webkit-mask:var(--g) 50% 0/64px 28px repeat-x;mask:var(--g) 50% 0/64px 28px repeat-x}
 .portada-pregunta{margin:clamp(30px,5vw,52px) 0 16px;font:400 clamp(34px,5vw,46px)/1 var(--titular);color:var(--p-tinta)}
 .areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;gap:12px}
 .area{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:16px 14px 15px;border:2px solid transparent;border-radius:12px;background:var(--p-panel);color:var(--p-tinta);font:16px/1.4 var(--texto);text-align:left;cursor:pointer;transition:border-color .15s}
@@ -798,7 +793,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 // Íconos en píxeles de dos tonos: «#» el color principal, «o» el segundo.
 const ICONOS = {
   jugar: ['..##########..', '.############.', '###o######oo##', '##ooo#####oo##', '###o###oo#####', '#######oo#####', '######..######', '#####....#####', '.###......###.'],
-  crear: ['..........###.', '.........####.', '........####..', '.......####...', '......####....', '.....####.....', '....o###......', '...ooo#.......', '..oooo........', '.oooo.........', 'ooo...........'],
+  crear: ['....######....', '..##########..', '.###oo##oo###.', '.############.', '##oo######oo##', '############..', '#########.....', '.##oo####.....', '.##oo#####....', '...######.....'],
   compartir: ['...##.....oo..', '..####...oooo.', '..####...oooo.', '...##.....oo..', '.######.oooooo', '########oooooo', '########oooooo', '########oooooo'],
   comercializar: ['.############.', '##oo##oo##oo##', '##oo##oo##oo##', '.#..##..##..#.', '.############.', '.##....######.', '.##....##oo##.', '.##....##oo##.', '.##....######.', '.############.'],
   aprender: ['......##......', '....######....', '..##########..', '##############', '..##########.o', '...oo####oo..o', '...oooooooo..o', '...oooooooo.oo', '....oooooo..oo'],
@@ -827,5 +822,5 @@ function prepararPortada() {
     });
   }
 }
-;prepararPortada();const q=/abre=(\w+)/.exec(location.search);if(q)document.querySelector(`[aria-controls=area-${q[1]}]`).click();if(/baja/.test(location.search))document.querySelector("#areas").scrollIntoView();</script></body>
+;prepararPortada();const q=/abre=(\w+)/.exec(location.search);if(q)document.querySelector(`[aria-controls=area-${q[1]}]`).click();if(/baja|abre/.test(location.search))document.querySelector("#areas").scrollIntoView();</script></body>
 </html>
