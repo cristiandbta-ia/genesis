@@ -34,7 +34,7 @@ nav.menu .dos{opacity:.55}
 nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav.menu a.activo .dos{fill:var(--tinta);opacity:1}
 
 /* Marco de esquinas cortadas. --corte: cuánto se corta; --borde y --relleno, sus colores. */
-.marco-g,.tarjeta.reto,.tarjeta.gamer,#tabla-tarjeta,#destacada,.tienda-hero,#m-biblioteca>.tarjeta:first-child,.mini-marco{--corte:14px;--borde:var(--linea);--relleno:var(--caja);border:2px solid var(--borde);border-radius:0;box-shadow:none;
+.marco-g,.tarjeta.reto,#tabla-tarjeta,#destacada,.tienda-hero,#m-biblioteca>.tarjeta:first-child,.mini-marco{--corte:14px;--borde:var(--linea);--relleno:var(--caja);border:2px solid var(--borde);border-radius:0;box-shadow:none;
   background:linear-gradient(135deg,var(--borde) 50%,transparent 50.5%) 0 0,linear-gradient(225deg,var(--borde) 50%,transparent 50.5%) 100% 0,linear-gradient(45deg,var(--borde) 50%,transparent 50.5%) 0 100%,linear-gradient(315deg,var(--borde) 50%,transparent 50.5%) 100% 100%,var(--relleno);
   background-size:calc(var(--corte) + 3px) calc(var(--corte) + 3px),calc(var(--corte) + 3px) calc(var(--corte) + 3px),calc(var(--corte) + 3px) calc(var(--corte) + 3px),calc(var(--corte) + 3px) calc(var(--corte) + 3px),auto;background-repeat:no-repeat;background-origin:border-box;background-clip:border-box;
   -webkit-clip-path:polygon(var(--corte) 0,calc(100% - var(--corte)) 0,100% var(--corte),100% calc(100% - var(--corte)),calc(100% - var(--corte)) 100%,var(--corte) 100%,0 calc(100% - var(--corte)),0 var(--corte));
@@ -93,22 +93,69 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .maquina .lema{font-size:14px;line-height:1.35}
 .maquina .costo{margin-top:auto;padding-top:5px;font-family:var(--texto);font-size:14px;font-weight:700;color:var(--p-2)}
 
-/* Perfil: cifras en un solo panel arriba del avatar, títulos en jade y sin brillos. */
+/* Perfil: la ficha con marco (nombre a la izquierda, cifras a la derecha) y, debajo, cada parte sobre el fondo de la página. */
 .gamer .etiqueta{color:var(--p-2)}
-.tarjeta.gamer{--relleno:linear-gradient(180deg,var(--caja),color-mix(in srgb,var(--caja) 30%,var(--fondo)) 380px)}
-.gamer-lado{padding:13px 16px 14px;border:0;background:none}
-.gamer-titulo{font-size:13px}
+.gamer-ficha{--relleno:linear-gradient(180deg,color-mix(in srgb,var(--caja) 86%,var(--linea)),color-mix(in srgb,var(--caja) 78%,var(--fondo)));display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:8px 10px;align-items:center;padding:12px}
+.gamer-titulo{font-size:12px;line-height:1.25;letter-spacing:.02em}
 /* El nombre va en Rubik: en letra de píxeles, el 2 de PLAYER2 se lee como Z. */
-.gamer-nombre{font:800 min(42px,calc((var(--v) - 76px)/(var(--n,8)*.68)))/1 var(--texto);letter-spacing:0;color:var(--tinta);text-shadow:none}
-.gamer-stats{gap:0;margin-top:9px;border:1px solid var(--linea);border-radius:12px;background:var(--hondo);overflow:hidden}
-.gamer-stats>div,.gamer-stats>button{border:0;border-radius:0;background:none;padding:6px 2px 5px}
+.gamer-nombre{font:800 clamp(16px,calc((var(--v) - 70px)*.45/(var(--n,8)*.66)),34px)/1.05 var(--texto);letter-spacing:0;color:var(--tinta);text-shadow:none;overflow-wrap:anywhere}
+.gamer-stats{gap:0;margin:0;border:2px solid var(--linea);border-radius:10px;background:var(--hondo);overflow:hidden}
+.gamer-stats>div,.gamer-stats>button{min-width:0;border:0;border-radius:0;background:none;padding:7px 1px 6px}
 .gamer-stats>div:not(:nth-child(3n+1)),.gamer-stats>button:not(:nth-child(3n+1)){box-shadow:-1px 0 var(--linea)}
 .gamer-stats>div:nth-child(n+4),.gamer-stats>button:nth-child(n+4){border-top:1px solid var(--linea)}
-.gamer-stats b{font-size:22px}
-.gamer-rol{margin-top:4px}
-.gamer-frase{margin-top:3px;color:var(--p-3)}
-.gamer-lado .gamer-acciones .boton.secundario,.gamer-pies .boton{border-color:var(--linea);background:var(--hondo)}
+.gamer-stats b{font-size:20px}
+.gamer-stats span{font-size:clamp(10.5px,2.9vw,13px);letter-spacing:-.01em}
+.gamer-rol{margin-top:4px;font-size:clamp(13px,3.6vw,16px);line-height:1.25}
+.gamer-frase{margin:6px 0 0;max-width:none;font-size:14px;line-height:1.3;color:var(--p-3);overflow-wrap:anywhere}
+.gamer-frase.larga{grid-column:1/-1;margin:0}
+.gamer-lado .gamer-acciones .boton.secundario,.gamer-pies .boton.secundario{border-color:var(--linea);background:var(--hondo)}
 .gamer-pies .ancho{border-color:var(--p-2)} .gamer-pies .relleno{color:var(--p-3)}
+.gamer-seccion{margin:24px 0 8px;font-size:clamp(16px,4.6vw,22px);font-weight:400;line-height:1.15}
+.gamer-titular{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 9px}
+.gamer-titular .gamer-seccion{margin:0;min-width:0}
+.gamer-vitrina .boton.chico{display:inline-flex;gap:7px;margin:0;min-height:40px;padding:4px 10px;font-size:14px;line-height:1.15;border-color:var(--linea);background:var(--hondo)}
+.gamer-vitrina .boton.chico svg{width:18px;height:18px}
+.gamer-titular .boton{flex:none}
+.gamer-aviso{margin-top:6px;text-align:center}.gamer-aviso:empty{display:none}
+/* Tu personaje: tres ranuras a la izquierda y la figura grande a la derecha. */
+.gamer-cuarto.propio{grid-template-columns:minmax(0,.64fr) minmax(0,1fr);gap:0 6px;height:calc(var(--v)*.7);min-height:256px}
+.gamer-cuarto.propio .gamer-avatar{width:100%;height:100%}
+.gamer-cuarto.propio .gamer-avatar svg{overflow:visible}
+.gamer-ranuras{position:relative;z-index:2;display:grid;gap:10px;width:100%}
+.ranura{display:grid;grid-template-columns:clamp(50px,13.5vw,72px) minmax(0,1fr);gap:8px;align-items:center;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ranura-cuadro{position:relative;display:block;aspect-ratio:1;border:2px solid var(--linea);border-radius:10px;background:var(--hondo);overflow:hidden}
+.ranura:hover .ranura-cuadro,.ranura:focus-visible .ranura-cuadro{border-color:var(--p-2)}
+.ranura:active .ranura-cuadro{transform:scale(.96)}
+.ranura-cuadro svg,.ranura-cuadro canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.ranura-cuadro canvas{display:none}
+.con-3d .ranura-cuadro canvas{display:block}
+.con-3d .ranura-cuadro:has(canvas) svg{visibility:hidden}
+.ranura-texto{font-size:clamp(12.5px,3.4vw,15px);line-height:1.25;color:var(--suave)}
+.ranura-texto b{display:block;font-weight:600;color:var(--tinta)}
+/* Arma y mascota, a la vista las dos. */
+.gamer-equipo{--relleno:linear-gradient(180deg,color-mix(in srgb,var(--caja) 86%,var(--linea)),color-mix(in srgb,var(--caja) 78%,var(--fondo)));padding:12px}
+.equipo-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.equipo-parte{display:grid;gap:8px;align-content:start;min-width:0}
+.equipo-parte+.equipo-parte{border-left:2px solid var(--linea);padding-left:12px}
+.equipo-parte h3{margin:0;font:400 clamp(11px,3.1vw,15px)/1.2 var(--pixel);color:var(--p-2)}
+.equipo-parte .boton.chico{width:100%}
+.equipo-base,.equipo-fic{display:grid;grid-template-columns:clamp(50px,14vw,84px) minmax(0,1fr);gap:9px;align-items:center}
+.equipo-parte strong{display:block;font-size:clamp(14px,3.8vw,17px);line-height:1.15;color:var(--tinta)}
+.equipo-parte .sub{display:block;margin-top:3px;font-size:13px;line-height:1.25}
+.equipo-ico,.equipo-fic canvas{display:grid;place-items:center;width:100%;height:auto;aspect-ratio:1;border:2px solid var(--linea);border-radius:10px;background:var(--hondo);overflow:hidden}
+.equipo-ico svg{width:78%;height:78%}
+.equipo-ico.vacia svg{fill:color-mix(in srgb,var(--suave) 9%,transparent);stroke:color-mix(in srgb,var(--suave) 50%,transparent);stroke-width:1.6;stroke-dasharray:4 3}
+/* Tu repisa, en un solo renglón. */
+.gamer-repisa.fila{grid-template-columns:repeat(6,minmax(0,1fr))}
+.gamer-repisa.fila .gamer-hueco{font-size:calc(var(--v)*.075)}
+.gamer.propio .gamer-ahora{margin-top:18px}
+/* Colecciones del Multiverso: solo el anuncio. */
+.gamer-pronto{flex:none;padding:2px 8px;border:2px solid var(--p-3);border-radius:7px;color:var(--p-3);font-size:13px;font-weight:700;white-space:nowrap}
+.gamer-cole{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.gamer-cole li{grid-column:span 2;display:grid;justify-items:center;align-content:center;gap:5px;padding:10px 4px 9px;border:2px dashed var(--linea);border-radius:12px;background:var(--hondo);font-size:13px;line-height:1.2;text-align:center;color:var(--suave)}
+.gamer-cole li:nth-child(n+4){grid-column:span 3}
+.cole-ico svg{display:block;width:46px;height:46px;opacity:.6}
+@media (min-width:520px){.gamer-cole{grid-template-columns:repeat(5,minmax(0,1fr))}.gamer-cole li,.gamer-cole li:nth-child(n+4){grid-column:auto}}
 .gamer-letrero{border-color:var(--p-2);background:linear-gradient(90deg,color-mix(in srgb,var(--p-2) 16%,var(--hondo)),var(--hondo) 50%,color-mix(in srgb,var(--p-3) 14%,var(--hondo)))}
 .gamer-letrero-titulo{font-weight:700;letter-spacing:.03em}
 .gamer-ahora-play{background:var(--p-1);color:var(--p-1t)}
@@ -155,20 +202,12 @@ main.hogar-3d,main:has(.hogar-3d){overflow-x:clip}
 .estrella-3d{width:28px;height:28px}
 .efecto-3d{z-index:4;font:400 15px/1 Silkscreen,monospace;color:#D9C8F5}
 .efecto-3d svg,.estrella-3d svg{display:block}
-.gamer-arma.muestra{position:relative}
-.gamer-arma.muestra canvas{max-width:100%;max-height:100%}
-.gamer-arma.muestra span{position:absolute;bottom:0;font-size:11px;color:var(--suave)}
-.muestra-3d{margin-top:10px;text-align:left}
-.gamer-caja.muestra-3d .etiqueta{margin:0}
-.muestra-nota{margin:2px 0 8px;font-size:13px}
-.muestra-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.muestra-dos>div{display:grid;grid-template-columns:clamp(46px,12vw,64px) minmax(0,1fr);gap:7px 9px;align-items:center;align-content:start}
-.muestra-dos>div+div{border-left:1px solid var(--linea);padding-left:12px}
-.muestra-dos canvas{display:block;width:100%;aspect-ratio:1;border:1px solid var(--linea);border-radius:10px;background:var(--hondo)}
-.muestra-dos strong,.muestra-dos .sub{display:block;line-height:1.2}
-.muestra-dos .sub{margin-top:2px;font-size:13px}
-.muestra-dos .boton,.muestra-actos .boton{margin:0;min-height:40px}
-.muestra-dos .boton{grid-column:1/-1}
+.muestra-arma,.muestra-pet{display:grid;gap:8px;align-content:start}
+.muestra-ejemplo{margin:0;font-size:13px;line-height:1.35;color:var(--suave)}
+.muestra-ejemplo span{padding:0 5px;border:1px dashed var(--p-3);border-radius:5px;color:var(--p-3);font-size:11.5px}
+.muestra-actos .boton{margin:0;min-height:40px}
+.muestra-nota{margin:6px 0 0;font-size:13px;line-height:1.35}
+.muestra-nota b{color:var(--p-3)}
 .muestra-actos{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .muestra-actos[hidden]{display:none}
 .muestra-actos .boton{flex:1 1 104px}

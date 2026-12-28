@@ -49,4 +49,5 @@ export function martillo(A, nivel = 3) {
   return acaba(b, d, A, { punta: Y + .12, base: .32, nivel, abre: .3 });
 }
 /** Las tres armas de muestra: nombre, cómo se dibuja y cómo se acomoda en su ficha [x, y, alto, inclinación] */
-export const ARMAS = [['Espada Astral', espada, [-.2, -.22, .82, -.72]], ['Baqueta Trueno', baqueta, [-.17, -.18, .78, -.72]], ['Martillo Cantera', martillo, [-.155, -.19, .86, -.68]]];
+// Nombre, cómo se arma, su retrato y, solo de ejemplo, rareza y ataque por nivel.
+export const ARMAS = [['Espada Astral', espada, [-.2, -.22, .82, -.72], ['Épica', 15]], ['Baqueta Trueno', baqueta, [-.17, -.18, .78, -.72], ['Rara', 12]], ['Martillo Cantera', martillo, [-.155, -.19, .86, -.68], ['Rara', 12]]];

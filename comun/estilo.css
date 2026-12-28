@@ -440,17 +440,16 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .pase-mision.hecha .pase-barra{background:var(--a2);box-shadow:0 0 6px var(--a2)}
 #salon-pase{margin-top:14px}
 /* Perfil gamer: tarjeta grande con avatar, jugando ahora, más jugados, actividad y sobre mí (neón violeta). */
-.tarjeta.gamer{--v:min(100vw,560px);gap:0;padding:0;overflow:hidden;border-color:var(--a2);box-shadow:0 0 18px rgba(46,230,230,.25),inset 0 0 0 1px rgba(255,61,203,.25)}
-.gamer-lado{padding:18px 16px 16px;text-align:center;background:linear-gradient(180deg,rgba(155,107,255,.28),rgba(46,230,230,.08));border-bottom:2px solid var(--linea)}
+.gamer{--v:min(100vw,560px)}
 .gamer-titulo{margin:0 0 4px;font-family:'Silkscreen',monospace;font-size:12px;color:var(--a3);letter-spacing:.08em}
 .gamer-nombre{margin:0;font-family:'Silkscreen',monospace;font-size:min(30px,calc((var(--v) - 72px) / (var(--n,8) * .8)));line-height:1.1;color:var(--a1);text-shadow:0 0 10px var(--a1);word-break:break-word}
 .gamer-rol{margin:6px 0 0;font-size:15px;color:var(--a2);font-weight:600}
 .gamer-frase{margin:6px auto 0;max-width:30ch;font-style:italic;color:var(--tinta);font-size:15px}
 /* Tu escena: repisa a la izquierda, avatar al centro (lo más grande) y arma a la derecha, sin caja de fondo.
    Las medidas salen del ancho del teléfono: --lado son las columnas de los lados. */
-.gamer-escena{--lado:calc(var(--v) * .23);position:relative;margin:4px -8px 0}
+.gamer-escena{--lado:calc(var(--v) * .23);position:relative}
 .gamer-vitrina{position:relative}
-.gamer-cuarto,.gamer-pies{display:grid;grid-template-columns:var(--lado) minmax(0,1fr) var(--lado);gap:8px;align-items:center;justify-items:center}
+.gamer-cuarto{display:grid;grid-template-columns:var(--lado) minmax(0,1fr) var(--lado);gap:8px;align-items:center;justify-items:center}
 .gamer-cuarto{position:relative}
 .gamer-repisa{position:relative;z-index:1;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px;border:2px solid var(--linea);border-radius:12px;background:var(--hondo,#160c29)}
 .gamer-hueco{display:grid;place-items:center;min-width:0;aspect-ratio:1;padding:3px;border:2px solid var(--linea);border-radius:8px;font-size:calc(var(--lado) * .26);line-height:1;overflow:hidden}
@@ -465,11 +464,9 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .gamer-avatar{position:relative;z-index:1;display:block;width:calc(var(--v) * .5);height:calc(var(--v) * .5833);pointer-events:none}
 .gamer-destellos{position:absolute;left:50%;top:0;display:block;width:calc(var(--v) * .5);height:calc(var(--v) * .5833);transform:translateX(-50%);pointer-events:none}
 .gamer-avatar svg,.gamer-destellos svg{display:block;width:100%;height:100%}
-.gamer-pies{position:relative;z-index:2;margin-top:-14px}
-.gamer-pies .boton{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:46px;min-width:0;min-height:46px;padding:0;line-height:1.15}
-.gamer-pies .ancho{width:100%;font-size:min(16px,4vw);white-space:nowrap}
-@media (max-width:479px){.gamer-pies{grid-template-columns:calc(var(--lado) - 22px) minmax(0,1fr) calc(var(--lado) - 22px)}}
-.gamer-pies svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gamer-pies{position:relative;z-index:2;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.gamer-pies .boton{gap:9px;min-width:0;min-height:46px;padding:0 8px;line-height:1.15;font-size:min(16px,4vw)}
+.gamer-pies svg,.gamer-vitrina .boton.chico svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .gamer-pies svg.relleno{width:20px;height:20px;fill:currentColor;stroke:none}
 /* El letrero de su salón, al pie de la primera pantalla. */
 .gamer-letrero{display:flex;align-items:center;justify-content:center;gap:min(14px,2.6vw);margin-top:10px;padding:10px 12px;border:2px solid var(--linea);border-radius:12px}
@@ -500,10 +497,10 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .gamer-estado .punto{width:9px;height:9px;border-radius:50%;background:var(--suave)}
 .gamer-estado.activo{color:#7CFF4F}
 .gamer-estado.activo .punto{background:#7CFF4F;box-shadow:0 0 8px #7CFF4F}
-.gamer-centro{padding:14px 16px 16px}
+.gamer-centro{padding:18px 0 0}
 .gamer-centro>.etiqueta{margin:16px 0 8px}
 .gamer-centro>.etiqueta:first-child{margin-top:0}
-.gamer-lado .gamer-acciones{position:relative;z-index:2;margin-top:-10px}
+.gamer-lado .gamer-acciones{position:relative;z-index:2;margin-top:6px}
 .gamer-acciones .acciones{display:flex;flex-wrap:wrap;gap:8px}
 .gamer-acciones .acciones .boton{flex:1 1 130px}
 .gamer-acciones .sub:empty{display:none}

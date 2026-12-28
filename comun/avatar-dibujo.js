@@ -172,6 +172,11 @@ ${pieza('M120 230L133 241L120 258L107 241Z', ORO.base, ORO.linea, 3.6)}${forma('
 ${forma('M97 196H143C142 212 132 220 120 220C108 220 98 212 97 196Z', p.base)}${forma('M103 198C108 207 132 207 137 198L140 205C134 212 106 212 100 205Z', p.media)}${trazo('M95 200C98 215 107 222 120 222C133 222 142 215 145 200', cam.linea, 10)}${trazo('M95 200C98 215 107 222 120 222C133 222 142 215 145 200', cam.luz, 4)}
 ${trazo('M80 206C82 222 86 238 92 252M160 206C158 222 154 238 148 252', r.linea, 19)}${trazo('M80 206C82 222 86 238 92 252', r.base, 11)}${trazo('M160 206C158 222 154 238 148 252', r.media, 11)}
 ${pieza(peto, r.base, r.linea)}${recorte(`${u}p`, peto, `${forma('M140 240H170V294H146Z', r.media)}${trazo('M88 252C106 256 134 256 152 252', r.luz, 2.4, 'stroke-dasharray="5 4"')}${forma('M82 250L90 252L86 292H74Z', r.luz, 'opacity=".5"')}`)}${pieza('M102 264H138V282C138 288 102 288 102 282Z', r.media, r.linea, 3.4)}${trazo('M106 269H134', r.luz, 2, 'stroke-dasharray="4 3.500"')}${[91, 149].map((x) => punto(x, 252, 6, ORO.base, `stroke="${ORO.linea}" stroke-width="3"`) + punto(x - 1.6, 250.4, 1.8, ORO.luz)).join('')}`; },
+  // Túnica de mago: esclavina clara con filo dorado, caída abierta al frente y estrellas
+  (r, luz, p, u) => { const cla = tonosTela(mezcla(r.base, '#FFE9CF', 0.3)); const e = 'M96 194C74 198 48 208 36 230C52 240 72 242 90 240L120 262L150 240C168 242 188 240 204 230C192 208 166 198 144 194C140 212 130 222 120 224C110 222 100 212 96 194Z'; const filo = 'M37 231C53 241 73 243 90 241L120 263L150 241C167 243 187 241 203 231';
+    return `${torso(r, u, `${pliegues(r)}${forma('M120 252L106 292H134Z', '#34406E')}${trazo('M120 256C116 268 110 280 106 292M120 256C124 268 130 280 134 292', ORO.linea, 8)}${trazo('M120 256C116 268 110 280 106 292M120 256C124 268 130 280 134 292', ORO.base, 4)}${destello(70, 266, 8, ORO.base)}${destello(172, 262, 8, ORO.base)}${destello(48, 258, 4, JADE, 0.9)}${punto(192, 272, 1.8, r.luz)}${punto(88, 278, 1.8, r.luz)}`)}
+${forma('M97 192H143C141 212 131 222 120 224C109 222 99 212 97 192Z', p.base)}${forma('M102 194C108 208 132 208 138 194L139 204C131 215 109 215 101 204Z', p.media)}
+${pieza(e, cla.base, cla.linea)}${recorte(`${u}e`, e, `${forma('M150 190H210V246H128C146 236 154 216 150 190Z', cla.media, 'opacity=".8"')}${forma('M92 196C72 202 54 212 44 228C60 224 76 214 92 196Z', cla.luz, 'opacity=".7"')}${trazo('M76 208C74 218 76 228 82 238M164 208C166 218 164 228 158 238', cla.sombra, 2.8)}`)}${trazo(e, cla.linea, 4.5)}${trazo(filo, ORO.linea, 9)}${trazo(filo, ORO.base, 4.6)}${trazo('M96 196C99 212 110 223 120 225C130 223 141 212 144 196', ORO.linea, 8)}${trazo('M96 196C99 212 110 223 120 225C130 223 141 212 144 196', ORO.base, 3.8)}${trazo('M52 237C64 240 76 240.500 88 239.500', ORO.luz, 1.6)}`; },
 ];
 
 // ---------- Accesorios de cuello ----------
@@ -194,6 +199,10 @@ ${pieza('M120 233L138 253L120 278L102 253Z', ORO.base, ORO.linea, 4)}${forma('M1
   (g) => { const eslabones = []; for (let i = 0; i <= 12; i++) { const t = i / 12; const x = (1 - t) ** 2 * 84 + 2 * t * (1 - t) * 120 + t * t * 156; const y = (1 - t) ** 2 * 200 + 2 * t * (1 - t) * 276 + t * t * 200; const a = Math.atan2((1 - t) * 76 - t * 76, 36) * 180 / Math.PI; eslabones.push([x.toFixed(1), y.toFixed(1), a.toFixed(0), i % 2]); }
     const uno = (w, c, h) => eslabones.map(([x, y, a, k]) => `<ellipse cx="${x}" cy="${y}" rx="6.200" ry="${k ? 2 : 4.4}" transform="rotate(${a} ${x} ${y})" fill="${h || 'none'}" stroke="${c}" stroke-width="${w}"/>`).join('');
     return `${uno(6.4, ORO.linea)}${uno(2.8, ORO.base)}${punto(120, 251, 17, ORO.base, `stroke="${ORO.linea}" stroke-width="4"`)}${trazo('M107.500 246A13.500 13.500 0 0 1 118 237.500', ORO.luz, 3)}${punto(120, 251, 10.5, g.base, `stroke="${ORO.sombra}" stroke-width="2.2"`)}${forma('M112 249A8.500 8.500 0 0 1 126 245C122 247 118 252 117 259A8.500 8.500 0 0 1 112 249Z', g.luz, 'opacity=".85"')}${punto(116.5, 247, 1.9, '#fff')}`; },
+  // Amuleto: una gema grande tallada, sin marco, colgada de una cadena fina de oro
+  (g, u) => { const ca = 'M90 200C96 216 106 228 116 234M150 200C144 216 134 228 124 234';
+    return `${trazo(ca, ORO.linea, 7)}${trazo(ca, ORO.base, 3.4)}<radialGradient id="${u}m"><stop offset="0" stop-color="${g.luz}" stop-opacity=".8"/><stop offset="1" stop-color="${g.base}" stop-opacity="0"/></radialGradient>${punto(120, 254, 30, `url(#${u}m)`)}${pieza('M113 227H127V236H113Z', ORO.base, ORO.linea, 3)}
+${pieza('M120 231L141 252L120 281L99 252Z', g.base, g.linea, 4.5)}${forma('M120 233L139 252H120Z', mezcla(g.luz, '#FFFFFF', 0.55))}${forma('M120 233L101 252H120Z', g.luz)}${forma('M139 252L120 278V252Z', g.media)}${trazo('M103 252H137', mezcla(g.luz, '#FFFFFF', 0.4), 1.6)}${trazo('M109 248L117 239.500', '#fff', 2.4)}`; },
 ];
 
 // ---------- Sombreros ----------
@@ -261,6 +270,6 @@ export function dibujarAvatar(c, col) {
   const caen = bajo(mechones(c.cabello, h)); const collar = CUELLO[c.cuello](tonosTela(col.cuello), u);
   return `<svg viewBox="0 0 240 280" aria-hidden="true"><defs>${corte ? `<clipPath id="${u}g"><path d="M0 ${corte}H240V280H0Z"/></clipPath>` : ''}<radialGradient id="${u}b"><stop offset="0" stop-color="${col.luz}" stop-opacity=".5"/><stop offset=".6" stop-color="${col.luz}" stop-opacity=".16"/><stop offset="1" stop-color="${col.luz}" stop-opacity="0"/></radialGradient></defs>
 ${punto(120, 130, 120, `url(#${u}b)`)}${atras}${sombreroAtras(c.sombrero, g, w, t)}
-${cuelloPiel(p)}${ROPA[c.ropa](tonosTela(col.ropa), luz, p, u, c.sombrero === 5, [2, 4, 5].includes(c.cuello))}${[2, 5].includes(c.cuello) ? collar + caen : caen + collar}
+${cuelloPiel(p)}${ROPA[c.ropa](tonosTela(col.ropa), luz, p, u, c.sombrero === 5, [2, 4, 5, 6].includes(c.cuello))}${[2, 5, 6].includes(c.cuello) ? collar + caen : caen + collar}
 ${cara(p, u, Boolean(corte), [3, 5, 7].includes(c.cabello))}${gesto(c.cara, p, h, u)}${frente}${c.cara === 5 ? lentes() : ''}${SOMBRERO[c.sombrero](g, luz, u, w, t, h)}</svg>`;
 }

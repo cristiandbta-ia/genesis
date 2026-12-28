@@ -29,19 +29,19 @@ const cerca = (x, y, alto) => { const c = camara(), D = alto / 2 / TG; c.positio
 /* ---------- Estado: una sola escena por página; si la tarjeta se vuelve a pintar, los lienzos pasan a la nueva ---------- */
 let caja = null, cuarto = null, tarjeta = null, propio = false, prestado = null, anda = false, nit = 1;
 let RM = null, eM, cM, mg = null, som, arma = null, cvM = null, dM = 1; // tu avatar
-let RP = null, eP, cP, Ma = null, pet = null, cvP = null, dP = 1, CW = 1, CH = 1, toy = null, ficha = null; const PIE = .34; // la mascota de muestra
-let pisos = [], mr = null, mr0 = {}, qu = '';
+let RP = null, eP, cP, Ma = null, pet = null, cvP = null, dP = 1, CW = 1, CH = 1, toy = null, ficha = null, piezas = null; const PIE = .34; // la mascota de muestra
+let pisos = [], mr = null, mr0 = {}, qu = '', conArma = true; // conArma: tu cuenta no trae arma, así que se ve la de muestra
 const vivos = new WeakSet();
 const mundo = { S: 125, suelos: () => { mide(); return pisos; }, mago: () => mr && mg ? { x: mr.px, y: mr.py, S: mr.S } : null, efecto, mimo: (l, d) => { if (!mg) return; mg.gA = l * 1.12; mg.haz('acaricia', d); efecto('chispa', mr.px - .5 * mr.S, mr.py - mr.S); } };
 const visible = () => Boolean(caja && cuarto.isConnected && cuarto.getClientRects().length);
 
 /** Dónde puede pararse: el borde de arriba de cada recuadro del Perfil y el suelo de la escena */
-const SUELOS = [['cifras', '.gamer-stats'], ['repisa', '.gamer-repisa'], ['ahora', '.gamer-ahora'], ['muestra', '.muestra-3d'], ['letrero', '.gamer-letrero'], ['juegos', '.gamer-juegos'], ['caja', '.gamer-caja:not(.muestra-3d)'], ['botones', '.gamer-botones'], ['amigos', '.amigos-caja>*']];
+const SUELOS = [['cifras', '.gamer-stats'], ['repisa', '.gamer-repisa'], ['ahora', '.gamer-ahora'], ['muestra', '.muestra-3d'], ['cole', '.gamer-cole'], ['letrero', '.gamer-letrero'], ['juegos', '.gamer-juegos'], ['caja', '.gamer-caja:not(.muestra-3d)'], ['botones', '.gamer-botones'], ['amigos', '.amigos-caja>*']];
 function mide() {
   const a = caja.getBoundingClientRect(), W = a.width, S = clamp(W * .285, 100, 158), mrg = .4 * S, H = innerHeight, out = []; mundo.S = S;
   const mete = (id, r, y) => { if (!r.width) return; let x0 = r.left - a.left + mrg, x1 = r.right - a.left - mrg; if (x1 < x0) x0 = x1 = (r.left + r.right) / 2 - a.left; x0 = clamp(x0, mrg, W - mrg); x1 = clamp(x1, x0, W - mrg); const pant = y + a.top; out.push({ id, x0, x1, y, vis: pant > S * .85 && pant < H - 70 }); };
   for (const [id, q] of SUELOS) caja.querySelectorAll(q).forEach((e, i) => { const r = e.getBoundingClientRect(); mete(id + (i || ''), r, r.top - a.top + 1); });
-  const c = cuarto.getBoundingClientRect(), v = cuarto.querySelector('.gamer-avatar').getBoundingClientRect(), pie = 17; mr = { x: c.left - a.left, w: c.width, h: c.height, S: Math.min((c.height - pie) / 1.7, v.width / 1.2), cx: v.left - c.left + v.width * .53, vis: c.bottom > -40 && c.top < H + 40 }; mr.px = mr.x + mr.cx; mr.py = c.bottom - a.top - pie; mete('escena', c, mr.py + 5); pisos = out;
+  const c = cuarto.getBoundingClientRect(), v = cuarto.querySelector('.gamer-avatar').getBoundingClientRect(), pie = 17; mr = { x: c.left - a.left, w: c.width, h: c.height, S: Math.min((c.height - pie) / 1.7, v.width / 1.2), cx: v.left - c.left + v.width * .53, vis: c.bottom > -40 && c.top < H + 40 }; mr.px = mr.x + mr.cx; mr.py = c.bottom - a.top - pie; mete('escena', propio ? { left: v.left, right: c.right, width: c.width } : c, mr.py + 5); pisos = out;
 }
 const LADO = 1.02, TECHO = 34; // metros a cada lado y pixeles arriba que el lienzo del avatar necesita para que nada se corte
 function ajusta() {
@@ -62,24 +62,35 @@ function efecto(t, x, y) {
 
 /* ---------- La muestra: arma y alebrije ---------- */
 const suelta = g => g.traverse(o => o.geometry && o.geometry.dispose());
-function ponArma() { if (arma) suelta(arma.g); arma = null; if (!propio) { mg.arma(null); return; } arma = ARMAS[est.a][1](mg.A, nv()); mg.tam = .86 + nv() * .045; arma.g.scale.setScalar(mg.tam); mg.arma(arma); }
-function retratosArma() { const e = new THREE.Scene(), [nombre, hace, [ax, ay, alto, rz]] = ARMAS[est.a], q = hace(mg.A, nv()); e.add(q.g); const hueco = cuarto.querySelector('.gamer-arma.muestra canvas'); if (hueco) { hueco.parentNode.title = `${nombre}, de muestra`; q.g.rotation.set(0, .3, 0); q.g.position.set(0, -.27, 0); retrato(RM, e, cerca(0, 0, .92), hueco); } q.g.rotation.set(0, .25, rz); q.g.position.set(ax, ay, 0); retrato(RM, e, cerca(0, 0, alto), ficha.querySelector('.muestra-arma canvas')); suelta(q.g); }
+function ponArma() { if (arma) suelta(arma.g); arma = null; if (!propio || !conArma) { mg.arma(null); return; } arma = ARMAS[est.a][1](mg.A, nv()); mg.tam = .86 + nv() * .045; arma.g.scale.setScalar(mg.tam); mg.arma(arma); }
+function retratosArma() { if (!conArma) return; const e = new THREE.Scene(), [, hace, [ax, ay, alto, rz]] = ARMAS[est.a], q = hace(mg.A, nv()); e.add(q.g); q.g.rotation.set(0, .25, rz); q.g.position.set(ax, ay, 0); retrato(RM, e, cerca(0, 0, alto), ficha.querySelector('.muestra-arma canvas')); suelta(q.g); }
+/** Las tres ranuras con tu personaje en 3D: cabeza, cuerpo y accesorio, encima de su dibujo plano */
+function retratosRanura() {
+  const l = cuarto.querySelectorAll('.ranura-cuadro'); if (!l.length || !mg) return; const v = som.visible, ry = mg.g.rotation.y, a = arma && arma.g.visible; som.visible = false; mg.g.rotation.y = -.2; if (arma) arma.g.visible = false;
+  [[0, cfg && cfg.sombrero ? 1.31 : 1.18, 1.02], [0, .5, .98], [0, .755, .42]].forEach(([x, y, alto], i) => { let cv = l[i].querySelector('canvas'); if (!cv) { cv = nodo('canvas'); cv.width = cv.height = 160; l[i].append(cv); } retrato(RM, eM, cerca(x, y, alto), cv); });
+  som.visible = v; mg.g.rotation.y = ry; if (arma) arma.g.visible = a;
+}
 const TXT = { mirar: 'mirando alrededor', sentarse: 'sentado, tranquilo', lavarse: 'lavándose la cara', rascarse: 'rascándose la oreja', estirarse: 'estirándose', bostezar: 'bostezando', sacudirse: 'sacudiéndose', amasar: 'amasando', echarse: 'echado', dormir: 'durmiendo', revolcarse: 'panza arriba', colita: 'persiguiendo su cola', acechar: 'acechando algo', cazar: 'cazando la estrella', jugar: 'con ganas de jugar', olfatear: 'olfateando', pasear: 'paseando', carreras: 'corriendo como loco', saltar: 'buscando a dónde saltar', caricia: 'feliz con tu caricia', mimo: 'pidiéndote un mimo' };
 const BOTONES = [['caricia', 'Acariciar'], ['mimo', 'Venir contigo'], ['jugar', 'Jugar'], ['lavarse', 'Lavarse'], ['acechar', 'Acechar'], ['revolcarse', 'Panza arriba'], ['colita', 'Seguir su cola'], ['estirarse', 'Estirarse'], ['carreras', 'Correr'], ['dormir', 'Dormir']];
+/** Las piezas de la muestra. Van dentro de la ficha «Arma y mascota» de la tarjeta, en lugar de los huecos vacíos */
 function haceFicha() {
-  const f = nodo('div', 'gamer-caja muestra-3d', `<p class="etiqueta">ARMA Y MASCOTA</p><p class="sub muestra-nota">Muestra: todavía no se consiguen.</p>
-<div class="muestra-dos"><div class="muestra-arma"><canvas width="144" height="144" aria-hidden="true"></canvas><div><strong>Espada Astral</strong><span class="sub"></span></div><button type="button" class="boton secundario chico" data-b="nivel">Ver otro nivel</button><button type="button" class="boton secundario chico" data-b="arma">Cambiar arma</button></div>
-<div class="muestra-pet"><canvas width="144" height="144" aria-hidden="true"></canvas><div><strong>Alebrije</strong><span class="sub">Solo compañía</span></div><button type="button" class="boton secundario chico" aria-expanded="false" aria-controls="muestra-actos">Cuidar</button></div></div>
-<div id="muestra-actos" class="muestra-actos" hidden>${BOTONES.map(([a, t]) => `<button type="button" class="boton secundario chico" data-a="${a}">${t}</button>`).join('')}<button type="button" class="boton secundario chico" data-a="-">Quitarlo</button></div><p class="sub muestra-ahora"></p>`);
-  f.setAttribute('aria-live', 'off'); // lo que hace la mascota no se lee en voz alta a cada rato
-  const [bN, bA, bP] = f.querySelectorAll('.muestra-dos button'), actos = f.querySelector('.muestra-actos');
+  const pa = nodo('div', 'muestra-arma', '<div class="equipo-fic"><canvas width="168" height="168" aria-hidden="true"></canvas><div><strong>Espada Astral</strong><span class="sub"></span></div></div><p class="muestra-ejemplo"></p><button type="button" class="boton secundario chico" data-b="nivel">Ver otro nivel</button><button type="button" class="boton secundario chico" data-b="arma">Cambiar arma</button>');
+  const pp = nodo('div', 'muestra-pet', '<div class="equipo-fic"><canvas width="168" height="168" aria-hidden="true"></canvas><div><strong>Alebrije</strong><span class="sub">Solo compañía</span></div></div><button type="button" class="boton secundario chico" aria-expanded="false" aria-controls="muestra-actos">Cuidar</button>');
+  const pie = nodo('div', 'muestra-pie', `<div id="muestra-actos" class="muestra-actos" hidden>${BOTONES.map(([a, t]) => `<button type="button" class="boton secundario chico" data-a="${a}">${t}</button>`).join('')}<button type="button" class="boton secundario chico" data-a="-">Quitarlo</button></div><p class="sub muestra-ahora"></p><p class="sub muestra-nota"><b>Muestra.</b> Nivel, rareza y ataque son de ejemplo. Todavía no se consiguen.</p>`);
+  pie.setAttribute('aria-live', 'off'); // lo que hace la mascota no se lee en voz alta a cada rato
+  const [bN, bA] = pa.querySelectorAll('button'), bP = pp.querySelector('button'), actos = pie.querySelector('.muestra-actos');
   const luce = () => { guarda(); nivel(); ponArma(); retratosArma(); if (calma) fijo(); else { mg.gesto = null; mg.haz('espada'); for (let i = 0; i < nv(); i++) setTimeout(() => efecto('chispa', mr.px - (.3 + Math.random() * .3) * mr.S, mr.py - (.9 + Math.random() * .6) * mr.S), 250 + i * 130); } };
   bN.onclick = () => { est.ns[est.a] = nv() % 5 + 1; luce(); }; bA.onclick = () => { est.a = (est.a + 1) % ARMAS.length; luce(); };
   bP.onclick = () => { if (!est.m) { est.m = true; mascota(); if (pet) { entra(); if (calma) fijo(); } return; } actos.hidden = !actos.hidden; bP.setAttribute('aria-expanded', String(!actos.hidden)); if (pet) pet.reubica(); };
   actos.onclick = e => { const b = e.target.closest('button'); if (!b || !pet) return; if (b.dataset.a === '-') { est.m = false; mascota(); bP.focus(); return; } pet.haz(b.dataset.a); if (calma) fijo(); };
-  return f;
+  return { pa, pp, pie };
 }
-function nivel() { const q = ficha.querySelector('.muestra-arma'); q.querySelector('strong').textContent = ARMAS[est.a][0]; q.querySelector('.sub').textContent = `Nivel ${nv()} de 5`; }
+/** Pone la muestra en la ficha de esta tarjeta (que se vuelve a crear cuando cambias tu repisa o tu arma) */
+function montaFicha() {
+  if (!piezas) piezas = haceFicha(); ficha = tarjeta.querySelector('.gamer-equipo'); ficha.classList.add('muestra-3d'); const pon = (parte, n) => { const h = ficha.querySelector(`[data-parte="${parte}"] .equipo-base`); if (!h || h.classList.contains('lleno')) return false; h.replaceWith(n); return true; };
+  conArma = pon('arma', piezas.pa); pon('mascota', piezas.pp); ficha.append(piezas.pie);
+}
+function nivel() { if (!conArma) return; const [, , , [rareza, ataque]] = ARMAS[est.a]; const q = ficha.querySelector('.muestra-arma'); q.querySelector('strong').textContent = ARMAS[est.a][0]; q.querySelector('.sub').textContent = `Nivel ${nv()} de 5`; q.querySelector('.muestra-ejemplo').innerHTML = `<span>Ejemplo</span> ${rareza} · Ataque ${nv() * ataque}`; }
 function mascota() { const m = est.m, q = ficha.querySelector('.muestra-pet'), b = q.querySelector('button'); if (cvP) cvP.style.display = m && pet ? 'block' : 'none'; if (!m) { toy.style.display = 'none'; ficha.querySelector('.muestra-actos').hidden = true; if (mg) mg.pet = null; } q.querySelector('canvas').style.opacity = m ? 1 : .22; q.querySelector('strong').textContent = m ? 'Alebrije' : 'Sin mascota'; q.querySelector('.sub').textContent = m ? 'Solo compañía' : 'Lugar vacío'; b.textContent = m ? 'Cuidar' : 'Traerlo'; b.setAttribute('aria-expanded', 'false'); if (m) ficha.querySelector('.muestra-actos').hidden = true; ficha.querySelector('.muestra-ahora').textContent = m ? '' : 'Tu perfil también se ve bien sin mascota.'; guarda(); qu = ''; }
 function entra() { const l = mundo.suelos(), i = Math.max(0, l.findIndex(p => p.id === 'escena')); pet.pon(i, l[i].x1); pet.haz(calma ? 'sentarse' : 'mirar'); Ma.ya(); }
 async function traeMascota() {
@@ -93,7 +104,7 @@ let arr = null, movio = 0, toques = 0;
 function escucha(c) {
   if (vivos.has(c)) return; vivos.add(c); c.addEventListener('pointerdown', () => { movio = 0; }, true);
   // Si la mascota está encima de un botón o un enlace, el toque es para ella. Con teclado (detail 0) el botón siempre responde, y los de su propia ficha también.
-  c.addEventListener('click', e => { if (calma || !pet || !est.m || !propio || prestado || c !== caja || !e.detail) return; const b = e.target.closest('button,a'); if (!b || b.closest('.muestra-3d') || !visible()) return; const a = caja.getBoundingClientRect(), x = e.clientX - a.left, y = e.clientY - a.top, s = pet.s, S = mundo.S; if (Math.abs(x - s.x) < .3 * S && y < s.y + 4 && y > s.y - .7 * S) { e.stopPropagation(); e.preventDefault(); pet.haz('caricia'); } }, true);
+  c.addEventListener('click', e => { if (calma || !pet || !est.m || !propio || prestado || c !== caja || !e.detail) return; const b = e.target.closest('button,a'); if (!b || b.closest('.muestra-3d,.gamer-ranuras') || !visible()) return; const a = caja.getBoundingClientRect(), x = e.clientX - a.left, y = e.clientY - a.top, s = pet.s, S = mundo.S; if (Math.abs(x - s.x) < .3 * S && y < s.y + 4 && y > s.y - .7 * S) { e.stopPropagation(); e.preventDefault(); pet.haz('caricia'); } }, true);
   c.addEventListener('click', e => {
     if (calma || !mg || c !== caja || e.target.closest('button,a,input,textarea,select,label')) return; if (movio > 8) { movio = 0; return; } mide(); const a = caja.getBoundingClientRect(), x = e.clientX - a.left, y = e.clientY - a.top, S = mundo.S, hay = pet && est.m && propio;
     if (hay && Math.abs(x - pet.s.x) < .42 * S && y < pet.s.y + 8 && y > pet.s.y - .85 * S) { pet.haz('caricia'); return; }
@@ -127,16 +138,16 @@ function fijo() { if (!visible()) return; mide(); ajusta(); U.uT.value = 1; mira
 let vistiendo = null, cfg = null, cola = null, ojo = null;
 const brillo = c => { for (const n of [cuarto, prestado]) if (n) n.style.setProperty('--brillo', COLORES[c.luz]); };
 /** Cambia las piezas; si llegan varias seguidas, solo arma la última */
-function viste(c, id) { cfg = normalizar(c, id); brillo(cfg); if (vistiendo) return vistiendo; return (vistiendo = (async () => { do { const v = cfg; await espera(); mg.viste(v); await mg.lista; if (v === cfg) break; } while (true); vistiendo = null; if (calma) fijo(); else if (prestado) mg.haz('saluda'); })()); }
+function viste(c, id) { cfg = normalizar(c, id); brillo(cfg); if (vistiendo) return vistiendo; return (vistiendo = (async () => { do { const v = cfg; await espera(); mg.viste(v); await mg.lista; if (v === cfg) break; } while (true); vistiendo = null; if (propio) retratosRanura(); if (calma) fijo(); else if (prestado) mg.haz('saluda'); })()); }
 export async function montar(lugar, { avatar, id, propio: mio = false }) {
   const c = lugar.querySelector('.gamer-cuarto'), hogar = lugar.closest('#perfil-gamer,#jugador'); if (!c || !hogar) return null; if (cola) await cola; let listo; cola = new Promise(ok => { listo = ok; });
   try {
     caja = hogar; cuarto = c; tarjeta = lugar.closest('.gamer'); propio = mio; caja.classList.add('hogar-3d'); escucha(caja); const nuevo = !RM;
     if (nuevo) { cvM = nodo('canvas', 'avatar-3d'); cvM.setAttribute('aria-hidden', 'true'); try { RM = motor(cvM); } catch (e) { RM = null; throw e; } cvM.addEventListener('pointerdown', e => { arr = { x: e.clientX, id: e.pointerId }; }); cvM.addEventListener('webglcontextlost', e => { e.preventDefault(); cuarto.classList.remove('con-3d'); }); cvM.addEventListener('webglcontextrestored', () => { ajusta(); cuarto.classList.add('con-3d'); }); eM = new THREE.Scene(); cM = camara(); mg = new Vivo(normalizar(avatar, id), {}); eM.add(mg.g); som = mancha([.42, .3], .6); eM.add(som); await mg.lista; } else await viste(avatar, id);
-    cuarto.append(cvM); cuarto.classList.add('con-3d'); brillo(normalizar(avatar, id)); ponArma(); mide(); ajusta(); for (let i = 0; i < 50; i++) mg.cuadro(1 / 60); dibujaYo(); await espera();
+    cuarto.append(cvM); cuarto.classList.add('con-3d'); cfg = normalizar(avatar, id); brillo(cfg); if (propio) { ficha = tarjeta.querySelector('.gamer-equipo'); conArma = !ficha.querySelector('[data-parte="arma"] .equipo-base.lleno'); } ponArma(); mide(); ajusta(); for (let i = 0; i < 50; i++) mg.cuadro(1 / 60); dibujaYo(); await espera();
     if (propio) {
       if (!toy) { toy = nodo('span', 'estrella-3d', '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="M0-10 3-3.5 10-3 4.8 2 6.3 9.5 0 5.5-6.3 9.5-4.8 2-10-3-3-3.5Z" fill="#FFD84A" stroke="#2A1036" stroke-width="2.6" stroke-linejoin="round"/></svg>'); toy.setAttribute('aria-hidden', 'true'); toy.style.display = 'none'; }
-      if (!ficha) ficha = haceFicha(); const ahora = tarjeta.querySelector('.gamer-ahora'); ahora.after(ficha); caja.append(toy); const h = cuarto.querySelector('.gamer-arma.vacia'); if (h) { h.innerHTML = '<canvas width="132" height="240" aria-hidden="true"></canvas><span>Muestra</span>'; h.classList.replace('vacia', 'muestra'); }
+      montaFicha(); retratosRanura(); caja.append(toy);
       nivel(); retratosArma(); mascota(); if (cvP) { caja.append(cvP); mide(); ajusta(); pet.reubica(); mascota(); } else await traeMascota().catch(() => { est.m = false; mascota(); });
     }
     if (ojo) ojo.disconnect(); ojo = new ResizeObserver(() => { if (!visible()) return; mide(); if (pet) pet.reubica(); if (calma) fijo(); }); ojo.observe(caja);
