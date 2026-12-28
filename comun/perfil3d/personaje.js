@@ -3,7 +3,7 @@
 import { THREE, B, organico, mete, sEl, sCa, une, mz, estrella, lerp, clamp, suave, TAU } from './formas.js';
 import { ambiente, toon, contorno, figura } from './toon.js';
 import { rostro, tonosPelo, tonosPiel, tonosTela } from './rostro.js';
-import { PIELES, COLORES_PELO, COLORES } from '../avatar.js';
+import { PIELES, COLORES_PELO, normalizar, coloresDe, TUNICA, AMULETO } from '../avatar.js';
 
 const ORO = '#F2B544', OROL = '#FFE28A', JADE = '#63D4AA', JADEL = '#C9F7E6', ACERO = '#B9C4DA', TINTA = '#170A2C', CREMA = '#F1E4D2', CORAL = '#FF8463';
 
@@ -97,7 +97,7 @@ function cabello(b, tipo, p, piel, cubre) {
 }
 
 /* ---------- Sombreros ---------- */
-const CUBREN = [2, 3, 4, 5], TUNICA = 6;
+const CUBREN = [2, 3, 4, 5];
 function lentes(b) { b.hueso = H.cabeza; b.entra(0, Y0, 0); const c = '#6A4B94'; for (const s of [-1, 1]) { b.dona(.095, .0098, s * .106, .199, .222, c, { ry: s * .26, a: 6, b: 24, m: 1, jit: 0 }); b.tubo([[s * .199, .212, .196], [s * .232, .214, .11], [s * .243, .212, .0]], .009, c, { seg: 5, m: 0, jit: 0 }); } b.tubo([[-.022, .212, .243], [0, .222, .249], [.022, .212, .243]], .0105, c, { seg: 5, m: 0, jit: 0 }); b.sale(); }
 /** Ala de sombrero: disco con caída y canto redondo */
 const ala = (b, y, r0, r1, f, color, dentro, { nu = 36, nv = 5, g = .016 } = {}) => b.superficie(nu, nv, (u, v) => { const a = u * TAU, r = lerp(r1, r0, v); return [Math.sin(a) * r, y + f(a, 1 - v), Math.cos(a) * r]; }, color, { cierra: true, grosor: g, dentro });
@@ -246,7 +246,7 @@ function gema(b, y, z, r, c, montura) { if (montura) b.placa([[0, r * 1.5], [r *
 const cadenita = (b, y, z, r, m = 2, c = ORO, w = .078) => b.tubo([[0, .905, -.075], [-w * .85, .9, -.04], [-w, .885, .025], [-w * .8, .84, .1], [-w * .42, lerp(.84, y, .55), z * .93], [0, y, z], [w * .42, lerp(.84, y, .55), z * .93], [w * .8, .84, .1], [w, .885, .025], [w * .85, .9, -.04]], r, c, { seg: 5, m, cerrado: true, jit: 0 });
 function cuello(b, tipo, c, ropa) {
   if (!tipo) return; const t = tonosTela(c); b.hueso = H.torso; const gordo = ropa === TUNICA || ropa === 0, z = gordo ? .02 : 0;
-  if (tipo === 2) { const zz = ropa === TUNICA ? .156 : ropa === 4 ? .165 : ropa === 5 ? .158 : .138; cadenita(b, .76, zz - .004, .0085, 2, ORO, ropa === TUNICA ? .1 : .078); gema(b, .7, zz, .042, t.base, true); }
+  if (tipo === 2 || tipo === AMULETO) { const am = tipo === AMULETO, zz = (ropa === TUNICA ? .156 : ropa === 4 ? .165 : ropa === 5 ? .158 : .138) + (am ? .004 : 0); cadenita(b, .76, zz - .004, .0085, 2, ORO, ropa === TUNICA ? .1 : .078); gema(b, .7, zz, am ? .05 : .042, am ? c : t.base, !am); }
   else if (tipo === 1) { b.superficie(36, 9, (u, v) => { const a = u * TAU, w = v * TAU, r = .056 + .005 * Math.sin(a * 10); return [Math.sin(a) * (.095 + z + Math.cos(w) * r), .892 + Math.sin(w) * r * .95 - .012 * Math.cos(a), Math.cos(a) * (.085 + z + Math.cos(w) * r)]; }, (u) => Math.sin(u * TAU * 5) > .5 ? t.luz : t.base, { cierra: true }); b.superficie(5, 12, (u, v) => [.075 + (u - .5) * .085, lerp(.6, .87, v), .15 + z + .012 * Math.sin(v * 6)], (u, v) => v < .16 || (v > .28 && v < .4) || (v > .52 && v < .64) ? t.luz : t.base, { grosor: .022, dentro: t.media }); for (let k = 0; k < 5; k++) b.barra(.04 + k * .017, .6, .142 + z, .04 + k * .017, .568, .144 + z, .0062, t.luz, { seg: 5, m: 0, jit: 0 }); }
   else if (tipo === 3) { for (const s of [-1, 1]) b.superficie(12, 8, (u, v) => { const a = u * TAU, h = lerp(.018, .056, Math.sin(v * Math.PI * .72) ** .8) * (v > .96 ? .6 : 1); return [s * v * .125, .852 + Math.sin(a) * h, .125 + z + Math.cos(a) * h * .5]; }, (u, v) => Math.abs(Math.sin(u * TAU * 2)) < .3 && v > .2 && v < .75 ? t.media : t.base, { cierra: true, inv: s > 0 }); b.esf(.034, .036, .03, 0, .852, .135 + z, t.media, { jit: 0 }); }
   else if (tipo === 4) { b.superficie(34, 8, (u, v) => { const a = u * TAU, w = v * TAU, f = Math.max(0, Math.cos(a)); return [Math.sin(a) * (.1 + z + Math.cos(w) * .03), .884 - .02 * f + Math.sin(w) * .036, Math.cos(a) * (.09 + z + Math.cos(w) * .03)]; }, t.base, { cierra: true }); b.superficie(12, 8, (u, v) => { const y = lerp(.67, .88, v), a = lerp(-1, 1, u) * 1.05 * Math.pow(v, .8); return [Math.sin(a) * .145, y, Math.cos(a) * (.137 + z) + .012 * Math.sin(v * Math.PI)]; }, t.base, { grosor: .016, dentro: t.sombra }); for (const [x, y] of [[0, .82], [-.045, .845], [.045, .845], [0, .755], [-.03, .79], [.03, .79]]) b.bola(.0085, x, y, .155 + z - Math.abs(x) * .25, '#FFFDF6', { seg: 6, tapa: 5, jit: 0 }); }
@@ -254,12 +254,13 @@ function cuello(b, tipo, c, ropa) {
 }
 
 /** Arma la malla completa con su configuración */
-export function malla(cfg) {
+export function malla(pedida) {
+  const cfg = normalizar(pedida), col = coloresDe(cfg);
   const ropa = cfg.ropa === 0 && cfg.sombrero === 5 ? TUNICA : cfg.ropa;
-  const b = new B({ jit: 0, ao: false }), piel = tonosPiel(PIELES[cfg.piel] || PIELES[1]), pelo = tonosPelo(COLORES_PELO[cfg.cabelloColor] || COLORES_PELO[0]), cub = CUBREN.includes(cfg.sombrero), C = (i, d) => COLORES[i] || COLORES[d];
-  cabeza(b, piel); cabello(b, cfg.cabello, pelo, piel, cub); if (cfg.cara === 5) lentes(b); sombrero(b, cfg.sombrero, C(cfg.sombreroColor, 0));
+  const b = new B({ jit: 0, ao: false }), piel = tonosPiel(PIELES[cfg.piel] || PIELES[1]), pelo = tonosPelo(COLORES_PELO[cfg.cabelloColor] || COLORES_PELO[0]), cub = CUBREN.includes(cfg.sombrero);
+  cabeza(b, piel); cabello(b, cfg.cabello, pelo, piel, cub); if (cfg.cara === 5) lentes(b); sombrero(b, cfg.sombrero, col.sombrero);
   if (ropa !== TUNICA) cuelloPiel(b, piel); else { b.hueso = H.cabeza; b.cil(.052, .056, .1, 0, .925, 0, piel.base, { seg: 16, jit: 0 }); }
-  pinta(b, ropa, C(cfg.ropaColor, 0), C(cfg.luz, 2), piel, [2, 5].includes(cfg.cuello)); cuello(b, cfg.cuello, C(cfg.cuelloColor, 3), ropa);
+  pinta(b, ropa, col.ropa, col.luz, piel, [2, 5, AMULETO].includes(cfg.cuello)); cuello(b, cfg.cuello, col.cuello, ropa);
   return b.geo();
 }
 

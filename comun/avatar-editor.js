@@ -1,7 +1,7 @@
 // Editor de avatar: vista en vivo y, por cada parte, su estilo (‹ ›) y su paleta de colores.
 // Guarda en tu cuenta con { accion: 'avatar' } en /api/progreso.
 import { cuenta } from './genesis.js';
-import { PARTES, avatarSVG, normalizar, alAzar } from './avatar.js';
+import { PARTES, avatarSVG, normalizar, alAzar, paletaDe, propiosDe } from './avatar.js';
 import { dibujoObjeto } from './dibujo-objeto.js';
 
 const el = (tag, props = {}, ...hijos) => {
@@ -10,6 +10,14 @@ const el = (tag, props = {}, ...hijos) => {
   for (const h of hijos) if (h != null) n.append(h);
   return n;
 };
+
+// Guarda tu avatar en tu cuenta y devuelve el que quedó (el servidor revisa cada pieza).
+export async function guardarAvatar(cfg) {
+  const r = await fetch('/api/progreso', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ accion: 'avatar', avatar: cfg }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo guardar. Inténtalo de nuevo.');
+  return j.avatar;
+}
 
 // viva: tu avatar en 3D (comun/perfil3d/escena.js), si está puesto en el Perfil; se ve junto al dibujo mientras lo cambias.
 export function abrirEditorAvatar(actual, id, alGuardar = () => {}, viva = null) {
@@ -28,17 +36,18 @@ export function abrirEditorAvatar(actual, id, alGuardar = () => {}, viva = null)
       const fila = el('div', { className: 'avatar-fila' }, el('p', { className: 'etiqueta', textContent: parte.nombre.toUpperCase() }));
       if (parte.estilos) {
         const n = parte.estilos.length; const k = cfg[parte.estilo];
-        const mover = (d) => { cfg = { ...cfg, [parte.estilo]: (k + d + n) % n }; pintar(); };
+        const mover = (d) => { cfg = normalizar({ ...cfg, [parte.estilo]: (k + d + n) % n }, id); pintar(); };
         const menos = el('button', { type: 'button', className: 'avatar-flecha', 'aria-label': `${parte.nombre} anterior`, textContent: '‹' });
         const mas = el('button', { type: 'button', className: 'avatar-flecha', 'aria-label': `${parte.nombre} siguiente`, textContent: '›' });
         menos.addEventListener('click', () => mover(-1)); mas.addEventListener('click', () => mover(1));
         fila.append(el('div', { className: 'avatar-estilo' }, menos, el('span', { textContent: `${parte.estilos[k]} · ${k + 1}/${n}` }), mas));
       }
       if (parte.paleta) {
+        const paleta = paletaDe(parte, cfg); const propios = propiosDe(parte.id, cfg); // la túnica y el amuleto traen sus colores, con nombre
         const tonos = el('div', { className: 'avatar-tonos', role: 'radiogroup', 'aria-label': `Color de ${parte.nombre.toLowerCase()}` });
-        tonos.style.setProperty('--cols', String(Math.ceil(parte.paleta.length / 2))); // dos filas parejas
-        parte.paleta.forEach((color, k) => {
-          const b = el('button', { type: 'button', className: `avatar-tono${cfg[parte.color] === k ? ' elegido' : ''}`, role: 'radio', 'aria-checked': String(cfg[parte.color] === k), 'aria-label': `Color ${k + 1}` });
+        tonos.style.setProperty('--cols', String(paleta.length > 5 ? Math.ceil(paleta.length / 2) : paleta.length)); // dos filas parejas; una si son pocos
+        paleta.forEach((color, k) => {
+          const b = el('button', { type: 'button', className: `avatar-tono${cfg[parte.color] === k ? ' elegido' : ''}`, role: 'radio', 'aria-checked': String(cfg[parte.color] === k), 'aria-label': propios ? `Color ${propios[k][0]}` : `Color ${k + 1}` });
           b.style.setProperty('--tono', color);
           b.addEventListener('click', () => { cfg = { ...cfg, [parte.color]: k }; pintar(); });
           tonos.append(b);
@@ -62,10 +71,8 @@ export function abrirEditorAvatar(actual, id, alGuardar = () => {}, viva = null)
   guardar.addEventListener('click', async () => {
     guardar.disabled = true; aviso.textContent = 'Guardando…';
     try {
-      const r = await fetch('/api/progreso', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ accion: 'avatar', avatar: cfg }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo guardar. Inténtalo de nuevo.');
-      alGuardar(j.avatar); cerrar(j.avatar);
+      const puesta = await guardarAvatar(cfg);
+      alGuardar(puesta); cerrar(puesta);
     } catch (err) { aviso.textContent = err.message; guardar.disabled = false; }
   });
   document.body.append(capa);
