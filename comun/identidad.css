@@ -95,16 +95,16 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 
 /* Perfil: la ficha con marco (nombre a la izquierda, cifras a la derecha) y, debajo, cada parte sobre el fondo de la página. */
 .gamer .etiqueta{color:var(--p-2)}
-.gamer-ficha{--relleno:linear-gradient(180deg,color-mix(in srgb,var(--caja) 86%,var(--linea)),color-mix(in srgb,var(--caja) 78%,var(--fondo)));display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:8px 10px;align-items:center;padding:12px}
+.gamer-ficha{--relleno:linear-gradient(180deg,color-mix(in srgb,var(--caja) 86%,var(--linea)),color-mix(in srgb,var(--caja) 78%,var(--fondo)));display:grid;grid-template-columns:minmax(0,.79fr) minmax(0,1fr);gap:8px 10px;align-items:center;padding:12px}
 .gamer-titulo{font-size:12px;line-height:1.25;letter-spacing:.02em}
 /* El nombre va en Rubik: en letra de píxeles, el 2 de PLAYER2 se lee como Z. */
-.gamer-nombre{font:800 clamp(16px,calc((var(--v) - 70px)*.45/(var(--n,8)*.66)),34px)/1.05 var(--texto);letter-spacing:0;color:var(--tinta);text-shadow:none;overflow-wrap:anywhere}
+.gamer-nombre{font:800 clamp(15px,calc((var(--v) - 70px)*.44/(var(--n,8)*.76)),34px)/1.05 var(--texto);letter-spacing:0;color:var(--tinta);text-shadow:none;overflow-wrap:anywhere}
 .gamer-stats{gap:0;margin:0;border:2px solid var(--linea);border-radius:10px;background:var(--hondo);overflow:hidden}
 .gamer-stats>div,.gamer-stats>button{min-width:0;border:0;border-radius:0;background:none;padding:7px 1px 6px}
 .gamer-stats>div:not(:nth-child(3n+1)),.gamer-stats>button:not(:nth-child(3n+1)){box-shadow:-1px 0 var(--linea)}
 .gamer-stats>div:nth-child(n+4),.gamer-stats>button:nth-child(n+4){border-top:1px solid var(--linea)}
 .gamer-stats b{font-size:20px}
-.gamer-stats span{font-size:clamp(10.5px,2.9vw,13px);letter-spacing:-.01em}
+.gamer-stats span{font-size:clamp(10px,2.8vw,13px);letter-spacing:-.02em}
 .gamer-rol{margin-top:4px;font-size:clamp(13px,3.6vw,16px);line-height:1.25}
 .gamer-frase{margin:6px 0 0;max-width:none;font-size:14px;line-height:1.3;color:var(--p-3);overflow-wrap:anywhere}
 .gamer-frase.larga{grid-column:1/-1;margin:0}
@@ -121,6 +121,8 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .gamer-cuarto.propio{grid-template-columns:minmax(0,.64fr) minmax(0,1fr);gap:0 6px;height:calc(var(--v)*.7);min-height:256px}
 .gamer-cuarto.propio .gamer-avatar{width:100%;height:100%}
 .gamer-cuarto.propio .gamer-avatar svg{overflow:visible}
+/* En el perfil de otra persona, el sombrero no toca la ficha. */
+.gamer:not(.propio) .gamer-escena{margin-top:18px}
 .gamer-ranuras{position:relative;z-index:2;display:grid;gap:10px;width:100%}
 .ranura{display:grid;grid-template-columns:clamp(50px,13.5vw,72px) minmax(0,1fr);gap:8px;align-items:center;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .ranura-cuadro{position:relative;display:block;aspect-ratio:1;border:2px solid var(--linea);border-radius:10px;background:var(--hondo);overflow:hidden}

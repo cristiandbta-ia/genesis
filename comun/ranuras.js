@@ -6,7 +6,7 @@ const CABEZA = SOMBREROS.map((n, k) => [k ? n : 'Sin sombrero', { sombrero: k }]
 const CUERPO = [...TELAS.map(([n], k) => [`Túnica ${n}`, { ropa: TUNICA, ropaColor: k }]), ...ROPAS.slice(0, TUNICA).map((n, k) => [n, { ropa: k }])];
 const ACCESORIO = [...GEMAS.map(([n], k) => [`Amuleto ${n}`, { cuello: AMULETO, cuelloColor: k }]), ...CUELLOS.slice(0, AMULETO).map((n, k) => [n, { cuello: k }])];
 // Nombre, piezas y el recorte del dibujo plano que se ve en el cuadro.
-export const RANURAS = [['Cabeza', CABEZA, '34 0 172 172'], ['Cuerpo', CUERPO, '60 160 120 120'], ['Accesorio', ACCESORIO, '80 188 80 92']];
+export const RANURAS = [['Cabeza', CABEZA, '34 0 172 172'], ['Cuerpo', CUERPO, '30 100 180 180'], ['Accesorio', ACCESORIO, '80 188 80 92']];
 const lugar = (lista, c) => Math.max(0, lista.findIndex(([, o]) => Object.keys(o).every((k) => o[k] === c[k])));
 export const nombreDe = (i, c) => (i === 1 && c.ropa === 0 && c.sombrero === 5 ? 'Sudadera de mago' : RANURAS[i][1][lugar(RANURAS[i][1], c)][0]);
 // La pieza que sigue. Una túnica o un amuleto traen su color; al volver a otra pieza regresa el color que ya tenías (suelto).
