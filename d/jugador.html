@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head><script>
+{const q=new URLSearchParams(location.search);
+if(q.has('sesion'))localStorage.setItem('genesis.sesion',JSON.stringify({access_token:'x',refresh_token:'x',expira:9e12,expires_at:9e12,perfil:{id:'p',nombre:'PLAYER2'}}));else localStorage.removeItem('genesis.sesion');
+const pr=[{monedas:87500,xp:8000,doradas:250},{monedas:60000,xp:6000,doradas:150},{monedas:40000,xp:4500,doradas:100},{monedas:25000,xp:3000,doradas:50}];
+const N=['Ana','Beto','PLAYER2','Caro','Dani','Eli','Fer','Gabo','Hugo'];
+const filas=N.map((n,i)=>({...(i==3?{}:{u:'e'+i}),nombre_visible:n,puntos:1980-i*173,titulo:i==2?'fundador':null,elite:i==2?'A':null,creado:'2026-12-2'+(i%6),id:'x'+i,de:'retos',version:9,premio:pr[Math.min(i,3)]}));
+const ob=(nombre,rareza,juego,descripcion)=>({nombre,rareza,juego,descripcion});
+const R={
+'/api/tabla':u=>u.searchParams.get('tipo')=='hoy'?{activa:true,filas:[{juego:'salto',nombre_visible:'Ana',puntos:412,id:'a'},{juego:'torre',nombre_visible:'PLAYER2',puntos:38,id:'b'}]}:{activa:true,tipo:u.searchParams.get('tipo'),juego:u.searchParams.get('juego'),de:'retos',filas,temporada:{id:1,nombre:'Temporada 1',inicio:'2026-12-15',cerrada:false},temporadas:[{id:1,nombre:'Temporada 1'}]},
+'/api/vista':()=>({activo:true,total:42,estaSemana:9,porPagar:9,filas:[{juego:'salto',puntos:312,vistas:20},{juego:'ritmo',puntos:980,vistas:1}]}),
+'/api/monedas':()=>({activo:true,saldo:9321,dorada:true,monedas:9321,doradas:1}),
+'/api/biblioteca':u=>u.searchParams.has('bazar')?{activo:true,cuenta:true,monedas:['comun','dorada','diamante'],saldos:{comun:9321,dorada:3,diamante:12},comision:.02,regalia:.05,ventas:[{id:1,objeto:ob('Espada de prueba','rara','mazmorra','Objeto de ejemplo.'),precio:40,moneda:'comun',vendedor:'Ana'},{id:2,objeto:ob('Cofre de prueba','epica','ruta-neon','Objeto de ejemplo.'),precio:3,moneda:'dorada',vendedor:'Beto'},{id:3,objeto:ob('Corona de prueba','legendaria','ritmo','Objeto de ejemplo.'),precio:7,moneda:'dorada',vendedor:'Caro'}],bolsaDeObjetos:[]}:{activo:true,conCuenta:true,libros:[{id:1,titulo:'Libro de ejemplo',autor:'Autora',edad:'6 a 9 años',lectores:12,descripcion:'Descripción de ejemplo.',precio:2},{id:2,titulo:'Otro libro',autor:'Autor',lectores:1,precio:2,comprado:true}]}};
+const hoy='2026-12-26';window.MUESTRA={id:'prueba',nombre:q.get('perfil')||q.get('u')||'PLAYER2',nivel:21,titulo:'fundador',elite:'A',rol:'escritor',personaje:'Árbol sabio',bio:'A rockear',insignias:46,mejorRacha:3,fama:10,fans:0,siguiendo:0,avatar:{piel:0,cara:5,cabello:0,cabelloColor:1,sombrero:5,sombreroColor:0,cuello:2,cuelloColor:5,ropa:0,ropaColor:0,luz:2},decoracion:q.has('cal')?[{id:'c1',nombre:'Calabaza',icono:'🎃',dibujo:{tipo:'calabaza',lugar:3,clase:'gigante'}}]:[],arma:null,jugando:{id:'querencia'},activoHoy:true,partidas:120,desde:'2026-12-12',juegos:[{id:'salto',juego:'Salto',partidas:14,mejor:320},{id:'ruta-neon',juego:'Persever Z',partidas:9,mejor:80},{id:'torre',juego:'Torre',partidas:6,mejor:41}],actividad:[{texto:'Primer jaque',como:'Gana en ajedrez',fecha:hoy,dificultad:4}],intereses:[],redes:[],mio:q.has('mio'),logros:[],productos:[],proyectos:[],publicaciones:[],fansNombres:[],grupos:{}};
+const f=window.fetch;window.fetch=async(x,o)=>{const u=new URL(x,location.href);if(u.pathname.endsWith('/api/progreso')&&u.searchParams.has('publico'))return new Response(JSON.stringify({perfil:window.MUESTRA}));if(u.pathname.endsWith('/api/progreso')&&u.searchParams.has('social')){const P={};['Ana','Beto','Caro','Dani'].forEach((n,i)=>P['e'+i]={nombre:n+' de ejemplo',nivel:3+i*7,avatar:{cara:i*2,cabello:i*2+1,sombrero:i*2,piel:i*2,cabelloColor:i*2+1,ropa:i+1,cuello:i,sombreroColor:3+i,ropaColor:i,cuelloColor:5,luz:i+2}});const mi=q.has('mio');return new Response(JSON.stringify({activo:true,yo:'prueba',social:{amigos:['e0'],fans:['e0','e1','e2'],siguiendo:['e0'],recientes:mi?[{id:'e3',juego:'rebote',como:'rival',fecha:new Date().toISOString()},{id:'e1',juego:'banda',como:'companero',fecha:new Date(Date.now()-864e5).toISOString()}]:null,totales:{amigos:1,fans:3,siguiendo:1},personas:P,sigo:['e0']}}))};const k=Object.keys(R).find(k=>u.pathname.endsWith(k));return k?new Response(JSON.stringify(R[k](u))):f(x,o)};
+if(q.has('repes'))localStorage.setItem('genesis.repes',JSON.stringify([{j:'salto',v:5,s:1,e:[],puntos:312,fecha:'2026-12-26'},{j:'torre',v:1,s:1,e:[],puntos:41,reto:true,fecha:'2026-12-25'}]));
+}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Jugador · Génesis</title>
+<meta name="description" content="Su avatar, sus logros y sus juegos favoritos en Génesis.">
+<meta name="theme-color" content="#5B3A8C">
+<link rel="icon" href="comun/img/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="comun/img/icono-180.png">
+<meta property="og:site_name" content="Génesis">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:title" content="Perfil de jugador · Génesis">
+<meta property="og:description" content="Su avatar, sus logros y sus juegos favoritos en Génesis.">
+<meta property="og:url" content="https://genesis-ebon-nine.vercel.app/jugador/">
+<meta property="og:image" content="https://genesis-ebon-nine.vercel.app/comun/img/compartir.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="comun/estilo.css">
+<link rel="stylesheet" href="comun/identidad.css">
+</head>
+<body>
+<header class="barra">
+<a class="marca-g" href="/#genesis" aria-label="Génesis: ver todo lo que hay"><span class="marca-icono">G</span><span class="marca-palabra" aria-hidden="true">GÉNESIS</span></a>
+<div class="hud">
+<span class="hud-item" title="Tu plata (50 más cada día que entras)"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">50</b><span class="oculto"> de plata</span></span>
+<span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
+<span class="hud-nivel" id="hud-nivel">Nv 1</span>
+<a class="hud-nombre" id="hud-nombre" href="/#perfil">Invitado</a>
+</div>
+</header>
+<main id="jugador" aria-live="polite">
+<p class="sub">Cargando perfil…</p>
+</main>
+<script type="module" src="comun/jugador.js"></script>
+<script type="module" src="comun/barra.js"></script>
+<style>::-webkit-scrollbar{display:none}</style><script type="module">const q=new URLSearchParams(location.search);if(q.has('hud')){setTimeout(()=>{document.getElementById('hud-monedas').textContent=q.get('hud')=='2'?'128,450':'9,321';document.getElementById('hud-nivel').textContent='Nv 28';document.getElementById('hud-nombre').innerHTML='<span class="hud-titulo">Fundador · Élite A</span>PLAYER2'},1000)}
+setTimeout(()=>document.querySelector('[data-acento=jade]')?.click(),600);setTimeout(()=>document.querySelectorAll('[aria-label="Comparar acentos"]').forEach(x=>x.remove()),700);if(q.get('y'))setTimeout(()=>scrollTo(0,+q.get('y')),1300);</script></body>
+</html>

@@ -1,4 +1,4 @@
-/* BitQuest: neón verde lima sobre el violeta de Genesis. */
+/* BitQuest: neón verde lima sobre el violeta de Génesis. */
 .bq{--bq:#7CFF4F}
 .bq-cabeza{display:flex;align-items:center;gap:14px}
 .bq-cabeza .titulo-pestana{margin:0;color:var(--bq);text-shadow:0 0 12px color-mix(in srgb,var(--bq) 60%,transparent)}
