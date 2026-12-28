@@ -65,16 +65,16 @@ async function pintarSalon() {
   if (!doradaLibre) {
     $('reto-texto').textContent = 'Ya la usaste. Mañana recibes otra.';
   } else {
-    // Se elige la máquina y el botón lleva a ella; la moneda se usa hasta confirmar allá. Recuerda la última elegida.
+    // Se elige la máquina y el botón lleva a ella; la moneda se usa hasta confirmar allá. Empieza en la primera del catálogo y recuerda la que tú elijas.
     $('reto-texto').textContent = 'Elige una máquina. Tienes una partida para subir en la Gran Tabla.';
     const elegida = (j) => {
       const b = $('reto-jugar'); b.textContent = ''; b.append(el('span', { className: 'dorada', ariaHidden: 'true' }), `Competir en ${j.nombre}`);
-      b.href = `/juegos/${j.id}/?modo=reto`; guardado.escribir('genesis.dorada-maquina', j.id);
+      b.href = `/juegos/${j.id}/?modo=reto`;
     };
-    const primera = RANKEABLES.find((j) => j.id === guardado.leer('genesis.dorada-maquina', '')) || RANKEABLES[0];
+    const primera = RANKEABLES.find((j) => j.id === guardado.leer('genesis.dorada-elegida', '')) || RANKEABLES[0];
     for (const j of RANKEABLES) {
       const r = el('input', { type: 'radio', name: 'dorada-maquina', value: j.id, checked: j === primera });
-      r.addEventListener('change', () => elegida(j));
+      r.addEventListener('change', () => { elegida(j); guardado.escribir('genesis.dorada-elegida', j.id); });
       elegir.append(el('label', { className: 'mini' }, r, el('span', { className: 'mini-marco' }, portadaJuego(j)), el('span', { textContent: j.nombre })));
     }
     elegida(primera);
