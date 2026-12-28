@@ -5,6 +5,7 @@ import { simular, entradasValidas } from '../../juegos/motor.js';
 import { cambiar, SIN_CAMBIO, respuesta, insigniasDeTabla, ahoraMexico } from '../_lib/progreso.js';
 import { sumarMonedas } from '../_lib/monedas.js';
 import { pagarRuta } from '../_lib/rutaneon.js';
+import { armasDe } from '../../comun/armas.js';
 import { registrarPartida, otorgar } from '../../comun/progreso.js';
 
 // Progreso de la cuenta con esta partida: XP de la moneda, insignias del juego y de la Gran Tabla.
@@ -15,9 +16,11 @@ async function progresoDe(u, t, e, sinMonedas, entradas) {
       // Cada partida cuenta una sola vez aunque el teléfono la envíe de nuevo.
       const usadas = x.cont.semillas || []; if (usadas.includes(t.s)) return SIN_CAMBIO;
       x.cont.semillas = [...usadas.slice(-199), t.s];
+      const antes = armasDe(x).map((a) => a.id);
       const g = registrarPartida(x, { juego: t.j, e, modo: t.m === 'libre' ? 'libre' : 'reto', fecha: t.f, hora, sinMonedas, entradas });
       const tabla = otorgar(x, deTabla, t.f);
       g.xp += tabla.xp; g.insignias.push(...tabla.insignias);
+      for (const a of armasDe(x)) if (!antes.includes(a.id)) g.detalle.push([`Nueva arma: ${a.nombre}. Está en tu Perfil`, 0]);
       return g;
     });
     if (r === SIN_CAMBIO) return null;

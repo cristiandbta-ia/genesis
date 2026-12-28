@@ -22,8 +22,11 @@ import { MULTI } from '../multi/catalogo.js';
 const LUGARES_REPORTE = [...JUEGOS.map((j) => j.id), ...MULTI.map((m) => m.id), 'salon', 'tabla', 'tv', 'mercado', 'perfil', 'otro'];
 import { normalizar as normalizarAvatar } from '../comun/avatar.js';
 import { vitrinaDe, inventarioDe, normalizarVitrina } from '../comun/vitrina.js';
+import { armaSiguiente } from '../comun/armas.js';
 import { normalizarRedes } from '../comun/redes.js';
 import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, JUEGOS_CON_XP_EN_LINEA, INTERESES, PASES, puedeComprarPase, comprarPase, vistaPase, guiaDeRoles, PROTECTOR, comprarProtector } from '../comun/progreso.js';
+
+const esVistaPrevia = (req) => (process.env.VERCEL_ENV ? process.env.VERCEL_ENV === 'preview' : /-git-/.test(String((req.headers && req.headers.host) || '')));
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -104,7 +107,7 @@ export default async function handler(req, res) {
       // Título: el que dio el equipo. Élite: el nivel que ganó jugando (C, B, A o S).
       const permisos = await permisosDe(u);
       const sv = conColeccion(s, await coleccionDe(u.id)); // tus coleccionables también van en la repisa
-      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), guia: guiaDeRoles(s) });
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), armaSiguiente: armaSiguiente(s), guia: guiaDeRoles(s) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     // Lo que cobra, avisa o escribe en otra tabla va fuera de «cambiar»: ese paso puede repetirse si dos guardados llegan a la vez.
@@ -161,7 +164,9 @@ export default async function handler(req, res) {
       return res.status(200).json({ activo: true, ok: true, avatar });
     } else if (b.accion === 'vitrina') {
       // Repisa y arma del perfil: solo objetos que tienes.
-      const extra = await coleccionDe(u.id);
+      const extra = b.parte === 'arma' ? [] : await coleccionDe(u.id);
+      // La vista previa usa la misma base que la oficial: ahí un arma se prueba, pero no se guarda en la cuenta de nadie.
+      if (b.parte === 'arma' && esVistaPrevia(req)) { const x = await cargar(u); x.vitrina = normalizarVitrina(b, x); return res.status(200).json({ activo: true, ok: true, prueba: true, vitrina: vitrinaDe(x) }); }
       const { s } = await cambiar(u, (x) => { x.vitrina = normalizarVitrina(b, conColeccion(x, extra)); });
       return res.status(200).json({ activo: true, ok: true, vitrina: vitrinaDe(conColeccion(s, extra)) });
     } else if (b.accion === 'tienda-dorada' || b.accion === 'tienda-protector') {
