@@ -214,12 +214,16 @@ main.hogar-3d,main:has(.hogar-3d){overflow-x:clip}
 .efecto-3d{z-index:4;font:400 15px/1 Silkscreen,monospace;color:#D9C8F5}
 .efecto-3d svg,.estrella-3d svg{display:block}
 .muestra-pet{display:grid;gap:8px;align-content:start}
-.muestra-actos .boton{margin:0;min-height:40px}
 .muestra-nota{margin:6px 0 0;font-size:13px;line-height:1.35}
 .muestra-nota b{color:var(--p-3)}
-.muestra-actos{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.muestra-actos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;scroll-margin:76px 0 84px}
+/* El patio: el lugar donde la mascota se para y hace lo que le pides. Mide lo que ella, con aire para sus saltos. */
+.muestra-patio{grid-column:1/-1;height:clamp(122px,34vw,190px);border:2px solid var(--linea);border-radius:10px;background:linear-gradient(transparent calc(100% - 26px),color-mix(in srgb,var(--linea) 42%,transparent) 0),radial-gradient(closest-side at 50% 78%,color-mix(in srgb,var(--linea) 38%,transparent),transparent),var(--hondo)}
 .muestra-actos[hidden]{display:none}
-.muestra-actos .boton{flex:1 1 104px}
+.muestra-actos .boton.chico{margin:0;min-width:0;min-height:34px;padding:4px 3px;border-width:1.5px;border-radius:8px;font-size:12px;line-height:1.1}
+.muestra-actos .boton[data-a="-"]{grid-column:span 2;color:var(--suave);font-weight:400}
+.gamer-cuarto{scroll-margin:84px 0 84px}
+@media (min-width:560px){.muestra-actos{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .muestra-ahora{margin:8px 0 0;font-size:13px;min-height:1.3em}
 .avatar-plano{display:contents}
 .avatar-prestado{position:relative;flex:0 1 44%;height:100%}

@@ -534,6 +534,8 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 /* Editor de avatar */
 .avatar-editor{position:fixed;inset:0;z-index:60;background:rgba(5,3,13,.82);display:flex;align-items:flex-end;justify-content:center;padding:10px}
 .avatar-panel{width:100%;max-width:520px;max-height:92vh;overflow:auto;margin:0}
+.avatar-panel .acciones{display:flex;flex-wrap:wrap;gap:8px}
+.vitrina-objeto{font-family:inherit}
 .avatar-vista{position:sticky;top:-14px;z-index:1;width:100%;height:clamp(150px,27vh,240px);margin:-4px 0 6px;padding-top:4px;background:color-mix(in srgb,var(--panel) 45%,var(--fondo));display:flex;justify-content:center;border-bottom:2px solid var(--linea)}
 .avatar-vista svg{width:auto;height:100%;aspect-ratio:6/7}
 .avatar-filas{display:grid;gap:10px}
