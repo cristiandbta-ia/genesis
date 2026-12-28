@@ -20,7 +20,7 @@
   Storage.prototype.getItem = (k) => (M.has(k) ? M.get(k) : null); Storage.prototype.setItem = (k, v) => { M.set(k, String(v)); }; Storage.prototype.removeItem = (k) => { M.delete(k); };
   if (!new URLSearchParams(location.search).get('u')) history.replaceState(null, '', '?u=ejemplo');
   const q = new URLSearchParams(location.search); const min = 60e3; const h = 60 * min; const d = 24 * h; const hace = (ms) => new Date(Date.now() - ms).toISOString();
-  const linea = { linea: { enLinea: true }, minutos: { visto: hace(12 * min) }, horas: { visto: hace(5 * h) }, dias: { visto: hace(2 * d) }, semanas: { visto: hace(16 * d) }, mes: { visto: hace(45 * d) }, oculta: { oculta: true } }[q.get('c') || 'linea'];
+  const linea = { linea: { enLinea: true }, minutos: { visto: hace(12 * min) }, horas: { visto: hace(5 * h) }, dias: { visto: hace(2 * d) }, semanas: { visto: hace(16 * d) }, mes: { visto: hace(45 * d) } }[q.get('c') || 'linea'];
   const cara = (i) => ({ cara: i * 2, cabello: i * 2 + 1, sombrero: i * 2, piel: i * 2, cabelloColor: i * 2 + 1, ropa: i + 1, cuello: i, sombreroColor: 3 + i, ropaColor: i, cuelloColor: 5, luz: i + 2 });
   const A = [['Ana', 12, 12 * min, { enLinea: true }, true, false], ['Beto', 7, 5 * h, { visto: hace(2 * h) }, true, false], ['Caro', 21, 2 * d, { visto: hace(d) }, true, true], ['Dani', 4, 16 * d, { visto: hace(9 * d) }, false, false]]
     .map(([n, nivel, ms, l, nuevo, sigo], i) => ({ id: `ejemplo-${i}`, nombre: `${n} de ejemplo`, nivel, avatar: cara(i), fecha: hace(ms), nuevo, sigo, linea: l }));
@@ -59,7 +59,7 @@
 </div>
 </header>
 <div style="max-width:900px;margin:0 auto;padding:0 12px"><section class="ejemplo"><p><strong>Página de ejemplo, con personas inventadas.</strong> Toca la campana de arriba para ver los avisos. Aquí abajo, cómo se ve la conexión en un perfil:</p>
-<nav class="ejemplo-estados" aria-label="Conexión de ejemplo"><a href="?u=ejemplo&amp;c=linea" data-c="linea">En línea</a><a href="?u=ejemplo&amp;c=minutos" data-c="minutos">12 minutos</a><a href="?u=ejemplo&amp;c=horas" data-c="horas">5 horas</a><a href="?u=ejemplo&amp;c=dias" data-c="dias">2 días</a><a href="?u=ejemplo&amp;c=semanas" data-c="semanas">2 semanas</a><a href="?u=ejemplo&amp;c=mes" data-c="mes">Más de un mes</a><a href="?u=ejemplo&amp;c=oculta" data-c="oculta">Oculta</a></nav></section>
+<nav class="ejemplo-estados" aria-label="Conexión de ejemplo"><a href="?u=ejemplo&amp;c=linea" data-c="linea">En línea</a><a href="?u=ejemplo&amp;c=minutos" data-c="minutos">12 minutos</a><a href="?u=ejemplo&amp;c=horas" data-c="horas">5 horas</a><a href="?u=ejemplo&amp;c=dias" data-c="dias">2 días</a><a href="?u=ejemplo&amp;c=semanas" data-c="semanas">2 semanas</a><a href="?u=ejemplo&amp;c=mes" data-c="mes">Más de un mes</a></nav></section>
 </div>
 <main id="jugador" aria-live="polite">
 <p class="sub">Cargando perfil…</p>

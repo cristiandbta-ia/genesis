@@ -7,9 +7,9 @@ export function hace(ms) {
   const d = Math.floor(h / 24); if (d < 7) return son(d, 'día', 'días');
   return d < 30 ? son(Math.floor(d / 7), 'semana', 'semanas') : 'hace más de un\u00a0mes';
 }
-// linea: { enLinea, visto } (con hora), { fecha } (cuentas de las que solo se sabe el día) u { oculta }. «» si no hay nada que decir.
+// linea: { enLinea, visto } (con hora) o { fecha } (cuentas de las que solo se sabe el día). «» si no hay nada que decir.
 export function textoConexion(linea, ahora = new Date()) {
-  if (!linea || linea.oculta) return '';
+  if (!linea) return '';
   if (linea.enLinea) return 'En línea';
   if (linea.visto && Number.isFinite(Date.parse(linea.visto))) return `Última conexión: ${hace(ahora - Date.parse(linea.visto))}`;
   if (!linea.fecha) return '';

@@ -4,7 +4,7 @@ import { vitrinaDe } from '../../comun/vitrina.js';
 import { armasDe, armaSiguiente } from '../../comun/armas.js';
 import { conColeccion } from './querencia.js';
 import { coleccionDe } from './coleccion.js';
-import { conexiones, diaDe, ultimaVez } from './avisos.js';
+import { conexiones, lineaDe } from './avisos.js';
 import { gruposPublicos, gruposDe } from './grupos.js';
 import { normalizarRedes } from '../../comun/redes.js';
 import { enlaceLectura, sb } from './supabase.js';
@@ -29,9 +29,9 @@ export async function perfilPublico(id, yo = null, admin = false) {
     .map((x) => ({ id: x.id, nombre: x.nombre, como: x.como, dificultad: x.dificultad }));
   const juegos = Object.entries(s.porJuego || {}).filter(([, v]) => v.partidas > 0).sort((a, b) => b[1].partidas - a[1].partidas).slice(0, 6)
     .map(([j, v]) => ({ id: j, juego: nombreJuego(j), partidas: v.partidas, mejor: v.mejor || 0, enLinea: MULTI.some((m) => m.id === j) }));
-  // Conexión: «En línea» o hace cuánto. Las cuentas de niño no la muestran, y nadie ve la de quien la ocultó.
+  // Conexión: «En línea» o hace cuánto. Las cuentas de niño no la muestran.
   const tabla = nino ? null : await conexiones([id]);
-  const linea = nino ? null : (tabla && tabla[id]) || ultimaVez(diaDe(s), prog && prog.actualizado);
+  const linea = nino ? null : lineaDe(id, prog && { ultimoDiaJuego: s.ultimoDiaJuego, ultimaVisita: s.ultimaVisita, actualizado: prog.actualizado }, tabla);
   // El juego que tiene abierto en este momento o, si no, el último que jugó.
   // Si su progreso es de antes de que se guardaran los últimos juegos, sale el que más juega.
   const ahorita = linea && linea.jugando;
@@ -43,7 +43,6 @@ export async function perfilPublico(id, yo = null, admin = false) {
     id, nombre: p.nombre_visible, nino, desde: p.creado, nivel: nivelDe(xp).nivel, rol: rolDe({ insignias: {}, cont: {}, ...s }), personaje: personajeDe(rolDe({ insignias: {}, cont: {}, ...s }), { insignias: {}, cont: {}, ...s }), titulo: t.titulo || null, elite: t.elite || null,
     partidas: s.partidas || 0, insignias: Object.keys(ins).length, mejorRacha: s.mejorRachaVisita || 0, logros, juegos, mio: yo === id, admin,
     avatar: s.avatar || null, ...vitrinaDe(conColeccion(s, await coleccionDe(id))), jugando: ultimo ? { id: ultimo, nombre: nombreJuego(ultimo), enLinea: MULTI.some((m) => m.id === ultimo), ahora: Boolean(ahorita) } : null, linea, actividad,
-    ...(yo === id && tabla ? { puedeOcultar: true } : {}),
     ...(yo === id ? { armas: armasDe(s).length, armaSiguiente: armaSiguiente(s) } : {}), // cuántas tienes y cuál sigue: solo lo ves tú
   };
   if (nino) return { ...base, intereses: [], bio: null, redes: [], fama: 0, productos: [], proyectos: [], publicaciones: [], fans: 0, siguiendo: 0, sigo: false };

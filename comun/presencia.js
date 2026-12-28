@@ -14,7 +14,7 @@ export async function pedirProgreso(cuerpo, ruta = '/api/progreso') {
 let ultima = 0; let guarda = true;
 async function avisar() {
   if (document.hidden || !cuenta.actual() || esNinos() || Date.now() - ultima < CADA / 2) return;
-  if (!guarda && ultima) return; // sin la tabla, basta con una vez por página
+  if (!guarda && ultima) return; // si no se pudo anotar, basta con una vez por página
   ultima = Date.now();
   try {
     const j = await pedirProgreso({ accion: 'aqui', desde: vistosAqui(), juego: (location.pathname.match(/^\/(?:juegos|multi)\/([a-z0-9-]+)/) || [])[1] }); if (!j.activo) return;

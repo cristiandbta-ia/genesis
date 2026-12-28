@@ -3,7 +3,6 @@
 //   GET ?social=<id>                    → amigos, fans, seguidos y (solo los tuyos) recientes
 //   GET ?avisos=1                       → tus seguidores nuevos y anteriores
 //   POST { accion: 'aqui', desde }      → «sigo aquí»: conexión y cuántos avisos nuevos hay
-//   POST { accion: 'avisos-vistos' }    → ya viste tus avisos · { accion: 'conexion', mostrar } → mostrar u ocultar tu conexión
 //   POST { accion: 'visita' }           → XP del día (se multiplica por la racha)
 //   POST { accion: 'actividad', que }   → insignias de actividad del salón (ver repeticiones, clips…)
 //   POST { accion: 'enlinea', datos }   → partida en línea terminada
@@ -16,7 +15,7 @@ import { sumarMonedas, pagarConDorada, aLaBolsa, cobrarMonedas, leerMonedas } fr
 import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
 import { socialDe, anotarPartida } from './_lib/amigos.js';
-import { aqui, avisosDe, marcarVistos, mostrarConexion } from './_lib/avisos.js';
+import { aqui, avisosDe } from './_lib/avisos.js';
 import { grupos } from './_lib/grupos.js';
 import { exportarCalabaza, conColeccion } from './_lib/querencia.js';
 import { coleccionDe } from './_lib/coleccion.js';
@@ -58,10 +57,10 @@ export default async function handler(req, res) {
   }
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
   // Conexión y avisos de seguidores.
-  if ((req.method === 'GET' && req.query && req.query.avisos) || (req.method === 'POST' && req.body && ['aqui', 'avisos-vistos', 'conexion'].includes(req.body.accion))) {
+  if ((req.method === 'GET' && req.query && req.query.avisos) || (req.method === 'POST' && req.body && req.body.accion === 'aqui')) {
     const b = req.body || {};
     try {
-      const r = req.method === 'GET' ? await avisosDe(u, req.query.desde) : b.accion === 'aqui' ? await aqui(u, b.desde, b.juego) : b.accion === 'conexion' ? await mostrarConexion(u, b.mostrar !== false) : await marcarVistos(u);
+      const r = req.method === 'GET' ? await avisosDe(u, req.query.desde) : await aqui(u, b.desde, b.juego);
       return res.status(200).json({ activo: true, ...r });
     } catch (_) { return res.status(200).json({ activo: false, error: b.accion === 'aqui' ? undefined : 'No se pudo. Inténtalo de nuevo.' }); }
   }

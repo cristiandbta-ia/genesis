@@ -61,7 +61,7 @@ async function abrir() {
     if (panel !== este) return;
     if (!j.activo || !j.avisos) throw new Error('Los avisos no están disponibles ahora.');
     cuerpo.textContent = ''; cuerpo.append(listaAvisos(j.avisos, { seguir: (id) => pedirProgreso({ accion: 'seguir', id, seguir: true }) }));
-    cifra(0); anunciados = 0; verAqui(); pedirProgreso({ accion: 'avisos-vistos' }).catch(() => {});
+    cifra(0); anunciados = 0; verAqui();
   } catch (err) { if (panel === este) { cuerpo.textContent = ''; cuerpo.append(el('p', { className: 'sub', role: 'status', textContent: err.message })); } }
 }
 

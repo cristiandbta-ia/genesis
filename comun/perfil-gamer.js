@@ -137,9 +137,9 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   const stats = el('div', { className: 'gamer-stats' },
     ...[[p.nivel, 'Nivel'], [p.insignias, 'Logros'], [p.mejorRacha, 'Racha'], ...(p.nino ? [] : [[p.fama, 'Fama'], [p.fans, p.fans === 1 ? 'Fan' : 'Fans', 'fans'], [p.siguiendo, 'Siguiendo', 'siguiendo']])].map(([n, t, lista]) => el(lista ? 'button' : 'div', lista ? { type: 'button', 'data-lista': lista } : t === 'Racha' ? { title: 'Mejor racha de días seguidos' } : {}, el('b', { textContent: Number(n || 0).toLocaleString('es-MX') }), el('span', { textContent: t })))); // Fans y Siguiendo abren su lista (comun/amigos.js)
   const jugando = p.jugando && juegoDe(p.jugando.id);
-  // «En línea» o hace cuánto, junto al nombre. En tu perfil siempre estás en línea, salvo que lo ocultes.
-  const linea = p.linea && p.linea.oculta ? p.linea : mia && !p.nino ? { enLinea: true } : p.linea; const enLinea = Boolean(linea && linea.enLinea);
-  const conexion = textoConexion(linea) || (mia && linea && linea.oculta ? 'Tu conexión está oculta' : '');
+  // «En línea» o hace cuánto, junto al nombre. En tu perfil siempre estás en línea.
+  const linea = mia && !p.nino ? { enLinea: true } : p.linea; const enLinea = Boolean(linea && linea.enLinea);
+  const conexion = textoConexion(linea);
   const estado = conexion ? el('p', { className: `gamer-estado${enLinea ? ' activo' : ''}` }, el('span', { className: 'punto', 'aria-hidden': 'true' }), el('span', { textContent: conexion })) : null;
   const nombre = el('h1', { className: 'gamer-nombre', textContent: p.nombre }); // un nombre largo se achica para caber en un renglón (--n)
   const larga = p.bio && p.bio.length > 34; // una frase larga pasa a su propio renglón, debajo de las cifras

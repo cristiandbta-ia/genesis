@@ -12,7 +12,7 @@ assert.equal(textoConexion({ enLinea: true, visto: ahora.toISOString() }, ahora)
 assert.equal(n(textoConexion({ visto: new Date(ahora - 5 * H).toISOString() }, ahora)), 'Última conexión: hace 5 horas');
 assert.equal(n(textoConexion({ fecha: '2026-12-28' }, ahora)), 'Última conexión: hoy');
 assert.equal(n(textoConexion({ fecha: '2026-12-26' }, ahora)), 'Última conexión: hace 2 días');
-for (const nada of [null, undefined, {}, { oculta: true, visto: 'x' }, { visto: 'no' }]) assert.equal(textoConexion(nada, ahora), '');
+for (const nada of [null, undefined, {}, { visto: 'no' }]) assert.equal(textoConexion(nada, ahora), '');
 
 // Servidor.
 const id = (k) => `${String(k).repeat(8)}-1111-1111-1111-111111111111`; const [YO, BETO, CARO, NINO] = [1, 2, 3, 4].map(id);
@@ -27,7 +27,7 @@ const resp = (e, x) => ({ ok: e < 400, status: e, text: async () => (x === undef
 globalThis.fetch = async (url, op = {}) => {
   const u = new URL(url); const tabla = u.pathname.split('/').pop(); const m = op.method || 'GET';
   if (tabla === 'presencia' && !conTabla) return resp(404, { code: 'PGRST205' });
-  if (m === 'POST') { const f = JSON.parse(op.body); escrituras.push([tabla, f]); let y = T[tabla].find((x) => x.usuario_id === f.usuario_id); if (!y) T[tabla].push(y = { avisos_vistos: null, oculta: false }); Object.assign(y, f); return resp(201, [y]); }
+  if (m === 'POST') { const f = JSON.parse(op.body); escrituras.push([tabla, f]); let y = T[tabla].find((x) => x.usuario_id === f.usuario_id); if (!y) T[tabla].push(y = {}); Object.assign(y, f); return resp(201, [y]); }
   if (!T[tabla]) return resp(200, []);
   let r = T[tabla].filter((f) => [...u.searchParams].every(([k, v]) => {
     if (['select', 'order', 'limit'].includes(k)) return true; const p = v.indexOf('.'); const [o, x] = [v.slice(0, p), v.slice(p + 1)];
@@ -36,7 +36,7 @@ globalThis.fetch = async (url, op = {}) => {
   if (u.searchParams.get('order')) r = [...r].sort((a, b) => (a.creado < b.creado ? 1 : -1));
   return resp(200, r.map((f) => Object.fromEntries(u.searchParams.get('select').split(',').map((c) => { const [a, camino] = c.includes(':') ? c.split(':') : [c, c]; const q = camino.split(/->>?/); return [a, q.length > 1 ? (f[q[0]] || {})[q[1]] ?? null : f[camino] ?? undefined]; }))));
 };
-const { aqui, avisosDe, marcarVistos, mostrarConexion, conexiones, ultimaVez } = await import('../api/_lib/avisos.js');
+const { aqui, avisosDe, conexiones, lineaDe, ultimaVez } = await import('../api/_lib/avisos.js');
 
 // Sin la tabla no se guarda nada y todo sigue: nuevos, los de la última semana o desde la marca del teléfono.
 assert.deepEqual(await aqui({ id: YO }), { nuevos: 2, guarda: false });
@@ -46,29 +46,30 @@ assert.deepEqual(r.avisos.map((x) => [x.nombre, x.nuevo, x.sigo]), [['Beto', tru
 assert.equal(r.avisos[0].linea.visto, antes(3 * D), 'la hora vale: es del mismo día en que jugó');
 assert.deepEqual(r.avisos[1].linea, { fecha: dia(antes(5 * D)) }, 'solo el día: esa hora la movió otra persona');
 assert.ok(!JSON.stringify(r).includes('secreto'));
-assert.deepEqual([await marcarVistos({ id: YO }), escrituras.length], [{ guarda: false }, 0]);
-await assert.rejects(mostrarConexion({ id: YO }, false));
+assert.equal(escrituras.length, 0);
 assert.equal(ultimaVez(null, antes(0)), null);
 
 // Con la tabla.
 conTabla = true;
 assert.deepEqual(await aqui({ id: YO }), { nuevos: 2, guarda: true });
-await marcarVistos({ id: YO }); assert.equal((await aqui({ id: YO })).nuevos, 0);
-assert.deepEqual((await avisosDe({ id: YO })).avisos.map((x) => x.nuevo), [false, false]);
+assert.deepEqual(Object.keys(escrituras[0][1]).sort(), ['jugando', 'usuario_id', 'visto'], 'solo guarda cuándo y en qué juego');
 await aqui({ id: BETO }); assert.equal((await avisosDe({ id: YO })).avisos[0].linea.enLinea, true);
 T.presencia.find((x) => x.usuario_id === BETO).visto = antes(6 * M); assert.equal((await conexiones([BETO]))[BETO].enLinea, false);
-await mostrarConexion({ id: BETO }, false); r = await avisosDe({ id: YO }); assert.deepEqual(r.avisos[0].linea, { oculta: true }, 'oculta: ni la hora ni el día');
-await aqui({ id: BETO }); assert.equal(T.presencia.find((x) => x.usuario_id === BETO).oculta, true, 'seguir conectado no la vuelve a mostrar');
+assert.equal((await avisosDe({ id: YO })).avisos[0].linea.visto, antes(6 * M));
+// Si guardó algo después de su última conexión anotada, cuenta lo más reciente; una hora que movió otra persona no.
+const vieja = { x: { enLinea: false, visto: antes(9 * D) } }; const hizo = (ms, act = ms) => ({ ultimoDiaJuego: dia(antes(ms)), actualizado: antes(act) });
+assert.equal(lineaDe('x', hizo(3 * D), vieja).visto, antes(3 * D)); assert.deepEqual(lineaDe('x', hizo(3 * D, 0), vieja), { fecha: dia(antes(3 * D)) });
+assert.equal(lineaDe('x', hizo(20 * D, 0), vieja).visto, antes(9 * D)); assert.equal(lineaDe('x', null, vieja).visto, antes(9 * D)); assert.ok(lineaDe('x', hizo(0), { x: { enLinea: true } }).enLinea);
 // El juego abierto solo sale en línea, y solo si existe.
 await aqui({ id: CARO }, null, 'salto'); assert.equal((await conexiones([CARO]))[CARO].jugando, 'salto'); assert.ok(!('jugando' in (await conexiones([CARO], Date.now() + H))[CARO]));
 await aqui({ id: CARO }, null, '<script>'); assert.ok(!('jugando' in (await conexiones([CARO]))[CARO]));
 // Perfil público.
 const { perfilPublico } = await import('../api/_lib/publico.js');
 let p = await perfilPublico(CARO, YO); assert.deepEqual([p.linea.enLinea, p.jugando], [true, null]);
-await aqui({ id: CARO }, null, 'salto'); p = await perfilPublico(CARO, YO); assert.ok(p.jugando.id === 'salto' && p.jugando.ahora && !p.puedeOcultar && p.sigo);
-p = await perfilPublico(BETO, YO); assert.deepEqual(p.linea, { oculta: true }); assert.ok(!JSON.stringify(p).includes(dia(antes(3 * D))), 'oculta: el día no sale por ningún lado');
-assert.ok((await perfilPublico(BETO, BETO)).puedeOcultar); p = await perfilPublico(NINO, YO); assert.ok(p.nino && p.linea === null);
-conTabla = false; p = await perfilPublico(CARO, CARO); assert.deepEqual([p.linea, 'puedeOcultar' in p], [{ fecha: dia(antes(5 * D)) }, false]); conTabla = true;
+await aqui({ id: CARO }, null, 'salto'); p = await perfilPublico(CARO, YO); assert.ok(p.jugando.id === 'salto' && p.jugando.ahora && p.sigo);
+p = await perfilPublico(BETO, YO); assert.equal(p.linea.visto, antes(6 * M));
+p = await perfilPublico(NINO, YO); assert.ok(p.nino && p.linea === null);
+conTabla = false; p = await perfilPublico(CARO, CARO); assert.deepEqual(p.linea, { fecha: dia(antes(5 * D)) }); conTabla = true;
 // Las cuentas de niño ni avisan ni guardan su conexión.
-const cuantas = escrituras.length; assert.deepEqual([await aqui({ id: NINO }), await avisosDe({ id: NINO }), await mostrarConexion({ id: NINO }, true)].map((x) => x.guarda), [false, false, false]); assert.equal(escrituras.length, cuantas);
+const cuantas = escrituras.length; assert.equal((await aqui({ id: NINO }, null, 'salto')).guarda, false); assert.deepEqual((await avisosDe({ id: NINO })).avisos, []); assert.equal(escrituras.length, cuantas);
 console.log('Avisos y conexión: todo bien');

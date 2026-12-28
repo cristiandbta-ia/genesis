@@ -145,7 +145,6 @@ function botonEditar(p) {
     if (document.querySelector('.perfil-editar')) return;
     const bio = el('input', { maxLength: 160, value: p.bio || '', placeholder: 'Tu frase favorita' });
     const cajas = INTERESES.map(([k, x]) => { const i = el('input', { type: 'checkbox', value: k, checked: p.intereses.includes(k) }); return [i, el('label', { className: 'casilla' }, i, ` ${x}`)]; });
-    const seVe = !(p.linea && p.linea.oculta); const conexion = el('input', { type: 'checkbox', checked: seVe });
     const av = el('p', { className: 'sub', role: 'status' });
     const redes = Array.from({ length: MAX_REDES }, (_, k) => el('input', { type: 'text', inputMode: 'url', autocapitalize: 'off', maxLength: 200, value: (p.redes || [])[k] || '', placeholder: k ? 'Otro enlace (opcional)' : 'https://www.youtube.com/@tucanal', 'aria-label': `Red social ${k + 1}` }));
     const f = el('form', { className: 'formulario perfil-editar' },
@@ -153,14 +152,13 @@ function botonEditar(p) {
       p.nino ? null : el('p', { className: 'sub', textContent: 'Tus redes sociales, si quieres mostrarlas (hasta 5 enlaces)' }),
       p.nino ? null : el('div', { className: 'perfil-redes' }, ...redes),
       el('p', { className: 'sub', textContent: 'Tus intereses (hasta 6)' }), el('div', { className: 'perfil-casillas' }, ...cajas.map(([, l]) => l)),
-      p.puedeOcultar ? el('label', { className: 'casilla' }, conexion, ' Mostrar cuándo estoy en línea') : null,
       el('button', { type: 'submit', className: 'boton', textContent: 'Guardar' }), av);
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const elegidos = cajas.filter(([i]) => i.checked).map(([i]) => i.value);
       if (elegidos.length > 6) { av.textContent = 'Elige hasta 6.'; return; }
       av.textContent = 'Guardando…';
-      try { await api({ accion: 'perfil-editar', intereses: elegidos, ...(p.nino ? {} : { bio: bio.value, redes: redes.map((i) => i.value) }) }); if (p.puedeOcultar && conexion.checked !== seVe) await api({ accion: 'conexion', mostrar: conexion.checked }); await cargar(); } catch (err) { av.textContent = err.message; }
+      try { await api({ accion: 'perfil-editar', intereses: elegidos, ...(p.nino ? {} : { bio: bio.value, redes: redes.map((i) => i.value) }) }); await cargar(); } catch (err) { av.textContent = err.message; }
     });
     // Justo debajo de los botones, a la vista (antes quedaba al final de la tarjeta y no se veía).
     (b.parentElement || b).after(f);

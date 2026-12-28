@@ -1,6 +1,6 @@
 // Conexión («En línea» o última conexión) y avisos de seguidores nuevos.
-// Los avisos salen de la tabla seguidores: no se guardan aparte. La conexión y hasta dónde viste tus avisos viven en
-// «presencia» (supabase/presencia.sql). Sin esa tabla nada se rompe: la conexión sale por día y lo visto lo recuerda el teléfono.
+// Los avisos salen de la tabla seguidores: no se guardan aparte; hasta dónde los viste lo recuerda el teléfono.
+// La conexión vive en «presencia» (supabase/presencia.sql) y es visible siempre: no se puede ocultar.
 // Las cuentas de niño no tienen avisos ni muestran su conexión.
 import { sb } from './supabase.js';
 import { nivelDe } from '../../comun/progreso.js';
@@ -8,18 +8,22 @@ import { JUEGOS } from '../../juegos/catalogo.js';
 import { MULTI } from '../../multi/catalogo.js';
 
 export const PERSONA = 'usuario_id,xp,actualizado,avatar:estado->avatar,ultimoDiaJuego:estado->>ultimoDiaJuego,ultimaVisita:estado->>ultimaVisita';
-export const lineaDe = (id, s, tabla) => (tabla && tabla[id]) || (s ? ultimaVez(diaDe(s), s.actualizado) : null);
+// Lo más reciente entre su conexión y lo último que guardó (puede haber jugado donde aún no se anota la conexión).
+export function lineaDe(id, s, tabla) {
+  const a = tabla && tabla[id]; const b = s ? ultimaVez(diaDe(s), s.actualizado) : null;
+  if (!a || !b || a.enLinea) return a || b;
+  return (b.visto ? Date.parse(b.visto) > Date.parse(a.visto) : b.fecha > diaMexico(a.visto)) ? b : a;
+}
 export const EN_LINEA = 5 * 60e3; // el teléfono avisa cada 2 minutos
 const TOPE = 30; const SIN_MARCA = 7 * 864e5; // la primera vez, cuentan como nuevos los de la última semana
 const fechaValida = (x) => { const t = Date.parse(x || ''); return Number.isFinite(t) && t <= Date.now() + 60e3 ? new Date(t).toISOString() : null; };
 
-// { id: { enLinea, visto } | { oculta: true } }, o null si la tabla aún no existe.
+// { id: { enLinea, visto, jugando } }, o null si no se pudo leer.
 export async function conexiones(ids, ahora = Date.now()) {
   if (!ids.length) return {};
   try {
-    const filas = await sb(`presencia?select=usuario_id,visto,oculta,jugando&usuario_id=in.(${ids.join(',')})`);
+    const filas = await sb(`presencia?select=usuario_id,visto,jugando&usuario_id=in.(${ids.join(',')})`);
     return Object.fromEntries(filas.map((f) => {
-      if (f.oculta) return [f.usuario_id, { oculta: true }];
       const enLinea = ahora - Date.parse(f.visto) < EN_LINEA;
       return [f.usuario_id, { enLinea, visto: f.visto, ...(enLinea && f.jugando ? { jugando: f.jugando } : {}) }];
     }));
@@ -34,26 +38,24 @@ export function ultimaVez(dia, actualizado) {
 }
 export const diaDe = (s) => [s.ultimoDiaJuego, s.ultimaVisita].filter(Boolean).sort().pop() || null;
 const juegoValido = (j) => ([...JUEGOS, ...MULTI].some((x) => x.id === j) ? j : null);
-const guardar = (fila) => sb('presencia?on_conflict=usuario_id&select=avisos_vistos,oculta', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' }, body: JSON.stringify(fila) });
+const guardar = (fila) => sb('presencia?on_conflict=usuario_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(fila) });
 const esNino = async (id) => { const [p] = await sb(`perfiles?select=tipo&id=eq.${id}`); return !p || p.tipo === 'nino'; };
-const marcaDe = (deLaTabla, delTelefono) => deLaTabla || fechaValida(delTelefono) || new Date(Date.now() - SIN_MARCA).toISOString();
+const marcaDe = (delTelefono) => fechaValida(delTelefono) || new Date(Date.now() - SIN_MARCA).toISOString();
 
 // «Sigo aquí»: anota la conexión y dice cuántos seguidores nuevos hay desde que viste tus avisos.
 export async function aqui(u, desde, juego) {
   if (await esNino(u.id)) return { nuevos: 0, guarda: false };
-  let fila = null; let guarda = true;
-  try { [fila] = await guardar({ usuario_id: u.id, visto: new Date().toISOString(), jugando: juegoValido(juego) }); } catch (_) { guarda = false; }
-  const nuevos = await sb(`seguidores?select=seguidor&seguido=eq.${u.id}&creado=gt.${encodeURIComponent(marcaDe(fila && fila.avisos_vistos, desde))}&limit=100`);
+  let guarda = true;
+  try { await guardar({ usuario_id: u.id, visto: new Date().toISOString(), jugando: juegoValido(juego) }); } catch (_) { guarda = false; }
+  const nuevos = await sb(`seguidores?select=seguidor&seguido=eq.${u.id}&creado=gt.${encodeURIComponent(marcaDe(desde))}&limit=100`);
   return { nuevos: nuevos.length, guarda };
 }
 
 export async function avisosDe(u, desde) {
-  if (await esNino(u.id)) return { avisos: [], guarda: false };
-  let fila = null; let guarda = true;
-  try { [fila] = await sb(`presencia?select=avisos_vistos&usuario_id=eq.${u.id}`); } catch (_) { guarda = false; }
-  const marca = Date.parse(marcaDe(fila && fila.avisos_vistos, desde));
+  if (await esNino(u.id)) return { avisos: [] };
+  const marca = Date.parse(marcaDe(desde));
   const mios = await sb(`seguidores?select=seguidor,creado&seguido=eq.${u.id}&order=creado.desc&limit=${TOPE}`);
-  if (!mios.length) return { avisos: [], guarda };
+  if (!mios.length) return { avisos: [] };
   const ids = mios.map((x) => x.seguidor); const en = `in.(${ids.join(',')})`;
   const [perfiles, progreso, sigo, linea] = await Promise.all([
     sb(`perfiles?select=id,nombre_visible,tipo&id=${en}`), sb(`progreso?select=${PERSONA}&usuario_id=${en}`),
@@ -64,15 +66,5 @@ export async function avisosDe(u, desde) {
     const s = progreso.find((y) => y.usuario_id === x.seguidor);
     return { id: x.seguidor, nombre: p.nombre_visible, nivel: nivelDe(s ? s.xp : 0).nivel, avatar: (s && s.avatar) || null, fecha: x.creado, nuevo: Date.parse(x.creado) > marca, sigo: sigo.some((y) => y.seguido === x.seguidor), linea: lineaDe(x.seguidor, s, linea) };
   }).filter(Boolean);
-  return { avisos, guarda };
-}
-
-export async function marcarVistos(u) {
-  if (await esNino(u.id)) return { guarda: false };
-  const ahora = new Date().toISOString();
-  try { await guardar({ usuario_id: u.id, visto: ahora, avisos_vistos: ahora }); return { guarda: true }; } catch (_) { return { guarda: false }; }
-}
-export async function mostrarConexion(u, mostrar) {
-  if (await esNino(u.id)) return { guarda: false };
-  await guardar({ usuario_id: u.id, visto: new Date().toISOString(), oculta: !mostrar }); return { guarda: true };
+  return { avisos };
 }
