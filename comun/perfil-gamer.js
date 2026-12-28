@@ -7,6 +7,8 @@ import { COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { portadaJuego } from './arte.js';
 import { avatarSVG } from './avatar.js';
 import { dibujoObjeto } from './dibujo-objeto.js';
+import { nombreRareza, NIVEL_MAX } from './armas.js';
+import { armaSVG } from './armas-dibujo.js';
 import { abrirEditorAvatar, abrirEditorVitrina, guardarAvatar } from './avatar-editor.js';
 import { ranuras } from './ranuras.js';
 import { iconoPerfil } from './iconos-perfil.js';
@@ -25,7 +27,7 @@ const svg = (html, clase) => { const s = el('span', { className: clase }); s.inn
 
 // La escena de otra persona: repisa de 6 lugares a la izquierda, avatar al centro y el arma a la derecha, sin caja de fondo.
 // En tu perfil el avatar comparte la escena con sus ranuras; el arma y la mascota tienen su ficha, y la repisa, su renglón.
-// Los objetos se ganan en los juegos; aún no hay armas. El hueco del arma es vertical, con la punta hacia arriba.
+// Los objetos y las armas se ganan en los juegos. El hueco del arma es vertical, con la punta hacia arriba.
 const ESPADA = '<svg viewBox="0 0 54 168" aria-hidden="true"><path d="M27 3 L36 20 V114 H18 V20 Z"/><path d="M3 114 Q27 106 51 114 L48 124 Q27 118 6 124 Z"/><path d="M23 123 H31 V149 H23 Z"/><circle cx="27" cy="157" r="8"/></svg>';
 // Destellos en píxeles alrededor del avatar: cruz grande dorada o jade y punto chico.
 const cruz = (x, y, c) => `<path d="M${x + 2} ${y}h2v2h2v2h-2v2h-2v-2h-2v-2h2z" fill="var(${c})"/>`;
@@ -56,11 +58,13 @@ const vitrina = (p, editable = false, prueba = null) => {
       return el('span', { className: `gamer-hueco${o ? ' lleno' : ''}`, title: o?.descripcion || o?.nombre || 'Lugar vacío', textContent: o?.icono || '' });
     }));
   const arma = el('div', { className: `gamer-arma ${p.arma ? 'lleno' : 'vacia'}`, title: p.arma ? p.arma.descripcion || p.arma.nombre || 'Arma' : 'Aquí irá tu arma cuando consigas una' });
-  if (p.arma && p.arma.icono && !p.arma.dibujo) arma.append(el('span', { className: 'icono', textContent: p.arma.icono }));
-  else arma.innerHTML = p.arma && p.arma.dibujo ? dibujoObjeto(p.arma.dibujo, 160) : ESPADA;
+  const plana = p.arma && armaSVG(p.arma.id, p.arma.nivel); // un arma más nueva que esta página no tiene dibujo aquí: sale su ícono
+  if (p.arma && !plana) arma.append(el('span', { className: 'icono', textContent: p.arma.icono || '⚔️' })); else arma.innerHTML = plana || ESPADA;
+  const datosArma = p.arma ? [nombreRareza(p.arma.rareza), p.arma.nivel ? `Nivel ${p.arma.nivel} de ${NIVEL_MAX}` : ''].filter(Boolean) : [];
   const figura = svg(avatarSVG(p.avatar, p.id), 'gamer-avatar');
   if (!editable) {
-    const caja = el('div', { className: 'gamer-vitrina' }, el('div', { className: 'gamer-cuarto' }, repisa, svg(DESTELLOS, 'gamer-destellos'), figura, arma));
+    const lugar = p.arma ? el('div', { className: 'gamer-arma-suya' }, arma, el('strong', { textContent: p.arma.nombre }), ...datosArma.map((t, i) => el('span', { textContent: i ? t.replace(/ de \d$/, '') : t }))) : arma;
+    const caja = el('div', { className: 'gamer-vitrina' }, el('div', { className: 'gamer-cuarto' }, repisa, svg(DESTELLOS, 'gamer-destellos'), figura, lugar));
     poner3D(caja, p, false); return caja;
   }
   // En tu perfil, cada cosa tiene su botón para cambiarla.
@@ -68,9 +72,9 @@ const vitrina = (p, editable = false, prueba = null) => {
     const b = el('button', { type: 'button', className: `boton secundario ${clase}` });
     b.innerHTML = icono; b.append(el('span', { textContent: texto })); b.addEventListener('click', alTocar); return b;
   };
-  const editar = (tipo) => () => abrirEditorVitrina(tipo, (v) => {
+  const editar = (tipo) => () => abrirEditorVitrina(tipo, (v, deprueba) => {
     p.decoracion = v.decoracion; p.arma = v.arma;
-    const vieja = document.querySelector('.gamer-vitrina'); if (vieja) vieja.replaceWith(vitrina(p, editable, pies.contains(guardar) ? puesto.cfg : null));
+    const vieja = document.querySelector('.gamer-vitrina'); if (vieja) { const nueva = vitrina(p, editable, pies.contains(guardar) ? puesto.cfg : null); vieja.replaceWith(nueva); if (deprueba) nueva.querySelector('.gamer-equipo').after(el('p', { className: 'sub gamer-aviso', role: 'status', textContent: 'Vista previa: la ves aquí, pero no se guarda en tu cuenta.' })); }
   });
   const planos = (cfg) => document.querySelectorAll('.gamer-avatar').forEach((x) => { x.innerHTML = avatarSVG(cfg, p.id); });
   // Probar una pieza en las ranuras: el botón de abajo se vuelve «Guardar» o «Dejar como estaba».
@@ -88,11 +92,12 @@ const vitrina = (p, editable = false, prueba = null) => {
     guardar.disabled = true; aviso.textContent = 'Guardando…';
     try { listo(await guardarAvatar(puesto.cfg)); aviso.textContent = 'Listo, ya es tu avatar.'; } catch (err) { aviso.textContent = err.message; guardar.disabled = false; }
   });
-  // Arma y mascota: sin 3D dicen que el lugar está vacío; con 3D, comun/perfil3d/escena.js pone ahí la muestra.
+  // Arma: la que llevas o, si no tienes, cómo ganar la siguiente. Mascota: con 3D, comun/perfil3d/escena.js pone ahí la muestra.
+  const sigue = p.armaSiguiente, sinArma = p.armas ? 'Elige una en «Mis armas»' : sigue ? `${sigue.nombre}: ${sigue.como} Llevas ${sigue.llevas}.` : 'Todavía no tienes';
   arma.classList.add('equipo-ico');
   const parte = (id, titulo, ico, nombre, nota, lleno, ...mas) => { const c = el('div', { className: 'equipo-parte' }, el('h3', { textContent: titulo }), el('div', { className: `equipo-base${lleno ? ' lleno' : ''}` }, ico, el('div', {}, el('strong', { textContent: nombre }), el('span', { className: 'sub', textContent: nota }))), ...mas); c.dataset.parte = id; return c; };
   const equipo = el('div', { className: 'gamer-equipo marco-g' }, el('div', { className: 'equipo-dos' },
-    parte('arma', 'ARMA EQUIPADA', arma, p.arma ? p.arma.nombre || 'Tu arma' : 'Sin arma', p.arma ? p.arma.descripcion || '' : 'Todavía no se consiguen', Boolean(p.arma), boton(ESPADA_ICONO, 'Mis armas', editar('arma'), 'chico')),
+    parte('arma', 'ARMA EQUIPADA', arma, p.arma ? p.arma.nombre || 'Tu arma' : 'Sin arma', datosArma.length ? datosArma.join(' · ') : p.arma ? p.arma.descripcion || '' : sinArma, Boolean(p.arma), boton(ESPADA_ICONO, 'Mis armas', editar('arma'), 'chico')),
     parte('mascota', 'MASCOTA ACTIVA', svg(HUELLA, 'equipo-ico vacia'), 'Sin mascota', 'Muy pronto', false)));
   repisa.classList.add('fila');
   const caja = el('div', { className: 'gamer-vitrina' },
@@ -117,7 +122,7 @@ function poner3D(caja, p, mia, puesto = () => p.avatar) {
   const ojo = new IntersectionObserver((v) => {
     if (!v.some((x) => x.isIntersecting)) return;
     ojo.disconnect();
-    import('./perfil3d/escena.js').then(async (m) => { const antes = puesto(); const x = await m.montar(caja, { avatar: antes, id: p.id, propio: mia }); viva = x; if (x && puesto() !== antes) x.viste(puesto(), p.id); }).catch(() => {});
+    import('./perfil3d/escena.js').then(async (m) => { const antes = puesto(); const x = await m.montar(caja, { avatar: antes, id: p.id, propio: mia, arma: p.arma }); viva = x; if (x && puesto() !== antes) x.viste(puesto(), p.id); }).catch(() => {});
   });
   ojo.observe(caja);
 }

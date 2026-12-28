@@ -146,6 +146,15 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .equipo-parte .sub{display:block;margin-top:3px;font-size:13px;line-height:1.25}
 .equipo-ico,.equipo-fic canvas{display:grid;place-items:center;width:100%;height:auto;aspect-ratio:1;border:2px solid var(--linea);border-radius:10px;background:var(--hondo);overflow:hidden}
 .equipo-ico svg{width:78%;height:78%}
+.equipo-ico.lleno{position:relative}
+.equipo-ico.lleno svg.arma-plana{width:112%;height:112%;transform:rotate(41deg)}
+.equipo-ico.lleno canvas{position:absolute;inset:0;display:none;width:100%;height:100%}
+.con-3d~.gamer-equipo .equipo-ico canvas{display:block}
+.con-3d~.gamer-equipo .equipo-ico:has(canvas) svg{visibility:hidden}
+/* El arma de otra persona: su dibujo y, debajo, nombre, rareza y nivel. */
+.gamer-arma-suya{display:grid;justify-items:center;gap:1px;width:100%;text-align:center;font-size:clamp(11px,3vw,13px);line-height:1.2;color:var(--suave)}
+.gamer-arma-suya .gamer-arma{height:calc(var(--v)*.35);margin-bottom:4px}
+.gamer-arma-suya strong{color:var(--tinta);font-weight:600}
 .equipo-ico.vacia svg{fill:color-mix(in srgb,var(--suave) 9%,transparent);stroke:color-mix(in srgb,var(--suave) 50%,transparent);stroke-width:1.6;stroke-dasharray:4 3}
 /* Tu repisa, en un solo renglón. */
 .gamer-repisa.fila{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -193,7 +202,7 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .cara-mini{display:block;width:48px;height:48px;border:1px solid var(--linea);border-radius:11px;background:var(--hondo);overflow:hidden}
 .cara-mini svg{display:block;width:62px;height:72px;margin:-1px 0 0 -8px}
 
-/* Perfil en 3D (comun/perfil3d): tu avatar de cuerpo entero sobre su escena y la muestra de arma y mascota. Sin 3D no cambia nada. */
+/* Perfil en 3D (comun/perfil3d): tu avatar de cuerpo entero sobre su escena con su arma, y la mascota de muestra. Sin 3D no cambia nada. */
 .hogar-3d{position:relative;isolation:isolate}
 main.hogar-3d,main:has(.hogar-3d){overflow-x:clip}
 .con-3d .gamer-avatar svg{opacity:0}
@@ -204,9 +213,7 @@ main.hogar-3d,main:has(.hogar-3d){overflow-x:clip}
 .estrella-3d{width:28px;height:28px}
 .efecto-3d{z-index:4;font:400 15px/1 Silkscreen,monospace;color:#D9C8F5}
 .efecto-3d svg,.estrella-3d svg{display:block}
-.muestra-arma,.muestra-pet{display:grid;gap:8px;align-content:start}
-.muestra-ejemplo{margin:0;font-size:13px;line-height:1.35;color:var(--suave)}
-.muestra-ejemplo span{padding:0 5px;border:1px dashed var(--p-3);border-radius:5px;color:var(--p-3);font-size:11.5px}
+.muestra-pet{display:grid;gap:8px;align-content:start}
 .muestra-actos .boton{margin:0;min-height:40px}
 .muestra-nota{margin:6px 0 0;font-size:13px;line-height:1.35}
 .muestra-nota b{color:var(--p-3)}
