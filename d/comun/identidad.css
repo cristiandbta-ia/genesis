@@ -238,13 +238,14 @@ main.hogar-3d,main:has(.hogar-3d){overflow-x:clip}
 .avatar-prestado{position:relative;flex:0 1 44%;height:100%}
 
 /* Avisos: campana en la barra, su lista y la conexión («En línea» o última conexión). */
+.barra:has(.campana){position:relative}
 .barra:has(.campana) .hud{max-width:calc(100% - 116px)}
 .campana{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0 -4px 0 0;padding:0;border:1px solid var(--linea);border-radius:10px;background:var(--hondo);color:var(--tinta);cursor:pointer}
 .campana svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .campana:hover,.campana[aria-expanded=true]{border-color:var(--p-2);color:var(--p-2)}
 .campana b{position:absolute;top:-7px;right:-7px;min-width:21px;height:21px;padding:0 5px;border:2px solid var(--fondo);border-radius:11px;background:var(--p-1);color:var(--p-1t);font:700 12px/17px var(--texto);text-align:center}
 .campana b[hidden]{display:none}
-.avisos-panel{position:absolute;z-index:40;right:max(12px,calc(50% - 440px));width:min(420px,calc(100% - 24px));max-height:min(76vh,640px);margin-top:8px;padding:14px;overflow:auto;overscroll-behavior:contain;border:2px solid var(--linea);border-radius:14px;background:var(--fondo);box-shadow:0 14px 40px rgba(0,0,0,.55);box-sizing:border-box}
+.avisos-panel{position:absolute;z-index:40;top:calc(100% + 8px);right:12px;width:min(420px,calc(100% - 24px));max-height:min(76vh,640px);padding:14px;overflow:auto;overscroll-behavior:contain;border:2px solid var(--linea);border-radius:14px;background:var(--fondo);box-shadow:0 14px 40px rgba(0,0,0,.55);box-sizing:border-box}
 .avisos-titulo{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.avisos-titulo .etiqueta{margin:0}
 .avisos-cerrar{width:40px;height:40px;margin:-8px -8px -8px 0;padding:0;border:0;background:none;color:var(--suave);font:400 28px/1 var(--texto);cursor:pointer}
 .avisos-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}

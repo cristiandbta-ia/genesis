@@ -53,7 +53,7 @@ async function abrir() {
   const cuerpo = el('div', {}, el('p', { className: 'sub', role: 'status', textContent: 'Cargando avisos…' }));
   const x = el('button', { type: 'button', className: 'avisos-cerrar', textContent: '×', 'aria-label': 'Cerrar avisos' }); x.addEventListener('click', () => cerrar());
   panel = el('section', { className: 'avisos-panel', id: 'avisos-panel', role: 'dialog', 'aria-label': 'Avisos' }, el('div', { className: 'avisos-titulo' }, el('h2', { className: 'etiqueta', textContent: 'AVISOS' }), x), cuerpo);
-  boton.closest('.barra').after(panel); boton.setAttribute('aria-expanded', 'true');
+  boton.closest('.barra').append(panel); boton.setAttribute('aria-expanded', 'true');
   document.addEventListener('click', fuera, true); document.addEventListener('keydown', tecla); x.focus({ preventScroll: true });
   const este = panel; const desde = vistosAqui();
   try {
