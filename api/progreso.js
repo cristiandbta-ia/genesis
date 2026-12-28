@@ -7,6 +7,7 @@
 //   POST { accion: 'visita' }           → XP del día (se multiplica por la racha)
 //   POST { accion: 'actividad', que }   → insignias de actividad del salón (ver repeticiones, clips…)
 //   POST { accion: 'enlinea', datos }   → partida en línea terminada
+//   POST { accion: 'hype', juego, dar } → Hype gratis a un juego de «Muy pronto»: te avisa cuando sale completo
 //   POST { accion: 'unir', invitado }   → lo que ganaste sin cuenta en este teléfono pasa a tu cuenta
 import { hayBaseDeDatos, usuarioDe, sb } from './_lib/supabase.js';
 import { semanaDe } from './_lib/juegos.js';
@@ -119,7 +120,7 @@ export default async function handler(req, res) {
       // Título: el que dio el equipo. Élite: el nivel que ganó jugando (C, B, A o S).
       const permisos = await permisosDe(u);
       const sv = conColeccion(s, await coleccionDe(u.id)); // tus coleccionables también van en la repisa
-      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), armaSiguiente: armaSiguiente(s), guia: guiaDeRoles(s) });
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), hype: Object.keys(s.cont.hypeSalon || {}), armaSiguiente: armaSiguiente(s), guia: guiaDeRoles(s) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     // Lo que cobra, avisa o escribe en otra tabla va fuera de «cambiar»: ese paso puede repetirse si dos guardados llegan a la vez.
@@ -168,6 +169,16 @@ export default async function handler(req, res) {
         return registrarEnLinea(s, { segundos, juego: d.juego, personas: Math.max(1, Math.min(4, Number(d.personas) || 1)), anfitrion: Boolean(d.anfitrion), invitado: Boolean(d.invitado), revancha: Boolean(d.revancha), gane: d.gane === undefined ? undefined : Boolean(d.gane), perfecto: Boolean(d.perfecto), logros: Array.isArray(d.logros) ? d.logros.slice(0, 8) : [], fecha, hora });
       });
       if (hecho.r.monedas) await sumarMonedas(u, { monedas: hecho.r.monedas });
+    } else if (b.accion === 'hype') {
+      // Hype del Salón (gratis): a qué juegos de «Muy pronto» quieres que te avisemos cuando salgan completos. No es el Hype de la Incubadora.
+      const juego = String(b.juego || ''); const dar = b.dar !== false;
+      if (dar && !MULTI.some((m) => m.id === juego && m.pronto)) return res.status(400).json({ error: 'Ese juego no está en Muy pronto.' });
+      const { s } = await cambiar(u, (x) => {
+        const h = x.cont.hypeSalon || {}; if (Object.hasOwn(h, juego) === dar) return SIN_CAMBIO;
+        if (dar) h[juego] = fecha; else delete h[juego];
+        x.cont.hypeSalon = h; return nada;
+      });
+      return res.status(200).json({ activo: true, ok: true, hype: Object.keys(s.cont.hypeSalon || {}) });
     } else if (b.accion === 'avatar') {
       // Tu avatar: solo números de las listas de estilos y paletas (se revisan aquí).
       if (!b.avatar || typeof b.avatar !== 'object') return res.status(400).json({ error: 'Avatar no válido.' });

@@ -23,7 +23,7 @@ export function prepararPortada() {
   const areas = document.getElementById('areas'); if (!areas) return;
   for (const s of areas.querySelectorAll('[data-icono]')) s.innerHTML = dibujar(ICONOS[s.dataset.icono]);
   // Las cifras salen del catálogo: juegos que están en el Salón y logros que ya se pueden ganar.
-  document.getElementById('portada-juegos').textContent = JUEGOS.length + MULTI.filter((m) => !m.prueba).length;
+  document.getElementById('portada-juegos').textContent = JUEGOS.length + MULTI.filter((m) => !m.prueba && !m.pronto).length;
   document.getElementById('portada-logros').textContent = COLECCIONABLES.filter((x) => !x.pronto).length;
   const botones = [...areas.querySelectorAll('.area')];
   const panel = (b) => document.getElementById(b.getAttribute('aria-controls'));

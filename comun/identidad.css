@@ -89,7 +89,7 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .maquina .marco{border-bottom:0}
 .maquinas .maquina:last-child:nth-child(odd) .marco{border-right:0}
 .maquina-texto{flex:1;gap:4px;padding:11px 12px 12px}
-.maquina .nombre{font:400 25px/1 var(--titular);letter-spacing:.03em;text-transform:uppercase}
+.maquina .nombre,.proximo .nombre{font:400 25px/1 var(--titular);letter-spacing:.03em;text-transform:uppercase}
 .maquina .lema{font-size:14px;line-height:1.35}
 .maquina .costo{margin-top:auto;padding-top:5px;font-family:var(--texto);font-size:14px;font-weight:700;color:var(--p-2)}
 
