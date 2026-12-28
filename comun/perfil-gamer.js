@@ -93,7 +93,7 @@ const vitrina = (p, editable = false, prueba = null) => {
   const parte = (id, titulo, ico, nombre, nota, lleno, ...mas) => { const c = el('div', { className: 'equipo-parte' }, el('h3', { textContent: titulo }), el('div', { className: `equipo-base${lleno ? ' lleno' : ''}` }, ico, el('div', {}, el('strong', { textContent: nombre }), el('span', { className: 'sub', textContent: nota }))), ...mas); c.dataset.parte = id; return c; };
   const equipo = el('div', { className: 'gamer-equipo marco-g' }, el('div', { className: 'equipo-dos' },
     parte('arma', 'ARMA EQUIPADA', arma, p.arma ? p.arma.nombre || 'Tu arma' : 'Sin arma', p.arma ? p.arma.descripcion || '' : 'Todavía no se consiguen', Boolean(p.arma), boton(ESPADA_ICONO, 'Mis armas', editar('arma'), 'chico')),
-    parte('mascota', 'MASCOTA ACTIVA', svg(HUELLA, 'equipo-ico vacia'), 'Sin mascota', 'Todavía no se consiguen', false)));
+    parte('mascota', 'MASCOTA ACTIVA', svg(HUELLA, 'equipo-ico vacia'), 'Sin mascota', 'Muy pronto', false)));
   repisa.classList.add('fila');
   const caja = el('div', { className: 'gamer-vitrina' },
     seccion('PERSONAJE'), el('div', { className: 'gamer-cuarto propio' }, puesto.caja, figura), pies, aviso,
