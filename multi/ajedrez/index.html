@@ -1047,5 +1047,6 @@ requestAnimationFrame(t => { last = t; frame(t); });
 window.__chess = { tapSquare, startGame, newMatch, crearSala, unirse, get sala() { return salaCodigo; }, get color() { return human; }, get rival() { return rival; }, view, get G() { return G; }, get state() { return { mode, over, busy, remain, color: human, turn: G.turn, plies: G.log.length, sel: selected, moves: G.log.map(l => l.san).join(' ') }; } };
 }
 </script>
+<script type="module" src="/comun/presencia.js"></script>
 </body>
 </html>

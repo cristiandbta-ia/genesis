@@ -3,6 +3,7 @@
 import { cuenta } from './genesis.js';
 import { avatarSVG } from './avatar.js';
 import { MULTI } from '../multi/catalogo.js';
+import { textoConexion } from './conexion.js';
 
 const el = (tag, props = {}, ...hijos) => {
   const n = document.createElement(tag);
@@ -43,7 +44,8 @@ export function tarjetaAmigos(d, { propio = false, conCuenta = false, yo = null,
       const rival = extra.como === 'rival'; const ico = el('span', { className: `amigos-como ${extra.como}` }); ico.innerHTML = rival ? DUELO : JUNTOS; ico.append(rival ? 'Rival' : 'En equipo');
       pie.append(ico, ` · ${(MULTI.find((m) => m.id === extra.juego) || { nombre: 'un juego' }).nombre} · ${haceCuanto(extra.fecha)}`);
     } else pie.textContent = `Nivel ${p.nivel}${cual === 'fans' && propio && !sigo.has(id) ? ' · te sigue' : ''}`;
-    const datos = el('a', { className: 'amigos-datos', href: `/jugador/?u=${id}` }, cara, el('span', {}, el('strong', { textContent: p.nombre }), pie));
+    const con = id === yo ? '' : textoConexion(p.linea); if (p.linea && p.linea.enLinea && con) cara.classList.add('en-linea');
+    const datos = el('a', { className: 'amigos-datos', href: `/jugador/?u=${id}` }, cara, el('span', {}, el('strong', { textContent: p.nombre }), pie, con ? el('span', { className: `sub conexion${p.linea.enLinea ? ' activa' : ''}`, textContent: con }) : null));
     let boton = null;
     if (id === yo) boton = el('span', { className: 'sub amigos-tu', textContent: 'Tú' });
     else if (conCuenta && !sigo.has(id)) {
@@ -90,6 +92,6 @@ export async function pintarAmigos(caja, id, { propio = false, lista = null } = 
     if (!d || d.nino) { caja.textContent = ''; return; }
     abierta = tarjetaAmigos(d, { propio, conCuenta, yo: conCuenta ? j.yo : null, lista, seguir: async (otro) => { const donde = abierta.lista(); await pedir({ accion: 'seguir', id: otro, seguir: true }); await pintarAmigos(caja, id, { propio, lista: donde }); } });
     caja.textContent = ''; caja.append(abierta);
-    for (const b of document.querySelectorAll('.gamer-stats [data-lista]')) { const n = b.querySelector('b'); if (n) n.textContent = Number(d.totales[b.dataset.lista] || 0).toLocaleString('es-MX'); }
+    for (const b of document.querySelectorAll('.gamer-stats [data-lista]')) { const n = b.querySelector('b'); const t = b.querySelector('span'); const x = Number(d.totales[b.dataset.lista] || 0); if (n) n.textContent = x.toLocaleString('es-MX'); if (t && b.dataset.lista === 'fans') t.textContent = x === 1 ? 'Fan' : 'Fans'; }
   } catch (_) { caja.textContent = ''; }
 }

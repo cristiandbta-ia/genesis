@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Ejemplo de avisos y conexión · Génesis</title>
+<meta name="description" content="Su avatar, sus logros y sus juegos favoritos en Génesis.">
+<meta name="theme-color" content="#5B3A8C">
+<link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/comun/img/icono-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/comun/estilo.css">
+<link rel="stylesheet" href="/comun/identidad.css">
+<script>
+// Página de ejemplo: todo son datos inventados. No lee ni cambia tu cuenta: la memoria y las respuestas viven solo aquí.
+{
+  const M = new Map([['genesis.sesion', JSON.stringify({ access_token: 'x', refresh_token: 'x', expira: 9e12, perfil: { id: 'yo', nombre: 'PLAYER2' } })]]);
+  Storage.prototype.getItem = (k) => (M.has(k) ? M.get(k) : null); Storage.prototype.setItem = (k, v) => { M.set(k, String(v)); }; Storage.prototype.removeItem = (k) => { M.delete(k); };
+  if (!new URLSearchParams(location.search).get('u')) history.replaceState(null, '', '?u=ejemplo');
+  const q = new URLSearchParams(location.search); const min = 60e3; const h = 60 * min; const d = 24 * h; const hace = (ms) => new Date(Date.now() - ms).toISOString();
+  const linea = { linea: { enLinea: true }, minutos: { visto: hace(12 * min) }, horas: { visto: hace(5 * h) }, dias: { visto: hace(2 * d) }, semanas: { visto: hace(16 * d) }, mes: { visto: hace(45 * d) }, oculta: { oculta: true } }[q.get('c') || 'linea'];
+  const cara = (i) => ({ cara: i * 2, cabello: i * 2 + 1, sombrero: i * 2, piel: i * 2, cabelloColor: i * 2 + 1, ropa: i + 1, cuello: i, sombreroColor: 3 + i, ropaColor: i, cuelloColor: 5, luz: i + 2 });
+  const A = [['Ana', 12, 12 * min, { enLinea: true }, true, false], ['Beto', 7, 5 * h, { visto: hace(2 * h) }, true, false], ['Caro', 21, 2 * d, { visto: hace(d) }, true, true], ['Dani', 4, 16 * d, { visto: hace(9 * d) }, false, false]]
+    .map(([n, nivel, ms, l, nuevo, sigo], i) => ({ id: `ejemplo-${i}`, nombre: `${n} de ejemplo`, nivel, avatar: cara(i), fecha: hace(ms), nuevo, sigo, linea: l }));
+  const personas = Object.fromEntries(A.map((a) => [a.id, { nombre: a.nombre, nivel: a.nivel, avatar: a.avatar, linea: a.linea }]));
+  const perfil = { id: 'ejemplo', nombre: 'Ana de ejemplo', nivel: 12, titulo: null, elite: null, rol: 'jugador', bio: '', insignias: 20, mejorRacha: 6, fama: 4, fans: 3, siguiendo: 2, sigo: false, avatar: cara(0), decoracion: [], arma: null, jugando: { id: 'salto', nombre: 'Salto', ahora: Boolean(linea.enLinea) }, linea, activoHoy: false, partidas: 64, desde: '2026-12-12',
+    juegos: [{ id: 'salto', juego: 'Salto', partidas: 14, mejor: 320 }, { id: 'torre', juego: 'Torre', partidas: 6, mejor: 41 }], actividad: [], intereses: [], redes: [], logros: [], productos: [], proyectos: [], publicaciones: [], fansNombres: [], grupos: {} };
+  window.fetch = async (x, op) => {
+    const u = new URL(x, location.href); const c = op && op.body ? JSON.parse(op.body) : {}; const s = u.searchParams; let j = { activo: true };
+    if (c.accion === 'aqui') j = { activo: true, nuevos: 3, guarda: true };
+    else if (c.accion === 'seguir') { if (c.id === 'ejemplo') { perfil.sigo = c.seguir !== false; perfil.fans = perfil.sigo ? 4 : 3; } j = { activo: true, sigue: c.seguir !== false, fans: perfil.fans }; }
+    else if (s.has('avisos')) j = { activo: true, avisos: A, guarda: true };
+    else if (s.has('publico')) j = { activo: true, perfil };
+    else if (s.has('social')) j = { activo: true, yo: 'yo', social: { amigos: [A[2].id], fans: A.slice(1).map((a) => a.id), siguiendo: [A[2].id], recientes: null, totales: { amigos: 1, fans: 3, siguiendo: 1 }, personas, sigo: [A[2].id] } };
+    else if (u.pathname === '/api/monedas') j = { activo: true, saldo: 100, monedas: 100, doradas: 1, dorada: true };
+    return new Response(JSON.stringify(j), { headers: { 'Content-Type': 'application/json' } });
+  };
+  addEventListener('DOMContentLoaded', () => { const e = q.get('c') || 'linea'; document.querySelectorAll('.ejemplo-estados a').forEach((a) => { if (a.dataset.c === e) a.setAttribute('aria-current', 'true'); }); });
+  // Los enlaces a perfiles de ejemplo se quedan aquí.
+  addEventListener('click', (ev) => { const a = ev.target.closest && ev.target.closest('a[href*="ejemplo-"]'); if (a) { ev.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); } });
+}
+</script>
+<style>
+.ejemplo{margin:14px 0 0;padding:14px 16px;border:2px dashed var(--linea);border-radius:14px}.ejemplo p{margin:0 0 10px}
+.ejemplo-estados{display:flex;flex-wrap:wrap;gap:8px}.ejemplo-estados a{padding:9px 13px;border:1px solid var(--linea);border-radius:10px;color:var(--tinta);text-decoration:none;font-weight:600;font-size:14px}
+.ejemplo-estados a[aria-current]{border-color:var(--p-2);color:var(--p-2)}
+</style>
+</head>
+<body>
+<header class="barra">
+<a class="marca-g" href="/#genesis" aria-label="Génesis: ver todo lo que hay"><span class="marca-icono">G</span><span class="marca-palabra" aria-hidden="true">GÉNESIS</span></a>
+<div class="hud">
+<span class="hud-item" title="Tu plata (50 más cada día que entras)"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">50</b><span class="oculto"> de plata</span></span>
+<span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
+<span class="hud-nivel" id="hud-nivel">Nv 1</span>
+<a class="hud-nombre" id="hud-nombre" href="/#perfil">Invitado</a>
+</div>
+</header>
+<div style="max-width:900px;margin:0 auto;padding:0 12px"><section class="ejemplo"><p><strong>Página de ejemplo, con personas inventadas.</strong> Toca la campana de arriba para ver los avisos. Aquí abajo, cómo se ve la conexión en un perfil:</p>
+<nav class="ejemplo-estados" aria-label="Conexión de ejemplo"><a href="?u=ejemplo&amp;c=linea" data-c="linea">En línea</a><a href="?u=ejemplo&amp;c=minutos" data-c="minutos">12 minutos</a><a href="?u=ejemplo&amp;c=horas" data-c="horas">5 horas</a><a href="?u=ejemplo&amp;c=dias" data-c="dias">2 días</a><a href="?u=ejemplo&amp;c=semanas" data-c="semanas">2 semanas</a><a href="?u=ejemplo&amp;c=mes" data-c="mes">Más de un mes</a><a href="?u=ejemplo&amp;c=oculta" data-c="oculta">Oculta</a></nav></section>
+</div>
+<main id="jugador" aria-live="polite">
+<p class="sub">Cargando perfil…</p>
+</main>
+<script type="module" src="/comun/jugador.js"></script>
+<script type="module" src="/comun/barra.js"></script>
+</body>
+</html>
