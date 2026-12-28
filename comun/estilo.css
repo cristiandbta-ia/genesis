@@ -63,6 +63,20 @@ nav.menu a.activo{color:var(--a1)}
 .pestana{display:flex;flex-direction:column;gap:14px}
 .titulo-pestana{margin:0;font-family:var(--pixel);font-size:22px;font-weight:400;color:var(--a2);text-shadow:0 0 10px var(--a2)}
 .maquina .genero{margin-top:auto;padding-top:3px;font-size:11px;font-weight:700;color:var(--color);text-transform:uppercase;letter-spacing:.06em}
+.proximos{display:grid;gap:12px}
+.proximos:not(:empty){margin-bottom:12px}
+.proximo{--color:var(--a1);background:color-mix(in srgb,var(--panel) 45%,var(--fondo));border:2px solid var(--linea);border-radius:10px;overflow:hidden}
+.proximo .marco{aspect-ratio:4/3}
+.proximo .portada{image-rendering:auto}
+.proximo-demo{position:absolute;z-index:1;right:10px;bottom:10px;padding:5px 10px;border-radius:6px;background:var(--a1);color:var(--a1tinta);font:700 14px var(--texto);letter-spacing:.06em}
+.proximo-texto{display:flex;flex-direction:column;gap:8px;padding:12px 14px 14px}
+.proximo .nombre{margin:0;font-family:var(--pixel);font-size:18px;line-height:1.2}
+.proximo-texto p{margin:0;line-height:1.4}
+.proximo .lema{font-size:14px;color:var(--suave)}
+.proximo-botones{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.proximo-botones .dado{border-color:var(--a2);color:var(--a2)}
+.hype-aviso{margin-bottom:14px}
+@media (min-width:640px){.proximo{display:grid;grid-template-columns:46% 1fr}.proximo .marco{aspect-ratio:auto;border-bottom:0;border-right:3px solid var(--color)}.proximo-texto{justify-content:center}}
 .pronto{display:flex;gap:8px;flex-wrap:wrap}
 .pronto span{border:2px dashed var(--linea);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--suave)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:2px}
