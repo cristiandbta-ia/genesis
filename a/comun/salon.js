@@ -13,7 +13,7 @@ import { abrirIncubadora, pintarApoyos, irAProyecto } from './incubadora.js';
 import { avisarProgreso } from './avisos.js';
 import { sincronizarCuenta } from './nube.js';
 import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, PERSONAJES, etiquetaDe } from './progreso.js';
-import { leer as leerProgreso, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
+import { leer as leerProgreso, hypes, ponerHype, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 import { prepararPortada } from './portada.js';
@@ -32,7 +32,7 @@ function mostrar() {
   if (sub) servicio = sub === 'equipo' || SERVICIOS.some(([x]) => x === sub) ? sub : 'cuenta';
   const proy = /^incubadora-(\d+)$/.exec(h); if (proy) irAProyecto(proy[1]);
   const merc = /^mercado-(biblioteca|tienda|bazar|juegos)$/.exec(h);
-  const parte = /^salon-(arcade|equipo|duelos|propios)$/.test(h) ? $(h) : null; // la G lleva directo a esa parte del Salón
+  const parte = /^salon-(arcade|equipo|duelos|propios|pronto)$/.test(h) ? $(h) : null; // la G lleva directo a esa parte del Salón
   const p = sub ? 'perfil' : proy ? 'incubadora' : merc ? 'mercado' : PESTANAS.includes(h) ? h : 'salon';
   for (const x of PESTANAS) $(x).classList.toggle('oculto', x !== p);
   document.documentElement.classList.toggle('en-portada', p === 'genesis'); // la portada usa más ancho en escritorio
@@ -81,10 +81,38 @@ async function pintarSalon() {
   }
   const m = $('maquinas'); m.textContent = '';
   for (const j of JUEGOS) m.append(maquina(j));
-  $('equipo').textContent = ''; $('duelos').textContent = ''; if ($('propios')) $('propios').textContent = '';
-  for (const j of MULTI.filter((x) => !x.prueba)) { const caja = $(j.tipo === 'duelo' ? 'duelos' : j.tipo === 'solo' ? 'propios' : 'equipo'); if (caja) caja.append(maquina(j, true)); }
+  if ($('proximos')) $('proximos').textContent = ''; $('equipo').textContent = ''; $('duelos').textContent = ''; if ($('propios')) $('propios').textContent = '';
+  for (const j of MULTI.filter((x) => !x.prueba && !x.pronto)) { const caja = $(j.tipo === 'duelo' ? 'duelos' : j.tipo === 'solo' ? 'propios' : 'equipo'); if (caja) caja.append(maquina(j, true)); }
   pintarUltimos();
+  pintarProximos();
   pintarPaseComprado('salon-pase');
+}
+// Muy pronto: juegos con demo abierta. El Hype es gratis; cuando el juego sale completo, el aviso espera arriba del Salón hasta que lo cierras.
+async function pintarProximos() {
+  const caja = $('proximos'); const avisos = $('hype-avisos'); if (!caja || !avisos) return;
+  const tarjetas = MULTI.filter((m) => m.pronto && !m.prueba).map((j) => {
+    const nota = el('p', { className: 'sub' }); nota.setAttribute('role', 'status');
+    const hype = el('button', { className: 'boton secundario', type: 'button', disabled: true, textContent: 'Dar Hype' });
+    const pinta = (dado) => { hype.textContent = dado ? 'Hype dado' : 'Dar Hype'; hype.classList.toggle('dado', dado); hype.setAttribute('aria-pressed', String(dado)); nota.textContent = dado ? 'Listo. Te avisamos aquí, en el Salón, cuando salga completo.' : 'Dale Hype y te avisamos cuando salga completo. Es gratis.'; };
+    pinta(false);
+    hype.addEventListener('click', async () => {
+      const dar = hype.getAttribute('aria-pressed') !== 'true'; hype.disabled = true;
+      if (await ponerHype(j.id, dar)) pinta(dar); else nota.textContent = 'No se pudo guardar. Inténtalo otra vez.';
+      hype.disabled = false;
+    });
+    const enlace = `/multi/${j.id}/`; const marco = el('a', { className: 'marco', href: enlace }, portadaJuego(j), el('span', { className: 'proximo-demo', textContent: 'DEMO' })); marco.setAttribute('aria-label', `Jugar la demo de ${j.nombre}`);
+    caja.append(el('article', { className: 'proximo' }, marco, el('div', { className: 'proximo-texto' }, el('h2', { className: 'nombre', textContent: j.nombre }), el('p', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: enlace, textContent: 'Jugar demo' }), hype), nota)));
+    return { j, hype, pinta };
+  });
+  const dados = await hypes();
+  for (const t of tarjetas) { t.pinta(dados.includes(t.j.id)); t.hype.disabled = false; }
+  avisos.textContent = '';
+  for (const j of MULTI.filter((m) => !m.pronto && !m.prueba && dados.includes(m.id))) {
+    const cerrar = el('button', { className: 'boton secundario', type: 'button', textContent: 'Cerrar' });
+    const a = el('section', { className: 'tarjeta hype-aviso' }, el('p', { className: 'etiqueta', textContent: 'LE DISTE HYPE' }), el('p', { textContent: `${j.nombre} ya salió completo.` }), el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: `/multi/${j.id}/`, textContent: 'Jugar' }), cerrar));
+    cerrar.addEventListener('click', async () => { cerrar.disabled = true; if (await ponerHype(j.id, false)) a.remove(); else cerrar.disabled = false; });
+    avisos.append(a);
+  }
 }
 // Últimos juegos jugados: arriba del Salón para volver a ellos rápido (de tu cuenta o de este teléfono).
 async function pintarUltimos() {
@@ -554,5 +582,5 @@ prepararPortada();
 // Mapa de la G: los nombres de los juegos salen del catálogo.
 { const nombres = (l) => { const n = l.map((x) => x.nombre); return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : n.join(''); };
   const poner = (id, l) => { const e = $(id); if (e && l.length) e.textContent = nombres(l); };
-  poner('mapa-arcade', JUEGOS); poner('mapa-equipo', MULTI.filter((m) => m.tipo === 'equipo' && !m.prueba)); poner('mapa-duelos', MULTI.filter((m) => m.tipo === 'duelo')); poner('mapa-propios', MULTI.filter((m) => m.tipo === 'solo')); }
+  poner('mapa-arcade', JUEGOS); poner('mapa-equipo', MULTI.filter((m) => m.tipo === 'equipo' && !m.prueba)); poner('mapa-duelos', MULTI.filter((m) => m.tipo === 'duelo')); poner('mapa-propios', MULTI.filter((m) => m.tipo === 'solo' && !m.pronto)); }
 mostrar();

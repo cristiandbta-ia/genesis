@@ -69,7 +69,7 @@ if(q.has('repes'))localStorage.setItem('genesis.repes',JSON.stringify([{j:'salto
 <li><a href="#salon-arcade"><strong>Arcade</strong><span class="sub" id="mapa-arcade">Carrera, Salto, Torre, Meteoros y Ritmo</span></a></li>
 <li><a href="#salon-equipo"><strong>En equipo</strong><span class="sub" id="mapa-equipo">Galactica, Vitral, Banda y Expedición</span></a></li>
 <li><a href="#salon-duelos"><strong>1 contra 1</strong><span class="sub" id="mapa-duelos">Rebote y Frente a frente</span></a></li>
-<li><a href="#salon-propios"><strong>A tu ritmo</strong><span class="sub" id="mapa-propios">Querencia y Mazmorras Maker</span></a></li>
+<li><a href="#salon-propios"><strong>A tu ritmo</strong><span class="sub" id="mapa-propios">Querencia</span></a></li>
 <li><a href="#salon"><strong>Moneda dorada</strong><span class="sub">Tu partida del día por la Gran Tabla.</span></a></li>
 <li><a href="#tabla"><strong>Gran Tabla</strong><span class="sub">Tu lugar de la semana y de la temporada.</span></a></li>
 </ul>
@@ -139,6 +139,7 @@ if(q.has('repes'))localStorage.setItem('genesis.repes',JSON.stringify([{j:'salto
 <div class="elegir-dorada" id="reto-maquinas" role="radiogroup" aria-labelledby="t-reto"></div>
 <a class="reto-jugar oculto" id="reto-jugar" href="/juegos/carrera/?modo=reto"></a>
 </section>
+<div id="hype-avisos"></div>
 <div id="ultimos-caja" class="oculto"><p class="etiqueta">ÚLTIMOS JUEGOS</p>
 <div class="maquinas ultimos" id="ultimos"></div></div>
 <p class="etiqueta" id="salon-arcade">ARCADE</p>
@@ -149,7 +150,8 @@ if(q.has('repes'))localStorage.setItem('genesis.repes',JSON.stringify([{j:'salto
 <div class="maquinas" id="duelos"></div>
 <p class="etiqueta" id="salon-propios">A TU RITMO</p>
 <div class="maquinas" id="propios"></div>
-<p class="etiqueta">MUY PRONTO</p>
+<p class="etiqueta" id="salon-pronto">MUY PRONTO</p>
+<div class="proximos" id="proximos"></div>
 <div class="pronto"><span>Rol</span><span>Juegos de la comunidad</span></div>
 <div id="salon-pase" class="oculto"></div>
 </section>

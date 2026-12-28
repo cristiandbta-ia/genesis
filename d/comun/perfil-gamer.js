@@ -2,7 +2,6 @@
 // Arriba, la ficha: nombre y cifras. En tu perfil siguen tu personaje con sus ranuras, arma y mascota y tu repisa;
 // en el de otra persona, su escena (repisa, avatar y arma). Después, qué está jugando, sus juegos más jugados, actividad y «Sobre mí».
 import { cuenta } from './genesis.js';
-import { textoConexion } from './conexion.js';
 import { etiquetaDe, ROLES, PERSONAJES, INTERESES, etapaDe } from './progreso.js';
 import { COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { portadaJuego } from './arte.js';
@@ -137,10 +136,8 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   const stats = el('div', { className: 'gamer-stats' },
     ...[[p.nivel, 'Nivel'], [p.insignias, 'Logros'], [p.mejorRacha, 'Racha'], ...(p.nino ? [] : [[p.fama, 'Fama'], [p.fans, p.fans === 1 ? 'Fan' : 'Fans', 'fans'], [p.siguiendo, 'Siguiendo', 'siguiendo']])].map(([n, t, lista]) => el(lista ? 'button' : 'div', lista ? { type: 'button', 'data-lista': lista } : t === 'Racha' ? { title: 'Mejor racha de días seguidos' } : {}, el('b', { textContent: Number(n || 0).toLocaleString('es-MX') }), el('span', { textContent: t })))); // Fans y Siguiendo abren su lista (comun/amigos.js)
   const jugando = p.jugando && juegoDe(p.jugando.id);
-  // «En línea» o hace cuánto, junto al nombre. En tu perfil siempre estás en línea, salvo que lo ocultes.
-  const linea = p.linea && p.linea.oculta ? p.linea : mia && !p.nino ? { enLinea: true } : p.linea; const enLinea = Boolean(linea && linea.enLinea);
-  const conexion = textoConexion(linea) || (mia && linea && linea.oculta ? 'Tu conexión está oculta' : '');
-  const estado = conexion ? el('p', { className: `gamer-estado${enLinea ? ' activo' : ''}` }, el('span', { className: 'punto', 'aria-hidden': 'true' }), el('span', { textContent: conexion })) : null;
+  const estado = p.activoHoy ? el('p', { className: 'gamer-estado activo' }, el('span', { className: 'punto', 'aria-hidden': 'true' }), 'Activo hoy')
+    : el('p', { className: 'gamer-estado' }, el('span', { className: 'punto', 'aria-hidden': 'true' }), p.visto ? `Visto el ${fechaCorta(p.visto)}` : 'Sin actividad');
   const nombre = el('h1', { className: 'gamer-nombre', textContent: p.nombre }); // un nombre largo se achica para caber en un renglón (--n)
   const larga = p.bio && p.bio.length > 34; // una frase larga pasa a su propio renglón, debajo de las cifras
   const frase = p.bio ? el('p', { className: `gamer-frase${larga ? ' larga' : ''}`, textContent: `«${p.bio}»` }) : null;
@@ -149,16 +146,16 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
       etiqueta ? el('p', { className: 'gamer-titulo', textContent: etiqueta }) : null,
       nombre,
       el('p', { className: 'gamer-rol', textContent: `${p.personaje || PERSONAJES[p.rol] || 'Ninja'} · ${ROLES[p.rol] || 'Jugador'}` }),
-      estado,
       larga ? null : frase),
     stats, larga ? frase : null);
   const lado = el('div', { className: 'gamer-lado' },
     el('div', { className: 'gamer-escena' }, vitrina(p, mia)),
-    mia ? null : acciones, // en el perfil de otra persona, «Seguir» queda a la vista
+    mia ? null : acciones, // en el perfil de otra persona, «Hacerme fan» queda a la vista
     el('div', { className: 'gamer-ahora' },
       el('div', { className: 'gamer-ahora-datos' },
-        el('p', { className: 'etiqueta', textContent: jugando && enLinea && p.jugando.ahora ? 'JUGANDO AHORA' : 'ÚLTIMO JUEGO' }),
-        jugando ? el('strong', { textContent: jugando.nombre }) : el('span', { className: 'sub', textContent: 'Aún no juega' })),
+        el('p', { className: 'etiqueta', textContent: 'JUGANDO AHORA' }),
+        jugando ? el('strong', { textContent: jugando.nombre }) : el('span', { className: 'sub', textContent: 'Aún no juega' }),
+        estado),
       jugando ? el('a', { className: 'gamer-ahora-ir', href: enlaceJuego(jugando.id), 'aria-label': `Jugar ${jugando.nombre}` }, portadaJuego(jugando, 'gamer-portada'), svg(PLAY, 'gamer-ahora-play')) : null),
     mia ? colecciones() : null,
     el('div', { className: 'gamer-letrero' }, svg(iconoPerfil('arcade'), 'gamer-letrero-ico'),

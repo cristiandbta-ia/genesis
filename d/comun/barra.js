@@ -4,7 +4,6 @@ import { bolsa, dorada, cuenta, guardado, esNinos, monedasDeCuenta } from './gen
 import { leer } from './progreso-cliente.js';
 import { etiquetaDe } from './progreso.js';
 import { pantallaNivel, fraccionesDe } from './avisos.js';
-import { ponerCampana } from './campana.js';
 export { fraccionesDe };
 
 const CLAVE = 'genesis.barra';
@@ -38,7 +37,6 @@ export function actualizarBarra(cambios, xp = null) {
 }
 
 export async function refrescarBarra() {
-  ponerCampana();
   const nombre = nombreActual();
   if ((guardado.leer(CLAVE, {}) || {}).nombre !== nombre) { const v = guardado.leer(CLAVE, {}); guardado.escribir(CLAVE, { ...v, nombre, nivel: 0, titulo: null, elite: null }); }
   const [m, p] = await Promise.all([monedasDeCuenta(), leer().catch(() => null)]);
@@ -51,5 +49,4 @@ export async function refrescarBarra() {
 
 if (typeof window !== 'undefined') window.addEventListener('genesis:nivel', (ev) => { const x = ev.detail || {}; actualizarBarra({ nivel: typeof x === 'number' ? x : x.nivel }, x.xp || null); });
 actualizarBarra({});
-ponerCampana();
 refrescarBarra();
