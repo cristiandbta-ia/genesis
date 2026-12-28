@@ -5,7 +5,7 @@ export function hace(ms) {
   const min = Math.max(1, Math.floor(ms / 60e3)); if (min < 60) return son(min, 'minuto', 'minutos');
   const h = Math.floor(min / 60); if (h < 24) return son(h, 'hora', 'horas');
   const d = Math.floor(h / 24); if (d < 7) return son(d, 'día', 'días');
-  return d < 30 ? son(Math.floor(d / 7), 'semana', 'semanas') : 'hace más de un mes';
+  return d < 30 ? son(Math.floor(d / 7), 'semana', 'semanas') : 'hace más de un\u00a0mes';
 }
 // linea: { enLinea, visto } (con hora), { fecha } (cuentas de las que solo se sabe el día) u { oculta }. «» si no hay nada que decir.
 export function textoConexion(linea, ahora = new Date()) {
