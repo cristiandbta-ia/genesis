@@ -1,4 +1,4 @@
-// Las armas de muestra, en cinco niveles. Con nivel 4 o 5 se encienden.
+// Los modelos de las armas, en cinco niveles. Con nivel 4 o 5 se encienden. Sus datos viven en comun/armas.js.
 import { THREE, B, estrella } from './formas.js';
 import { toon, contorno, pieza } from './toon.js';
 const K = .8 / 312, X = v => (v - 57) * K, Y = v => (243 - v) * K; // del dibujo (114 × 312) a metros; el cero queda en el puño
@@ -48,6 +48,5 @@ export function martillo(A, nivel = 3) {
   for (const f of [1, -1]) { const z = f * D / 2, o = { ry: f < 0 ? Math.PI : 0 }; d.placa(estrella(8, .066, .043), .012, 0, Y, z, ORO, { ...o, m: 2 }); d.placa(estrella(4, .05, .02), .008, 0, Y, z + f * .007, OROL, { ...o, m: alta ? 3 : 0 }); d.esf(.023, .023, .014, 0, Y, z + f * .009, JADE, { m: 1, seg: 16 }); }
   return acaba(b, d, A, { punta: Y + .12, base: .32, nivel, abre: .3 });
 }
-/** Las tres armas de muestra: nombre, cómo se dibuja y cómo se acomoda en su ficha [x, y, alto, inclinación] */
-// Nombre, cómo se arma, su retrato y, solo de ejemplo, rareza y ataque por nivel.
-export const ARMAS = [['Espada Astral', espada, [-.2, -.22, .82, -.72], ['Épica', 15]], ['Baqueta Trueno', baqueta, [-.17, -.18, .78, -.72], ['Rara', 12]], ['Martillo Cantera', martillo, [-.155, -.19, .86, -.68], ['Rara', 12]]];
+/** Cada arma de comun/armas.js con su modelo y cómo se acomoda en su retrato [x, y, alto, inclinación]. La baqueta y el martillo aún no se consiguen */
+export const MODELOS = { 'espada-astral': [espada, [-.2, -.22, .82, -.72]], 'baqueta-trueno': [baqueta, [-.17, -.18, .78, -.72]], 'martillo-cantera': [martillo, [-.155, -.19, .86, -.68]] };

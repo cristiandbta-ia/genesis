@@ -7,7 +7,7 @@
 //   POST { accion: 'unir', invitado }   → lo que ganaste sin cuenta en este teléfono pasa a tu cuenta
 import { hayBaseDeDatos, usuarioDe, sb } from './_lib/supabase.js';
 import { semanaDe } from './_lib/juegos.js';
-import { cargar, guardar, respuesta, ahoraMexico, insigniasDeCierreDeMes, premiosDeSemana, cambiarProgresoDe } from './_lib/progreso.js';
+import { cargar, cambiar, SIN_CAMBIO, respuesta, ahoraMexico, insigniasDeCierreDeMes, cobrarSemana, anotarSemana, cambiarProgresoDe } from './_lib/progreso.js';
 import { sumarMonedas, pagarConDorada, aLaBolsa, cobrarMonedas, leerMonedas } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
@@ -22,8 +22,11 @@ import { MULTI } from '../multi/catalogo.js';
 const LUGARES_REPORTE = [...JUEGOS.map((j) => j.id), ...MULTI.map((m) => m.id), 'salon', 'tabla', 'tv', 'mercado', 'perfil', 'otro'];
 import { normalizar as normalizarAvatar } from '../comun/avatar.js';
 import { vitrinaDe, inventarioDe, normalizarVitrina } from '../comun/vitrina.js';
+import { armaSiguiente } from '../comun/armas.js';
 import { normalizarRedes } from '../comun/redes.js';
 import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, JUEGOS_CON_XP_EN_LINEA, INTERESES, PASES, puedeComprarPase, comprarPase, vistaPase, guiaDeRoles, PROTECTOR, comprarProtector } from '../comun/progreso.js';
+
+const esVistaPrevia = (req) => (process.env.VERCEL_ENV ? process.env.VERCEL_ENV === 'preview' : /-git-/.test(String((req.headers && req.headers.host) || '')));
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -99,60 +102,72 @@ export default async function handler(req, res) {
     } catch (_) { return res.status(200).json({ activo: false, error: 'No se pudo guardar.' }); }
   }
   try {
-    const s = await cargar(u);
     if (req.method === 'GET') {
-      const n = nivelDe(s.xp);
+      const s = await cargar(u); const n = nivelDe(s.xp);
       // Título: el que dio el equipo. Élite: el nivel que ganó jugando (C, B, A o S).
       const permisos = await permisosDe(u);
       const sv = conColeccion(s, await coleccionDe(u.id)); // tus coleccionables también van en la repisa
-      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), guia: guiaDeRoles(s) });
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), armaSiguiente: armaSiguiente(s), guia: guiaDeRoles(s) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
-    const b = req.body || {}; const { fecha, hora } = ahoraMexico(); const xp0 = s.xp;
-    let r;
+    // Lo que cobra, avisa o escribe en otra tabla va fuera de «cambiar»: ese paso puede repetirse si dos guardados llegan a la vez.
+    const b = req.body || {}; const { fecha, hora } = ahoraMexico(); let hecho; // hecho: { s, r, xp0 }
+    const nada = { xp: 0, insignias: [], detalle: [] };
     if (b.accion === 'visita') {
-      r = registrarVisita(s, fecha);
+      const antes = await cargar(u);
       // Mes nuevo: insignias del top histórico según cómo cerró el mes pasado.
-      const cierre = otorgar(s, await insigniasDeCierreDeMes(u, s, fecha), fecha);
-      if (cierre.insignias.length) { r.xp += cierre.xp; r.insignias.push(...cierre.insignias); }
-      // Avisos guardados para ti (por ejemplo, premios de temporada entregados mientras no estabas).
-      if ((s.cont.pendientes || []).length) { r.detalle.push(...s.cont.pendientes); s.cont.pendientes = []; }
+      const delMes = await insigniasDeCierreDeMes(u, antes, fecha);
       // Semana nueva: premios por tu lugar en el top semanal de la semana pasada.
-      const premios = await premiosDeSemana(u, s, fecha);
-      r.xp += premios.xp; r.insignias.push(...premios.insignias); r.detalle.push(...premios.detalle);
-      // Las vistas de tus partidas de semanas pasadas se pagan ahora: 1 XP cada una.
+      const cobro = await cobrarSemana(u, antes, fecha);
+      // Las vistas de tus partidas de semanas pasadas se pagan ahora: 1 XP cada una, a quien las marque primero.
+      let vistas = 0;
       try {
         const semana = semanaDe(fecha);
         const pendientes = await sb(`vistas?select=id&duenio=eq.${u.id}&pagada=eq.false&semana=lt.${semana}&limit=5000`);
         if (pendientes.length) {
-          await sb(`vistas?duenio=eq.${u.id}&pagada=eq.false&semana=lt.${semana}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ pagada: true }) });
-          s.xp += pendientes.length; r.xp += pendientes.length; r.detalle.push([`${pendientes.length} vistas de tus partidas`, pendientes.length]);
+          const mias = await sb(`vistas?duenio=eq.${u.id}&pagada=eq.false&semana=lt.${semana}&select=id`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ pagada: true }) });
+          if (mias.length) vistas = pendientes.length;
         }
       } catch { /* sin vistas */ }
+      hecho = await cambiar(u, (s) => {
+        const r = registrarVisita(s, fecha);
+        s.cont.mesRevisado = fecha.slice(0, 7);
+        const cierre = otorgar(s, delMes, fecha);
+        if (cierre.insignias.length) { r.xp += cierre.xp; r.insignias.push(...cierre.insignias); }
+        // Avisos guardados para ti (por ejemplo, premios de temporada entregados mientras no estabas).
+        if ((s.cont.pendientes || []).length) { r.detalle.push(...s.cont.pendientes); s.cont.pendientes = []; }
+        const premios = anotarSemana(s, cobro, fecha);
+        r.xp += premios.xp; r.insignias.push(...premios.insignias); r.detalle.push(...premios.detalle);
+        if (vistas) { s.xp += vistas; r.xp += vistas; r.detalle.push([`${vistas} vistas de tus partidas`, vistas]); }
+        return r;
+      });
     }
-    else if (b.accion === 'actividad' && ACTIVIDADES.includes(b.que)) r = registrarActividad(s, b.que, fecha);
+    else if (b.accion === 'actividad' && ACTIVIDADES.includes(b.que)) hecho = await cambiar(u, (s) => registrarActividad(s, b.que, fecha));
     else if (b.accion === 'enlinea' && b.datos && JUEGOS_CON_XP_EN_LINEA.includes(b.datos.juego)) {
       const d = b.datos;
       if (Number(d.personas) >= 2) await anotarPartida(u, d.juego, d.partida); // con quién jugaste (Perfil › Recientes)
-      // Tope diario para que no se pueda inflar: hasta 40 partidas en línea con XP por día.
-      s.cont.enLineaDia = s.cont.enLineaFecha === fecha ? (s.cont.enLineaDia || 0) + 1 : 1; s.cont.enLineaFecha = fecha;
-      if (s.cont.enLineaDia > 40) return res.status(200).json({ activo: true, ...respuesta(s, { xp: 0, insignias: [], detalle: [] }, xp0) });
-      // Minutos activos que manda el teléfono: hasta 60 min por partida (el ajedrez puede ser largo) y nunca más que el tiempo real desde la anterior.
-      const ahoraMs = Date.now(); const desde = Math.floor((ahoraMs - (Number(s.cont.enLineaHora) || 0)) / 1000); s.cont.enLineaHora = ahoraMs;
-      const segundos = Math.max(0, Math.min(Math.floor(Number(d.segundos) || 0), 60 * 60, desde));
-      r = registrarEnLinea(s, { segundos, juego: d.juego, personas: Math.max(1, Math.min(4, Number(d.personas) || 1)), anfitrion: Boolean(d.anfitrion), invitado: Boolean(d.invitado), revancha: Boolean(d.revancha), gane: d.gane === undefined ? undefined : Boolean(d.gane), perfecto: Boolean(d.perfecto), logros: Array.isArray(d.logros) ? d.logros.slice(0, 8) : [], fecha, hora });
-      if (r.monedas) await sumarMonedas(u, { monedas: r.monedas });
+      hecho = await cambiar(u, (s) => {
+        // Tope diario para que no se pueda inflar: hasta 40 partidas en línea con XP por día.
+        s.cont.enLineaDia = s.cont.enLineaFecha === fecha ? (s.cont.enLineaDia || 0) + 1 : 1; s.cont.enLineaFecha = fecha;
+        if (s.cont.enLineaDia > 40) return SIN_CAMBIO;
+        // Minutos activos que manda el teléfono: hasta 60 min por partida (el ajedrez puede ser largo) y nunca más que el tiempo real desde la anterior.
+        const ahoraMs = Date.now(); const desde = Math.floor((ahoraMs - (Number(s.cont.enLineaHora) || 0)) / 1000); s.cont.enLineaHora = ahoraMs;
+        const segundos = Math.max(0, Math.min(Math.floor(Number(d.segundos) || 0), 60 * 60, desde));
+        return registrarEnLinea(s, { segundos, juego: d.juego, personas: Math.max(1, Math.min(4, Number(d.personas) || 1)), anfitrion: Boolean(d.anfitrion), invitado: Boolean(d.invitado), revancha: Boolean(d.revancha), gane: d.gane === undefined ? undefined : Boolean(d.gane), perfecto: Boolean(d.perfecto), logros: Array.isArray(d.logros) ? d.logros.slice(0, 8) : [], fecha, hora });
+      });
+      if (hecho.r.monedas) await sumarMonedas(u, { monedas: hecho.r.monedas });
     } else if (b.accion === 'avatar') {
       // Tu avatar: solo números de las listas de estilos y paletas (se revisan aquí).
       if (!b.avatar || typeof b.avatar !== 'object') return res.status(400).json({ error: 'Avatar no válido.' });
-      s.avatar = normalizarAvatar(b.avatar, u.id);
-      await guardar(u, s);
-      return res.status(200).json({ activo: true, ok: true, avatar: s.avatar });
+      const avatar = normalizarAvatar(b.avatar, u.id);
+      await cambiar(u, (s) => { s.avatar = avatar; });
+      return res.status(200).json({ activo: true, ok: true, avatar });
     } else if (b.accion === 'vitrina') {
       // Repisa y arma del perfil: solo objetos que tienes.
-      const extra = await coleccionDe(u.id);
-      s.vitrina = normalizarVitrina(b, conColeccion(s, extra));
-      await guardar(u, s);
+      const extra = b.parte === 'arma' ? [] : await coleccionDe(u.id);
+      // La vista previa usa la misma base que la oficial: ahí un arma se prueba, pero no se guarda en la cuenta de nadie.
+      if (b.parte === 'arma' && esVistaPrevia(req)) { const x = await cargar(u); x.vitrina = normalizarVitrina(b, x); return res.status(200).json({ activo: true, ok: true, prueba: true, vitrina: vitrinaDe(x) }); }
+      const { s } = await cambiar(u, (x) => { x.vitrina = normalizarVitrina(b, conColeccion(x, extra)); });
       return res.status(200).json({ activo: true, ok: true, vitrina: vitrinaDe(conColeccion(s, extra)) });
     } else if (b.accion === 'tienda-dorada' || b.accion === 'tienda-protector') {
       // Tienda: monedas doradas a 20 de plata y protectores de racha a 5 de plata. Niños no compran.
@@ -165,28 +180,29 @@ export default async function handler(req, res) {
         catch (err) { return res.status(409).json({ error: `Necesitas ${20 * n} de plata.`, sinMonedas: true }); }
         return res.status(200).json({ activo: true, ok: true, doradas: n, monedas: await leerMonedas(u) });
       }
-      const no = comprarProtector({ ...s }); if (no) return res.status(400).json({ error: no });
+      const no = comprarProtector(await cargar(u)); if (no) return res.status(400).json({ error: no }); // este estado es solo para revisar: no se guarda
       const cobro = await cobrarMonedas(u, PROTECTOR.precio);
       if (!cobro.cobrada) return res.status(409).json({ error: `Necesitas ${PROTECTOR.precio} de plata.`, sinMonedas: true });
-      await aLaBolsa('comun', PROTECTOR.precio, 'protector de racha');
-      comprarProtector(s); await guardar(u, s);
+      const compra = await cambiar(u, (s) => (comprarProtector(s) ? SIN_CAMBIO : null));
+      if (compra.r === SIN_CAMBIO) { await sumarMonedas(u, { monedas: PROTECTOR.precio }); return res.status(400).json({ error: comprarProtector(compra.s) }); } // otra compra llegó primero al tope: se devuelve la plata
+      const { s } = compra; await aLaBolsa('comun', PROTECTOR.precio, 'protector de racha');
       return res.status(200).json({ activo: true, ok: true, protectores: s.protectores, monedas: await leerMonedas(u) });
     } else if (b.accion === 'pase-comprar') {
       // Pase de batalla en la Tienda: 1 moneda dorada (primero una guardada, si no la del día). Niños no compran.
       const tipo = String(b.tipo || 'comun');
       const [yo] = await sb(`perfiles?select=tipo&id=eq.${u.id}`);
       if (yo && yo.tipo === 'nino') return res.status(403).json({ error: 'Las cuentas de niño no compran en la Tienda.' });
-      const no = puedeComprarPase(s, tipo); if (no) return res.status(400).json({ error: no });
+      const no = puedeComprarPase(await cargar(u), tipo); if (no) return res.status(400).json({ error: no });
       const pago = await pagarConDorada(u);
       if (!pago) return res.status(400).json({ error: `Necesitas ${PASES[tipo].precio} moneda dorada. La de hoy ya la usaste y no tienes guardadas.` });
+      hecho = await cambiar(u, (x) => (puedeComprarPase(x, tipo) ? SIN_CAMBIO : comprarPase(x, tipo, fecha)));
+      const { s, r, xp0 } = hecho;
+      if (r === SIN_CAMBIO) { await sumarMonedas(u, { doradas: PASES[tipo].precio }); return res.status(400).json({ error: puedeComprarPase(s, tipo) }); } // otra compra llegó primero: se devuelve la dorada
       await aLaBolsa('dorada', PASES[tipo].precio, 'pase de batalla');
-      r = comprarPase(s, tipo, fecha);
       r.detalle.push([`${PASES[tipo].nombre}: 5 misiones listas`, 0]);
-      await guardar(u, s);
       return res.status(200).json({ activo: true, pagoCon: pago, pase: vistaPase(s), ...respuesta(s, r, xp0) });
     } else if (b.accion === 'unir' && b.invitado && typeof b.invitado === 'object') {
-      if (s.cont.unido) return res.status(200).json({ activo: true, ...respuesta(s, { xp: 0, insignias: [], detalle: [] }, xp0) });
-      s.cont.unido = fecha; r = unir(s, b.invitado, fecha);
+      hecho = await cambiar(u, (s) => { if (s.cont.unido) return SIN_CAMBIO; s.cont.unido = fecha; return unir(s, b.invitado, fecha); });
     } else if (b.accion === 'reportar') {
       // Reporte de error de un jugador: dónde pasó y qué pasó. Hasta 5 al día por cuenta.
       const donde = String(b.juego || ''); const texto = String(b.texto || '').replace(/\s+/g, ' ').trim().slice(0, 600);
@@ -195,19 +211,22 @@ export default async function handler(req, res) {
       if (conducta && (!esId(b.sobre) || b.sobre === u.id)) return res.status(400).json({ error: 'Jugador desconocido.' });
       if (!conducta && !LUGARES_REPORTE.includes(donde)) return res.status(400).json({ error: 'Elige dónde pasó.' });
       if (texto.length < 10) return res.status(400).json({ error: 'Cuéntanos un poco más.' });
-      const hoyN = s.cont.reporteFecha === fecha ? s.cont.reportes || 0 : 0;
-      if (hoyN >= 5) return res.status(429).json({ error: 'Ya enviaste 5 reportes hoy. Gracias.' });
+      const deHoy = (s) => (s.cont.reporteFecha === fecha ? s.cont.reportes || 0 : 0);
+      if (deHoy(await cargar(u)) >= 5) return res.status(429).json({ error: 'Ya enviaste 5 reportes hoy. Gracias.' });
       await sb('reportes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ usuario_id: u.id, juego: donde, texto, version: String(b.version || '').slice(0, 20) || null, ...(conducta ? { sobre: b.sobre } : {}) }) });
-      s.cont.reporteFecha = fecha; s.cont.reportes = hoyN + 1;
-      if (conducta) { await guardar(u, s); return res.status(200).json({ activo: true, ok: true }); }
-      // Reportar da 1 XP. Si el equipo lo confirma, suma 1 punto al rol de QA.
-      s.xp += 1; r = { xp: 1, insignias: [], detalle: [['Reporte de error', 1]] };
+      hecho = await cambiar(u, (s) => {
+        s.cont.reportes = deHoy(s) + 1; s.cont.reporteFecha = fecha;
+        if (conducta) return nada;
+        // Reportar da 1 XP. Si el equipo lo confirma, suma 1 punto al rol de QA.
+        s.xp += 1; return { xp: 1, insignias: [], detalle: [['Reporte de error', 1]] };
+      });
+      if (conducta) return res.status(200).json({ activo: true, ok: true });
     } else if (b.accion === 'canjear') {
       // Códigos promocionales: uno por cuenta, con límite de intentos fallidos al día.
       const codigo = String(b.codigo || '').toUpperCase().replace(/\s+/g, '');
-      const intentos = s.cont.codigoFecha === fecha ? s.cont.codigoFallos || 0 : 0;
-      if (intentos >= 15) return res.status(429).json({ error: 'Demasiados intentos hoy. Vuelve a intentar mañana.' });
-      const fallo = async (msg) => { s.cont.codigoFecha = fecha; s.cont.codigoFallos = intentos + 1; await guardar(u, s); return res.status(400).json({ error: msg }); };
+      const intentos = (s) => (s.cont.codigoFecha === fecha ? s.cont.codigoFallos || 0 : 0);
+      if (intentos(await cargar(u)) >= 15) return res.status(429).json({ error: 'Demasiados intentos hoy. Vuelve a intentar mañana.' });
+      const fallo = async (msg) => { await cambiar(u, (s) => { s.cont.codigoFallos = intentos(s) + 1; s.cont.codigoFecha = fecha; }); return res.status(400).json({ error: msg }); };
       if (!/^[A-Z0-9-]{4,24}$/.test(codigo)) return fallo('Ese código no existe.');
       const [c] = await sb(`codigos?select=*&codigo=eq.${encodeURIComponent(codigo)}`);
       if (!c || !c.activo) return fallo('Ese código no existe.');
@@ -221,12 +240,10 @@ export default async function handler(req, res) {
       await sb(`codigos?codigo=eq.${encodeURIComponent(codigo)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ usos: c.usos + 1 }) });
       if (c.monedas || c.doradas) await sumarMonedas(u, { monedas: c.monedas, doradas: c.doradas });
       if (c.diamantes) await sb(`creadores?usuario_id=eq.${u.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ diamantes: Number(creador.diamantes || 0) + c.diamantes }) });
-      s.xp += c.xp;
-      r = otorgar(s, ['codigo'], fecha); r.xp += c.xp;
-      r.detalle = [[`Código ${codigo}`, c.xp], ...(c.monedas ? [[`+${c.monedas} monedas`, 0]] : []), ...(c.doradas ? [[`+${c.doradas} ${c.doradas === 1 ? 'moneda dorada extra' : 'monedas doradas extra'}`, 0]] : []), ...(c.diamantes ? [[`+${c.diamantes} ${c.diamantes === 1 ? 'diamante' : 'diamantes'} en Creadores`, 0]] : [])];
+      hecho = await cambiar(u, (s) => { s.xp += c.xp; const r = otorgar(s, ['codigo'], fecha); r.xp += c.xp; return r; });
+      hecho.r.detalle = [[`Código ${codigo}`, c.xp], ...(c.monedas ? [[`+${c.monedas} monedas`, 0]] : []), ...(c.doradas ? [[`+${c.doradas} ${c.doradas === 1 ? 'moneda dorada extra' : 'monedas doradas extra'}`, 0]] : []), ...(c.diamantes ? [[`+${c.diamantes} ${c.diamantes === 1 ? 'diamante' : 'diamantes'} en Creadores`, 0]] : [])];
     } else return res.status(400).json({ error: 'Acción desconocida.' });
-    await guardar(u, s);
-    return res.status(200).json({ activo: true, ...respuesta(s, r, xp0) });
+    return res.status(200).json({ activo: true, ...respuesta(hecho.s, hecho.r === SIN_CAMBIO ? nada : hecho.r, hecho.xp0) });
   } catch (err) {
     return res.status(200).json({ activo: false, error: 'No se pudo leer tu progreso.' });
   }
