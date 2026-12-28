@@ -35,11 +35,11 @@ const mundo = { S: 125, suelos: () => { mide(); return pisos; }, mago: () => mr 
 const visible = () => Boolean(caja && cuarto.isConnected && cuarto.getClientRects().length);
 
 /** Dónde puede pararse: el borde de arriba de cada recuadro del Perfil y el suelo de la escena */
-const SUELOS = [['cifras', '.gamer-stats'], ['repisa', '.gamer-repisa'], ['ahora', '.gamer-ahora'], ['muestra', '.muestra-3d'], ['cole', '.gamer-cole'], ['letrero', '.gamer-letrero'], ['juegos', '.gamer-juegos'], ['caja', '.gamer-caja:not(.muestra-3d)'], ['botones', '.gamer-botones'], ['amigos', '.amigos-caja>*']];
+const SUELOS = [['cifras', '.gamer-stats'], ['repisa', '.gamer-repisa'], ['ahora', '.gamer-ahora'], ['muestra', '.muestra-3d'], ['patio', '.muestra-patio'], ['cole', '.gamer-cole'], ['letrero', '.gamer-letrero'], ['juegos', '.gamer-juegos'], ['caja', '.gamer-caja:not(.muestra-3d)'], ['botones', '.gamer-botones'], ['amigos', '.amigos-caja>*']];
 function mide() {
   const a = caja.getBoundingClientRect(), W = a.width, S = clamp(W * .285, 100, 158), mrg = .4 * S, H = innerHeight, out = []; mundo.S = S;
   const mete = (id, r, y) => { if (!r.width) return; let x0 = r.left - a.left + mrg, x1 = r.right - a.left - mrg; if (x1 < x0) x0 = x1 = (r.left + r.right) / 2 - a.left; x0 = clamp(x0, mrg, W - mrg); x1 = clamp(x1, x0, W - mrg); const pant = y + a.top; out.push({ id, x0, x1, y, vis: pant > S * .85 && pant < H - 70 }); };
-  for (const [id, q] of SUELOS) caja.querySelectorAll(q).forEach((e, i) => { const r = e.getBoundingClientRect(); mete(id + (i || ''), r, r.top - a.top + 1); });
+  for (const [id, q] of SUELOS) caja.querySelectorAll(q).forEach((e, i) => { const r = e.getBoundingClientRect(); mete(id + (i || ''), r, id === 'patio' ? r.bottom - a.top - 13 : r.top - a.top + 1); }); // en su patio se para adentro, no en el borde
   const c = cuarto.getBoundingClientRect(), v = cuarto.querySelector('.gamer-avatar').getBoundingClientRect(), pie = 17; mr = { x: c.left - a.left, w: c.width, h: c.height, S: Math.min((c.height - pie) / 1.7, v.width / 1.2), cx: v.left - c.left + v.width * .53, vis: c.bottom > -40 && c.top < H + 40 }; mr.px = mr.x + mr.cx; mr.py = c.bottom - a.top - pie; mete('escena', propio ? { left: v.left, right: c.right, width: c.width } : c, mr.py + 5); pisos = out;
 }
 const LADO = 1.02, TECHO = 34; // metros a cada lado y pixeles arriba que el lienzo del avatar necesita para que nada se corte
@@ -76,11 +76,14 @@ const BOTONES = [['caricia', 'Acariciar'], ['mimo', 'Venir contigo'], ['jugar', 
 /** Las piezas de la muestra. Van dentro de la ficha «Arma y mascota» de la tarjeta, en lugar del hueco vacío de la mascota */
 function haceFicha() {
   const pp = nodo('div', 'muestra-pet', '<div class="equipo-fic"><canvas width="168" height="168" aria-hidden="true"></canvas><div><strong>Alebrije</strong><span class="sub">Solo compañía</span></div></div><button type="button" class="boton secundario chico" aria-expanded="false" aria-controls="muestra-actos">Cuidar</button>');
-  const pie = nodo('div', 'muestra-pie', `<div id="muestra-actos" class="muestra-actos" hidden>${BOTONES.map(([a, t]) => `<button type="button" class="boton secundario chico" data-a="${a}">${t}</button>`).join('')}<button type="button" class="boton secundario chico" data-a="-">Quitarlo</button></div><p class="sub muestra-ahora"></p><p class="sub muestra-nota"><b>Mascota de muestra.</b> Todavía no se consigue.</p>`);
+  const pie = nodo('div', 'muestra-pie', `<div id="muestra-actos" class="muestra-actos" hidden><div class="muestra-patio" aria-hidden="true"></div>${BOTONES.map(([a, t]) => `<button type="button" class="boton secundario chico" data-a="${a}">${t}</button>`).join('')}<button type="button" class="boton secundario chico" data-a="-">Quitarlo</button></div><p class="sub muestra-ahora"></p><p class="sub muestra-nota"><b>Mascota de muestra.</b> Todavía no se consigue.</p>`);
   pie.setAttribute('aria-live', 'off'); // lo que hace la mascota no se lee en voz alta a cada rato
   const bP = pp.querySelector('button'), actos = pie.querySelector('.muestra-actos');
-  bP.onclick = () => { if (!est.m) { est.m = true; mascota(); if (pet) { entra(); if (calma) fijo(); } return; } actos.hidden = !actos.hidden; bP.setAttribute('aria-expanded', String(!actos.hidden)); if (pet) pet.reubica(); };
-  actos.onclick = e => { const b = e.target.closest('button'); if (!b || !pet) return; if (b.dataset.a === '-') { est.m = false; mascota(); bP.focus(); return; } pet.haz(b.dataset.a); if (calma) fijo(); };
+  // Abiertos, los controles traen un patio: la mascota va ahí y ahí hace lo que le pides, así siempre se ve. «Venir contigo» la lleva con tu avatar.
+  const pide = a => { if (!pet) return; const con = a === 'mimo'; (con ? cuarto : actos).scrollIntoView?.({ block: 'nearest', behavior: calma ? 'auto' : 'smooth' }); mide(); if (calma) { const i = pisos.findIndex(q => q.id === (con ? 'escena' : 'patio')); if (i >= 0) pet.pon(i, con ? pisos[i].x1 : undefined); } fuera = 0; pet.pide(a, 'patio'); if (calma) fijo(); };
+  const abre = si => { actos.hidden = !si; bP.setAttribute('aria-expanded', String(si)); if (si) pide('sentarse'); else if (pet) { pet.reubica(); if (calma) fijo(); } };
+  bP.onclick = () => { if (!est.m) { est.m = true; mascota(); if (pet) { entra(); abre(true); } return; } abre(actos.hidden); };
+  actos.onclick = e => { const b = e.target.closest('button'); if (!b || !pet) return; if (b.dataset.a === '-') { est.m = false; mascota(); bP.focus(); return; } pide(b.dataset.a); };
   return { pp, pie };
 }
 /** Pone la muestra en la ficha de esta tarjeta (que se vuelve a crear cuando cambias tu repisa o tu arma) */
