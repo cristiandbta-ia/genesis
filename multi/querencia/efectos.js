@@ -1,6 +1,6 @@
 // Las 12 técnicas de luz y detalle. Cada una se prende y se apaga sola; con todas apagadas el juego se dibuja exactamente como antes.
 // Nueve viven en el mismo dibujo de la escena. Tres (oclusión completa, luz volumétrica y desenfoque) piden dibujar primero a una imagen aparte.
-import { THREE, renderer, scene, cam, view, sun, hemi, matV, waterMat, WORLD, cars, day, uTime, lerp, halos, beam } from './mundo.js';
+import { THREE, renderer, scene, cam, view, sun, hemi, matV, matArena, waterMat, WORLD, cars, day, uTime, lerp, halos, beam } from './mundo.js';
 import { pintarCapas, CAPAS, LADO, semilla } from './superficies.js';
 const azar = semilla(7), rnd = (a, b) => b === undefined ? azar() * a : a + azar() * (b - a);
 
@@ -131,7 +131,7 @@ function vestirAgua(s) {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo;').replace('#include <project_vertex>', '#include <project_vertex>\n vMundo = (modelMatrix * vec4(transformed, 1.)).xyz;');
   s.fragmentShader = sombras(s.fragmentShader)
     .replace('#include <common>', `#include <common>
-      uniform highp sampler2DArray uSup; uniform sampler2D uCielo, uReflejo; uniform mat4 uReflejoM; uniform float uTime; varying vec3 vMundo;` + COMUN)
+      uniform highp sampler2DArray uSup; uniform sampler2D uCielo, uReflejo; uniform mat4 uReflejoM; varying vec3 vMundo;` + COMUN)
     .replace('#include <color_fragment>', `#include <color_fragment>
       vec4 w1 = texture(uSup, vec3(vMundo.xz * .085 + vec2(uTime * .011, uTime * .007), 10.)), w2 = texture(uSup, vec3(vMundo.zx * .19 - vec2(uTime * .016, -uTime * .009), 10.));
       vec2 onda = (w1.rg + w2.rg) - 1.;
@@ -139,7 +139,7 @@ function vestirAgua(s) {
         diffuseColor.rgb *= 1. + ((w1.b * 2. - 1.) + .5 + (w2.b * 2. - 1.) * .5) * .16;
       #endif`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      vec3 nW = normalize(mix(inverseTransformDirection(normal, viewMatrix), vec3(0., 1., 0.), .55));
+      vec3 nW = normalize(mix(inverseTransformDirection(normal, viewMatrix), vec3(0., 1., 0.), .25));
       #ifdef T_RELIEVE
         nW = normalize(nW + vec3(onda.x, 0., onda.y) * .5);
       #endif
@@ -159,7 +159,7 @@ function vestirAgua(s) {
         #endif
         brilla = mix(brilla, rf.rgb / max(rf.a, .01), rf.a); tapa = mix(tapa, .62, rf.a);
       #endif
-      reflectedLight.directDiffuse *= 1. - tapa; reflectedLight.indirectDiffuse *= 1. - tapa; brilla *= tapa;
+      tapa *= (1. - espuma) * (1. - bajo * .6); reflectedLight.directDiffuse *= 1. - tapa; reflectedLight.indirectDiffuse *= 1. - tapa; brilla *= tapa;
       #if defined(T_BRILLO) && NUM_DIR_LIGHTS > 0
         vec3 Hh = normalize(directLight.direction + geometryViewDir); float NL = max(dot(normal, directLight.direction), 0.);
         brilla += directLight.color * min(NL * ggx(.045, max(dot(normal, Hh), 0.), NL, .6) * .12, 1.6);
@@ -170,7 +170,7 @@ function vestirAgua(s) {
         gl_FragColor.rgb = etalonar(gl_FragColor.rgb);
       #endif`);
 }
-const VESTIDOS = [[matV, vestirMundo, ['ruido', 'relieve', 'brillo', 'ao', 'cielo', 'sombras', 'hojas', 'color']], [waterMat, vestirAgua, ['ruido', 'relieve', 'brillo', 'cielo', 'sombras', 'reflejo', 'color']]];
+const VESTIDOS = [[matV, vestirMundo, ['ruido', 'relieve', 'brillo', 'ao', 'cielo', 'sombras', 'hojas', 'color']], [matArena, vestirMundo, ['ruido', 'relieve', 'ao', 'cielo', 'sombras', 'color']], [waterMat, vestirAgua, ['ruido', 'relieve', 'brillo', 'cielo', 'sombras', 'reflejo', 'color']]];
 for (const [mat, vestir, usa] of VESTIDOS) {
   const original = mat.onBeforeCompile, clave = () => usa.filter(activa).map(id => 'T_' + id.toUpperCase());
   mat.customProgramCacheKey = () => mat.uuid + clave().join();

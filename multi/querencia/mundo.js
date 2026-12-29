@@ -2,6 +2,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 import * as L from './logica.js';
 import { tipoDe, coordenadas } from './superficies.js';
+import * as Mar from './mar.js';
 export { THREE };
 
 export const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
@@ -120,12 +121,12 @@ export function addHalo(parent, x, y, z, s = 2.4, pool = true) {
 export function removeHalos(group) { group.traverse(o => { const i = halos.indexOf(o); if (i >= 0) halos.splice(i, 1); }); }
 
 /* ---------- Tierra, carretera y mar ---------- */
+export const PIER_X = 1.5;
 const W = 34; export const WORLD = W;
 const key = (i, j) => i + ',' + j;
-const coastZ = x => 6.2 + Math.sin(x * .33) * .9 + Math.cos(x * .13 + 1) * 1.1 + 3.4 * Math.exp(-(((x - 13.5) / 2.4) ** 2));
 const land = new Set(), roadTiles = new Set(), sandTiles = new Set();
 for (let i = -W; i < W; i++) for (let j = -W; j < 18; j++) {
-  if (j + .5 >= coastZ(i + .5)) continue;
+  if (j > 2 && j + 1 > Mar.zDe(i + .5, -3)) continue; // la arena que baja al agua es otra malla
   const k = key(i, j); land.add(k);
   if (j === 1 || j === 2) roadTiles.add(k); else if (j >= 3) sandTiles.add(k);
 }
@@ -133,18 +134,17 @@ export const isLand = (i, j) => land.has(key(i, j));
 {
   const top = new B(), side = new B(), road = new B();
   for (const k of land) {
+    if (sandTiles.has(k)) continue;
     const [i, j] = k.split(',').map(Number);
     let col, jit = .05;
     if (roadTiles.has(k)) { col = (i + j) % 2 ? '#5f5b57' : '#67625d'; jit = .015; }
-    else if (sandTiles.has(k)) { col = (i * 3 + j) % 3 ? '#f1dfae' : '#e9d39c'; jit = .02; }
     else if (L.isPath(i, j)) { col = Math.random() < .5 ? P.path : P.path2; jit = .02; }
     else if (L.inBounds(i, j)) col = P.grass[(i * 7 + j * 13 + 400) % 4];
     else col = ['#7cb944', '#74b13f', '#82bd48'][(i + j * 5 + 300) % 3];
     top.quad(1, 1, i + .5, 0, j + .5, col, jit);
-    if (!isLand(i + 1, j) || !isLand(i - 1, j) || !isLand(i, j + 1) || !isLand(i, j - 1)) {
-      const sand = sandTiles.has(k);
-      side.box(1, 0.35, 1, i + .5, -0.18, j + .5, sand ? '#e2c98e' : P.lip, 0, 0, 0, .03);
-      side.box(1, 0.9, 1, i + .5, -0.8, j + .5, sand ? '#c9ad74' : P.dirt, 0, 0, 0, .05);
+    if (Math.abs(i + .5) > W - 1 || j === -W) { // cantos del mapa; del lado del mar hay playa
+      side.box(1, 0.35, 1, i + .5, -0.18, j + .5, P.lip, 0, 0, 0, .03);
+      side.box(1, 0.9, 1, i + .5, -0.8, j + .5, P.dirt, 0, 0, 0, .05);
       side.box(0.96, 0.8, 0.96, i + .5, -1.6, j + .5, P.dirt2, 0, 0, 0, .05);
     }
   }
@@ -156,31 +156,19 @@ export const isLand = (i, j) => land.has(key(i, j));
   scene.add(top.mesh(false, true), enCapa(side.mesh(false, true), 1), road.mesh(false, true));
 }
 export const uTime = { value: 0 };
-export let waterMat;
-export let foamMesh;
+const marU = { uTime, uEspuma: { value: null }, uAire: { value: new THREE.Color() }, uNoche: { value: 0 } };
+export const waterMat = new THREE.MeshLambertMaterial({ color: 0x3fb8c8, transparent: true, opacity: .95 }), matArena = new THREE.MeshLambertMaterial({ vertexColors: true });
+waterMat.onBeforeCompile = s => Mar.vestirMar(s, marU); matArena.onBeforeCompile = s => Mar.vestirArena(s, marU);
 {
-  const geo = new THREE.PlaneGeometry(160, 160, 80, 80);
-  waterMat = new THREE.MeshLambertMaterial({ color: 0x3fb8c8, flatShading: true, transparent: true, opacity: 0.94 });
-  waterMat.onBeforeCompile = s => {
-    s.uniforms.uTime = uTime;
-    s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-       transformed.z += sin(position.x*0.55+uTime*1.1)*0.09 + cos(position.y*0.47+uTime*0.85)*0.09 + sin((position.x+position.y)*0.9+uTime*1.7)*0.04;`);
-  };
-  const water = new THREE.Mesh(geo, waterMat); water.rotation.x = -Math.PI / 2; water.position.set(0, -0.75, 30); water.receiveShadow = true; scene.add(water);
-  const foam = new B(), shallow = new B(), seen = new Set();
-  for (const k of land) {
-    const [i, j] = k.split(',').map(Number); if (j < 2) continue;
-    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!isLand(i + di, j + dj)) foam.box(di ? .18 : 1.05, .04, dj ? .18 : 1.05, i + .5 + di * .58, -.66, j + .5 + dj * .58, '#ffffff', 0, 0, 0, 0);
-    for (let di = -2; di <= 2; di++) for (let dj = -2; dj <= 3; dj++) {
-      const a = i + di, b2 = j + dj, kk = key(a, b2); if (isLand(a, b2) || seen.has(kk)) continue; seen.add(kk);
-      const near = Math.abs(di) <= 1 && dj <= 1; shallow.box(1, .02, 1, a + .5, near ? -.7 : -.72, b2 + .5, near ? '#b8f2ea' : '#8fe0dc', 0, 0, 0, .02);
-    }
-  }
-  scene.add(new THREE.Mesh(shallow.geo(), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .42, depthWrite: false })));
-  foamMesh = new THREE.Mesh(foam.geo(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55 })); scene.add(foamMesh);
-  // playa: rocas y hierba
-  const b = new B();
-  for (const k of sandTiles) { const [i, j] = k.split(',').map(Number); if (!isLand(i, j + 1) && Math.random() < .28 && Math.abs(i + .5 - 1.5) > 2.5) b.ball(rnd(.25, .55), i + rnd(.2, .8), -.45, j + 1 + rnd(0, .4), Math.random() < .5 ? '#9aa3a8' : '#b4bcc0', .6, 0, .04); }
+  const tx = marU.uEspuma.value = new THREE.DataTexture(Mar.pintarEspuma(), Mar.LADO_E, Mar.LADO_E); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.magFilter = THREE.LinearFilter; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.generateMipmaps = true; tx.needsUpdate = true;
+  const malla = (datos, I) => { const g = new THREE.BufferGeometry(); for (const [k, v, n] of datos) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n)); g.setIndex(I); return g; };
+  // rocas en la orilla: el agua les hace espuma alrededor
+  const b = new B(), rocas = [[13.8, 7.6, 1.9]];
+  for (let x = -W + 1; x < W - 1; x += rnd(1.6, 5)) { if (x > PIER_X - 3 && x < PIER_X + 6 || Math.abs(x - 13.8) < 3.5) continue; const n = Math.random() < .4 ? 3 : 1, s0 = rnd(-.7, 1.5); for (let k = 0; k < n; k++) { const r = k ? rnd(.18, .34) : rnd(.32, .6), rx = x + (k && rnd(-.8, .8)), rz = Mar.zDe(rx, s0 + (k && rnd(-.7, .7))); b.ball(r, rx, Math.max(Mar.alturaPlaya(rx, rz) + r * .2, Mar.NIVEL + r * .15), rz, Math.random() < .5 ? '#9aa3a8' : '#b4bcc0', .75, 0, .04); rocas.push([rx, rz, r]); } }
+  const m = Mar.mallaMar(rocas), agua = new THREE.Mesh(malla([['position', m.P, 3], ['orilla', m.O, 2]], m.I), waterMat); agua.receiveShadow = true; agua.frustumCulled = false; scene.add(agua);
+  const c1 = new THREE.Color('#f1dfae'), c2 = new THREE.Color('#e6cf97'), c3 = new THREE.Color('#cdb27a');
+  const y = Mar.mallaPlaya((x, z, s) => { const n = .5 + .3 * Math.sin(x * .7 + z * 1.3) + .2 * Math.sin(x * 1.9 - z * .8); tmpC.copy(c1).lerp(c2, n); if (s > 0) tmpC.lerp(c3, Math.min(1, s * .3)); return [tmpC.r, tmpC.g, tmpC.b]; });
+  const playa = new THREE.Mesh(malla([['position', y.P, 3], ['normal', y.N, 3], ['color', y.C, 3], ['sup', y.T, 3], ['aS', y.A, 1]], y.I), matArena); playa.receiveShadow = true; scene.add(playa);
   for (const k of sandTiles) { const [i, j] = k.split(',').map(Number); if (Math.random() < .12) for (let n = 0; n < 4; n++) b.box(.03, rnd(.2, .35), .03, i + rnd(.3, .7), .12, j + rnd(.3, .7), '#9fb85a', 0, rnd(-.4, .4), rnd(-.4, .4), .05); }
   scene.add(enCapa(b.mesh(true, true), 1));
 }
@@ -203,7 +191,6 @@ export let foamMesh;
 }
 
 /* ---------- Muelle, faro, barco, bote, vehículos, faroles y tablero ---------- */
-export const PIER_X = 1.5;
 export const pier = new THREE.Group(); scene.add(pier);
 export function setPier(broken) {
   while (pier.children.length) { const c = pier.children[0]; pier.remove(c); c.geometry?.dispose(); }
@@ -211,8 +198,8 @@ export function setPier(broken) {
   const plank = (w, x, z, k) => { if (R(.32)) return; b.box(w, .1, .32, x, broken ? rnd(-.12, .03) : .03, z, k % 2 ? P.wood : '#b6814a', broken ? rnd(-.15, .15) : 0, broken ? rnd(-.12, .12) : 0, broken ? rnd(-.1, .1) : 0, .03); };
   for (let z = z0; z < z1; z += .36) plank(1.8, PIER_X, z, Math.round(z / .36));
   for (let z = z1; z < 13.3; z += .36) plank(6.4, PIER_X + 1.2, z, Math.round(z / .36));
-  for (let z = z0 + 1; z < z1; z += 1.4) for (const dx of [-.95, .95]) b.cyl(.09, .09, 1.5, PIER_X + dx, -.6, z, P.wood2, 6, broken ? rnd(-.2, .2) : 0, 0, broken ? rnd(-.2, .2) : 0, .02);
-  for (const x of [-1.9, .2, 2.4, 4.6, 5.9]) for (const z of [12, 13.25]) b.cyl(.1, .1, 1.5, x, -.6, z, P.wood2, 6, 0, 0, broken ? rnd(-.25, .25) : 0, .02);
+  for (let z = z0 + 1; z < z1; z += 1.4) for (const dx of [-.95, .95]) b.cyl(.09, .09, 2.6, PIER_X + dx, -1.15, z, P.wood2, 6, broken ? rnd(-.2, .2) : 0, 0, broken ? rnd(-.2, .2) : 0, .02);
+  for (const x of [-1.9, .2, 2.4, 4.6, 5.9]) for (const z of [12, 13.25]) b.cyl(.1, .1, 2.6, x, -1.15, z, P.wood2, 6, 0, 0, broken ? rnd(-.25, .25) : 0, .02);
   if (!broken) {
     for (let z = z0 + .5; z < z1; z += 1.1) for (const dx of [-.88, .88]) b.box(.06, .45, .06, PIER_X + dx, .3, z, P.wood2, 0, 0, 0, 0);
     for (const dx of [-.88, .88]) b.box(.05, .05, z1 - z0 - .5, PIER_X + dx, .5, (z0 + z1) / 2 + .2, P.wood, 0, 0, 0, 0);
@@ -232,6 +219,7 @@ export let beam;
 {
   const lx = 13.8, lz = 7.6, b = new B();
   for (let n = 0; n < 9; n++) { const a = n / 9 * 6.28; b.ball(rnd(.4, .8), lx + Math.cos(a) * 1.1, -.1, lz + Math.sin(a) * 1.1, n % 2 ? '#9aa3a8' : '#b4bcc0', .7, 0, .04); }
+  for (let n = 0; n < 13; n++) { const a = n / 13 * 6.28 + .2, x = lx + Math.cos(a) * 1.75, z = lz + Math.sin(a) * 1.75; b.ball(rnd(.45, .75), x, Mar.alturaPlaya(x, z), z, n % 2 ? '#b4bcc0' : '#9aa3a8', .8, 0, .04); } b.cyl(1.2, 1.7, 1.6, lx, -.75, lz, '#9aa3a8', 9, 0, 0, 0, .03); // islote de piedra
   const segs = 6, H = 4.6;
   for (let n = 0; n < segs; n++) { const r0 = .8 - n * .07, r1 = .8 - (n + 1) * .07; b.cyl(r1, r0, H / segs, lx, n * H / segs + H / segs / 2, lz, n % 2 ? '#d9473f' : '#fbf6ee', 10, 0, 0, 0, .01); }
   b.cyl(.62, .62, .1, lx, H + .05, lz, '#3a3a40', 10, 0, 0, 0, 0);
@@ -261,7 +249,9 @@ export function shipCargo(rows) { // contenedores: uno por fila cargada
   const cols = ['#e67e22', '#16a085', '#f1c40f', '#8e44ad']; let z = 1.6;
   rows.forEach((r, k) => { const b = new B(); b.box(1.3, .6, .95, 0, .76, z, r.loaded ? cols[k % 4] : '#b8b0a2', 0, 0, 0, .02); if (!r.loaded) b.box(1.32, .04, .97, 0, 1.07, z, '#8e8676', 0, 0, 0, 0); c.add(enCapa(b.mesh(true, false), 1)); z -= 1.05; });
 }
-export const rowboat = (() => { const b = new B(); b.box(.9, .3, 1.7, 0, 0, 0, '#e9775a', 0, 0, 0, .02); b.box(.72, .08, 1.45, 0, .14, 0, P.wood, 0, 0, 0, .02); b.box(.8, .05, .18, 0, .2, .2, P.wood2, 0, 0, 0, 0); const m = enCapa(b.mesh(true, false), 1); m.position.set(4.2, -.62, 8.6); m.rotation.y = .5; scene.add(m); return m; })();
+export const rowboat = (() => { const b = new B(); b.box(.9, .3, 1.7, 0, 0, 0, '#e9775a', 0, 0, 0, .02); b.box(.72, .08, 1.45, 0, .14, 0, P.wood, 0, 0, 0, .02); b.box(.8, .05, .18, 0, .2, .2, P.wood2, 0, 0, 0, 0); const m = enCapa(b.mesh(true, false), 1); m.position.set(4.3, -.62, 10.4); m.rotation.y = .5; m.userData.s = Mar.sDe(4.3, 10.4); scene.add(m); return m; })();
+// El bote sube y se inclina con cada ola que le pasa por debajo
+export function mecerBote(t) { const x = rowboat.position.x, s = rowboat.userData.s, a = Mar.alturaMar(x, s - .5, t), b = Mar.alturaMar(x, s + .5, t); rowboat.position.y = (a + b) / 2 + .13; rowboat.rotation.x = (a - b) * .55; rowboat.rotation.z = Math.sin(t * .9) * .04; }
 export const cars = [];
 function wheel(b, x, z, r = .2, w = .16) { b.cyl(r, r, w, x, r, z, '#26262a', 10, Math.PI / 2, 0, 0, 0); b.cyl(r * .45, r * .45, w + .02, x, r, z, '#bdbdbd', 8, Math.PI / 2, 0, 0, 0); }
 function vehicle(kind, lane, dir, speed, x) {
@@ -341,7 +331,7 @@ export function applyDay(t) {
   const warm = day.warm = Math.max(0, 1 - Math.abs(t - .57) / .09);
   st.setProperty('--tint', `rgba(${Math.round(lerp(255, 90, night))},${Math.round(lerp(175, 110, night))},${Math.round(lerp(120, 200, night))},${(warm * .16 + night * .22).toFixed(3)})`);
   st.setProperty('--vig', (.22 + night * .2).toFixed(2));
-  waterMat.color.copy(day.mar.copy(lc(a[9], b[9], f)));
+  waterMat.color.copy(day.mar.copy(lc(a[9], b[9], f))); marU.uAire.value.copy(day.abajo); marU.uNoche.value = night;
   const s = t < .68 ? t / .68 : (t - .68) / .32, ang = lerp(.15, Math.PI - .15, s);
   sun.position.set(Math.cos(ang) * -18 + view.target.x * 0, Math.pow(Math.sin(ang), 1.8) * 16 + 2.2, 9); sun.target.position.set(0, 0, 0);
   for (const m of nightMats) m.emissiveIntensity = night * 1.6;

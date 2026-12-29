@@ -2,8 +2,9 @@
 import * as L from './logica.js';
 import * as R from './ranuras.js';
 import { calabazaSVG, descripcionCalabaza } from './calabaza-svg.js';
-import { THREE, rnd, lerp, clamp, renderer, scene, cam, view, resize, placeCam, setQuality, MAKERS, getCropGeo, makeHen, makeCow, makeFarmer, makeSheep, makeVillager, makeBarrow, beeGeo, fishGeo, makeFestival, makeCalStage, makePlaza, setFruits, signTex, arrow, ship, shipCargo, PIER_X, pier, setPier, rowboat, cars, truck, orderCar, truckLoad, WORLD, beam, boardMesh, foamMesh, uTime, applyDay, day, removeHalos, G, enCapa } from './mundo.js';
+import { THREE, rnd, lerp, clamp, renderer, scene, cam, view, resize, placeCam, setQuality, MAKERS, getCropGeo, makeHen, makeCow, makeFarmer, makeSheep, makeVillager, makeBarrow, beeGeo, fishGeo, makeFestival, makeCalStage, makePlaza, setFruits, signTex, arrow, ship, shipCargo, PIER_X, pier, setPier, cars, truck, orderCar, truckLoad, WORLD, beam, boardMesh, mecerBote, uTime, applyDay, day, removeHalos, G, enCapa } from './mundo.js';
 import { arte, cambiar, pintar, contactoCambio, ponMuestras, aligerar, preparar } from './efectos.js';
+import { sonidoOla } from './mar.js';
 import { iniciarArte, estado as arteEstado } from './arte.js';
 
 const $ = id => document.getElementById(id);
@@ -118,7 +119,11 @@ function audioStart() {
   for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; d[i] = last * 3.5; }
   A.noise = nb;
   const loop = (rate, type, f, q, vol, lf, ld) => { const s = ctx.createBufferSource(); s.buffer = nb; s.loop = true; s.playbackRate.value = rate; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ctx.createGain(); g.gain.value = vol; const o = ctx.createOscillator(); o.frequency.value = lf; const og = ctx.createGain(); og.gain.value = ld; o.connect(og); og.connect(g.gain); o.start(); s.connect(fl); fl.connect(g); g.connect(master); s.start(); };
-  loop(1, 'lowpass', 500, 1, .2, .07, .1); loop(.6, 'bandpass', 350, .6, .11, .11, .09);
+  // el mar: un fondo bajito y dos capas que siguen a las olas que se ven (la que rompe y la que regresa)
+  const nw = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate), wd = nw.getChannelData(0); for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1;
+  const capa = (type, f, q) => { const s = ctx.createBufferSource(); s.buffer = nw; s.loop = true; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ctx.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(master); s.start(); return { g: g.gain, f: fl.frequency }; };
+  A.rompe = capa('lowpass', 420, .3); A.resaca = capa('bandpass', 2600, .5);
+  loop(1, 'lowpass', 500, 1, .11, .07, .04); loop(.6, 'bandpass', 350, .6, .11, .11, .09);
   const conv = ctx.createConvolver(), ir = ctx.createBuffer(2, ctx.sampleRate * 2.2, ctx.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 2.6); }
   conv.buffer = ir; const rv = ctx.createGain(); rv.gain.value = .32; conv.connect(rv); rv.connect(master);
@@ -151,6 +156,7 @@ function musicLoop() {
 let nextBird = 0, nextCricket = 0, nextGull = 3;
 function ambience() {
   if (!A.ctx || !A.on) return; const t = A.ctx.currentTime;
+  const ola = sonidoOla(view.target.x, view.target.z, uTime.value + .3); A.rompe.g.setTargetAtTime(ola.rompe * .55, t, .3); A.rompe.f.setTargetAtTime(380 + ola.rompe * 620, t, .3); A.resaca.g.setTargetAtTime(ola.resaca * .05, t, .4);
   if (day.night < .4 && t > nextBird) { nextBird = t + rnd(2.5, 7); const n = 2 + Math.floor(rnd(3)), f = rnd(2200, 3600); for (let k = 0; k < n; k++) tone(f * rnd(.9, 1.15), t + k * .13, .09, { type: 'sine', vol: .05, dest: A.amb, slide: rnd(1.2, 1.5), cut: 8000 }); }
   if (day.night < .4 && t > nextGull) { nextGull = t + rnd(8, 18); for (let k = 0; k < 2; k++) tone(rnd(1250, 1500), t + k * .32, .3, { type: 'triangle', vol: .03, dest: A.amb, slide: .55, cut: 4000 }); }
   if (day.night > .5 && t > nextCricket) { nextCricket = t + rnd(.8, 2.2); for (let k = 0; k < 6; k++) tone(rnd(4300, 4700), t + k * .045, .03, { type: 'square', vol: .012, dest: A.amb, cut: 7000 }); }
@@ -1015,7 +1021,7 @@ function vehicles(dt, t) {
   ship.position.set(x, -.55 + Math.sin(t * 1.3) * .05, 14.2); ship.rotation.z = Math.sin(t * 1.1) * .025;
   const cs = sh.order ? sh.order.rows.map(r => r.loaded ? 1 : 0).join('') : '';
   if (cs !== shipSig) { shipSig = cs; shipCargo(sh.order ? sh.order.rows : []); }
-  rowboat.position.y = -.62 + Math.sin(t * 1.6) * .05; rowboat.rotation.z = Math.sin(t * 1.2) * .05;
+  mecerBote(t);
   beam.userData.piv.rotation.y = t * .7; beam.material.opacity = Math.max(0, day.night - .2) * .38;
 }
 let shipSig = null;
@@ -1294,7 +1300,6 @@ function loop() {
   camara(dt);
   syncViews(); updateViews(dt, t); farmers(dt, t); people(dt, t); vehicles(dt, t); arrowAnim(t);
   if (started && !document.hidden && !S.pausa) { S.jugado = (S.jugado || 0) + dt; if (!S.granja && !nombreListo && S.jugado >= R.MIN_SEG && $('modal').hidden && mode === 'granja') nombrarSola(); }
-  foamMesh.material.opacity = .4 + Math.sin(t * 1.3) * .18;
   for (const b of bits) if (b.life > 0) { b.life -= dt * 1.3; b.v.y -= 9 * dt; b.m.position.addScaledVector(b.v, dt); b.m.rotation.x += dt * 6; b.m.rotation.y += dt * 4; b.m.scale.setScalar(.12 * Math.max(b.life, 0)); if (b.life <= 0) b.m.visible = false; }
   if (cuadro++ % (quality === 'Alta' ? 2 : 3) === 0) renderer.shadowMap.needsUpdate = true;
   pintar(dt, t, dayT, gente());
