@@ -1,13 +1,13 @@
 // Panel «Arte»: comparar antes y después, prender o apagar cada técnica y medir cuánto pesa en este equipo.
-import { TECNICAS, MOVIL, arte, deFabrica, cambiar, medir } from './efectos.js';
+import { TECNICAS, APAGADAS, MOVIL, arte, deFabrica, cambiar, medir } from './efectos.js';
 
-const CLAVE = 'querencia.arte'; // solo el gusto visual de este equipo; la granja no se toca
+const CLAVE = 'querencia.arte'; // solo el gusto visual de este equipo; la granja no se toca. Lo guardado con v 1 no vuelve a prender las APAGADAS
 const $ = id => document.getElementById(id);
 export const estado = { midiendo: false };
 let costos = null, paso = 0;
-try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g?.v === 1) { for (const [id] of TECNICAS) if (typeof g.on?.[id] === 'boolean') arte.on[id] = g.on[id]; arte.antes = !!g.antes; } } catch (e) { }
+try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g?.v === 1 || g?.v === 2) { for (const [id] of TECNICAS) if (typeof g.on?.[id] === 'boolean' && !(g.v === 1 && APAGADAS.includes(id))) arte.on[id] = g.on[id]; arte.antes = !!g.antes; } } catch (e) { }
 const q = new URLSearchParams(location.search).get('arte'); if (q === 'antes') arte.antes = true; if (q === 'despues') arte.antes = false;
-const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify({ v: 1, on: arte.on, antes: arte.antes })); } catch (e) { } };
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify({ v: 2, on: arte.on, antes: arte.antes })); } catch (e) { } };
 const ms = v => v < .05 ? 'casi nada' : `+${v.toFixed(v < 10 ? 1 : 0)} ms`;
 
 export function iniciarArte({ clic, dia, gente }) {

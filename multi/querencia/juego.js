@@ -848,7 +848,7 @@ canvas.addEventListener('pointermove', ev => {
     // El punto entre los dedos se queda bajo los dedos; girar pide un giro claro para que no pase al acercar.
     pan((a2.x + b2.x - a.x - b.x) / 2, (a2.y + b2.y - a.y - b.y) / 2); zoomEn((a2.x + b2.x) / 2, (a2.y + b2.y) / 2, view.zoom * d1 / Math.max(d0, 1)); view.zoomGoal = view.zoom;
     let da = a1 - a0; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
-    giro += da; if (Math.abs(giro) > .35) girando = true; if (girando) { view.az -= da; view.azGoal = view.az; }
+    giro += da; if (Math.abs(giro) > .35) girando = true; if (girando) { view.az += da; view.azGoal = view.az; } // el suelo gira hacia donde giran los dedos
     moved = 999; return;
   }
   p.x = ev.clientX; p.y = ev.clientY;
@@ -898,7 +898,7 @@ function pan(dx, dy) {
   view.target.z += (dx * Math.sin(view.az) - dy / Math.sin(view.el) * Math.cos(view.az)) * wpp;
   view.target.x = clamp(view.target.x, L.ZONA.i0 - 2, L.ZONA.i1 + 2); view.target.z = clamp(view.target.z, L.ZONA.j0 - 1, 14);
 }
-$('rr').onclick = () => { view.azGoal -= Math.PI / 2; sfx('clic'); };
+$('rr').onclick = () => { view.azGoal += Math.PI / 2; sfx('clic'); };
 // Pausa: se guarda con la granja; en pausa nada avanza y solo se usan los menús
 function pausaUI() { const on = !!S.pausa; $('pausa').classList.toggle('on', on); $('pausaTag').hidden = !on; $('pausa').setAttribute('aria-label', on ? 'Seguir' : 'Pausa'); $('pz1').style.display = on ? 'none' : ''; $('pz2').style.display = on ? '' : 'none'; }
 $('pausa').onclick = () => { L.setPausa(S, !S.pausa); sfx('clic'); pausaUI(); save(); toast(S.pausa ? 'En pausa' : 'Seguimos', 1200); };

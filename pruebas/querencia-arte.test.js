@@ -16,6 +16,8 @@ const s = []; coordenadas([0, 0, 0, 1, 0, 0, 0, 0, 1], [0, 0, 0, 1, 0, 0, 0, 0, 
 
 const leer = f => readFileSync(new URL(`../multi/querencia/${f}`, import.meta.url), 'utf8'), ef = leer('efectos.js'), html = leer('index.html');
 assert.equal(ef.match(/export const TECNICAS = \[([^]*?)\n\];/)[1].trim().split('\n').length, 12);
+assert.match(ef, /APAGADAS = \['rayos', 'brillo'\]/, 'luz volumétrica y rugosidad empiezan apagadas');
+assert.match(leer('juego.js'), /view\.az \+= da/, 'el suelo gira hacia donde giran los dedos'); assert.match(leer('juego.js'), /azGoal \+= Math\.PI \/ 2/, 'el botón gira como su flecha');
 assert.match(html, /id="ar"/); assert.match(html, /id="arte"/);
 for (const f of ['efectos.js', 'superficies.js', 'arte.js']) assert.doesNotMatch(leer(f), /Math\.random/, `${f}: el arte no debe mover el azar del juego`);
 assert.doesNotMatch(leer('arte.js'), /genesis\.querencia/, 'el panel no toca la granja guardada');

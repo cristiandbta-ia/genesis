@@ -20,9 +20,11 @@ export const TECNICAS = [
 ];
 const IDS = TECNICAS.map(t => t[0]);
 export const MOVIL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-// En teléfono, las que piden una imagen aparte empiezan apagadas y la oclusión va reducida
-const PESADAS = ['rayos', 'movimiento'];
-export const deFabrica = () => Object.fromEntries(IDS.map(id => [id, !(MOVIL && PESADAS.includes(id))]));
+// Apagadas de inicio en todos los equipos: comparadas en teléfono, la granja se ve mejor sin ellas. Siguen en el panel.
+export const APAGADAS = ['rayos', 'brillo'];
+// En teléfono, el desenfoque también empieza apagado (pide una imagen aparte) y la oclusión va reducida
+const PESADAS = ['movimiento'];
+export const deFabrica = () => Object.fromEntries(IDS.map(id => [id, !APAGADAS.includes(id) && !(MOVIL && PESADAS.includes(id))]));
 // `on`: lo que elige el jugador. `auto`: lo que el juego apagó solo porque el equipo iba lento
 export const arte = { on: deFabrica(), antes: false, auto: new Set(), aoCompleta: !MOVIL };
 const activa = id => !arte.antes && arte.on[id] && !arte.auto.has(id);
@@ -269,15 +271,15 @@ function reflejo() {
 }
 
 /* ---------- Partículas ---------- */
-const NP = MOVIL ? 90 : 150, ND = 40, cajaP = [30, 5, 30];
+const NP = MOVIL ? 90 : 150, LUCIERNAGAS = MOVIL ? 12 : 18, ND = 40, cajaP = [30, 5, 30];
 const pU = { uTime, uCentro: { value: new THREE.Vector3() }, uNoche: { value: 0 }, uPx: { value: 1 }, uLuzP: { value: blanco() } };
 const motas = (() => {
-  const g = new THREE.BufferGeometry(), p = [], s = []; for (let i = 0; i < NP; i++) { p.push(rnd(cajaP[0]), rnd(.2, cajaP[1]), rnd(cajaP[2])); s.push(azar(), azar(), i % 5 === 0 ? 1 : 0); }
+  const g = new THREE.BufferGeometry(), p = [], s = []; for (let i = 0; i < NP; i++) { p.push(rnd(cajaP[0]), rnd(.2, cajaP[1]), rnd(cajaP[2])); s.push(azar(), azar(), i % 5 === 0 ? 1 : i % 5 === 1 && i < LUCIERNAGAS * 5 ? 2 : 0); } // 1 = hoja, 2 = de noche es luciérnaga
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('dato', new THREE.Float32BufferAttribute(s, 3));
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: pU, vertexShader: /* glsl */`
     attribute vec3 dato; uniform float uTime, uNoche, uPx; uniform vec3 uCentro; varying vec4 vC; varying float vHoja, vG;
     void main() {
-      float t = uTime, hoja = dato.z * step(uNoche, .5), luc = step(.6, dato.x) * uNoche; vec3 q = position, caja = vec3(${cajaP.map(v => v.toFixed(1)).join()});
+      float t = uTime, hoja = step(.5, dato.z) * step(dato.z, 1.5) * step(uNoche, .5), luc = step(1.5, dato.z) * uNoche; vec3 q = position, caja = vec3(${cajaP.map(v => v.toFixed(1)).join()});
       q += hoja > .5 ? vec3(t * .5 + sin(t * 1.3 + dato.x * 6.) * .5, -t * .45, t * .22 + cos(t + dato.y * 6.) * .4) : vec3(t * .16 + sin(t * .5 + dato.x * 9.) * .7, sin(t * .7 + dato.y * 9.) * .3, t * .1 + cos(t * .4 + dato.y * 9.) * .7);
       q.xz = mod(q.xz - uCentro.xz + caja.xz * .5, caja.xz) - caja.xz * .5 + uCentro.xz; q.y = mod(q.y, caja.y); if (uNoche > .5) q.y = .3 + q.y * .32;
       float borde = smoothstep(0., .5, q.y) * smoothstep(caja.y, caja.y - .8, q.y), pul = .35 + .65 * pow(.5 + .5 * sin(t * (1.2 + dato.y * 1.6) + dato.x * 30.), 3.);
