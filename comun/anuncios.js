@@ -6,7 +6,7 @@ let config = null;
 const PARA_TODOS = ['Todo público', '7 años o más', '10 años o más'];
 async function leerConfig() {
   if (config) return config;
-  try { const r = await fetch('/config/anuncios.json', { cache: 'no-store' }); config = await r.json(); }
+  try { const r = await fetch('/cristiandbta-ia/genesis/revision-pantalla/config/anuncios.json', { cache: 'no-store' }); config = await r.json(); }
   catch (_) { config = { activo: false }; }
   // Juegos de colegas en «Promociona tu juego»: entran a la rotación marcados «Promocionado».
   // Si el juego no es para todo público, solo se muestra a cuentas de adulto.

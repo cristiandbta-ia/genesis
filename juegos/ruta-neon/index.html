@@ -7,8 +7,8 @@
 <title>Persever Z · Génesis</title>
 <meta name="description" content="Rebasa a 30 autos y gana la copa">
 <meta name="theme-color" content="#5B3A8C">
-<link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/comun/img/icono-180.png">
+<link rel="icon" href="/cristiandbta-ia/genesis/revision-pantalla/comun/img/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/cristiandbta-ia/genesis/revision-pantalla/comun/img/icono-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,8 +24,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/comun/estilo.css">
-<link rel="stylesheet" href="/comun/maquina.css">
+<link rel="stylesheet" href="/cristiandbta-ia/genesis/revision-pantalla/comun/estilo.css">
+<link rel="stylesheet" href="/cristiandbta-ia/genesis/revision-pantalla/comun/maquina.css">
 <style>
 /* La pantalla ocupa todo lo que cabe: los controles van encima (freno, palanca y nitro) y los menús se tocan en el lienzo. */
 main.juego{padding:4px 4px 4px;gap:4px}
@@ -44,7 +44,7 @@ main.juego:has(#final:not(.oculto)) .pantalla{width:min(100vw - 8px,(100vh - 300
 #clips{display:grid;gap:8px}
 #clips .boton{width:100%;text-align:left}
 /* Pantalla de carga: tapa el lienzo hasta que el juego pinta su primer cuadro */
-#carga{position:absolute;inset:0;z-index:5;background:#1a0f3d url(/juegos/ruta-neon/carga.webp) center/cover;transition:opacity .35s}
+#carga{position:absolute;inset:0;z-index:5;background:#1a0f3d url(/cristiandbta-ia/genesis/revision-pantalla/juegos/ruta-neon/carga.webp) center/cover;transition:opacity .35s}
 #carga i{position:absolute;left:18%;right:18%;bottom:7%;height:8px;border:2px solid #fff;border-radius:6px;overflow:hidden}
 #carga i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#35f0ff,#ff3fbf);transform-origin:left;animation:carga 1.6s cubic-bezier(.2,.7,.3,1) both}
 @keyframes carga{from{transform:scaleX(.04)}to{transform:scaleX(1)}}
@@ -104,8 +104,8 @@ main.juego:has(#final:not(.oculto)) .pantalla{width:min(100vw - 8px,(100vh - 300
 </div>
 </section>
 </main>
-<script type="module" src="/comun/maquina.js"></script>
-<script type="module" src="/comun/barra.js"></script>
-<script type="module" src="/comun/pantalla-completa.js"></script>
+<script type="module" src="/cristiandbta-ia/genesis/revision-pantalla/comun/maquina.js"></script>
+<script type="module" src="/cristiandbta-ia/genesis/revision-pantalla/comun/barra.js"></script>
+<script type="module" src="/cristiandbta-ia/genesis/revision-pantalla/comun/pantalla-completa.js"></script>
 </body>
 </html>

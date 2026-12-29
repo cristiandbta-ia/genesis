@@ -45,7 +45,7 @@ window.addEventListener('hashchange', mostrar);
 
 // ---------- Salón ----------
 function maquina(j, enLinea = false) {
-  const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/juegos/${j.id}/` });
+  const a = el('a', { className: 'maquina', href: enLinea ? `/cristiandbta-ia/genesis/revision-pantalla/multi/${j.id}/` : `/cristiandbta-ia/genesis/revision-pantalla/juegos/${j.id}/` });
   const jugadores = j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores`;
   a.append(el('span', { className: 'marco' }, portadaJuego(j)),
     el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : precio(j.costo || 1)));
@@ -69,7 +69,7 @@ async function pintarSalon() {
     $('reto-texto').textContent = 'Elige una máquina. Tienes una partida para subir en la Gran Tabla.';
     const elegida = (j) => {
       const b = $('reto-jugar'); b.textContent = ''; b.append(el('span', { className: 'dorada', ariaHidden: 'true' }), `Competir en ${j.nombre}`);
-      b.href = `/juegos/${j.id}/?modo=reto`;
+      b.href = `/cristiandbta-ia/genesis/revision-pantalla/juegos/${j.id}/?modo=reto`;
     };
     const primera = RANKEABLES.find((j) => j.id === guardado.leer('genesis.dorada-elegida', '')) || RANKEABLES[0];
     for (const j of RANKEABLES) {
@@ -100,7 +100,7 @@ async function pintarProximos() {
       if (await ponerHype(j.id, dar)) pinta(dar); else nota.textContent = 'No se pudo guardar. Inténtalo otra vez.';
       hype.disabled = false;
     });
-    const enlace = `/multi/${j.id}/`; const marco = el('a', { className: 'marco', href: enlace }, portadaJuego(j), el('span', { className: 'proximo-demo', textContent: 'DEMO' })); marco.setAttribute('aria-label', `Jugar la demo de ${j.nombre}`);
+    const enlace = `/cristiandbta-ia/genesis/revision-pantalla/multi/${j.id}/`; const marco = el('a', { className: 'marco', href: enlace }, portadaJuego(j), el('span', { className: 'proximo-demo', textContent: 'DEMO' })); marco.setAttribute('aria-label', `Jugar la demo de ${j.nombre}`);
     caja.append(el('article', { className: 'proximo' }, marco, el('div', { className: 'proximo-texto' }, el('h2', { className: 'nombre', textContent: j.nombre }), el('p', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: enlace, textContent: 'Jugar demo' }), hype), nota)));
     return { j, hype, pinta };
   });
@@ -109,7 +109,7 @@ async function pintarProximos() {
   avisos.textContent = '';
   for (const j of MULTI.filter((m) => !m.pronto && !m.prueba && dados.includes(m.id))) {
     const cerrar = el('button', { className: 'boton secundario', type: 'button', textContent: 'Cerrar' });
-    const a = el('section', { className: 'tarjeta hype-aviso' }, el('p', { className: 'etiqueta', textContent: 'LE DISTE HYPE' }), el('p', { textContent: `${j.nombre} ya salió completo.` }), el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: `/multi/${j.id}/`, textContent: 'Jugar' }), cerrar));
+    const a = el('section', { className: 'tarjeta hype-aviso' }, el('p', { className: 'etiqueta', textContent: 'LE DISTE HYPE' }), el('p', { textContent: `${j.nombre} ya salió completo.` }), el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: `/cristiandbta-ia/genesis/revision-pantalla/multi/${j.id}/`, textContent: 'Jugar' }), cerrar));
     cerrar.addEventListener('click', async () => { cerrar.disabled = true; if (await ponerHype(j.id, false)) a.remove(); else cerrar.disabled = false; });
     avisos.append(a);
   }
@@ -181,7 +181,7 @@ const PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7-4.
 const fechaLarga = (f) => new Date(`${String(f).slice(0, 10)}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
 function verPartida(t, f, juego) {
   if (!(f.id && (f.de || t.de))) return null;
-  const ver = el('a', { href: `/juegos/${juego}/?modo=ver&de=${f.de || t.de}&id=${f.id}`, className: 'ver' });
+  const ver = el('a', { href: `/cristiandbta-ia/genesis/revision-pantalla/juegos/${juego}/?modo=ver&de=${f.de || t.de}&id=${f.id}`, className: 'ver' });
   ver.innerHTML = PLAY; ver.append(el('span', { textContent: 'Ver' }));
   ver.setAttribute('aria-label', `Ver la partida de ${t.tipo === 'personal' ? nombreDe(juego) : f.nombre_visible || 'Jugador'}`);
   return ver;
@@ -219,7 +219,7 @@ function filasTabla(c, t, vacio, hasta = EN_COMPLETA) {
   if (!t || !t.activa) { c.append(el('p', { className: 'tabla-vacia', textContent: 'La Gran Tabla no está disponible ahora.' })); return; }
   if (!t.filas.length) {
     const v = el('div', { className: 'tabla-vacia' }, el('span', { className: 'trofeo', textContent: '🏆' }), el('p', { textContent: vacio }));
-    if (t.tipo !== 'personal' && juegoTabla && juegoPorId(juegoTabla)) v.append(el('a', { className: 'boton', href: `/juegos/${juegoTabla}/`, textContent: t.tipo === 'competitivo' ? 'Jugar con moneda dorada' : 'Jugar' }));
+    if (t.tipo !== 'personal' && juegoTabla && juegoPorId(juegoTabla)) v.append(el('a', { className: 'boton', href: `/cristiandbta-ia/genesis/revision-pantalla/juegos/${juegoTabla}/`, textContent: t.tipo === 'competitivo' ? 'Jugar con moneda dorada' : 'Jugar' }));
     c.append(v); return;
   }
   const personal = t.tipo === 'personal'; const yo = personal ? null : miNombre();
@@ -289,7 +289,7 @@ function filasTabla(c, t, vacio, hasta = EN_COMPLETA) {
     c.append(el('div', { className: `tu-lugar${mio ? '' : ' fuera'}` }, mio
       ? el('span', {}, el('strong', { textContent: `Tú: ${mio.pos}º` }), ` · ${Number(mio.f.puntos).toLocaleString('es-MX')} puntos`, cambioDe(mio.f) || '')
       : el('span', { textContent: 'Aún no estás en esta tabla.' }),
-      !mio && juegoTabla && juegoPorId(juegoTabla) ? el('a', { className: 'boton secundario', href: `/juegos/${juegoTabla}/`, textContent: 'Jugar' }) : ''));
+      !mio && juegoTabla && juegoPorId(juegoTabla) ? el('a', { className: 'boton secundario', href: `/cristiandbta-ia/genesis/revision-pantalla/juegos/${juegoTabla}/`, textContent: 'Jugar' }) : ''));
   }
 }
 // Personal sin cuenta: lo que guarda este teléfono (sin repetición en la tabla).
@@ -350,7 +350,7 @@ async function pintarMejoresDeHoy(c) {
   for (const f of t.filas) {
     const fila = el('div', { className: 'fila-repe' });
     fila.append(el('p', {}, el('strong', { textContent: nombreDe(f.juego) }), ` · ${f.nombre_visible || 'Jugador'} · ${f.puntos} puntos`));
-    fila.append(el('div', { className: 'acciones' }, el('a', { className: 'boton secundario', href: `/juegos/${juegoPorId(f.juego) ? juegoPorId(f.juego).id : f.juego}/?modo=ver&de=retos&id=${f.id}`, textContent: 'Ver la partida' })));
+    fila.append(el('div', { className: 'acciones' }, el('a', { className: 'boton secundario', href: `/cristiandbta-ia/genesis/revision-pantalla/juegos/${juegoPorId(f.juego) ? juegoPorId(f.juego).id : f.juego}/?modo=ver&de=retos&id=${f.id}`, textContent: 'Ver la partida' })));
     c.append(fila);
   }
 }

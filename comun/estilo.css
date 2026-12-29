@@ -8,7 +8,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;color:var(--tinta);font-family:var(--texto)}
 /* Cielo pixelado de fondo: estrellas de un píxel que se repiten cada 160 */
-html{background:var(--fondo) url(/comun/img/cielo.svg) 50% 0/160px 160px;image-rendering:pixelated}
+html{background:var(--fondo) url(/cristiandbta-ia/genesis/revision-pantalla/comun/img/cielo.svg) 50% 0/160px 160px;image-rendering:pixelated}
 /* Abierto desde el ícono de Inicio del iPhone, la página llega hasta la hora y la cámara: se deja ese espacio. En el navegador vale 0. */
 body{min-height:100vh;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 a{color:var(--a1)} a:hover{color:var(--a2)}

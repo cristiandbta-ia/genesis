@@ -49,7 +49,7 @@ const MONEDA = { comun: ['Plata', 'plata'], dorada: ['Doradas', 'moneda dorada']
 const filtrosBazar = { juego: '', rareza: '', moneda: '', orden: 'recientes' };
 const nombreJuego = (id) => ([...JUEGOS, ...MULTI].find((j) => j.id === id) || { nombre: { otro: 'Otro', arte: 'Arte (Pegaso)', audio: 'Audio (Nigromante)' }[id] || id }).nombre;
 function icoMoneda(m) {
-  if (m === 'bq') return el('img', { className: 'ico-bq', src: '/comun/img/bq.png', alt: '' });
+  if (m === 'bq') return el('img', { className: 'ico-bq', src: '/cristiandbta-ia/genesis/revision-pantalla/comun/img/bq.png', alt: '' });
   if (m === 'diamante') return el('span', { className: 'ico-diamante', 'aria-hidden': 'true', textContent: '💎' });
   return el('span', { className: m === 'dorada' ? 'ico-moneda dorada-mini' : 'ico-moneda', 'aria-hidden': 'true' });
 }

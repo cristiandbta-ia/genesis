@@ -130,7 +130,7 @@ async function minar() {
   minando = { boleto: boleto.boleto, ceros: boleto.ceros, intentos: 0, vel: 0, inicio: performance.now(), workers, ultimo: '' };
   pintar();
   for (let i = 0; i < n; i += 1) {
-    const wk = new Worker('/comun/bq-minero.js', { type: 'module' });
+    const wk = new Worker('/cristiandbta-ia/genesis/revision-pantalla/comun/bq-minero.js', { type: 'module' });
     workers.push(wk);
     wk.onmessage = (ev) => {
       const m = ev.data; if (!minando || minando.boleto !== boleto.boleto) return;

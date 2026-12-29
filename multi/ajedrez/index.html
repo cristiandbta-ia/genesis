@@ -6,8 +6,8 @@
 <title>Ajedrez contrarreloj · Génesis</title>
 <meta name="description" content="Ajedrez en 3D con 30 segundos por jugada.">
 <meta name="theme-color" content="#5B3A8C">
-<link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/comun/img/icono-180.png">
+<link rel="icon" href="/cristiandbta-ia/genesis/revision-pantalla/comun/img/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/cristiandbta-ia/genesis/revision-pantalla/comun/img/icono-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -176,8 +176,8 @@ window.addEventListener('error', e => { const el = document.getElementById('err'
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FILES, colorOf, Chess, evaluate, bestMove } from '/multi/ajedrez/motor.js';
-import { conectar } from '/comun/tiempo-real.js';
+import { FILES, colorOf, Chess, evaluate, bestMove } from '/cristiandbta-ia/genesis/revision-pantalla/multi/ajedrez/motor.js';
+import { conectar } from '/cristiandbta-ia/genesis/revision-pantalla/comun/tiempo-real.js';
 {
 const $ = id => document.getElementById(id);
 await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]);
@@ -813,7 +813,7 @@ $('lInvitar').onclick = async () => {
 /* Experiencia de Génesis al terminar (con cuenta o en este teléfono) */
 async function reportar(w) {
   try {
-    const pc = await import('/comun/progreso-cliente.js');
+    const pc = await import('/cristiandbta-ia/genesis/revision-pantalla/comun/progreso-cliente.js');
     const r = await pc.enLinea({ juego: 'ajedrez', personas: mode === 'net' ? 2 : 1, anfitrion: mode === 'net' && soyAnfitrion, invitado: mode === 'net' && !soyAnfitrion, revancha: mode === 'net' && partidasSala > 1, gane: mode === 'net' ? w === human : undefined, partida: mode === 'net' && marcaPartida ? `${salaCodigo}-${marcaPartida}` : undefined, segundos: Math.min(3600, Math.round((performance.now() - inicioPartida) / 1000)) });
     if (r && r.xp > 0) setTimeout(() => toast(`+${r.xp} XP`), 1400);
   } catch (_) {}
@@ -1054,7 +1054,7 @@ requestAnimationFrame(t => { last = t; frame(t); });
 window.__chess = { tapSquare, startGame, newMatch, crearSala, unirse, get sala() { return salaCodigo; }, get color() { return human; }, get rival() { return rival; }, view, get G() { return G; }, get state() { return { mode, over, busy, remain, color: human, turn: G.turn, plies: G.log.length, sel: selected, moves: G.log.map(l => l.san).join(' ') }; } };
 }
 </script>
-<script type="module" src="/comun/pantalla-completa.js"></script>
-<script type="module" src="/comun/presencia.js"></script>
+<script type="module" src="/cristiandbta-ia/genesis/revision-pantalla/comun/pantalla-completa.js"></script>
+<script type="module" src="/cristiandbta-ia/genesis/revision-pantalla/comun/presencia.js"></script>
 </body>
 </html>

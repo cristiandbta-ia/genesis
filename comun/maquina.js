@@ -482,7 +482,7 @@ async function verGuardada() {
   if (!r && de && num) {
     try {
       const x = await (await fetch(`/api/repeticion?de=${encodeURIComponent(de)}&id=${encodeURIComponent(num)}`)).json();
-      if (x.juego && juegoPorId(x.juego) && juegoPorId(x.juego).id !== id) { location.replace(`/juegos/${juegoPorId(x.juego).id}/?modo=ver&de=${encodeURIComponent(de)}&id=${encodeURIComponent(num)}`); return; }
+      if (x.juego && juegoPorId(x.juego) && juegoPorId(x.juego).id !== id) { location.replace(`/cristiandbta-ia/genesis/revision-pantalla/juegos/${juegoPorId(x.juego).id}/?modo=ver&de=${encodeURIComponent(de)}&id=${encodeURIComponent(num)}`); return; }
       if (x.semilla) { r = { s: x.semilla, e: x.entradas, p: x.puntos, v: x.version || 1 }; quien = x.nombre_visible || ''; }
     } catch (_) {}
   }

@@ -129,7 +129,7 @@ function poner3D(caja, p, mia, puesto = () => p.avatar) {
 }
 
 const juegoDe = (id) => [...JUEGOS, ...MULTI].find((j) => j.id === id);
-const enlaceJuego = (id) => (MULTI.some((m) => m.id === id) ? `/multi/${id}/` : `/juegos/${id}/`);
+const enlaceJuego = (id) => (MULTI.some((m) => m.id === id) ? `/cristiandbta-ia/genesis/revision-pantalla/multi/${id}/` : `/cristiandbta-ia/genesis/revision-pantalla/juegos/${id}/`);
 
 // p: el perfil público (api/_lib/publico.js). acciones: botones (Seguir, Editar…): bajo la escena en el perfil de otra persona, bajo el letrero en el tuyo.
 export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {

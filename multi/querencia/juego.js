@@ -7,15 +7,15 @@ import { THREE, rnd, lerp, clamp, renderer, scene, cam, view, resize, placeCam, 
 const $ = id => document.getElementById(id);
 const hot = window.claude?.hot;
 // En Génesis el juego se llama Querencia, guarda aparte y da experiencia por el tiempo que juegas
-const EN_GENESIS = location.pathname.startsWith('/multi/querencia');
+const EN_GENESIS = location.pathname.startsWith('/cristiandbta-ia/genesis/revision-pantalla/multi/querencia');
 // Con cuenta de Génesis, la granja y Mis granjas se guardan en la cuenta (iguales en cualquier dispositivo); sin cuenta, en el teléfono.
-const NUBE = EN_GENESIS ? await import('/comun/nube.js').then(n => n.abrirNube('querencia', 'genesis.querencia', { textoConflicto: 'Hay una versión más reciente en otro dispositivo. Cárgala para no perder nada.' })).catch(() => null) : null;
+const NUBE = EN_GENESIS ? await import('/cristiandbta-ia/genesis/revision-pantalla/comun/nube.js').then(n => n.abrirNube('querencia', 'genesis.querencia', { textoConflicto: 'Hay una versión más reciente en otro dispositivo. Cárgala para no perder nada.' })).catch(() => null) : null;
 const SAVE = NUBE ? NUBE.base : EN_GENESIS ? 'genesis.querencia' : 'granjaA_mecanica_v2'; // partida nueva desde la v3.1 (la anterior sigue guardada en granjaA_mecanica_v1)
 let actSeg = 0, ultimoToque = -1e9;
 addEventListener('pointerdown', () => { ultimoToque = performance.now(); }, true);
 async function reportarXP() { // cada 5 min de juego activo (tocaste en el último minuto) se suma a tu experiencia de Génesis
   const seg = Math.round(actSeg); if (!EN_GENESIS || seg < 30) return; actSeg = 0;
-  try { const pc = await import('/comun/progreso-cliente.js'); const r = await pc.enLinea({ juego: 'querencia', personas: 1, segundos: seg }); if (r && r.xp > 0) toast(`+${r.xp} XP en Génesis`); } catch (e) { }
+  try { const pc = await import('/cristiandbta-ia/genesis/revision-pantalla/comun/progreso-cliente.js'); const r = await pc.enLinea({ juego: 'querencia', personas: 1, segundos: seg }); if (r && r.xp > 0) toast(`+${r.xp} XP en Génesis`); } catch (e) { }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) reportarXP(); });
 
@@ -1147,7 +1147,7 @@ async function exportarMedalla(id) {
   const c = L.canExport(S, id); if (!c.ok) { expPend = null; return fail(c); }
   expBusy = true; lastSheet = ''; renderSheet();
   try {
-    const g = await import('/comun/genesis.js');
+    const g = await import('/cristiandbta-ia/genesis/revision-pantalla/comun/genesis.js');
     if (!g.cuenta.actual()) { toast('Entra a tu cuenta de Génesis para llevar la calabaza a tu perfil', 3600); sfx('error'); return; }
     const r = await fetch('/api/progreso', { method: 'POST', headers: await g.cuenta.cabeceras(), body: JSON.stringify({ accion: 'querencia-exportar', clave: L.medalKey(c.m), lugar: c.m.place, altura: c.m.h, clase: c.m.cls, concurso: c.m.n, oro: c.cost, granja: S.granja?.nombre || null }) });
     const j = await r.json().catch(() => ({}));

@@ -27,7 +27,7 @@ function pintar() {
 }
 
 async function iniciar() {
-  try { config = await (await fetch('/config/tienda-mesa.json', { cache: 'no-store' })).json(); } catch (_) {}
+  try { config = await (await fetch('/cristiandbta-ia/genesis/revision-pantalla/config/tienda-mesa.json', { cache: 'no-store' })).json(); } catch (_) {}
   const s = $('mesa-categoria');
   for (const c of config.categorias || []) s.append(el('option', { value: c, textContent: c }));
   $('mesa-filtros').addEventListener('change', pintar);
