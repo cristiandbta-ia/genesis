@@ -177,7 +177,7 @@ function sfx(k) {
   if (k === 'fiesta') [0, 4, 7, 12, 7, 4, 0, 12].forEach((n, i) => tone(mtof(67 + n), t + i * .14, .3, { type: 'square', vol: .05, dest: S2, cut: 3000 }));
   if (k === 'mu') { tone(150, t, .9, { type: 'sawtooth', vol: .07, dest: S2, slide: .75, cut: 700, attack: .15 }); }
 }
-function setSound(on) { A.on = on; if (A.master) A.master.gain.setTargetAtTime(on ? .8 : 0, A.ctx.currentTime, .1); $('w1').style.display = $('w2').style.display = on ? '' : 'none'; }
+function setSound(on) { A.on = on; window.genesisSonido?.quiere(on); if (A.master) A.master.gain.setTargetAtTime(on ? .8 : 0, A.ctx.currentTime, .1); $('w1').style.display = $('w2').style.display = on ? '' : 'none'; }
 
 /* ============ Vistas de los objetos ============ */
 const views = new Map(); let pickables = [];

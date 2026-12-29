@@ -33,6 +33,7 @@ const cabeza = (j, ruta) => `<!doctype html>
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/comun/estilo.css">
 <link rel="stylesheet" href="/comun/maquina.css">
+<script src="/comun/sonido.js"></script>
 </head>`;
 for (const j of JUEGOS.filter((x) => !x.propia)) { // propia: la página del juego se escribe a mano
   const html = `${cabeza(j, `/juegos/${j.id}/`)}

@@ -155,6 +155,7 @@ button, input, textarea { font: inherit; color: inherit; } button { border: 0; b
 <div id="capa"></div>
 <div id="aviso" role="status"></div>
 <div id="carga"><p>Encendiendo las antorchas…</p></div>
+<script src="/comun/sonido.js" data-ajustes="mazmorras-maker-1"></script>
 <script>
 // si algo falla al empezar, que se lea en la pantalla en vez de quedarse en negro
 window.addEventListener('error', function (e) { var c = document.getElementById('carga'); if (c && !window.__listo) c.innerHTML = '<p>El juego no pudo empezar. Vuelve a abrir la página.<br><small>' + String(e.message || 'error').replace(/[<>&]/g, '') + '</small></p>'; });
