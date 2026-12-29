@@ -9,7 +9,7 @@ const esCuentaDeNino = () => esNinos() || (((cuenta.actual() || {}).perfil || {}
 for (const a of document.querySelectorAll('.rv-anuncio')) {
   if (esCuentaDeNino()) { a.remove(); continue; }
   const c = a.querySelector('.rv-anuncio-cuerpo');
-  banner(c).catch(() => {});
+  banner(c).then((hay) => { if (hay) a.classList.add('con-anuncio'); }).catch(() => {});
 }
 
 // En el teléfono las secciones se deslizan: la elegida queda a la vista.

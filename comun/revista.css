@@ -141,7 +141,8 @@ body.rv{--lila:#C9B0FA;--sec:var(--p-2);--fino:color-mix(in srgb,var(--linea) 60
 .rv-fuentes ol{display:flex;flex-direction:column;gap:7px;margin:9px 0 0;padding-left:22px;font-size:14px} .rv-fuentes a{word-break:break-word}
 
 /* Publicidad: siempre marcada, nunca tapa el contenido. */
-.rv-anuncio{display:flex;flex-direction:column;gap:5px}
+.rv-anuncio{display:none} /* el espacio solo aparece cuando hay un anuncio que mostrar */
+.rv-anuncio.con-anuncio{display:flex;flex-direction:column;gap:5px}
 .rv-anuncio-etq{font-size:12px;color:var(--suave)}
 .rv-anuncio-cuerpo{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;min-height:76px;padding:11px;border:1px solid var(--fino);border-radius:12px;background:var(--hondo);font-size:14px;text-align:center;color:var(--suave)}
 .rv-anuncio-cuerpo a{font-weight:700}

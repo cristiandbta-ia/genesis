@@ -56,6 +56,7 @@ export function icono(k, x, y, t, c = C.blanco, c2 = C.tinta) {
   else if (k === 'sube') P([x, y - t * 0.8, x + t * 0.8, y + t * 0.5, x - t * 0.8, y + t * 0.5], c); else if (k === 'baja') P([x, y + t * 0.8, x + t * 0.8, y - t * 0.5, x - t * 0.8, y - t * 0.5], c);
   else if (k === 'pregunta') { A(x, y, t * 0.78, t, 0, 6.3, c); texto('?', x, y - t * 0.56, { t: t * 1.15, g: 0.22, al: 'c', c }); }
   else if (k === 'disco') O(x, y, t, c);
+  else if (k === 'video') { R(x - t, y - t * 0.6, t * 1.25, t * 1.2, c); P([x + t * 0.36, y, x + t, y - t * 0.55, x + t, y + t * 0.55], c); }
   else if (k === 'nota') { O(x - t * 0.5, y + t * 0.6, t * 0.34, c); O(x + t * 0.5, y + t * 0.42, t * 0.34, c); R(x - t * 0.32, y - t * 0.8, t * 0.18, t * 1.4, c); R(x + t * 0.66, y - t * 0.95, t * 0.18, t * 1.36, c); P([x - t * 0.32, y - t * 0.8, x + t * 0.84, y - t * 0.98, x + t * 0.84, y - t * 0.62, x - t * 0.32, y - t * 0.44], c); }
   else if (k === 'candado') { A(x, y - t * 0.2, t * 0.36, t * 0.58, -1.6, 1.6, c); R(x - t * 0.58, y - t * 0.2, t * 0.22, t * 0.3, c); R(x + t * 0.36, y - t * 0.2, t * 0.22, t * 0.3, c); R(x - t * 0.76, y, t * 1.52, t * 0.98, c); O(x, y + t * 0.38, t * 0.18, c2); R(x - t * 0.08, y + t * 0.4, t * 0.16, t * 0.36, c2); }
   else if (k === 'caja') { R(x - t * 0.9, y - t * 0.1, t * 1.8, t * 0.95, c); P([x - t * 0.95, y - t * 0.16, x - t * 0.7, y - t * 0.8, x + t * 0.7, y - t * 0.8, x + t * 0.95, y - t * 0.16], c); R(x - t * 0.9, y - t * 0.14, t * 1.8, t * 0.12, c2); R(x - t * 0.2, y - t * 0.24, t * 0.4, t * 0.44, c2); }
