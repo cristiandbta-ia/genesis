@@ -58,6 +58,7 @@ main.juego:has(#final:not(.oculto)) .pantalla{width:min(100vw - 8px,(100vh - 300
 // Ancho de la pantalla: lo que quepa. Si sale casi un múltiplo de la resolución del juego, se ajusta para que cada pixel quede parejo.
 (() => { const raiz = document.documentElement, medir = () => { const d = devicePixelRatio || 1, est = getComputedStyle(raiz), seg = (n) => parseFloat(est.getPropertyValue(n)) || 0, lados = document.fullscreenElement || navigator.standalone ? 0 : 8, m = Math.min(innerWidth - lados, (innerHeight - 74 - seg('--seg-arriba') - seg('--seg-abajo')) * 0.5625, 520) * d, k = Math.floor(m / 540) * 540; raiz.style.setProperty('--ancho', `${(k && k / m > 0.92 ? k : m) / d}px`); }; medir(); addEventListener('resize', medir); document.addEventListener('fullscreenchange', medir); })();
 </script>
+<script src="/comun/sonido.js" data-ajustes="genesis.rutaneon.ajustes"></script>
 </head>
 <body data-juego="ruta-neon" data-llena-giro="portrait">
 <header class="barra">
