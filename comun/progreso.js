@@ -234,7 +234,7 @@ export const INTERESES = [['escritura', 'Escribir'], ['desarrollo', 'Hacer juego
 // ---------- Catálogo ----------
 // grupo: jugar (por jugar), desempeno, rol, coleccion. dificultad: 1 (muy fácil) a 6 (legendaria).
 // pronto: depende de una parte de Génesis que aún no existe (se ve bloqueada). otorga: 'equipo' = la da el equipo.
-const ARCADE = [['carrera', 'Carrera'], ['salto', 'Salto'], ['torre', 'Torre'], ['meteoros', 'Meteoros'], ['ritmo', 'Ritmo']];
+const ARCADE = [['salto', 'Salto'], ['carrera', 'Carrera'], ['torre', 'Torre'], ['meteoros', 'Meteoros'], ['ritmo', 'Ritmo']];
 const EN_LINEA = [['galactica', 'Galactica'], ['tripulacion2', 'Tripulación 2'], ['vitral', 'Vitral'], ['banda', 'Banda'], ['expedicion', 'Expedición'], ['rebote', 'Rebote'], ['frente', 'Frente a frente'], ['ajedrez', 'Ajedrez contrarreloj'], ['querencia', 'Querencia']];
 export const JUEGOS_ARCADE = ARCADE.map(([id]) => id);
 export const JUEGOS_EN_LINEA = EN_LINEA.map(([id]) => id);

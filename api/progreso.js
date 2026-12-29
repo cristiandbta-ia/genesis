@@ -1,6 +1,8 @@
 // Progreso de la cuenta: insignias, experiencia y nivel.
 //   GET                                 → tu progreso
 //   GET ?social=<id>                    → amigos, fans, seguidos y (solo los tuyos) recientes
+//   GET ?avisos=1                       → tus seguidores nuevos y anteriores
+//   POST { accion: 'aqui', desde }      → «sigo aquí»: conexión y cuántos avisos nuevos hay
 //   POST { accion: 'visita' }           → XP del día (se multiplica por la racha)
 //   POST { accion: 'actividad', que }   → insignias de actividad del salón (ver repeticiones, clips…)
 //   POST { accion: 'enlinea', datos }   → partida en línea terminada
@@ -13,6 +15,7 @@ import { sumarMonedas, pagarConDorada, aLaBolsa, cobrarMonedas, leerMonedas } fr
 import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
 import { socialDe, anotarPartida } from './_lib/amigos.js';
+import { aqui, avisosDe } from './_lib/avisos.js';
 import { grupos } from './_lib/grupos.js';
 import { exportarCalabaza, conColeccion } from './_lib/querencia.js';
 import { coleccionDe } from './_lib/coleccion.js';
@@ -53,6 +56,14 @@ export default async function handler(req, res) {
     } catch (_) { return res.status(200).json({ activo: false, error: 'No se pudieron leer las listas.' }); }
   }
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
+  // Conexión y avisos de seguidores.
+  if ((req.method === 'GET' && req.query && req.query.avisos) || (req.method === 'POST' && req.body && req.body.accion === 'aqui')) {
+    const b = req.body || {};
+    try {
+      const r = req.method === 'GET' ? await avisosDe(u, req.query.desde) : await aqui(u, b.desde, b.juego);
+      return res.status(200).json({ activo: true, ...r });
+    } catch (_) { return res.status(200).json({ activo: false, error: b.accion === 'aqui' ? undefined : 'No se pudo. Inténtalo de nuevo.' }); }
+  }
   // Querencia: la calabaza de una medalla del concurso pasa a tu perfil como coleccionable.
   if (req.method === 'POST' && req.body && req.body.accion === 'querencia-exportar') return exportarCalabaza(req, res, u);
   // Guardados por cuenta (granjas, repeticiones y ajustes): iguales en cualquier dispositivo.

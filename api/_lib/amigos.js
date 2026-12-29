@@ -5,6 +5,7 @@
 // Las cuentas de niño no se guardan, no aparecen en las listas de otros y no muestran las suyas. Los invitados tampoco.
 import { createHash } from 'node:crypto';
 import { sb } from './supabase.js';
+import { conexiones, lineaDe, PERSONA } from './avisos.js';
 import { nivelDe } from '../../comun/progreso.js';
 import { MULTI } from '../../multi/catalogo.js';
 
@@ -57,11 +58,11 @@ export async function socialDe(id, yo = null) {
   const personas = {};
   if (ids.length) {
     const en = `in.(${ids.join(',')})`;
-    const [perfiles, progreso] = await Promise.all([sb(`perfiles?select=id,nombre_visible,tipo&id=${en}`), sb(`progreso?select=usuario_id,xp,avatar:estado->avatar&usuario_id=${en}`)]);
+    const [perfiles, progreso, linea] = await Promise.all([sb(`perfiles?select=id,nombre_visible,tipo&id=${en}`), sb(`progreso?select=${PERSONA}&usuario_id=${en}`), conexiones(ids)]);
     for (const x of perfiles) {
       if (x.tipo === 'nino') continue;
       const s = progreso.find((y) => y.usuario_id === x.id);
-      personas[x.id] = { nombre: x.nombre_visible, nivel: nivelDe(s ? s.xp : 0).nivel, avatar: (s && s.avatar) || null };
+      personas[x.id] = { nombre: x.nombre_visible, nivel: nivelDe(s ? s.xp : 0).nivel, avatar: (s && s.avatar) || null, linea: lineaDe(x.id, s, linea) };
     }
   }
   const hay = (x) => Boolean(personas[x]);
