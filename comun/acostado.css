@@ -2,7 +2,9 @@
 .acostado-mandos,.solo-acostado{display:none}
 body.acostado{max-width:none;min-height:100dvh;overscroll-behavior:none}
 body.acostado .barra,body.acostado #titulo,body.acostado .mandos{display:none}
-body.acostado .pantalla{position:fixed;inset:0;width:auto;height:auto;max-width:none;aspect-ratio:auto;z-index:1;background:#07040F}
+/* La cámara del teléfono queda de un lado al acostarlo: el juego deja ese espacio libre. */
+body.acostado::before{content:"";position:fixed;inset:0;background:#07040F}
+body.acostado .pantalla{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);width:auto;height:auto;max-width:none;aspect-ratio:auto;z-index:1;background:#07040F}
 body.acostado .pantalla canvas{border:0;border-radius:0;object-fit:contain}
 body.acostado .inicio{inset:0;border-radius:0;background:rgba(16,8,34,.72);gap:min(14px,3vh);padding:12px 20vw}
 body.acostado .solo-acostado{display:inline-block;color:var(--suave);font-size:14px;padding:8px}
