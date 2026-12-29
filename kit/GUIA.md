@@ -1,10 +1,10 @@
-# Kit de desarrolladores de Genesis
+# Kit de desarrolladores de Génesis
 
-Guía para que la IA y los desarrolladores (Claude Code, Codex, Cursor) hagan juegos que se acoplen bien a Genesis. Es inspiración y guía: la filosofía y las mecánicas de la plataforma, cómo es una máquina, cómo se conecta con la economía y cómo avanza un juego en la Incubadora. No describe ni comparte los juegos que ya están en Genesis.
+Guía para que la IA y los desarrolladores (Claude Code, Codex, Cursor) hagan juegos que se acoplen bien a Génesis. Es inspiración y guía: la filosofía y las mecánicas de la plataforma, cómo es una máquina, cómo se conecta con la economía y cómo avanza un juego en la Incubadora. No describe ni comparte los juegos que ya están en Génesis.
 
 **Privado.** Este kit no se publica en npm ni en ningún sitio, y no abre nada en internet. No lo compartas fuera del equipo.
 
-El kit pide **compatibilidad, no estilo**: lo que hace falta para que el juego corra en Genesis, cobre la moneda y su puntaje se pueda validar. Colores, música, arte, tema y mecánica son libres.
+El kit pide **compatibilidad, no estilo**: lo que hace falta para que el juego corra en Génesis, cobre la moneda y su puntaje se pueda validar. Colores, música, arte, tema y mecánica son libres.
 
 Cada regla tiene un estado, y el probador lo imprime junto a cada resultado:
 
@@ -33,8 +33,8 @@ Cada regla tiene un estado, y el probador lo imprime junto a cada resultado:
 
 ## 3. Dos caminos para publicar
 
-- **Máquina del salón:** el juego corre dentro de Genesis con el motor común, cobra la moneda y entra a la Gran Tabla. Es lo que arma este kit, y tiene las reglas obligatorias de la sección 5.
-- **Juego de la Incubadora con enlace:** el juego vive en su propio sitio y la Incubadora guarda el enlace de la demo y del juego (https). No tiene que seguir las reglas del salón: ni repetición, ni lienzo, ni controles. Las monedas de demo y juego se cobran en Genesis al dar acceso.
+- **Máquina del salón:** el juego corre dentro de Génesis con el motor común, cobra la moneda y entra a la Gran Tabla. Es lo que arma este kit, y tiene las reglas obligatorias de la sección 5.
+- **Juego de la Incubadora con enlace:** el juego vive en su propio sitio y la Incubadora guarda el enlace de la demo y del juego (https). No tiene que seguir las reglas del salón: ni repetición, ni lienzo, ni controles. Las monedas de demo y juego se cobran en Génesis al dar acceso.
 
 ## 4. Cómo es una máquina del salón
 
@@ -136,12 +136,12 @@ Hoy el creador avanza hasta producción y un fundador autoriza demo, QA y lanzam
 
 ### 1. Iniciar una idea
 
-En Genesis › Incubadora › Iniciar una idea, con tu cuenta. Se pide:
+En Génesis › Incubadora › Iniciar una idea, con tu cuenta. Se pide:
 
 - **Nombre** (hasta 60 letras) y **la idea en una frase** (de 10 a 160 letras).
 - **Cómo se juega** (de 10 a 1500 letras) y **género**: Arcade, Acción, Aventura, Plataformas, Puzzle, Ritmo, Estrategia, Deportes, Carreras, RPG, Simulación, Narrativo, Multijugador u Otro.
-- **Inspiración:** ninguna, un juego de Genesis (se elige de la lista) o uno externo con su nombre. Todo juego declara de dónde viene.
-- **Dónde se publicaría:** en Genesis, externo (por ejemplo Steam) o exclusivo.
+- **Inspiración:** ninguna, un juego de Génesis (se elige de la lista) o uno externo con su nombre. Todo juego declara de dónde viene.
+- **Dónde se publicaría:** en Génesis, externo (por ejemplo Steam) o exclusivo.
 - **Si buscas equipo** y qué roles.
 
 Hasta 3 ideas al día por cuenta. Al crearla, el creador recibe el 75 % y los fundadores el 15 %, repartido entre ellos. El 10 % de los Jugadores Beta llega con el Hype.
@@ -238,7 +238,7 @@ args = ["/ruta/a/genesis/kit/mcp/servidor.mjs"]
 Pégala tú en las instrucciones de tu agente si quieres que trabaje así siempre en este repositorio:
 
 ```
-En el repositorio de Genesis, lee kit/GUIA.md (o la herramienta genesis_guia) antes de crear o cambiar un juego.
+En el repositorio de Génesis, lee kit/GUIA.md (o la herramienta genesis_guia) antes de crear o cambiar un juego.
 Crea juegos con el comando «nuevo» del kit. No des un juego por terminado sin que «probar» salga sin ✗ y sin revisar «simular».
 El estilo es libre; las reglas obligatorias son de compatibilidad. Trabaja en una rama propia; nunca en main.
 ```

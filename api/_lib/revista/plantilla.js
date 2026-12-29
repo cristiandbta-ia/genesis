@@ -13,7 +13,7 @@ function anuncio(espacio) {
 
 // Aviso fijo arriba de cada página: la convocatoria para dar a conocer videojuegos está abierta.
 function convocatoria() {
-  return `<a class="rv-convocatoria" href="${BASE}/promociona"><span class="rv-conv-etq">Convocatoria abierta</span><span class="rv-conv-texto">¿Hiciste un videojuego? Postúlalo y dalo a conocer en Genesis.</span><span class="rv-conv-boton">Postula tu juego</span></a>`;
+  return `<a class="rv-convocatoria" href="${BASE}/promociona"><span class="rv-conv-etq">Convocatoria abierta</span><span class="rv-conv-texto">¿Hiciste un videojuego? Postúlalo y dalo a conocer en Génesis.</span><span class="rv-conv-boton">Postula tu juego</span></a>`;
 }
 
 function navegacion(activa) {
@@ -51,13 +51,14 @@ export function pagina({ titulo, descripcion, ruta, origen, cuerpo, jsonld, acti
 <link rel="apple-touch-icon" href="/comun/img/icono-180.png">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/comun/estilo.css">
+<link rel="stylesheet" href="/comun/identidad.css">
 <link rel="stylesheet" href="/comun/revista.css">
 </head>
 <body class="rv">
 <header class="barra">
-<a class="marca-g" href="/#genesis" aria-label="Genesis: ver todo lo que hay">G</a>
+<a class="marca-g" href="/#genesis" aria-label="Génesis: ver todo lo que hay"><span class="marca-icono">G</span><span class="marca-palabra" aria-hidden="true">GÉNESIS</span></a>
 <div class="hud">
 <span class="hud-item" title="Tu plata (50 más cada día que entras)"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">50</b><span class="oculto"> de plata</span></span>
 <span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
@@ -73,7 +74,7 @@ ${cuerpo}
 </main>
 <footer class="rv-pie">
 <p><a href="${BASE}/promociona"><strong>Promociona tu juego</strong></a> · <a href="${BASE}/promocionados">Juegos promocionados</a> · <a href="${BASE}/sobre">Sobre la revista</a> · <a href="${BASE}/anunciate">Anúnciate</a> · <a href="/mesa/">Tienda de juegos de mesa</a> · <a href="${BASE}/rss.xml">RSS</a></p>
-<p class="sub">${esc(NOMBRE)} es parte de Genesis. Las reseñas no se venden: ningún anunciante ve ni cambia una calificación.</p>
+<p class="sub">${esc(NOMBRE)} es parte de Génesis. Las reseñas no se venden: ningún anunciante ve ni cambia una calificación.</p>
 </footer>
 <script type="module" src="/comun/revista.js"></script>
 ${scripts.map((x) => `<script type="module" src="${esc(x)}"></script>`).join('')}
@@ -88,7 +89,7 @@ function arte(seccion, grande = false) {
 }
 function avisos(a) {
   const x = [];
-  if (a.casa) x.push(a.seccion === 'resenas' ? 'Juego de Genesis: sin calificación' : 'De Genesis');
+  if (a.casa) x.push(a.seccion === 'resenas' ? 'Juego de Génesis: sin calificación' : 'De Génesis');
   if (a.patrocinado) x.push('Contenido patrocinado');
   if (a.ficha && a.ficha.promocion) x.push('Juego promocionado: la calificación es independiente');
   return x.length ? `<p class="rv-avisos">${x.map((t) => `<span>${esc(t)}</span>`).join('')}</p>` : '';
@@ -102,10 +103,10 @@ function imagenDe(a, clase = '') {
 export function tarjeta(a, destacada = false) {
   const s = seccionPorId(a.seccion);
   const nota = a.seccion === 'resenas' && a.ficha && a.ficha.nota != null ? `<span class="rv-mini-nota">${esc(String(a.ficha.nota))}</span>` : '';
-  return `<article class="rv-tarjeta${destacada ? ' destacada' : ''}">
+  return `<article class="rv-tarjeta rv-sec-${esc(a.seccion)}${destacada ? ' destacada' : ''}">
 <a href="${urlDe(a)}">${a.imagen ? imagenDe(a, 'rv-img-tarjeta') : arte(a.seccion, destacada)}${nota}</a>
 <div class="rv-tarjeta-texto">
-<p class="rv-seccion" style="color:var(${s ? s.color : '--a2'})">${esc(s ? s.nombre : a.seccion)}</p>
+<p class="rv-seccion">${esc(s ? s.nombre : a.seccion)}</p>
 <h${destacada ? 2 : 3} class="rv-titular"><a href="${urlDe(a)}">${esc(a.titulo)}</a></h${destacada ? 2 : 3}>
 ${destacada ? `<p class="rv-entrada">${esc(a.entrada)}</p>` : ''}
 <p class="rv-meta">${esc(fechaLarga(a.fecha))} · ${minutosDeLectura(a.cuerpo)} min</p>
@@ -116,14 +117,14 @@ ${destacada ? `<p class="rv-entrada">${esc(a.entrada)}</p>` : ''}
 // Portada: 4 banners grandes con imagen y título, un patrocinio y, si hay más, una lista corta.
 function banner(a) {
   const sec = seccionPorId(a.seccion);
-  return `<a class="rv-banner" href="${urlDe(a)}">${imagenDe(a, 'rv-img-banner')}<span class="rv-banner-texto"><span class="rv-banner-sec">${esc(sec ? sec.nombre : a.seccion)}</span><span class="rv-banner-titulo">${esc(a.titulo)}</span></span></a>`;
+  return `<a class="rv-banner rv-sec-${esc(a.seccion)}" href="${urlDe(a)}">${imagenDe(a, 'rv-img-banner')}<span class="rv-banner-texto"><span class="rv-banner-sec">${esc(sec ? sec.nombre : a.seccion)}</span><span class="rv-banner-titulo">${esc(a.titulo)}</span></span></a>`;
 }
 export function portada(articulos, origen) {
   const cuatro = articulos.slice(0, 4); const resto = articulos.slice(4, 10);
   const cuerpo = `<h1 class="oculto">${esc(NOMBRE)}</h1>
 <section class="rv-banners" aria-label="Lo más nuevo">${cuatro.map(banner).join('')}</section>
 ${anuncio('portada-patrocinio')}
-${resto.length ? `<section class="rv-bloque" aria-labelledby="b-mas"><div class="rv-bloque-cabeza"><h2 id="b-mas">Más en la revista</h2></div><ul class="rv-mas">${resto.map((a) => `<li><a href="${urlDe(a)}"><span class="rv-banner-sec">${esc((seccionPorId(a.seccion) || {}).nombre || '')}</span>${esc(a.titulo)}</a></li>`).join('')}</ul></section>` : ''}`;
+${resto.length ? `<section class="rv-bloque" aria-labelledby="b-mas"><div class="rv-bloque-cabeza"><h2 id="b-mas">Más en la revista</h2></div><ul class="rv-mas">${resto.map((a) => `<li class="rv-sec-${esc(a.seccion)}"><a href="${urlDe(a)}"><span class="rv-banner-sec">${esc((seccionPorId(a.seccion) || {}).nombre || '')}</span>${esc(a.titulo)}</a></li>`).join('')}</ul></section>` : ''}`;
   return pagina({
     titulo: '', descripcion: `${NOMBRE}: noticias, reseñas, entrevistas, eventos, devlog y juegos de mesa. ${LEMA}.`, ruta: BASE, origen, cuerpo, activa: '',
     jsonld: { '@context': 'https://schema.org', '@type': 'WebSite', name: NOMBRE, url: `${origen}${BASE}`, inLanguage: 'es' },
@@ -132,7 +133,7 @@ ${resto.length ? `<section class="rv-bloque" aria-labelledby="b-mas"><div class=
 
 export function paginaSeccion(sec, articulos, origen) {
   const lista = articulos.filter((a) => a.seccion === sec.id);
-  const cuerpo = `<section class="rv-intro"><h1 style="color:var(${sec.color})">${esc(sec.nombre)}</h1><p>${esc(sec.descripcion)}</p></section>
+  const cuerpo = `<section class="rv-intro rv-sec-${esc(sec.id)}"><h1>${esc(sec.nombre)}</h1><p>${esc(sec.descripcion)}</p></section>
 ${anuncio('seccion-patrocinio')}
 ${lista.length ? `<div class="rv-lista">${lista.map((a, i) => tarjeta(a, i === 0)).join('')}</div>` : '<p class="sub">Muy pronto.</p>'}`;
   return pagina({ titulo: sec.nombre, descripcion: sec.descripcion, ruta: `${BASE}/${sec.id}`, origen, cuerpo, activa: sec.id,
@@ -178,14 +179,14 @@ function fichaHTML(a) {
     const criterios = CRITERIOS.filter((c) => f[`c_${c.id}`] != null).map((c) => { const v = Number(f[`c_${c.id}`]); return `<li><span>${esc(c.nombre)}</span><span class="rv-barra" role="img" aria-label="${v} de 10"><i style="width:${Math.max(0, Math.min(10, v)) * 10}%"></i></span><b>${v}</b></li>`; }).join('');
     const lista = (v) => (Array.isArray(v) ? v : String(v || '').split('\n')).filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join('');
     const conNota = Number.isFinite(nota) && f.nota !== undefined && f.nota !== null && f.nota !== '';
-    // «Jugar ahora» solo para juegos de Genesis; los externos llevan su tráiler o demo en YouTube.
+    // «Jugar ahora» solo para juegos de Génesis; los externos llevan su tráiler o demo en YouTube.
     const jugarUrl = /^\/(juegos|multi)\/[a-z0-9/_-]*$/i.test(String(f.jugar || '')) ? f.jugar : '';
     const jugar = jugarUrl ? `<p class="rv-jugar"><a class="boton" href="${esc(jugarUrl)}">Jugar ahora</a></p>` : '';
     return {
       antes: `<dl class="rv-ficha">${datos}</dl>${jugar}`,
       despues: `<section class="rv-veredicto${conNota ? '' : ' sin-nota'}" aria-label="Veredicto">
 ${conNota ? `<div class="rv-nota"><b>${nota}</b><span>de 10</span></div>` : ''}
-<div><p class="rv-sello">${conNota ? esc(sello.sello) : 'Veredicto'}</p><p class="rv-veredicto-frase">${esc(f.veredicto)}</p>${conNota ? '' : '<p class="sub">Sin calificación: es un juego de Genesis.</p>'}</div>
+<div><p class="rv-sello">${conNota ? esc(sello.sello) : 'Veredicto'}</p><p class="rv-veredicto-frase">${esc(f.veredicto)}</p>${conNota ? '' : '<p class="sub">Sin calificación: es un juego de Génesis.</p>'}</div>
 ${criterios ? `<ul class="rv-criterios">${criterios}</ul>` : ''}
 <div class="rv-pros"><h3>Lo mejor</h3><ul>${lista(f.lo_mejor)}</ul></div>
 <div class="rv-contras"><h3>Lo que falla</h3><ul>${lista(f.lo_que_falla)}</ul></div>
@@ -237,12 +238,12 @@ export function paginaArticulo(a, todos, origen) {
 <p class="rv-migas"><a href="${BASE}">Revista</a> › <a href="${BASE}/${esc(a.seccion)}">${esc(s ? s.nombre : a.seccion)}</a></p>
 <header class="rv-portadilla">
 <span class="rv-lomo" aria-hidden="true">${esc(s ? s.corto : a.seccion)}</span>
-<div class="rv-marco">
+<div class="rv-marco marco-g">
 ${kicker ? `<p class="rv-kicker">${esc(kicker)}</p>` : ''}
 <h1>${esc(a.titulo)}</h1>
 <p class="rv-firma">Por ${esc(a.autor || 'Redacción')}${a.apodo ? ` «${esc(a.apodo)}»` : ''}</p>
-<span class="rv-rombos" aria-hidden="true"><i></i><i></i></span>
 </div>
+<span class="rv-rombos" aria-hidden="true"><i></i><i></i></span>
 </header>
 <p class="rv-entrada">${esc(a.entrada)}</p>
 ${a.imagen ? `<figure class="rv-portada-img">${imagenDe(a)}</figure>` : ''}
@@ -293,7 +294,7 @@ export function paginaSobre(origen) {
 <section class="rv-bloque"><h2>Nuestras reglas</h2><ul class="rv-reglas">
 <li>Las calificaciones no se venden. Ningún anunciante ve una reseña antes de publicarse.</li>
 <li>Decimos cómo conseguimos cada juego (comprado, cedido por el estudio o de la casa) y cuántas horas lo jugamos.</li>
-<li>Los juegos hechos por Genesis se reseñan sin calificación oficial y con aviso.</li>
+<li>Los juegos hechos por Génesis se reseñan sin calificación oficial y con aviso.</li>
 <li>Toda noticia trae sus fuentes con enlace. Lo que no podemos confirmar, no lo publicamos.</li>
 <li>No copiamos textos ni arte de otros: usamos material propio o con licencia y damos crédito.</li>
 <li>Las entrevistas se publican cuando la persona entrevistada aprueba el texto.</li>
@@ -302,7 +303,7 @@ export function paginaSobre(origen) {
 <li>Los juegos de colegas en <a href="${BASE}/promociona">Promociona tu juego</a> se marcan como promocionados, y su reseña se escribe igual que cualquier otra.</li>
 <li>Las cuentas de niño no ven publicidad.</li>
 </ul></section>
-<section class="rv-bloque"><h2>Escribe para la revista</h2><p>Si tienes cuenta de creador en Genesis, puedes proponer una pieza desde la <a href="${BASE}/redaccion/">Redacción</a>. El equipo la revisa antes de publicarla.</p></section>`;
+<section class="rv-bloque"><h2>Escribe para la revista</h2><p>Si tienes cuenta de creador en Génesis, puedes proponer una pieza desde la <a href="${BASE}/redaccion/">Redacción</a>. El equipo la revisa antes de publicarla.</p></section>`;
   return pagina({ titulo: 'Sobre la revista', descripcion: `Línea editorial, secciones y reglas de ${NOMBRE}.`, ruta: `${BASE}/sobre`, origen, cuerpo });
 }
 
@@ -332,11 +333,11 @@ export { enLinea };
 
 // ---------- Promociona tu juego ----------
 export function ctaPromo() {
-  return `<section class="rv-cta" aria-label="Promociona tu juego"><p class="rv-cta-etq">¿Hiciste un videojuego?</p><p class="rv-cta-titulo">Promociónalo en Genesis</p><p>Anuncios, reseña honesta y videos.</p><a class="boton" href="${BASE}/promociona">Postula tu juego</a></section>`;
+  return `<section class="rv-cta" aria-label="Promociona tu juego"><p class="rv-cta-etq">¿Hiciste un videojuego?</p><p class="rv-cta-titulo">Promociónalo en Génesis</p><p>Anuncios, reseña honesta y videos.</p><a class="boton" href="${BASE}/promociona">Postula tu juego</a></section>`;
 }
 const opciones = (lista) => lista.map((o) => `<option>${esc(o)}</option>`).join('');
 export function paginaPromociona(origen) {
-  const cuerpo = `<section class="rv-intro"><p class="rv-conv-etq">Convocatoria abierta</p><h1>Promociona tu juego</h1><p>¿Hiciste un videojuego? Postúlalo y lo damos a conocer en Genesis. Puede estar en Steam, itch.io, consolas, celular o donde sea.</p><p><a class="boton" href="#postular">Postular mi juego</a></p></section>
+  const cuerpo = `<section class="rv-intro"><p class="rv-conv-etq">Convocatoria abierta</p><h1>Promociona tu juego</h1><p>¿Hiciste un videojuego? Postúlalo y lo damos a conocer en Génesis. Puede estar en Steam, itch.io, consolas, celular o donde sea.</p><p><a class="boton" href="#postular">Postular mi juego</a></p></section>
 <section class="rv-bloque"><h2>Qué recibe tu juego</h2><ol class="rv-paso">${PROMO.paquete.map(([t, d]) => `<li><b>${esc(t)}</b><br><span class="sub">${esc(d)}</span></li>`).join('')}</ol><p class="sub">Dura ${PROMO.semanas} semanas. Si hay fila, te damos fecha.</p></section>
 <section class="rv-bloque"><h2>Cómo funciona</h2><ol class="rv-paso">
 <li><b>Postulas</b> tu juego con su página oficial y su video.</li>
@@ -348,7 +349,7 @@ export function paginaPromociona(origen) {
 <section class="rv-bloque"><h2>Reglas</h2><ul class="rv-reglas">${PROMO.reglas.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></section>
 <section class="tarjeta" id="postular" aria-labelledby="t-postular">
 <p class="etiqueta" id="t-postular">POSTULA TU JUEGO</p>
-<p class="sub" id="promo-sesion">Necesitas una cuenta de Genesis para postular.</p>
+<p class="sub" id="promo-sesion">Necesitas una cuenta de Génesis para postular.</p>
 <form class="formulario" id="f-promo" autocomplete="off">
 <label>Nombre del juego *<input name="juego" required maxlength="80"></label>
 <label>Estudio o desarrollador *<input name="estudio" required maxlength="80"></label>
@@ -374,7 +375,7 @@ export function paginaPromociona(origen) {
 <p class="rd-aviso oculto" id="promo-aviso" role="status"></p>
 </form>
 </section>`;
-  return pagina({ titulo: 'Promociona tu juego', descripcion: 'Postula tu videojuego: publicidad en Genesis, reseña honesta y videos que invitan a ver su tráiler y seguirlo.', ruta: `${BASE}/promociona`, origen, cuerpo, activa: 'promociona', scripts: ['/comun/promocion.js'] });
+  return pagina({ titulo: 'Promociona tu juego', descripcion: 'Postula tu videojuego: publicidad en Génesis, reseña honesta y videos que invitan a ver su tráiler y seguirlo.', ruta: `${BASE}/promociona`, origen, cuerpo, activa: 'promociona', scripts: ['/comun/promocion.js'] });
 }
 
 export function paginaPromocionados(promos, origen) {
@@ -396,5 +397,5 @@ ${redes ? `<p class="rv-meta">Síguelo: ${redes}</p>` : ''}
   const cuerpo = `<section class="rv-intro"><h1>Juegos promocionados</h1><p>Juegos que vale la pena conocer. Apóyalos viendo su video.</p></section>
 ${tarjetas || '<p class="sub">Muy pronto, los primeros juegos.</p>'}
 ${ctaPromo()}`;
-  return pagina({ titulo: 'Juegos promocionados', descripcion: 'Videojuegos de colegas promocionados en Genesis.', ruta: `${BASE}/promocionados`, origen, cuerpo, activa: 'promocionados' });
+  return pagina({ titulo: 'Juegos promocionados', descripcion: 'Videojuegos de colegas promocionados en Génesis.', ruta: `${BASE}/promocionados`, origen, cuerpo, activa: 'promocionados' });
 }

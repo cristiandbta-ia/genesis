@@ -153,12 +153,14 @@ export const MONSTRUOS = {
 function cristal2(L, x, w, h) { L.poli([[x - w / 2, -1], [x - w * 0.2, h * 0.7], [x, h], [x, -1]], R.cri2, 0.72, B); L.poli([[x, -1], [x, h], [x + w * 0.24, h * 0.62], [x + w / 2, -1]], R.cri, 0.36, B); L.l(x - w * 0.24, 4, x - w * 0.12, h * 0.5, R.cri2[4]); }
 void limite;
 const hojas = new Map();
-// Borde de calcomanía: blanco = esquívalo, dorado = se puede pisar, cian = te impulsa. Por fuera, una línea oscura para que resalte en cualquier fondo.
-const PISABLES = new Set(['andante', 'volador', 'rasante']);
-export const colorDe = (tipo) => (tipo === 'resorte' ? '#6af6f6' : PISABLES.has(tipo) ? '#ffd42e' : '#ffffff');
+// Borde de calcomanía: rojo = esquívalo, dorado = se puede pisar, cian = te impulsa. Adentro, un hilo blanco; por fuera, una
+// línea oscura. Van dibujados un cuarto más grandes que lo que golpea: se ven antes y el roce te perdona.
+const PISABLES = new Set(['andante', 'volador', 'rasante']), GRANDE = 1.25;
+export const colorDe = (tipo) => (tipo === 'resorte' ? '#6af6f6' : PISABLES.has(tipo) ? '#ffd42e' : '#ff2f4e');
+function crece(L, k) { const G = new Lamina(Math.round(L.w * k), Math.round(L.h * k)); for (let y = 0; y < G.h; y += 1) for (let x = 0; x < G.w; x += 1) G.px[y * G.w + x] = L.px[Math.min(L.h - 1, Math.floor(y / k)) * L.w + Math.min(L.w - 1, Math.floor(x / k))]; return G; }
 function calca({ q, ax, ay }, tipo) {
-  const c = T(colorDe(tipo)), M = 4, abajo = tipo === 'colgante' ? M : 1;
-  return { ax: ax + M, ay: ay + M, q: q.map((L) => { const S = new Lamina(L.w + M * 2, L.h + M + abajo); S.pega(L, M, M); S.contorno(N); S.contorno(c); S.contorno(c); S.contorno(N); return S.lienzo(); }) };
+  const c = T(colorDe(tipo)), M = 6, abajo = tipo === 'colgante' ? M : 1, k = tipo === 'colgante' || tipo === 'resorte' ? 1 : GRANDE;
+  return { ax: Math.round(ax * k) + M, ay: Math.round(ay * k) + M, q: q.map((L0) => { const L = k === 1 ? L0 : crece(L0, k), S = new Lamina(L.w + M * 2, L.h + M + abajo); S.pega(L, M, M); S.contorno(N); S.contorno(T('#ffffff')); for (let n = 0; n < 3; n += 1) S.contorno(c); S.contorno(N); return S.lienzo(); }) };
 }
 // Cuadros de un habitante; si el mundo no lo tiene, usa el de otro mundo.
 export function monstruo(mundo, tipo, h = 0) { const k = `${mundo}:${tipo}:${h}`; let m = hojas.get(k); if (!m) { const f = (MONSTRUOS[mundo][tipo] || MONSTRUOS.barrio[tipo] || MONSTRUOS.cueva[tipo] || MONSTRUOS.volcan[tipo]); m = calca(f(h), tipo); hojas.set(k, m); } return m; }

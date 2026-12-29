@@ -80,7 +80,7 @@ function escena(e, f, pasoVivo) {
     const q = monstruo(M.id, o.tipo, o.tipo === 'colgante' ? Math.round(o.h) : 0), n = q.q.length, y = o.tipo === 'colgante' ? Y(o.z + o.h) : o.tipo === 'volador' || o.tipo === 'rasante' ? Y(o.z - 7 + Math.sin(t / 12 + o.n) * 2) : Y(o.z);
     if (o.roto === 'pisado') { const k = e.paso - o.uso; if (k > 26) continue; b.save(); b.translate(x, Y(o.z) + 1); b.scale(1.25, k < 8 ? 0.35 : 0.3); b.globalAlpha = k > 16 ? (k % 4 < 2 ? 0.25 : 0.8) : 1; b.drawImage(q.q[0], -q.ax, -q.ay); b.restore(); continue; }
     if (o.tipo === 'resorte') { const k = o.uso ? e.paso - o.uso : 99; b.drawImage(q.q[k < 6 ? 1 : k < 14 ? 2 : 0], x - q.ax, y - q.ay); continue; }
-    if (o.tipo === 'colgante') { b.drawImage(q.q[0], x - q.ax, y - 4); continue; }
+    if (o.tipo === 'colgante') { b.drawImage(q.q[0], x - q.ax, y - 6); continue; }
     if (M.id === 'volcan' || M.id === 'cueva') { if (o.tipo !== 'bajo' && o.tipo !== 'alto') brilla(x, y - 16, 26, M.id === 'volcan' ? '#ff7a1a' : '#5ae0ff', 0.45); }
     const lento = o.tipo === 'rodante' ? 3 : o.tipo === 'andante' ? 5 : 4; b.drawImage(q.q[Math.floor(t / lento + o.n) % n], x - q.ax, y - q.ay + (o.tipo === 'andante' || o.tipo === 'rodante' || o.tipo === 'bajo' || o.tipo === 'alto' ? 2 : 0));
   }
@@ -171,7 +171,7 @@ export function portada(g, C, fuente, ahora) {
 // Entra al mundo que toque sin pasar por los anteriores (solo para la portada).
 function arranque(e) { const n = e.mundo; e.mundo = Math.max(0, n - 1); if (n > 0) { e.fase = 'meta'; e.tf = META_PASOS - 1; avanzar(e, 0); } return e; }
 
-// ---------- Música con el motor de Genesis: en cada mundo el ritmo vuelve a empezar y acelera contigo ----------
+// ---------- Música con el motor de Génesis: en cada mundo el ritmo vuelve a empezar y acelera contigo ----------
 const estados = new WeakMap(); const VOZ = { barrio: 'bajo', selva: 'shaku', cueva: 'koto', dunas: 'koto', volcan: 'taiko', cielo: 'koto' };
 export function sonar(e, audio) {
   const M = musica(audio); if (!M || e.paso <= 0) return;

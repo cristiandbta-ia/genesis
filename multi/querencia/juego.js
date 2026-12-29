@@ -6,16 +6,16 @@ import { THREE, rnd, lerp, clamp, renderer, scene, cam, view, resize, placeCam, 
 
 const $ = id => document.getElementById(id);
 const hot = window.claude?.hot;
-// En Genesis el juego se llama Querencia, guarda aparte y da experiencia por el tiempo que juegas
+// En Génesis el juego se llama Querencia, guarda aparte y da experiencia por el tiempo que juegas
 const EN_GENESIS = location.pathname.startsWith('/multi/querencia');
-// Con cuenta de Genesis, la granja y Mis granjas se guardan en la cuenta (iguales en cualquier dispositivo); sin cuenta, en el teléfono.
+// Con cuenta de Génesis, la granja y Mis granjas se guardan en la cuenta (iguales en cualquier dispositivo); sin cuenta, en el teléfono.
 const NUBE = EN_GENESIS ? await import('/comun/nube.js').then(n => n.abrirNube('querencia', 'genesis.querencia', { textoConflicto: 'Hay una versión más reciente en otro dispositivo. Cárgala para no perder nada.' })).catch(() => null) : null;
 const SAVE = NUBE ? NUBE.base : EN_GENESIS ? 'genesis.querencia' : 'granjaA_mecanica_v2'; // partida nueva desde la v3.1 (la anterior sigue guardada en granjaA_mecanica_v1)
 let actSeg = 0, ultimoToque = -1e9;
 addEventListener('pointerdown', () => { ultimoToque = performance.now(); }, true);
-async function reportarXP() { // cada 5 min de juego activo (tocaste en el último minuto) se suma a tu experiencia de Genesis
+async function reportarXP() { // cada 5 min de juego activo (tocaste en el último minuto) se suma a tu experiencia de Génesis
   const seg = Math.round(actSeg); if (!EN_GENESIS || seg < 30) return; actSeg = 0;
-  try { const pc = await import('/comun/progreso-cliente.js'); const r = await pc.enLinea({ juego: 'querencia', personas: 1, segundos: seg }); if (r && r.xp > 0) toast(`+${r.xp} XP en Genesis`); } catch (e) { }
+  try { const pc = await import('/comun/progreso-cliente.js'); const r = await pc.enLinea({ juego: 'querencia', personas: 1, segundos: seg }); if (r && r.xp > 0) toast(`+${r.xp} XP en Génesis`); } catch (e) { }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) reportarXP(); });
 
@@ -41,7 +41,7 @@ function save() { const d = { S, dayT, at: Date.now() }; try { ST.setItem(SAVE, 
 hot?.snapshot(() => ({ S, dayT, at: Date.now() }));
 setInterval(save, 4000);
 addEventListener('visibilitychange', () => { if (document.hidden) { save(); NUBE?.empujar(true); } });
-addEventListener('pagehide', () => { save(); NUBE?.empujar(true); reportarXP(); }); // salir con «Volver a Genesis», atrás del navegador o cerrar la pestaña
+addEventListener('pagehide', () => { save(); NUBE?.empujar(true); reportarXP(); }); // salir con «Volver a Génesis», atrás del navegador o cerrar la pestaña
 addEventListener('click', e => { if (e.target.closest?.('a[href]')) save(); }, true);
 
 const doneK = d => typeof d === 'string' ? d : d.k; // una tanda lista: su producto
@@ -643,7 +643,7 @@ function casaR(t) {
   const st = S.stats;
   return `<div class="card"><b>Tu granja</b><div class="row" style="gap:14px"><span>Cosechas: ${st.harvests}</span><span>Doradas: ${st.golden}</span><span>Pedidos: ${st.orders}</span><span>Barcos: ${st.ships}</span><span>Monedas ganadas: ${st.coinsEarned}</span><span>Encanto: ${L.charm(S)} (+${Math.round(L.charmBonus(L.charm(S)) * 100)} % en pedidos)</span></div></div>
   <div class="card"><b>Logros (${S.logros.length})</b><div class="row">${S.logros.length ? S.logros.map(k => `<span class="need ok">${logroName(k)}</span>`).join('') : '<span class="muted">Aún no tienes logros. Cosecha algo.</span>'}</div></div>
-  ${EN_GENESIS ? '<div class="card"><div class="row sp"><span class="muted">Jugar aquí te da XP en Genesis</span><a class="btn q" href="/#salon" style="text-decoration:none">Volver a Genesis</a></div></div>' : ''}
+  ${EN_GENESIS ? '<div class="card"><div class="row sp"><span class="muted">Jugar aquí te da XP en Génesis</span><a class="btn q" href="/#salon" style="text-decoration:none">Volver a Génesis</a></div></div>' : ''}
   <div class="card gnow">${GRANJA_IC}<div class="gtx"><b>${S.granja ? esc(S.granja.nombre) : 'Granja sin nombre'}</b><span class="muted">${S.granja ? 'Guardada en Mis granjas' : 'Se guarda sola en un momento'}</span></div><button class="btn" data-a="misGranjas">Mis granjas</button></div>
   <div class="card"><div class="row sp"><span class="muted">${S.granja ? 'Empezar otra granja (esta sigue en Mis granjas)' : 'Empezar la partida desde cero'}</span><button class="btn q" data-a="reinicio">${resetArm ? '¿Seguro? Toca otra vez' : 'Granja nueva'}</button></div></div>`;
 }
@@ -1067,7 +1067,7 @@ function showCalGrande(ev) {
 function showCalFin(ev) {
   if (ev.none) { toast('Terminó el concurso. El próximo es en 60 min', 3000); return; }
   sfx('nivel'); const C = clsName(ev.cls);
-  $('mcard').innerHTML = `<div class="muted">Concurso de calabazas #${ev.n}</div><div style="display:grid;place-items:center">${calabazaSVG({ lugar: ev.place, clase: ev.cls }, 110)}</div><h2>Lugar ${ev.place} de 100</h2><div class="muted">Tu calabaza ${C.toLowerCase()} de ${ev.h} cm ganó la medalla del ${ev.place}º lugar. Está en tu bolsa y la puedes vender por <i class="coin"></i> ${ev.value}${EN_GENESIS ? ' o pagar eso mismo para llevarla a tu perfil de Genesis como coleccionable' : ''}.</div><button class="btn g" id="mOk">Ver mi bolsa</button>`;
+  $('mcard').innerHTML = `<div class="muted">Concurso de calabazas #${ev.n}</div><div style="display:grid;place-items:center">${calabazaSVG({ lugar: ev.place, clase: ev.cls }, 110)}</div><h2>Lugar ${ev.place} de 100</h2><div class="muted">Tu calabaza ${C.toLowerCase()} de ${ev.h} cm ganó la medalla del ${ev.place}º lugar. Está en tu bolsa y la puedes vender por <i class="coin"></i> ${ev.value}${EN_GENESIS ? ' o pagar eso mismo para llevarla a tu perfil de Génesis como coleccionable' : ''}.</div><button class="btn g" id="mOk">Ver mi bolsa</button>`;
   $('modal').hidden = false; const p = new THREE.Vector3(view.target.x, 2, view.target.z); burst(p, ['#ffc83d', '#f28c28', '#7fd36b', '#ffffff'], 40, 1.6);
   $('mOk').onclick = () => { sfx('clic'); $('modal').hidden = true; openCalabazas('bolsa'); };
 }
@@ -1119,11 +1119,11 @@ function calR(t) {
     const quien = granjero(), dib = x => `<span class="calmed">${calabazaSVG({ lugar: x.place, clase: x.cls }, 64)}</span>`;
     const fila = x => `<span class="row">${dib(x)}<span><b>${x.place}º lugar</b> · concurso #${x.n}<br><span class="muted">${descripcionCalabaza({ lugar: x.place, altura: x.h, clase: x.cls, concurso: x.n, granjero: x.granjero || quien, granja: x.granja || S.granja?.nombre }).replace(/ \d+º lugar.*$/, '')}</span></span></span>`;
     const card = x => expPend === x.id
-      ? `<div class="card sent">${fila(x)}<span class="muted">Pagas <i class="coin"></i> ${v(x)} de oro y la calabaza pasa a tu perfil de Genesis como coleccionable con su número. La podrás poner en tu repisa o vender en el Bazar. La medalla sale de tu bolsa.</span><div class="row"><button class="btn g" data-a="medExpOk" data-id="${x.id}" ${expBusy || S.coins < v(x) ? 'disabled' : ''}>${expBusy ? 'Llevando…' : `Pagar <i class="coin"></i> ${v(x)} y llevar`}</button><button class="btn q" data-a="medExpNo" ${expBusy ? 'disabled' : ''}>Cancelar</button></div></div>`
-      : `<div class="card"><div class="row sp">${fila(x)}<span class="row"><button class="btn q" data-a="medVender" data-id="${x.id}">Vender · <i class="coin"></i> ${v(x)}</button>${EN_GENESIS ? `<button class="btn g" data-a="medExportar" data-id="${x.id}">A Genesis · <i class="coin"></i> ${v(x)}</button>` : ''}</span></div></div>`;
+      ? `<div class="card sent">${fila(x)}<span class="muted">Pagas <i class="coin"></i> ${v(x)} de oro y la calabaza pasa a tu perfil de Génesis como coleccionable con su número. La podrás poner en tu repisa o vender en el Bazar. La medalla sale de tu bolsa.</span><div class="row"><button class="btn g" data-a="medExpOk" data-id="${x.id}" ${expBusy || S.coins < v(x) ? 'disabled' : ''}>${expBusy ? 'Llevando…' : `Pagar <i class="coin"></i> ${v(x)} y llevar`}</button><button class="btn q" data-a="medExpNo" ${expBusy ? 'disabled' : ''}>Cancelar</button></div></div>`
+      : `<div class="card"><div class="row sp">${fila(x)}<span class="row"><button class="btn q" data-a="medVender" data-id="${x.id}">Vender · <i class="coin"></i> ${v(x)}</button>${EN_GENESIS ? `<button class="btn g" data-a="medExportar" data-id="${x.id}">A Génesis · <i class="coin"></i> ${v(x)}</button>` : ''}</span></div></div>`;
     const ex = (S.exportadas || []).slice().reverse();
-    return `<div class="muted">Tus coleccionables. Las medallas valen más mientras más raro es el lugar, arriba o abajo.${EN_GENESIS ? ' Llévalas a tu perfil de Genesis pagando su valor en oro.' : ''}</div>` + (m.map(card).join('') || '<div class="card muted">Aún no tienes medallas. Inscribe una calabaza en el concurso.</div>') +
-      (ex.length ? `<div class="card"><b>En tu perfil de Genesis</b>${ex.map(x => `<div class="row sp"><span class="row">${calabazaSVG({ lugar: x.place, clase: x.cls }, 40)}<span>${x.place}º lugar · ${x.h} cm</span></span><span class="muted">${x.codigo || ''}</span></div>`).join('')}<span class="muted">Ahí puedes ponerlas en tu repisa o venderlas en el Bazar, que guarda quién la tuvo y a qué precio.</span></div>` : '');
+    return `<div class="muted">Tus coleccionables. Las medallas valen más mientras más raro es el lugar, arriba o abajo.${EN_GENESIS ? ' Llévalas a tu perfil de Génesis pagando su valor en oro.' : ''}</div>` + (m.map(card).join('') || '<div class="card muted">Aún no tienes medallas. Inscribe una calabaza en el concurso.</div>') +
+      (ex.length ? `<div class="card"><b>En tu perfil de Génesis</b>${ex.map(x => `<div class="row sp"><span class="row">${calabazaSVG({ lugar: x.place, clase: x.cls }, 40)}<span>${x.place}º lugar · ${x.h} cm</span></span><span class="muted">${x.codigo || ''}</span></div>`).join('')}<span class="muted">Ahí puedes ponerlas en tu repisa o venderlas en el Bazar, que guarda quién la tuvo y a qué precio.</span></div>` : '');
   }
   const rows = L.CAL_CLASSES.map(c => `<div class="row sp"><b>${c.name}</b><span>${c.h}</span><span class="muted">${c.p}</span><span class="muted">${c.from}º–${c.to}º</span></div>`).join('');
   const pl = [['1º', '0.00001 %'], ['2º', '0.001 %'], ['3º', '0.1 %'], ['4º', '1 %'], ['5º', '2 %'], ['6º', '3 %'], ['7º', '4 %'], ['8º', '5 %'], ['9º', '8 %'], ['10º', '10 %']].map(([a, b]) => `<span class="need">${a} · ${b}</span>`).join('');
@@ -1136,9 +1136,9 @@ ACT.calGuardar = d => { const r = L.storeCal(S, +d.id); if (!r.ok) return fail(r
 ACT.calSacar = d => { const r = L.unstoreCal(S, +d.id); if (!r.ok) return fail(r); sfx('clic'); };
 ACT.calVender = d => { const r = L.sellCal(S, +d.id); if (!r.ok) return fail(r); sfx('moneda'); toast(`+${r.coins} monedas`); };
 ACT.calConcursa = d => { const r = L.enterCal(S, +d.id); if (!r.ok) return fail(r); sfx(r.on ? 'logro' : 'clic'); if (r.on) toast('Inscrita en el concurso'); };
-// Quién cultivó la calabaza: el nombre de tu cuenta de Genesis (o «ti» sin cuenta).
+// Quién cultivó la calabaza: el nombre de tu cuenta de Génesis (o «ti» sin cuenta).
 function granjero() { try { const s = JSON.parse(localStorage.getItem('genesis.sesion') || 'null'); return s?.perfil?.nombre_visible || 'ti'; } catch (e) { return 'ti'; } }
-// Llevar la calabaza de una medalla a Genesis: confirma, Genesis la guarda en tu perfil y solo entonces se cobra el oro.
+// Llevar la calabaza de una medalla a Génesis: confirma, Génesis la guarda en tu perfil y solo entonces se cobra el oro.
 let expPend = null, expBusy = false;
 ACT.medExportar = d => { const r = L.canExport(S, +d.id); if (!r.ok) return fail(r); expPend = +d.id; sfx('clic'); };
 ACT.medExpNo = () => { expPend = null; sfx('clic'); };
@@ -1148,13 +1148,13 @@ async function exportarMedalla(id) {
   expBusy = true; lastSheet = ''; renderSheet();
   try {
     const g = await import('/comun/genesis.js');
-    if (!g.cuenta.actual()) { toast('Entra a tu cuenta de Genesis para llevar la calabaza a tu perfil', 3600); sfx('error'); return; }
+    if (!g.cuenta.actual()) { toast('Entra a tu cuenta de Génesis para llevar la calabaza a tu perfil', 3600); sfx('error'); return; }
     const r = await fetch('/api/progreso', { method: 'POST', headers: await g.cuenta.cabeceras(), body: JSON.stringify({ accion: 'querencia-exportar', clave: L.medalKey(c.m), lugar: c.m.place, altura: c.m.h, clase: c.m.cls, concurso: c.m.n, oro: c.cost, granja: S.granja?.nombre || null }) });
     const j = await r.json().catch(() => ({}));
     if (j && j.otraCuenta) { L.exportMedal(S, id, { codigo: j.codigo, gratis: true }); save(); toast('Esta calabaza ya está en el perfil de otra cuenta', 3600); sfx('error'); return; }
     if (!r.ok || !j.ok) { toast(j.error || 'No se pudo llevar. Inténtalo de nuevo.', 3600); sfx('error'); return; }
     const e = L.exportMedal(S, id, { codigo: j.codigo }); save();
-    sfx('logro'); toast(j.repetida ? `Ya estaba en tu perfil · ${j.codigo}` : `¡En tu perfil de Genesis! ${j.codigo} · −${e.cost} <i class="coin"></i>`, 3600);
+    sfx('logro'); toast(j.repetida ? `Ya estaba en tu perfil · ${j.codigo}` : `¡En tu perfil de Génesis! ${j.codigo} · −${e.cost} <i class="coin"></i>`, 3600);
   } catch (e) { toast('Sin conexión. Tu medalla sigue en tu bolsa.', 3600); sfx('error'); }
   finally { expBusy = false; expPend = null; lastSheet = ''; renderSheet(); hud(); }
 }

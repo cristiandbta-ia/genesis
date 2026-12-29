@@ -1,4 +1,4 @@
-// Genesis · motor común de las máquinas. Lo usan el navegador (jugar y repetir)
+// Génesis · motor común de las máquinas. Lo usan el navegador (jugar y repetir)
 // y el servidor (validar). Reglas para que la repetición sea idéntica:
 // - todo azar sale de azar(semilla); nada de Math.random ni de la hora dentro de una simulación;
 // - solo sumas, restas, multiplicaciones, divisiones y Math.floor/min/max/abs (sin seno ni coseno);

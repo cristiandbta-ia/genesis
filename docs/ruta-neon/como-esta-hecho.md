@@ -82,7 +82,7 @@ En una recta, con el volante quieto y el auto derecho, el nitro se carga solo mu
 ## Temporadas del garaje
 
 - `TEMPORADA` en `garaje.js` dice en qué lugar se guarda (`garaje2`, en la cuenta y en el teléfono). Al subirla, todos empiezan de cero. Lo de antes no se borra: queda como respaldo en su lugar de siempre.
-- El casco y la copa salen al perfil de Genesis: `llevar()` en `garaje.js` anota el día en `perfil`, `trofeosDe()` en `api/_lib/rutaneon.js` los da como objetos de la repisa y `api/_lib/coleccion.js` los junta con los de otros juegos. Su imagen está en `comun/img/trofeos/`, sacada del mismo dibujo del juego.
+- El casco y la copa salen al perfil de Génesis: `llevar()` en `garaje.js` anota el día en `perfil`, `trofeosDe()` en `api/_lib/rutaneon.js` los da como objetos de la repisa y `api/_lib/coleccion.js` los junta con los de otros juegos. Su imagen está en `comun/img/trofeos/`, sacada del mismo dibujo del juego.
 - Ninguna caja se queda en nada: si sale repetida paga por rareza más un bono, y las de oro, leyenda y mítica dan neones siempre (`CAJAS` en `garaje.js`).
 - Lo que paga cada copa son tres listas en `garaje.js`, una fila por copa: `PREMIOS` (por lugar), `EXTRA_PODIO` y `PUESTOS` (qué caja toca). La prueba revisa que la Leyenda pague más del doble que la Neón en los 30 lugares.
 - Una caja ganada se guarda como `[número, semilla]`. La mítica va como `[4, semilla, 1]`: la oficial de antes la lee como una de leyenda y no la borra, porque la vista previa y la oficial comparten la base. Para saber cuál es, usa `tipoCaja(c)`, nunca `c[0]`.

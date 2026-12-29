@@ -1,11 +1,11 @@
-// Biblioteca de Genesis: libros publicados por creadores, ligados a la cuenta de su autor.
+// Biblioteca de Génesis: libros publicados por creadores, ligados a la cuenta de su autor.
 //   GET                               → libros publicados (y los tuyos comprados, si tienes cuenta)
 //   POST { accion: 'comprar', id }    → cobra el precio en monedas; el autor recibe el 80 % en regalías
 //   POST { accion: 'leer', id }       → enlace temporal para leerlo (solo si lo compraste o es tuyo)
 //   POST { accion: 'terminar', id }   → marca que lo terminaste de leer
 //   POST { accion: 'pagina', id, pagina } → guarda dónde ibas
 import { hayBaseDeDatos, sb, usuarioDe, enlaceLectura } from './_lib/supabase.js';
-import { cargar, guardar, respuesta, ahoraMexico, cambiarProgresoDe } from './_lib/progreso.js';
+import { cargar, cambiar, respuesta, ahoraMexico, cambiarProgresoDe } from './_lib/progreso.js';
 import { cobrarMonedas, aLaBolsa } from './_lib/monedas.js';
 import { bazar } from './_lib/bazar.js';
 import { catalogo } from './_lib/catalogo.js';
@@ -40,7 +40,7 @@ export default async function handler(req, res) {
         activo: true, conCuenta: Boolean(u),
         libros: libros.map((l) => {
           const c = compras.find((x) => x.libro_id === l.id);
-          return { id: l.id, titulo: l.titulo, descripcion: l.descripcion, edad: l.edad, precio: l.precio, lectores: l.lectores, autor: (autores.find((a) => a.usuario_id === l.autor_id) || {}).nombre || 'Creador de Genesis', mio: Boolean(u && u.id === l.autor_id), comprado: Boolean(c), leido: Boolean(c && c.leido), terminado: Boolean(c && c.terminado) };
+          return { id: l.id, titulo: l.titulo, descripcion: l.descripcion, edad: l.edad, precio: l.precio, lectores: l.lectores, autor: (autores.find((a) => a.usuario_id === l.autor_id) || {}).nombre || 'Creador de Génesis', mio: Boolean(u && u.id === l.autor_id), comprado: Boolean(c), leido: Boolean(c && c.leido), terminado: Boolean(c && c.terminado) };
         }),
       });
     }
@@ -72,7 +72,7 @@ export default async function handler(req, res) {
         await cambiarProgresoDe(libro.autor_id, (s) => { s.xp += LIBROS.xpAutorPorLector; s.cont.lectores = (s.cont.lectores || 0) + 1; });
         await aLaBolsa('comun', libro.precio * (1 - LIBROS.regalia), 'comision libro'); // lo que no es del autor va a la bolsa interna
       } catch { /* la compra ya quedó; las regalías se pueden revisar después */ }
-      const s = await cargar(u); const xp0 = s.xp; const r = registrarLibro(s, 'compra', fecha); await guardar(u, s);
+      const { s, r, xp0 } = await cambiar(u, (x) => registrarLibro(x, 'compra', fecha));
       return res.status(200).json({ activo: true, comprado: true, saldo: cobro.saldo, progreso: respuesta(s, r, xp0) });
     }
 
@@ -83,7 +83,7 @@ export default async function handler(req, res) {
       let progreso = null;
       if (compra && !compra.leido) {
         await sb(`compras_libros?usuario_id=eq.${u.id}&libro_id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ leido: new Date().toISOString() }) });
-        const s = await cargar(u); const xp0 = s.xp; const r = registrarLibro(s, 'leer', fecha); await guardar(u, s); progreso = respuesta(s, r, xp0);
+        const { s, r, xp0 } = await cambiar(u, (x) => registrarLibro(x, 'leer', fecha)); progreso = respuesta(s, r, xp0);
       }
       // Dónde ibas: se guarda en tu progreso para seguir en cualquier teléfono.
       let pagina = 0; try { pagina = ((await cargar(u)).cont.paginas || {})[id] || 0; } catch { pagina = 0; }
@@ -91,13 +91,13 @@ export default async function handler(req, res) {
     }
     if (b.accion === 'pagina') {
       const pagina = Math.max(0, Math.min(1000000, Math.round(Number(b.pagina) || 0)));
-      const s = await cargar(u); s.cont.paginas = { ...(s.cont.paginas || {}), [id]: pagina }; await guardar(u, s);
+      await cambiar(u, (s) => { s.cont.paginas = { ...(s.cont.paginas || {}), [id]: pagina }; });
       return res.status(200).json({ activo: true });
     }
     if (b.accion === 'terminar') {
       if (!compra || compra.terminado) return res.status(200).json({ activo: true });
       await sb(`compras_libros?usuario_id=eq.${u.id}&libro_id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ terminado: new Date().toISOString() }) });
-      const s = await cargar(u); const xp0 = s.xp; const r = registrarLibro(s, 'terminar', fecha); await guardar(u, s);
+      const { s, r, xp0 } = await cambiar(u, (x) => registrarLibro(x, 'terminar', fecha));
       return res.status(200).json({ activo: true, progreso: respuesta(s, r, xp0) });
     }
     return res.status(400).json({ error: 'Acción desconocida.' });

@@ -1,5 +1,5 @@
 // Dibujo de una calabaza del concurso con su medalla: el tamaño de la calabaza va con su clase
-// y la medalla lleva el lugar que ganó. Lo usan el juego (la bolsa) y Genesis (Bazar, repisa del perfil).
+// y la medalla lleva el lugar que ganó. Lo usan el juego (la bolsa) y Génesis (Bazar, repisa del perfil).
 const ESCALA = { pequena: .58, mediana: .7, grande: .8, gigante: .9, enorme: .98, magnifica: 1.06 };
 export const NOMBRE_CLASE = { pequena: 'pequeña', mediana: 'mediana', grande: 'grande', gigante: 'gigante', enorme: 'enorme', magnifica: 'magnífica' };
 // Color de la medalla: oro del 1º al 3º, plata del 4º al 10º, morado del 91º al 100º y bronce el resto.

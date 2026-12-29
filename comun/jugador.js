@@ -1,4 +1,4 @@
-// Genesis · perfil público de un jugador (/jugador/?u=<id>; sin ?u= muestra el tuyo).
+// Génesis · perfil público de un jugador (/jugador/?u=<id>; sin ?u= muestra el tuyo).
 // Arriba lo básico: nombre, nivel, rol, título, frase, intereses y fans. Después sus mejores logros,
 // lo que vende, sus proyectos, sus amigos, fans y seguidos, y sus publicaciones. Las cuentas de niño solo muestran su juego.
 import { MAX_REDES } from './redes.js';
@@ -45,7 +45,7 @@ async function cargar() {
 
 function pintar(p) {
   const c = $('jugador'); c.textContent = '';
-  document.title = `${p.nombre} · Genesis`;
+  document.title = `${p.nombre} · Génesis`;
   const conCuenta = Boolean(cuenta.actual());
   // ---- Tarjeta gamer: avatar, nivel, fans, jugando ahora, más jugados, actividad y sobre mí ----
   const acciones = el('div', { className: 'acciones' }); const aviso = el('p', { className: 'sub', role: 'status' });

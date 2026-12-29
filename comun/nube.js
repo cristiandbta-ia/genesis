@@ -1,4 +1,4 @@
-// Genesis · guardados por cuenta («la nube»). Con cuenta, lo que el juego guarda en el teléfono también se guarda
+// Génesis · guardados por cuenta («la nube»). Con cuenta, lo que el juego guarda en el teléfono también se guarda
 // en la cuenta, y al abrir el juego en otro dispositivo se carga lo último. El teléfono queda como copia por si no hay señal.
 // Sin cuenta, todo sigue solo en el teléfono, como antes.
 //

@@ -1,4 +1,4 @@
-// Genesis · catálogo de máquinas del salón. Lo leen el salón, las máquinas y el servidor.
+// Génesis · catálogo de máquinas del salón. Lo leen el salón, las máquinas y el servidor.
 // toque: cómo se reparte un toque en la pantalla del juego.
 //   'mitades' → izquierda -1, derecha 1 · 'uno' → 1 · 'tablero' → carril y franja tocados (Ritmo)
 // version: versión actual de las reglas. Las repeticiones guardan su versión y se ven con las reglas
@@ -11,8 +11,8 @@ export const JUEGOS = [
     toque: 'mitades', controles: [{ etiqueta: '◀', accion: -1, aria: 'Mover a la izquierda' }, { etiqueta: '▶', accion: 1, aria: 'Mover a la derecha' }],
   },
   {
-    id: 'salto', nombre: 'Salto', genero: 'Corredor', lema: 'Seis mundos y un solo dedo', color: '--a2', version: 5, rankeable: true, sinLimite: true, nitido: true,
-    ayuda: 'Toca para saltar; otra vez en el aire, doble salto. Borde blanco: esquívalo. Borde dorado: písalo.',
+    id: 'salto', nombre: 'Salto', genero: 'Corredor', lema: 'Seis mundos y un solo dedo', color: '--a2', version: 6, rankeable: true, sinLimite: true, nitido: true,
+    ayuda: 'Toca para saltar; otra vez en el aire, doble salto. Borde rojo: esquívalo. Borde dorado: písalo.',
     toque: 'uno', controles: [{ etiqueta: 'SALTAR', accion: 1, aria: 'Saltar' }],
   },
   {

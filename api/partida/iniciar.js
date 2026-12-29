@@ -38,7 +38,7 @@ export default async function handler(req, res) {
           const ya = await sb(`retos?select=id&usuario_id=eq.${u.id}&fecha=eq.${hoy()}&juego=eq.${juego}&limit=1`);
           if (ya.length) return res.status(409).json({ error: 'Hoy ya usaste una moneda dorada en esta máquina. Usa la extra en otra.', sinDorada: true });
           if (!(await usarDorada(u))) return res.status(409).json({ error: 'Ya usaste tu moneda dorada de hoy. Mañana tienes otra.', sinDorada: true });
-          await aLaBolsa('dorada', 1, 'maquina'); // la moneda gastada en una máquina de Genesis va a la bolsa interna
+          await aLaBolsa('dorada', 1, 'maquina'); // la moneda gastada en una máquina de Génesis va a la bolsa interna
         } else {
           const c = await cobrarMoneda(u);
           if (!c.cobrada) return res.status(409).json({ error: 'Se acabó tu plata. Mañana recibes 50 más.', sinMonedas: true, saldo: c.saldo });

@@ -1,4 +1,4 @@
-// Plantilla de Genesis · dibujo y sonido de Esquiva. Solo navegador; no cambia la partida.
+// Plantilla de Génesis · dibujo y sonido de Esquiva. Solo navegador; no cambia la partida.
 // Es un ejemplo: colores, formas, música y arte son libres. Cámbialos o bórralos.
 // dibujar(g, e, C, f): g = contexto 2D del lienzo de 360×640, e = estado, C = colores del salón (úsalos solo si quieres), f = fuente del salón.
 // sonar(e, audio) es opcional: el motor lo llama después de cada paso, solo si el jugador ya tocó la pantalla.
@@ -25,7 +25,7 @@ export function dibujar(g, e, C, f) {
   if (e.paso % NIVEL_CADA < 90 && e.nivel > 1) texto(g, C, f, `¡NIVEL ${e.nivel}!`, ANCHO / 2, 260, C.acento, 26);
 }
 
-// Sonido de ejemplo con el motor de sonido de Genesis (comun/musica.js); puedes usar el tuyo o ninguno.
+// Sonido de ejemplo con el motor de sonido de Génesis (comun/musica.js); puedes usar el tuyo o ninguno.
 export function sonar(e, audio) {
   const M = musica(audio); if (!M || e.paso <= 0) return;
   const paso = e.paso - 1; const PULSO = 30; // 120 pulsos por minuto

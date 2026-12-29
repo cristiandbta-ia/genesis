@@ -1,5 +1,5 @@
 // Avisos pequeños arriba de la pantalla: experiencia ganada, insignias nuevas y subidas de nivel.
-// Se apilan y se van solos. Lo usa todo Genesis.
+// Se apilan y se van solos. Lo usa todo Génesis.
 let caja = null;
 function contenedor() {
   if (caja && caja.isConnected && caja.ownerDocument === document) return caja;

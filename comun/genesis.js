@@ -1,4 +1,4 @@
-// Genesis · utilidades compartidas del salón (sin dependencias).
+// Génesis · utilidades compartidas del salón (sin dependencias).
 window.addEventListener('error', (ev) => mostrarError(ev.message));
 window.addEventListener('unhandledrejection', (ev) => mostrarError(String(ev.reason && ev.reason.message || ev.reason)));
 function mostrarError(msg) {

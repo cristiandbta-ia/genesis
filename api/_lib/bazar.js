@@ -1,4 +1,4 @@
-// Bazar de Genesis: objetos de los juegos que se crean con el crafteo y que cualquier cuenta (no de niño)
+// Bazar de Génesis: objetos de los juegos que se crean con el crafteo y que cualquier cuenta (no de niño)
 // pone a la venta o compra. Se paga en monedas comunes, doradas, diamantes o BitQuest (BQ).
 // La compra la hace la función baz_comprar en la base: todo o nada, el 2 % va a la bolsa interna.
 // Las obras de arte y audio son coleccionables: cada copia es un ejemplar numerado (7/100) con un código
@@ -64,7 +64,7 @@ export async function bazar(req, res, u) {
   const yo = u ? (await sb(`perfiles?select=tipo&id=eq.${u.id}`))[0] : null;
   const nino = Boolean(yo && yo.tipo === 'nino');
   if (req.method === 'GET') {
-    // La Bolsa de Genesis solo la ven los fundadores.
+    // La Bolsa de Génesis solo la ven los fundadores.
     const fundador = (await permisosDe(u)).fundador;
     const permitidas = monedasPara(fundador);
     // Historial de una pieza: quién la tuvo y a qué precio (la primera venta es la del autor).
@@ -76,7 +76,7 @@ export async function bazar(req, res, u) {
       const n = await nombresDe([x.dueno, ...ops.flatMap((o) => [o.vendedor, o.comprador])]);
       const [o] = await sb(`objetos?select=id,juego,nombre,rareza&id=eq.${encodeURIComponent(x.objeto)}`);
       const col = (await coleccionables([x]))(x);
-      // Calabazas de Querencia: el historial empieza cuando su granjero la llevó del juego a Genesis.
+      // Calabazas de Querencia: el historial empieza cuando su granjero la llevó del juego a Génesis.
       const [ex] = col && col.tipo === 'calabaza' ? await sb(`exportes_juego?select=usuario_id,oro_pagado,datos,creado&inventario=eq.${id}`) : [];
       const origen = ex ? { fecha: ex.creado, tipo: 'cultivo', granjero: ex.usuario_id, granjeroNombre: col.autorNombre, oro: ex.oro_pagado, lugar: ex.datos && ex.datos.lugar, concurso: ex.datos && ex.datos.concurso, granja: ex.datos && ex.datos.granja } : null;
       return res.status(200).json({ activo: true, pieza: { id: x.id, objeto: o || { id: x.objeto, nombre: x.objeto }, coleccionable: col, dueno: x.dueno, duenoNombre: n[x.dueno] || 'Jugador' }, origen,

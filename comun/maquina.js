@@ -1,4 +1,4 @@
-// Genesis · motor de las máquinas del salón: jugar, repetir, clip para reels, reto y Gran Tabla.
+// Génesis · motor de las máquinas del salón: jugar, repetir, clip para reels, reto y Gran Tabla.
 // Cada máquina aporta su simulación (juegos/<id>/sim.js) y su dibujo (juegos/<id>/dibujo.js).
 import { bolsa, dorada, repeticiones, enlaceRepeticion, leerRepeticionDelEnlace, esNinos, visita, PAUSA_AMABLE_CADA, cuenta, estadisticas, fechaLocal, guardado, monedasDeCuenta } from './genesis.js';
 import { actualizarBarra, refrescarBarra, fraccionesDe } from './barra.js';
@@ -38,7 +38,7 @@ const params = new URLSearchParams(location.search);
 const modo = params.get('modo') || 'libre';
 const PPS = sim.PASOS_POR_SEGUNDO;
 
-document.title = `${info.nombre} · Genesis`;
+document.title = `${info.nombre} · Génesis`;
 $('titulo').textContent = `${info.nombre.toUpperCase()} · ${info.genero}`;
 $('volver').href = ninos ? salon : '/#genesis'; $('al-salon').href = salon; for (const a of document.querySelectorAll('.solo-acostado')) a.href = salon;
 lienzo.setAttribute('aria-label', `Juego ${info.nombre}. ${info.ayuda}`);
@@ -206,7 +206,7 @@ function rotulo(t) {
 function marcaDeAgua() {
   g.fillStyle = 'rgba(0,0,0,.8)'; g.fillRect(0, 606, 360, 34);
   g.fillStyle = C.a1; g.font = `13px ${fuente}`; g.textBaseline = 'top'; g.textAlign = 'center';
-  g.fillText(`GENESIS · ${location.host}/juegos/${id}`, 180, 616); g.textAlign = 'left';
+  g.fillText(`GÉNESIS · ${location.host}/juegos/${id}`, 180, 616); g.textAlign = 'left';
 }
 
 // ---------- Pausa (opcional) ----------

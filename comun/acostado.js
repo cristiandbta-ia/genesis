@@ -1,4 +1,4 @@
-// Genesis · pantalla acostada (opcional: «acostado: true» en el catálogo y dibujarAcostado() en el dibujo.js del juego).
+// Génesis · pantalla acostada (opcional: «acostado: true» en el catálogo y dibujarAcostado() en el dibujo.js del juego).
 // Con el teléfono o la tableta acostados, el juego llena la pantalla: el mundo de 360×640 se gira un cuarto de vuelta y queda de 640×360.
 // La simulación no cambia: mismas reglas, mismas acciones, misma distancia a la vista. Por eso el puntaje y la repetición son los mismos.
 // El lienzo mide la pantalla entera en unidades del mundo; lo que sobra a los lados es para el marcador y los controles transparentes.

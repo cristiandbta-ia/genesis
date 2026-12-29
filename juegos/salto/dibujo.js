@@ -75,13 +75,18 @@ function escena(e, f, pasoVivo) {
     if (o.guia === 'salta' || o.guia === 'doble') flechas(b, x, y - 13 + Math.round(Math.sin(t / 7) * 1.4), o.guia === 'doble' ? 2 : 1);
     b.drawImage(fichaQ(Math.floor(t / 6 + o.x / 50) % 6), x - 8, y - 8);
   }
+  // Resplandor detrás de cada habitante: late en su color, para ubicarlos de reojo
+  for (const o of e.obs) {
+    if (o.roto || o.tipo === 'resorte') continue; const x = enX(o.x + o.w / 2); if (x < -60 || x > ANCHO + 60) continue; const y = Y(o.tipo === 'colgante' ? o.z + 14 : o.z + o.h / 2);
+    b.globalAlpha = 0.8 + 0.2 * Math.sin(t / 5); for (let i = 0; i < 2; i += 1) b.drawImage(luzDe(60, colorDe(o.tipo)), x - 60, Math.round(y) - 60); b.globalAlpha = 1;
+  }
   // Habitantes
   for (const o of e.obs) {
     if (o.roto === 'escudo') continue; const x = enX(o.x + o.w / 2); if (x < -40 || x > ANCHO + 40) continue;
     const q = monstruo(M.id, o.tipo, o.tipo === 'colgante' ? Math.round(o.h) : 0), n = q.q.length, y = o.tipo === 'colgante' ? Y(o.z + o.h) : o.tipo === 'volador' || o.tipo === 'rasante' ? Y(o.z - 7 + Math.sin(t / 12 + o.n) * 2) : Y(o.z);
     if (o.roto === 'pisado') { const k = e.paso - o.uso; if (k > 26) continue; b.save(); b.translate(x, Y(o.z) + 1); b.scale(1.25, k < 8 ? 0.35 : 0.3); b.globalAlpha = k > 16 ? (k % 4 < 2 ? 0.25 : 0.8) : 1; b.drawImage(q.q[0], -q.ax, -q.ay); b.restore(); continue; }
     if (o.tipo === 'resorte') { const k = o.uso ? e.paso - o.uso : 99; b.drawImage(q.q[k < 6 ? 1 : k < 14 ? 2 : 0], x - q.ax, y - q.ay); continue; }
-    if (o.tipo === 'colgante') { b.drawImage(q.q[0], x - q.ax, y - 4); continue; }
+    if (o.tipo === 'colgante') { b.drawImage(q.q[0], x - q.ax, y - 6); continue; }
     const lento = o.tipo === 'rodante' ? 3 : o.tipo === 'andante' ? 5 : 4; b.drawImage(q.q[Math.floor(t / lento + o.n) % n], x - q.ax, y - q.ay + (o.tipo === 'andante' || o.tipo === 'rodante' || o.tipo === 'bajo' || o.tipo === 'alto' ? 2 : 0));
   }
   // Corredor
@@ -89,6 +94,7 @@ function escena(e, f, pasoVivo) {
   if (!dentro && !(e.intocable > 0 && e.fase !== 'cae' && e.paso % 6 < 2)) {
     let q; if (e.fase === 'cae') q = heroe('cae2', 0, blanco); else if (e.piso || (e.aire < 5 && e.vz <= 0)) q = heroe('corre', Math.floor(dist / 11.5)); else if (e.saltos === 2 && e.vz > -5) q = heroe('gira', Math.floor(t / 2.6)); else q = heroe(e.vz > 0 ? 'sube' : 'cae', Math.floor(t / 5));
     const luzJ = e.bocas.some(([a, c]) => dist + CX > a - 30 && dist + CX < c + 30); if (luzJ) brilla(hx + 6, hy - 22, 70, '#7ab8ff', 0.4);
+    const turbo = enCierre(e); if (turbo > 0) for (let i = 3; i > 0; i -= 1) { b.globalAlpha = turbo * (0.44 - i * 0.11); b.drawImage(q, hx - AX - i * Math.round(vel * 1.5), hy - AY + 2); } b.globalAlpha = 1;
     b.drawImage(q, hx - AX, hy - AY + 2);
     if (e.escudos && e.fase !== 'cae') for (let k = 0; k < e.escudos; k += 1) { const a = t / 13 + (k * TAU) / e.escudos, ex = hx + Math.cos(a) * 27, ey = hy - 23 + Math.sin(a) * 9; b.fillStyle = '#0c4a68'; b.fillRect(Math.round(ex) - 3, Math.round(ey) - 3, 7, 7); b.fillStyle = '#2ee6e6'; b.fillRect(Math.round(ex) - 2, Math.round(ey) - 2, 5, 5); b.fillStyle = '#e8ffff'; b.fillRect(Math.round(ex) - 2, Math.round(ey) - 2, 2, 2); }
   }
@@ -105,19 +111,20 @@ function escena(e, f, pasoVivo) {
 // Neblina suave detrás de lo que importa: baja el contraste del fondo justo a la altura del camino.
 const VELOS = {};
 function veloDe(id) {
-  if (VELOS[id]) return VELOS[id]; const c = document.createElement('canvas'); c.width = 8; c.height = 260; const g = c.getContext('2d'), [r, v, a, f] = { barrio: [58, 30, 120, 0.5], selva: [150, 214, 170, 0.4], cueva: [24, 24, 92, 0.42], dunas: [255, 176, 110, 0.36], volcan: [92, 24, 36, 0.42], cielo: [236, 226, 255, 0.5] }[id];
+  if (VELOS[id]) return VELOS[id]; const c = document.createElement('canvas'); c.width = 8; c.height = 260; const g = c.getContext('2d'), [r, v, a, f] = { barrio: [46, 24, 100, 0.8], selva: [120, 190, 160, 0.7], cueva: [20, 20, 78, 0.74], dunas: [236, 150, 104, 0.66], volcan: [74, 18, 36, 0.76], cielo: [226, 214, 250, 0.78] }[id];
   for (let y = 0; y < 260; y += 1) { g.fillStyle = `rgba(${r},${v},${a},${(f * suave(limite(y / 150))).toFixed(3)})`; g.fillRect(0, y, 8, 1); } VELOS[id] = c; return c;
 }
-// En el cierre: rayas de velocidad.
+// En el cierre: rayas de velocidad, orillas encendidas y estela del corredor.
 const enCierre = (e) => (e.fase === 'corre' ? limite((avance(e) - CIERRE) / 0.08) : 0);
 function cierre(e, t, X) {
   const k = enCierre(e); if (k <= 0) return;
-  for (let i = 0; i < 16; i += 1) { const y = 70 + azarEn(i, 5) * 500, v = 9 + azarEn(i, 6) * 9, w = 30 + azarEn(i, 7) * 70, x = 420 - ((azarEn(i, 8) * 560 + t * v) % 560); b.fillStyle = `rgba(255,255,255,${(0.1 + azarEn(i, 9) * 0.22) * k})`; b.fillRect(Math.round(x), Math.round(y), Math.round(w), i % 3 ? 1 : 2); }
+  for (let i = 0; i < 26; i += 1) { const u = azarEn(i, 5), y = i % 2 ? 60 + u * 330 : 486 + u * 150, v = 14 + azarEn(i, 6) * 14, w = 50 + azarEn(i, 7) * 110, x = 420 - ((azarEn(i, 8) * 640 + t * v) % 640); b.fillStyle = `rgba(255,255,255,${(0.16 + azarEn(i, 9) * 0.3) * k})`; b.fillRect(Math.round(x), Math.round(y), Math.round(w), i % 3 ? 1 : 2); }
+  const p = Math.floor(t / 6) % 2; for (let i = 0; i < 6; i += 1) { b.fillStyle = `rgba(255,${110 + i * 24},26,${(0.7 - i * 0.11) * k})`; const g = i * (2 + p); b.fillRect(0, g, ANCHO, 2 + p); b.fillRect(0, ALTO - g - 2 - p, ANCHO, 2 + p); b.fillRect(g, 0, 2 + p, ALTO); b.fillRect(ANCHO - g - 2 - p, 0, 2 + p, ALTO); }
 }
 // Con velocidad, un aviso en la orilla dice qué viene antes de que se vea.
 function avisos(e, X, Y, vel) {
   if (vel < 7 || e.fase !== 'corre') return; const hasta = X + ANCHO + 8 + vel * 17; let puesto = -99;
-  for (const o of e.obs) { if (o.tipo === 'resorte' || o.roto || o.x < X + ANCHO + 4 || o.x > hasta || o.x - puesto < 40) continue; puesto = o.x; const c = colorDe(o.tipo), y = Y(o.z + (o.tipo === 'colgante' ? 24 : Math.min(o.h, 40) / 2)), p = e.paso % 8 < 4 ? 1 : 0; b.fillStyle = '#120a26'; b.fillRect(332 - p, y - 13, 24, 26); b.fillStyle = c; b.fillRect(334 - p, y - 11, 20, 22); b.fillStyle = '#d01c3c'; b.fillRect(342 - p, y - 8, 4, 9); b.fillRect(342 - p, y + 4, 4, 4); }
+  for (const o of e.obs) { if (o.tipo === 'resorte' || o.roto || o.x < X + ANCHO + 4 || o.x > hasta || o.x - puesto < 40) continue; puesto = o.x; const c = colorDe(o.tipo), y = Y(o.z + (o.tipo === 'colgante' ? 24 : Math.min(o.h, 40) / 2)), p = e.paso % 8 < 4 ? 1 : 0; b.fillStyle = '#120a26'; b.fillRect(332 - p, y - 13, 24, 26); b.fillStyle = c; b.fillRect(334 - p, y - 11, 20, 22); b.fillStyle = c === '#ff2f4e' ? '#ffffff' : '#120a26'; b.fillRect(342 - p, y - 8, 4, 9); b.fillRect(342 - p, y + 4, 4, 4); }
 }
 function sucesos(e, t, X, Y) {
   for (const s of e.sucesos) {
@@ -142,7 +149,7 @@ function letra(g, f, t, x, y, tam, color, al = 'left', borde = 4) { g.font = `${
 function tablero(g, e, C, f) {
   letra(g, f, String(e.puntos), 14, 12, 24, '#eaff8a');
   // Avance del mundo: del corredor a la puerta.
-  const x = 122, w = 116, y = 24, k = avance(e); g.fillStyle = '#120a26'; g.fillRect(x - 3, y - 4, w + 6, 9); g.fillStyle = 'rgba(255,255,255,.32)'; g.fillRect(x, y - 1, w, 3); g.fillStyle = C.a2 || '#2ee6e6'; g.fillRect(x, y - 1, w * k, 3);
+  const x = 122, w = 116, y = 24, k = avance(e); g.fillStyle = '#120a26'; g.fillRect(x - 3, y - 4, w + 6, 9); g.fillStyle = 'rgba(255,255,255,.32)'; g.fillRect(x, y - 1, w, 3); g.fillStyle = '#ff7a1a'; g.fillRect(x + w * CIERRE, y - 1, w * (1 - CIERRE), 3); g.fillStyle = k > CIERRE ? '#ffe04a' : C.a2 || '#2ee6e6'; g.fillRect(x, y - 1, w * k, 3); // en naranja, dónde empieza la recta final
   g.fillStyle = '#120a26'; g.fillRect(x + w * k - 5, y - 6, 11, 12); g.fillStyle = C.a1 || '#ff3dcb'; g.fillRect(x + w * k - 3, y - 4, 7, 8);
   g.fillStyle = '#120a26'; g.fillRect(x + w - 1, y - 14, 4, 20); g.fillRect(x + w, y - 14, 13, 10); g.fillStyle = '#ffffff'; g.fillRect(x + w, y - 13, 2, 18); g.fillStyle = '#7cff4f'; g.fillRect(x + w + 2, y - 12, 9, 6);
   for (let i = 0; i < e.escudos; i += 1) g.drawImage(escudoQ(), 296 - i * 22, 11, 21, 22);
@@ -156,8 +163,8 @@ function cartel(g, e, C, f) {
   g.font = '15px Rubik, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffe08a'; g.fillText(M.lema, 180, 223); g.restore(); g.textAlign = 'left';
 }
 function rectaFinal(g, e, f) {
-  if (e.fase !== 'corre') return; const k = (avance(e) - CIERRE) / 0.11; if (k <= 0 || k >= 1) return; const a = suave(limite(k * 6)) * (1 - suave(limite((k - 0.8) * 5)));
-  g.save(); g.globalAlpha = a; g.translate((1 - suave(limite(k * 6))) * 90 - suave(limite((k - 0.8) * 5)) * 90, 0); letra(g, f, '¡RECTA FINAL!', 180, 74, 25, e.paso % 16 < 8 ? '#ffe04a' : '#ffffff', 'center', 7); g.restore();
+  if (e.fase !== 'corre') return; const k = (avance(e) - CIERRE) / 0.16; if (k <= 0 || k >= 1) return; const a = suave(limite(k * 6)) * (1 - suave(limite((k - 0.8) * 5)));
+  g.save(); g.globalAlpha = a; g.translate((1 - suave(limite(k * 6))) * 90 - suave(limite((k - 0.8) * 5)) * 90, 0); letra(g, f, '¡RECTA FINAL!', 180, 72, 34, e.paso % 16 < 8 ? '#ffe04a' : '#ffffff', 'center', 9); g.restore();
 }
 function logrado(g, e, f) { if (e.fase !== 'meta' || e.tf < 4 || e.tf > 62) return; const k = suave(limite((e.tf - 4) / 10)); g.save(); g.translate(180, 190); g.scale(0.6 + k * 0.4, 0.6 + k * 0.4); g.globalAlpha = k; letra(g, f, '¡META!', 0, -30, 40, '#7cff4f', 'center', 8); letra(g, f, '+25', 0, 18, 20, '#ffffff', 'center', 6); g.restore(); }
 
@@ -198,7 +205,7 @@ export function portada(g, C, fuente, ahora) {
 // Entra al mundo que toque sin pasar por los anteriores (solo para la portada).
 function arranque(e) { const n = e.mundo; e.mundo = Math.max(0, n - 1); if (n > 0) { e.fase = 'meta'; e.tf = META_PASOS - 1; avanzar(e, 0); } return e; }
 
-// ---------- Música con el motor de Genesis: en cada mundo el ritmo vuelve a empezar y acelera contigo ----------
+// ---------- Música con el motor de Génesis: en cada mundo el ritmo vuelve a empezar y acelera contigo ----------
 const estados = new WeakMap(); const VOZ = { barrio: 'bajo', selva: 'shaku', cueva: 'koto', dunas: 'koto', volcan: 'taiko', cielo: 'koto' };
 export function sonar(e, audio) {
   const M = musica(audio); if (!M || e.paso <= 0) return;

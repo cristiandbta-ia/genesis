@@ -74,7 +74,7 @@ export async function pagarConDorada(u) {
   return null;
 }
 
-// Bolsa interna de Genesis: suma comisiones y monedas gastadas en sus máquinas. Si falla, no detiene nada.
+// Bolsa interna de Génesis: suma comisiones y monedas gastadas en sus máquinas. Si falla, no detiene nada.
 export async function aLaBolsa(moneda, cantidad, motivo) {
   try { await sb('rpc/bolsa_sumar', { method: 'POST', body: JSON.stringify({ p_moneda: moneda, p_cantidad: r4(cantidad), p_motivo: motivo }) }); } catch (_) { /* sin bolsa */ }
 }
