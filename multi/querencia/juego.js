@@ -2,7 +2,9 @@
 import * as L from './logica.js';
 import * as R from './ranuras.js';
 import { calabazaSVG, descripcionCalabaza } from './calabaza-svg.js';
-import { THREE, rnd, lerp, clamp, renderer, scene, cam, view, resize, placeCam, setQuality, MAKERS, getCropGeo, makeHen, makeCow, makeFarmer, makeSheep, makeVillager, makeBarrow, beeGeo, fishGeo, makeFestival, makeCalStage, makePlaza, setFruits, signTex, arrow, ship, shipCargo, PIER_X, pier, setPier, rowboat, cars, truck, orderCar, truckLoad, WORLD, beam, boardMesh, foamMesh, uTime, applyDay, day, removeHalos, G } from './mundo.js';
+import { THREE, rnd, lerp, clamp, renderer, scene, cam, view, resize, placeCam, setQuality, MAKERS, getCropGeo, makeHen, makeCow, makeFarmer, makeSheep, makeVillager, makeBarrow, beeGeo, fishGeo, makeFestival, makeCalStage, makePlaza, setFruits, signTex, arrow, ship, shipCargo, PIER_X, pier, setPier, rowboat, cars, truck, orderCar, truckLoad, WORLD, beam, boardMesh, foamMesh, uTime, applyDay, day, removeHalos, G, enCapa } from './mundo.js';
+import { arte, cambiar, pintar, contactoCambio, ponMuestras, aligerar, preparar } from './efectos.js';
+import { iniciarArte, estado as arteEstado } from './arte.js';
 
 const $ = id => document.getElementById(id);
 const hot = window.claude?.hot;
@@ -186,7 +188,7 @@ const center = e => { const [w, d] = L.footprint(e.type, e.rot); return [e.i + w
 function buildView(e) {
   const g = new THREE.Group(); MAKERS[e.type](g, e);
   const [x, z] = center(e); g.position.set(x, 0, z); g.rotation.y = -e.rot * Math.PI / 2;
-  g.traverse(o => { if (o.isMesh) o.userData.ent = e.id; });
+  g.traverse(o => { if (o.isMesh) o.userData.ent = e.id; }); if (e.type !== 'parcela') enCapa(g, 2);
   scene.add(g);
   const v = { g, sig: sig(e), id: e.id, pop: 0, hens: [], smoke: [] };
   if (e.type === 'parcela') { const m = new THREE.Mesh(G.box, g.children[0].material); m.visible = false; m.castShadow = true; m.userData.ent = e.id; m.position.y = .1; m.rotation.y = rnd(6.28); g.add(m); v.crop = m; v.stage = -1; v.cropKey = null; }
@@ -203,7 +205,7 @@ function syncViews() {
   const ids = new Set();
   for (const e of S.ents) { ids.add(e.id); const v = views.get(e.id); if (!v || v.sig !== sig(e)) { if (v) destroyView(v); buildView(e).pop = v ? .8 : 0; changed = true; } }
   for (const v of [...views.values()]) if (!ids.has(v.id)) { destroyView(v); changed = true; }
-  if (changed) { pickables = []; for (const v of views.values()) v.g.traverse(o => { if (o.isMesh) pickables.push(o); }); }
+  if (changed) { contactoCambio(); pickables = []; for (const v of views.values()) v.g.traverse(o => { if (o.isMesh) pickables.push(o); }); }
 }
 const stageOf = e => !e.crop ? -1 : e.prog >= 1 ? 3 : e.prog >= .5 ? 2 : e.prog >= .08 ? 1 : 0;
 function updateViews(dt, t) {
@@ -455,7 +457,7 @@ $('bSem').onclick = () => { sfx('clic'); closeSheet(); const t = $('tray'); t.hi
 /* ============ Hojas (paneles) ============ */
 let sheetR = null, tabs = null, tab = null, lastSheet = '', sheetDown = false;
 $('sheet').addEventListener('pointerdown', () => sheetDown = true); addEventListener('pointerup', () => setTimeout(() => sheetDown = false, 60));
-function openSheet(title, render, tabList, first) { lastSheet = ''; $('tray').hidden = true; $('bSem').classList.remove('on'); $('stt').textContent = title; sheetR = render; tabs = tabList; tab = first || tabList?.[0]?.[0]; renderSheet(); $('sheet').classList.add('open'); }
+function openSheet(title, render, tabList, first) { $('arte').hidden = true; $('ar').classList.remove('on'); lastSheet = ''; $('tray').hidden = true; $('bSem').classList.remove('on'); $('stt').textContent = title; sheetR = render; tabs = tabList; tab = first || tabList?.[0]?.[0]; renderSheet(); $('sheet').classList.add('open'); }
 function closeSheet() { $('sheet').classList.remove('open'); sheetR = null; }
 function renderSheet() {
   if (!sheetR) return;
@@ -846,7 +848,7 @@ canvas.addEventListener('pointermove', ev => {
     // El punto entre los dedos se queda bajo los dedos; girar pide un giro claro para que no pase al acercar.
     pan((a2.x + b2.x - a.x - b.x) / 2, (a2.y + b2.y - a.y - b.y) / 2); zoomEn((a2.x + b2.x) / 2, (a2.y + b2.y) / 2, view.zoom * d1 / Math.max(d0, 1)); view.zoomGoal = view.zoom;
     let da = a1 - a0; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
-    giro += da; if (Math.abs(giro) > .35) girando = true; if (girando) { view.az -= da; view.azGoal = view.az; }
+    giro += da; if (Math.abs(giro) > .35) girando = true; if (girando) { view.az += da; view.azGoal = view.az; } // el suelo gira hacia donde giran los dedos
     moved = 999; return;
   }
   p.x = ev.clientX; p.y = ev.clientY;
@@ -896,7 +898,7 @@ function pan(dx, dy) {
   view.target.z += (dx * Math.sin(view.az) - dy / Math.sin(view.el) * Math.cos(view.az)) * wpp;
   view.target.x = clamp(view.target.x, L.ZONA.i0 - 2, L.ZONA.i1 + 2); view.target.z = clamp(view.target.z, L.ZONA.j0 - 1, 14);
 }
-$('rr').onclick = () => { view.azGoal -= Math.PI / 2; sfx('clic'); };
+$('rr').onclick = () => { view.azGoal += Math.PI / 2; sfx('clic'); };
 // Pausa: se guarda con la granja; en pausa nada avanza y solo se usan los menús
 function pausaUI() { const on = !!S.pausa; $('pausa').classList.toggle('on', on); $('pausaTag').hidden = !on; $('pausa').setAttribute('aria-label', on ? 'Seguir' : 'Pausa'); $('pz1').style.display = on ? 'none' : ''; $('pz2').style.display = on ? '' : 'none'; }
 $('pausa').onclick = () => { L.setPausa(S, !S.pausa); sfx('clic'); pausaUI(); save(); toast(S.pausa ? 'En pausa' : 'Seguimos', 1200); };
@@ -1266,10 +1268,12 @@ function orient() { document.body.classList.toggle('land', innerWidth > innerHei
 addEventListener('resize', orient); orient();
 
 /* ============ Bucle ============ */
+const gente = () => [...farmerViews.values()].map(v => v.g);
+iniciarArte({ clic: () => sfx('clic'), dia: () => dayT, gente });
 addEventListener('resize', resize);
 let quality = 'Alta'; setQuality(quality);
 setPier(S.pier.broken);
-syncViews(); hud(); renderTray(); applyDay(dayT); verCultivo(true); placeCam();
+syncViews(); hud(); renderTray(); applyDay(dayT); verCultivo(true); placeCam(); preparar();
 if (window.querenciaLista) window.querenciaLista(); else $('load')?.remove();
 const begin = land => {
   if (!$('start')) return; $('start').remove(); audioStart(); setSound(true); started = true;
@@ -1282,6 +1286,7 @@ $('start').onclick = () => begin(document.body.classList.contains('land')); // y
 const clock = new THREE.Clock();
 let t = 0, frames = 0, fpsT = 0, lentos = 0, cuadro = 0, slow = 0;
 function loop() {
+  if (arteEstado.midiendo) { clock.getDelta(); requestAnimationFrame(loop); return; } // al medir el arte, la granja espera
   const real = clock.getDelta(), dt = Math.min(real, .05); t += dt; uTime.value = t;
   L.tick(S, dt); events();
   if (EN_GENESIS && !S.pausa && !document.hidden && performance.now() - ultimoToque < 60000) { actSeg += dt; if (actSeg >= 300) reportarXP(); }
@@ -1292,12 +1297,12 @@ function loop() {
   foamMesh.material.opacity = .4 + Math.sin(t * 1.3) * .18;
   for (const b of bits) if (b.life > 0) { b.life -= dt * 1.3; b.v.y -= 9 * dt; b.m.position.addScaledVector(b.v, dt); b.m.rotation.x += dt * 6; b.m.rotation.y += dt * 4; b.m.scale.setScalar(.12 * Math.max(b.life, 0)); if (b.life <= 0) b.m.visible = false; }
   if (cuadro++ % (quality === 'Alta' ? 2 : 3) === 0) renderer.shadowMap.needsUpdate = true;
-  renderer.render(scene, cam);
+  pintar(dt, t, dayT, gente());
   updateBubbles();
   slow += dt; if (slow > .25) { slow = 0; hud(); tutorial(); $('zc').classList.toggle('on', cercaDelCultivo()); if (sheetR && !sheetDown) renderSheet(); }
-  // Si va lento 3 segundos seguidos, baja un paso la calidad (sin avisar: solo se siente más fluido)
-  if (started && !document.hidden) { frames++; fpsT += real; if (fpsT >= 1) { lentos = frames / fpsT < 45 ? lentos + 1 : 0; frames = 0; fpsT = 0; if (lentos >= 3 && quality !== 'Baja') { lentos = 0; quality = quality === 'Alta' ? 'Media' : 'Baja'; setQuality(quality); } } } else frames = fpsT = lentos = 0;
+  // Si va lento 3 segundos seguidos, apaga primero la técnica de arte más pesada y luego baja un paso la calidad (sin avisar: solo se siente más fluido)
+  if (started && !document.hidden) { frames++; fpsT += real; if (fpsT >= 1) { lentos = frames / fpsT < 45 ? lentos + 1 : 0; frames = 0; fpsT = 0; if (lentos >= 3 && aligerar()) lentos = 0; else if (lentos >= 3 && quality !== 'Baja') { lentos = 0; quality = quality === 'Alta' ? 'Media' : 'Baja'; setQuality(quality); ponMuestras(quality === 'Media' ? 2 : 0); } } } else frames = fpsT = lentos = 0;
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__game = { R, ST, SAVE, pedirNombre, openGranjas, cambiarA, nuevaGranja, get S() { return S; }, L, tap, entTap, plotAct, views, farmerViews, ACT, openPedidos, openConstruir, openCasa, openCalabazas, startPlace, renderBuild, fixPier, setMode: m => mode = m, get mode() { return mode; }, get ghost() { return [gi, gj, grot]; }, setGhost: (i, j) => { gi = i; gj = j; ghostUpdate(); }, cam, view, verCultivo, verTodo, encuadreCultivo, toScreen, truck };
+window.__game = { arte, cambiar, R, ST, SAVE, pedirNombre, openGranjas, cambiarA, nuevaGranja, get S() { return S; }, L, tap, entTap, plotAct, views, farmerViews, ACT, openPedidos, openConstruir, openCasa, openCalabazas, startPlace, renderBuild, fixPier, setMode: m => mode = m, get mode() { return mode; }, get ghost() { return [gi, gj, grot]; }, setGhost: (i, j) => { gi = i; gj = j; ghostUpdate(); }, cam, view, verCultivo, verTodo, encuadreCultivo, toScreen, truck };
