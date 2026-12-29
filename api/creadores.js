@@ -1,4 +1,4 @@
-// Creadores de Genesis: alta, obras postuladas (libros, juegos, arte) y revisión del equipo.
+// Creadores de Génesis: alta, obras postuladas (libros, juegos, arte) y revisión del equipo.
 //   GET                                  → tu perfil de creador, tus obras y (si eres del equipo) lo que falta revisar
 //   POST { accion: 'alta', ... }         → te das de alta o cambias tu perfil de creador
 //   POST { accion: 'postular', ... }     → mandas una obra; si lleva archivo, responde un enlace para subirlo
@@ -201,7 +201,7 @@ export default async function handler(req, res) {
     }
     // Códigos promocionales: solo el equipo los crea o los pausa.
     if (b.accion === 'codigo-crear' || b.accion === 'codigo-activo') {
-      if (!(await esEquipo(u))) return res.status(403).json({ error: 'Solo el equipo de Genesis maneja los códigos.' });
+      if (!(await esEquipo(u))) return res.status(403).json({ error: 'Solo el equipo de Génesis maneja los códigos.' });
       const codigo = String(b.codigo || '').toUpperCase().replace(/\s+/g, '');
       if (!/^[A-Z0-9-]{4,24}$/.test(codigo)) return res.status(400).json({ error: 'El código va de 4 a 24 letras, números o guiones.' });
       if (b.accion === 'codigo-activo') {
@@ -260,7 +260,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ activo: true, ok: r.length > 0 });
     }
     if (b.accion === 'revisar') {
-      if (!(await esEquipo(u))) return res.status(403).json({ error: 'Solo el equipo de Genesis revisa las obras.' });
+      if (!(await esEquipo(u))) return res.status(403).json({ error: 'Solo el equipo de Génesis revisa las obras.' });
       const [p] = await sb(`postulaciones?select=*&id=eq.${Number(b.id)}&estado=eq.revision`);
       if (!p) return res.status(404).json({ error: 'Esa obra ya no está en revisión.' });
       const ahora = new Date().toISOString();

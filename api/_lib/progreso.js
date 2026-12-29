@@ -11,22 +11,50 @@ export function ahoraMexico() {
   return { fecha: `${p.year}-${p.month}-${p.day}`, hora: Number(p.hour) };
 }
 
-export async function cargar(u) {
-  const [fila] = await sb(`progreso?select=estado&usuario_id=eq.${u.id}`);
+// Dos guardados de la misma cuenta pueden llegar a la vez (dos teléfonos, dos pestañas, una venta mientras juegas). Para que
+// ninguno borre al otro, cada escritura lleva la marca «actualizado» de lo que leyó y solo entra si nadie escribió después.
+// Si alguien se adelantó, se vuelve a leer y el cambio se aplica sobre lo más reciente.
+export const SIN_CAMBIO = Symbol('sin cambio'); // lo devuelve un cambio que al final no tiene nada que guardar
+const VUELTAS = 12;
+const espera = (ms) => new Promise((listo) => { setTimeout(listo, ms); });
+
+// El estado de la cuenta y la marca con la que se leyó (sin marca: la cuenta aún no tiene fila). «falta»: hay algo que guardar desde que se lee.
+async function leer(id) {
+  const [fila] = await sb(`progreso?select=estado,actualizado&usuario_id=eq.${id}`);
   const s = { ...estadoVacio(), ...(fila ? fila.estado : {}) };
-  if (!fila) {
-    // Cuenta nueva en el progreso: ya tiene cuenta y nombre.
-    const { fecha } = ahoraMexico(); otorgar(s, ['cuenta', 'nombre'], fecha);
-    s.cont.historicasCorregidas = true;
-  } else if (corregirHistoricas(s)) await guardar(u, s);
-  return s;
+  if (fila) return { s, marca: fila.actualizado || 'null', falta: corregirHistoricas(s) };
+  // Cuenta nueva en el progreso: ya tiene cuenta y nombre.
+  const { fecha } = ahoraMexico(); otorgar(s, ['cuenta', 'nombre'], fecha);
+  s.cont.historicasCorregidas = true;
+  return { s, marca: null, falta: true };
+}
+// Guarda solo si nadie escribió después de leer. Devuelve si se pudo.
+async function escribir(id, s, marca) {
+  // La marca siempre avanza, aunque dos escrituras caigan en el mismo milisegundo o el reloj de otro servidor vaya adelantado.
+  const actualizado = new Date(Math.max(Date.now(), marca ? (Date.parse(marca) || 0) + 1 : 0)).toISOString();
+  const fila = { xp: s.xp, nivel: nivelDe(s.xp).nivel, estado: s, actualizado };
+  const r = marca
+    ? await sb(`progreso?usuario_id=eq.${id}&actualizado=${marca === 'null' ? 'is.null' : `eq.${encodeURIComponent(marca)}`}&select=usuario_id`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(fila) })
+    : await sb('progreso?on_conflict=usuario_id&select=usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ usuario_id: id, ...fila }) });
+  return r.length > 0;
 }
 
-export async function guardar(u, s) {
-  await sb('progreso?on_conflict=usuario_id', {
-    method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify({ usuario_id: u.id, xp: s.xp, nivel: nivelDe(s.xp).nivel, estado: s, actualizado: new Date().toISOString() }),
-  });
+// Cambia el progreso de una cuenta. «cambio(s)» recibe el estado más reciente, lo modifica y devuelve su resultado; puede correr más
+// de una vez, así que no debe cobrar, avisar ni escribir en otra tabla: eso va antes o después. Devuelve { s, r, xp0 }.
+export async function cambiar(u, cambio) {
+  for (let k = 0; k < VUELTAS; k += 1) {
+    if (k) await espera(Math.random() * Math.min(200, 15 * 2 ** k));
+    const { s, marca } = await leer(u.id); const xp0 = s.xp;
+    const r = await cambio(s);
+    if (r === SIN_CAMBIO || await escribir(u.id, s, marca)) return { s, r, xp0 };
+  }
+  throw new Error('El progreso está ocupado.');
+}
+
+// Solo para leer: lo que se cambie en este estado no se guarda (para eso, «cambiar»).
+export async function cargar(u) {
+  const { s, falta } = await leer(u.id);
+  return falta ? (await cambiar(u, () => {})).s : s;
 }
 
 // Lo que el teléfono necesita para mostrar el premio de una acción.
@@ -75,22 +103,18 @@ export async function insigniasDeCierreDeMes(u, s, fecha) {
   return [...new Set(ids)].filter((id) => porId[id]);
 }
 
-// Cambia el progreso de otra cuenta (por ejemplo, el autor de un libro que alguien compró).
-export async function cambiarProgresoDe(usuarioId, cambiar) {
-  const u = { id: usuarioId }; const s = await cargar(u); const xp0 = s.xp;
-  const r = cambiar(s) || { xp: s.xp - xp0, insignias: [], detalle: [] };
-  await guardar(u, s); return r;
+// Cambia el progreso de cualquier cuenta (por ejemplo, el autor de un libro que alguien compró) y devuelve lo que ganó.
+export async function cambiarProgresoDe(usuarioId, cambio) {
+  return (await cambiar({ id: usuarioId }, (s) => { const xp0 = s.xp; return cambio(s) || { xp: s.xp - xp0, insignias: [], detalle: [] }; })).r;
 }
 
 // Cierre de semana: tu lugar en el top semanal de cada máquina arcade de la semana pasada da monedas, XP y,
 // al 1er lugar, una moneda dorada extra. Se revisa una vez por semana, la primera vez que entras en la semana nueva.
 // Cada premio queda en «premios_semana» (uno por semana, máquina y cuenta), así nunca se paga dos veces.
-export async function premiosDeSemana(u, s, fecha) {
-  const semana = semanaDe(fecha);
-  const r = { xp: 0, insignias: [], detalle: [] };
-  if (!s.cont.semanaRevisada) { s.cont.semanaRevisada = semana; return r; } // empieza a contar desde la semana en que llegaste
-  if (s.cont.semanaRevisada >= semana) return r;
-  s.cont.semanaRevisada = semana;
+// Va en dos pasos: «cobrarSemana» aparta los premios y suma las monedas una sola vez, y «anotarSemana» los pone en el progreso.
+export async function cobrarSemana(u, s, fecha) {
+  const semana = semanaDe(fecha); const cobro = { semana, lugares: [], detalle: [] };
+  if (!s.cont.semanaRevisada || s.cont.semanaRevisada >= semana) return cobro; // empieza a contar desde la semana en que llegaste
   const d = new Date(`${semana}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7); const pasada = d.toISOString().slice(0, 10);
   let monedas = 0; let doradas = 0; let enTopSemanal = 0; let enTop10 = 0;
   for (const juego of JUEGOS_ARCADE) {
@@ -102,9 +126,7 @@ export async function premiosDeSemana(u, s, fecha) {
       enTopSemanal += 1; if (lugar <= 10) enTop10 += 1;
       const nuevo = await sb('premios_semana?on_conflict=semana,juego,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ semana: pasada, juego, usuario_id: u.id, lugar, xp: p.xp }) });
       if (!nuevo.length) continue;
-      const x = registrarPremioSemana(s, { juego, lugar, fecha });
-      r.xp += x.xp; r.insignias.push(...x.insignias); r.detalle.push(...x.detalle);
-      monedas += p.monedas; doradas += p.doradas;
+      cobro.lugares.push({ juego, lugar }); monedas += p.monedas; doradas += p.doradas;
     } catch { /* sin tabla de esta máquina */ }
   }
   // Élite C: quedaste en el top semanal de alguna máquina. Élite A: top 10 de todas la misma semana.
@@ -112,8 +134,15 @@ export async function premiosDeSemana(u, s, fecha) {
   else if (enTopSemanal) await subirElite(u.id, 'C');
   if (monedas || doradas) {
     try { await sumarMonedas(u, { monedas, doradas }); } catch { /* las monedas no se pudieron sumar */ }
-    if (monedas) r.detalle.push([`+${monedas} de plata de premio`, 0]);
-    if (doradas) r.detalle.push([`+${doradas} moneda dorada extra`, 0]);
+    if (monedas) cobro.detalle.push([`+${monedas} de plata de premio`, 0]);
+    if (doradas) cobro.detalle.push([`+${doradas} moneda dorada extra`, 0]);
   }
+  return cobro;
+}
+export function anotarSemana(s, cobro, fecha) {
+  const r = { xp: 0, insignias: [], detalle: [] };
+  if (!s.cont.semanaRevisada || s.cont.semanaRevisada < cobro.semana) s.cont.semanaRevisada = cobro.semana;
+  for (const { juego, lugar } of cobro.lugares) { const x = registrarPremioSemana(s, { juego, lugar, fecha }); r.xp += x.xp; r.insignias.push(...x.insignias); r.detalle.push(...x.detalle); }
+  r.detalle.push(...cobro.detalle);
   return r;
 }

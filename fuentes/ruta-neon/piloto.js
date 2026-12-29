@@ -3,7 +3,7 @@
 // crearPiloto({ destreza, modo, copa, pista, auto }) hace pilotos de distinto nivel: 1 = muy bueno, 0.5 = jugador normal, 0 = principiante.
 // Usa todo lo que tiene un jugador: esquiva, nitro, freno para seguir a otro auto, puntos de rebufo, pits y salida de pits calculada.
 import { VOLANTE, NIVELES, NITRO, FRENO, SUELTA, SEGUIR, PIT_BOCA, CUADROS, cuadros, vueltasQueFaltan, xCarril, preparacion } from './sim.js';
-import { MAPAS, AUTOS, curvaEn, largoMapa } from './datos.js';
+import { MAPAS, autosDe, curvaEn, largoMapa } from './datos.js';
 
 const LUGARES = [-720, -560, -280, 0, 280, 560, 720];
 // Cuántos pasos faltan para tocar a alguien si apunta a xT a la velocidad vel (tope 220).
@@ -30,7 +30,7 @@ export function crearPiloto({ destreza = 0.75, modo = 0, copa = 0, pista = 0, au
     if (f === 'listo') return prep[e.cifras.length] || 0;
     if (f !== 'carrera' && f !== 'cuenta') return e.faseT % 20 !== 19 || f === 'llegada' ? 0 : SEGUIR;
     if (f === 'cuenta') return destreza > 0.6 && e.cuentaT === 8 ? NITRO : 0;
-    const M = MAPAS[e.mapa], L = largoMapa(M), A = AUTOS[e.auto], lado = A.giro * (0.5 + 0.2 * destreza), d = ((e.dist % L) + L) % L, p = M.pits[0], hay = cuadros(e), falta = vueltasQueFaltan(e);
+    const M = MAPAS[e.mapa], L = largoMapa(M), A = autosDe(e)[e.auto], lado = A.giro * (0.5 + 0.2 * destreza), d = ((e.dist % L) + L) % L, p = M.pits[0], hay = cuadros(e), falta = vueltasQueFaltan(e);
     // pits: sale cuando calcula que le alcanza (el bueno deja menos margen)
     if (e.pit) { pisa = 0; caza = -1; return e.pit === 2 && hay >= Math.min(CUADROS, falta * (1.02 + 0.25 * (1 - destreza)) + 0.12) && e.pitT % 4 === 0 ? NITRO : 0; }
     espera -= 1;

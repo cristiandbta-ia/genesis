@@ -2,22 +2,28 @@ import { leerPartida } from '../_lib/firma.js';
 import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from '../_lib/supabase.js';
 import { simDe, idActual, semanaDe } from '../_lib/juegos.js';
 import { simular, entradasValidas } from '../../juegos/motor.js';
-import { cargar, guardar, respuesta, insigniasDeTabla, ahoraMexico } from '../_lib/progreso.js';
+import { cambiar, SIN_CAMBIO, respuesta, insigniasDeTabla, ahoraMexico } from '../_lib/progreso.js';
 import { sumarMonedas } from '../_lib/monedas.js';
 import { pagarRuta } from '../_lib/rutaneon.js';
+import { armasDe } from '../../comun/armas.js';
 import { registrarPartida, otorgar } from '../../comun/progreso.js';
 
 // Progreso de la cuenta con esta partida: XP de la moneda, insignias del juego y de la Gran Tabla.
 async function progresoDe(u, t, e, sinMonedas, entradas) {
   try {
-    const s = await cargar(u); const xp0 = s.xp; const { hora } = ahoraMexico();
-    // Cada partida cuenta una sola vez aunque el teléfono la envíe de nuevo.
-    const usadas = s.cont.semillas || []; if (usadas.includes(t.s)) return null;
-    s.cont.semillas = [...usadas.slice(-199), t.s];
-    const r = registrarPartida(s, { juego: t.j, e, modo: t.m === 'libre' ? 'libre' : 'reto', fecha: t.f, hora, sinMonedas, entradas });
-    const tabla = otorgar(s, await insigniasDeTabla(u, t.j, e.puntos, t.f), t.f);
-    r.xp += tabla.xp; r.insignias.push(...tabla.insignias);
-    await guardar(u, s);
+    const { hora } = ahoraMexico(); const deTabla = await insigniasDeTabla(u, t.j, e.puntos, t.f);
+    const { s, r, xp0 } = await cambiar(u, (x) => {
+      // Cada partida cuenta una sola vez aunque el teléfono la envíe de nuevo.
+      const usadas = x.cont.semillas || []; if (usadas.includes(t.s)) return SIN_CAMBIO;
+      x.cont.semillas = [...usadas.slice(-199), t.s];
+      const antes = armasDe(x).map((a) => a.id);
+      const g = registrarPartida(x, { juego: t.j, e, modo: t.m === 'libre' ? 'libre' : 'reto', fecha: t.f, hora, sinMonedas, entradas });
+      const tabla = otorgar(x, deTabla, t.f);
+      g.xp += tabla.xp; g.insignias.push(...tabla.insignias);
+      for (const a of armasDe(x)) if (!antes.includes(a.id)) g.detalle.push([`Nueva arma: ${a.nombre}. Está en tu Perfil`, 0]);
+      return g;
+    });
+    if (r === SIN_CAMBIO) return null;
     if (r.monedas) { try { await sumarMonedas(u, { monedas: r.monedas }); } catch {} } // misiones del pase
     return respuesta(s, r, xp0);
   } catch { return null; }

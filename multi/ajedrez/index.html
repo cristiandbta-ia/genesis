@@ -3,15 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Ajedrez contrarreloj · Genesis</title>
+<title>Ajedrez contrarreloj · Génesis</title>
 <meta name="description" content="Ajedrez en 3D con 30 segundos por jugada.">
 <meta name="theme-color" content="#5B3A8C">
 <link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/comun/img/icono-180.png">
-<meta property="og:site_name" content="Genesis">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Génesis">
+<meta property="og:site_name" content="Génesis">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
-<meta property="og:title" content="Ajedrez contrarreloj · Genesis">
+<meta property="og:title" content="Ajedrez contrarreloj · Génesis">
 <meta property="og:description" content="Ajedrez en 3D con 30 segundos por jugada.">
 <meta property="og:url" content="https://genesis-ebon-nine.vercel.app/multi/ajedrez/">
 <meta property="og:image" content="https://genesis-ebon-nine.vercel.app/comun/img/juegos/ajedrez.png">
@@ -66,6 +71,7 @@ button.sel{border-color:var(--gold);background:rgba(232,180,90,.22)}
 button.soon{opacity:.6}
 button.soon em{font-style:normal;font-size:13px;color:var(--dim)}
 button svg{width:20px;height:20px;flex:none}
+button[hidden]{display:none}
 @media (max-width:420px){#bar{gap:6px}#bar button{padding:0 10px;font-size:15px}}
 #msg{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.8);text-align:center;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;padding:12px 24px;max-width:90vw}
 #msg.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -132,6 +138,7 @@ input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
   <button id="mOnline">Partida en línea</button>
   <button id="mBot" class="hot">Probar solo</button>
   <div class="lvl">Nivel <button id="lvF">Fácil</button><button id="lvN" class="sel">Normal</button></div>
+  <button type="button" data-llena-boton hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>Pantalla completa</button>
   <a href="/#salon" class="volver">Volver al salón</a>
   <small>Una moneda decide quién empieza. Toca una pieza y luego la casilla a la que va. Arrastra para girar o inclinar la vista y pellizca para acercar.</small>
 </div></div>
@@ -680,10 +687,10 @@ async function newMatch() {
   startGame('bot', level, h);
 }
 
-/* ---------- En línea: salas de Genesis por Supabase Realtime ---------- */
+/* ---------- En línea: salas de Génesis por Supabase Realtime ---------- */
 // Quien crea la sala es el anfitrión: cuando entra el rival lanza la moneda y los dos ven el mismo resultado.
 // Cada jugada viaja con su número; cada quien manda sobre su propio reloj y avisa si se le acabó.
-let canal = null, salaCodigo = '', soyAnfitrion = false, rival = null, revanchas = { yo: false, el: false }, partidasSala = 0, inicioPartida = 0, pendiente = null;
+let canal = null, salaCodigo = '', soyAnfitrion = false, rival = null, revanchas = { yo: false, el: false }, partidasSala = 0, marcaPartida = '', inicioPartida = 0, pendiente = null;
 const azarTxt = (n, letras) => { const v = new Uint32Array(n); crypto.getRandomValues(v); return [...v].map(x => letras[x % letras.length]).join(''); };
 const miId = (() => { const nuevo = () => azarTxt(10, 'abcdefghijkmnopqrstuvwxyz23456789'); try { let v = sessionStorage.getItem('ajedrez.id'); if (!v) { v = nuevo(); sessionStorage.setItem('ajedrez.id', v); } return v; } catch (_) { return nuevo(); } })();
 try { $('lNombre').value = localStorage.getItem('genesis.nombre') || ''; } catch (_) {}
@@ -728,8 +735,11 @@ function salirSala() {
   history.replaceState(null, '', location.pathname);
 }
 const estadoDe = () => ({ blancas: human === 'w' ? miId : rival.id, uci: G.log.map(l => l.uci) });
-async function empezarEnLinea(blancas) {
+// La marca de cada partida la pone el anfitrión: así el servidor sabe que los dos avisan la misma.
+const nuevaMarca = () => Math.random().toString(36).slice(2, 12).padEnd(6, '0');
+async function empezarEnLinea(blancas, marca = '') {
   if (tossing) return;
+  marcaPartida = marca;
   tossing = true;
   partidasSala++; revanchas = { yo: false, el: false }; pendiente = null;
   $('lobby').classList.remove('show'); $('menu').classList.remove('show'); closeAll(); clearTimeout(botTimer);
@@ -750,7 +760,7 @@ function pedirRevancha() {
 function probarRevancha() {
   if (!(revanchas.yo && revanchas.el && soyAnfitrion)) return;
   const blancas = Math.random() < 0.5 ? miId : rival.id;
-  enviar('empieza', { blancas, para: rival.id, nombre: miNombre() }); empezarEnLinea(blancas);
+  const marca = nuevaMarca(); enviar('empieza', { blancas, marca, para: rival.id, nombre: miNombre() }); empezarEnLinea(blancas, marca);
 }
 function alMensaje(ev, d) {
   if (!d || !d.de || d.de === miId) return;
@@ -761,14 +771,14 @@ function alMensaje(ev, d) {
     rival = { id: d.de, nombre: String(d.nombre || 'Rival').slice(0, 16) };
     enviar('sala', { para: d.de, nombre: miNombre() });
     if (vuelve && mode === 'net' && !over) { enviar('estado', { para: d.de, ...estadoDe() }); return; }
-    if (!vuelve) { const blancas = Math.random() < 0.5 ? miId : rival.id; enviar('empieza', { blancas, para: d.de, nombre: miNombre() }); empezarEnLinea(blancas); }
+    if (!vuelve) { const blancas = Math.random() < 0.5 ? miId : rival.id; const marca = nuevaMarca(); enviar('empieza', { blancas, marca, para: d.de, nombre: miNombre() }); empezarEnLinea(blancas, marca); }
     return;
   }
   if (ev === 'sala' && d.para === miId) { rival = { id: d.de, nombre: String(d.nombre || 'Rival').slice(0, 16) }; return; }
   if (ev === 'llena' && d.para === miId) { $('lAviso').textContent = 'Esa sala ya tiene dos jugadores.'; return; }
   if (ev === 'empieza' && !rival && !soyAnfitrion && d.para === miId) rival = { id: d.de, nombre: String(d.nombre || 'Rival').slice(0, 16) };
   if (!rival || d.de !== rival.id) return;
-  if (ev === 'empieza') empezarEnLinea(d.blancas);
+  if (ev === 'empieza') empezarEnLinea(d.blancas, String(d.marca || '').slice(0, 24));
   else if (ev === 'estado' && d.para === miId && Array.isArray(d.uci)) { $('lobby').classList.remove('show'); startGame('net', level, d.blancas === miId ? 'w' : 'b', d.uci); }
   else if (ev === 'pide-estado' && mode === 'net') enviar('estado', { para: d.de, ...estadoDe() });
   else if (ev === 'jugada' && mode === 'net' && !over) {
@@ -800,11 +810,11 @@ $('lInvitar').onclick = async () => {
   try { if (navigator.share) { await navigator.share({ title: 'Ajedrez contrarreloj', text: `Juguemos ajedrez contrarreloj. Sala ${salaCodigo}`, url }); return; } } catch (_) { return; }
   try { await navigator.clipboard.writeText(url); toast('Invitación copiada'); } catch (_) { toast('Código de la sala: ' + salaCodigo); }
 };
-/* Experiencia de Genesis al terminar (con cuenta o en este teléfono) */
+/* Experiencia de Génesis al terminar (con cuenta o en este teléfono) */
 async function reportar(w) {
   try {
     const pc = await import('/comun/progreso-cliente.js');
-    const r = await pc.enLinea({ juego: 'ajedrez', personas: mode === 'net' ? 2 : 1, anfitrion: mode === 'net' && soyAnfitrion, invitado: mode === 'net' && !soyAnfitrion, revancha: mode === 'net' && partidasSala > 1, gane: mode === 'net' ? w === human : undefined, segundos: Math.min(3600, Math.round((performance.now() - inicioPartida) / 1000)) });
+    const r = await pc.enLinea({ juego: 'ajedrez', personas: mode === 'net' ? 2 : 1, anfitrion: mode === 'net' && soyAnfitrion, invitado: mode === 'net' && !soyAnfitrion, revancha: mode === 'net' && partidasSala > 1, gane: mode === 'net' ? w === human : undefined, partida: mode === 'net' && marcaPartida ? `${salaCodigo}-${marcaPartida}` : undefined, segundos: Math.min(3600, Math.round((performance.now() - inicioPartida) / 1000)) });
     if (r && r.xp > 0) setTimeout(() => toast(`+${r.xp} XP`), 1400);
   } catch (_) {}
 }
@@ -1044,5 +1054,7 @@ requestAnimationFrame(t => { last = t; frame(t); });
 window.__chess = { tapSquare, startGame, newMatch, crearSala, unirse, get sala() { return salaCodigo; }, get color() { return human; }, get rival() { return rival; }, view, get G() { return G; }, get state() { return { mode, over, busy, remain, color: human, turn: G.turn, plies: G.log.length, sel: selected, moves: G.log.map(l => l.san).join(' ') }; } };
 }
 </script>
+<script type="module" src="/comun/pantalla-completa.js"></script>
+<script type="module" src="/comun/presencia.js"></script>
 </body>
 </html>

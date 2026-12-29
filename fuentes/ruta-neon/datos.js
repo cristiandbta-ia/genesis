@@ -33,15 +33,19 @@ export const AUTOS = [
   { id: 'neon', cuerpo: 'neon', nombre: 'NEÓN', puntos: 100, rebufo: 2, giro: 20, agarre: 0.135, manejo: 4, color: 1, lema: 'EL CLÁSICO DE LA RUTA' },
   { id: 'ocelote', cuerpo: 'sedan', nombre: 'OCELOTE', puntos: 102, rebufo: 2, giro: 20.5, agarre: 0.145, manejo: 4, color: 6, lema: 'DE LA CALLE A LA PISTA' },
   { id: 'jabali', cuerpo: 'pesado', nombre: 'JABALÍ', puntos: 105, rebufo: 2, giro: 20, agarre: 0.13, manejo: 3, color: 3, lema: 'PURO MÚSCULO' },
-  { id: 'mamut', cuerpo: 'monster', nombre: 'MAMUT', puntos: 115, rebufo: 2, giro: 20, agarre: 0.13, manejo: 3, color: 7, embiste: true, lema: 'MONSTER: EMBISTE Y CARGA NITRO' },
+  { id: 'mamut', cuerpo: 'monster', nombre: 'MAMUT', puntos: 124, rebufo: 3, giro: 20, agarre: 0.13, manejo: 3, color: 7, embiste: true, lema: 'MONSTER: EMBISTE Y CARGA NITRO' },
   { id: 'quetzal', cuerpo: 'veloz', nombre: 'QUETZAL', puntos: 130, rebufo: 3, giro: 22, agarre: 0.15, manejo: 5, color: 11, nitro: [1.5, 0.4], lema: 'EL MÁS VELOZ DE TODOS' },
 ];
-for (const a of AUTOS) { a.vmax = (a.puntos * 24) / 100; a.acel = (a.puntos * 42) / 10000; a.nitro = a.nitro || [1, 1]; }
+const medir = (a) => { a.vmax = (a.puntos * 24) / 100; a.acel = (a.puntos * 42) / 10000; a.nitro = a.nitro || [1, 1]; return a; };
+AUTOS.forEach(medir);
+// Los autos hasta la versión 3 de las reglas: el MAMUT era más lento y guardaba 2 puntos. Las versiones 1, 2 y 3 corren con estos para que sus partidas se repitan igual.
+export const AUTOS_3 = AUTOS.map((a) => (a.id === 'mamut' ? medir({ ...a, puntos: 115, rebufo: 2 }) : a));
+export const autosDe = (e) => (e.v > 3 ? AUTOS : AUTOS_3); // con qué autos se corre esta partida
 
-// Copas: ritmo de los rivales y cuánto multiplica el premio.
+// Copas: ritmo de los rivales. Lo que paga cada una está en garaje.js (ESCALERAS).
 export const COPAS = [
-  { id: 'neon', nombre: 'COPA NEÓN', ritmo: 1, premio: 1 },
-  { id: 'leyenda', nombre: 'COPA LEYENDA', ritmo: 1.2, premio: 2 },
+  { id: 'neon', nombre: 'COPA NEÓN', ritmo: 1 },
+  { id: 'leyenda', nombre: 'COPA LEYENDA', ritmo: 1.2 },
 ];
 export const CARRERAS = 3, ELIMINA = 5; // carreras por campeonato y cuántos salen después de cada una
 

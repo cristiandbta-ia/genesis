@@ -1,4 +1,4 @@
-// Genesis · capa de anuncios propia. Los juegos y páginas nunca hablan con una red de anuncios:
+// Génesis · capa de anuncios propia. Los juegos y páginas nunca hablan con una red de anuncios:
 // hablan con este módulo. Hoy muestra anuncios de la casa; mañana se conecta una red aquí mismo.
 // Se prenden y se apagan en todo Genesis con «activo» en config/anuncios.json.
 // Nunca se carga en el sitio de niños ni durante el reto de moneda dorada.

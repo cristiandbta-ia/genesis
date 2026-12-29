@@ -1,27 +1,27 @@
 // Revista · artículos que viven en el repositorio (los de la redacción llegan de la base, tabla «articulos»).
-// muestra: pieza de muestra del formato. casa: habla de un juego de Genesis (se avisa al lector).
+// muestra: pieza de muestra del formato. casa: habla de un juego de Génesis (se avisa al lector).
 // conIA: escrito con ayuda de IA. Toda cifra o dato de un juego real sale de las fuentes que se citan.
 export const ARTICULOS = [
   {
     slug: 'pixi-y-la-ficha-de-luna-a-la-venta',
     seccion: 'noticias',
-    titulo: '«Pixi y la ficha de Luna» ya está a la venta en la Biblioteca de Genesis',
-    entrada: 'El primer cuento de la Colección Genesis se puede comprar por 2 monedas y leer en el lector del Mercado.',
+    titulo: '«Pixi y la ficha de Luna» ya está a la venta en la Biblioteca de Génesis',
+    entrada: 'El primer cuento de la Colección Génesis se puede comprar por 2 monedas y leer en el lector del Mercado.',
     autor: 'Redacción',
     fecha: '2026-12-16',
     casa: true,
     imagen: '/comun/img/revista/luna-libro.svg', imagenAlt: 'Ilustración de un libro abierto con una ficha dorada',
     etiquetas: ['Libros', 'Biblioteca'],
     ficha: {
-      por_que_importa: 'Es el primer libro publicado en la Biblioteca de Genesis: se compra con las monedas que ganas jugando.',
+      por_que_importa: 'Es el primer libro publicado en la Biblioteca de Génesis: se compra con las monedas que ganas jugando.',
     },
     enlace: { texto: 'Ir a la Biblioteca', url: '/#mercado' },
-    cuerpo: `**«Pixi y la ficha de Luna»** ya está en la Biblioteca de Genesis, dentro del Mercado. Lo firma Luna y es el primer cuento de la Colección Genesis.
+    cuerpo: `**«Pixi y la ficha de Luna»** ya está en la Biblioteca de Génesis, dentro del Mercado. Lo firma Luna y es el primer cuento de la Colección Génesis.
 
-> Antes de las luces y las filas, el salón Genesis tuvo una sola máquina. Luna decide gastar su única ficha en ella, y descubre que lo suyo no es ganar el juego, sino hacerlo.
+> Antes de las luces y las filas, el salón Génesis tuvo una sola máquina. Luna decide gastar su única ficha en ella, y descubre que lo suyo no es ganar el juego, sino hacerlo.
 
 Cuesta **2 monedas** y es para todo público. Se compra una vez, queda en tu cuenta y se lee en el lector del Mercado, que pasa las páginas como un libro.`,
-    fuentes: [{ nombre: 'Biblioteca de Genesis, en el Mercado', url: '/#mercado' }],
+    fuentes: [{ nombre: 'Biblioteca de Génesis, en el Mercado', url: '/#mercado' }],
   },
   {
     slug: 'lags-awards-2026-ganadores',
@@ -74,7 +74,7 @@ La lista completa de categorías está en las fuentes de abajo.`,
       tiempo: '1 hora',
       resultado: 'Un juego de apilar bloques en un archivo HTML que corre en el navegador del celular.',
     },
-    cuerpo: `Una máquina arcade buena cabe en una idea: **un toque, una regla y una razón para intentarlo otra vez**. En este devlog armamos un juego de apilar bloques, la misma familia que Torre, la máquina de apilar del salón de Genesis.
+    cuerpo: `Una máquina arcade buena cabe en una idea: **un toque, una regla y una razón para intentarlo otra vez**. En este devlog armamos un juego de apilar bloques, la misma familia que Torre, la máquina de apilar del salón de Génesis.
 
 ## 1. Pide la versión más chica que se pueda jugar
 
@@ -115,7 +115,7 @@ En Torre usamos esa misma idea: tres exactos seguidos ensanchan la torre. Es un 
 
 ## 4. Llévalo a la Incubadora
 
-Si te gustó lo que salió, súbelo como idea en la Incubadora de Genesis con **Iniciar una idea** y declara tu inspiración. Ahí la comunidad puede verla, seguirla y comentarla.`,
+Si te gustó lo que salió, súbelo como idea en la Incubadora de Génesis con **Iniciar una idea** y declara tu inspiración. Ahí la comunidad puede verla, seguirla y comentarla.`,
     fuentes: [],
   },
   {
@@ -130,7 +130,7 @@ Si te gustó lo que salió, súbelo como idea en la Incubadora de Genesis con **
     etiquetas: ['Ritmo', 'Arcade', 'Celular'],
     ficha: {
       juego: 'Ritmo',
-      estudio: 'Genesis',
+      estudio: 'Génesis',
       plataformas: 'Navegador en celular, tableta y PC',
       precio: '1 {plata} por partida',
       jugado_en: 'Celular',
@@ -142,7 +142,7 @@ Si te gustó lo que salió, súbelo como idea en la Incubadora de Genesis con **
       si_te_gusto: 'Prueba Banda, la versión en grupo con cuatro instrumentos.',
       jugar: '/juegos/ritmo/',
     },
-    cuerpo: `**Ritmo** es la máquina musical del salón de Genesis. Tres carriles, notas que bajan y una línea abajo. Si tocas la nota justo en la línea ganas 3 puntos, si la tocas cerca ganas 1, y si te adelantas y la atrapas mientras baja también te llevas 1. Esa última regla es la que le da personalidad: no te castiga por ir rápido, solo te paga menos.
+    cuerpo: `**Ritmo** es la máquina musical del salón de Génesis. Tres carriles, notas que bajan y una línea abajo. Si tocas la nota justo en la línea ganas 3 puntos, si la tocas cerca ganas 1, y si te adelantas y la atrapas mientras baja también te llevas 1. Esa última regla es la que le da personalidad: no te castiga por ir rápido, solo te paga menos.
 
 ## Una canción que sigue
 

@@ -44,7 +44,7 @@ export function abrirMercado(chips, p = parte) {
 
 // ---------- Bazar ----------
 // Objetos de los juegos que venden y compran los jugadores, en 4 monedas. Filtros por juego, rareza y moneda.
-const RAREZA = { comun: ['Común', 'var(--suave)'], 'poco-comun': ['Poco común', 'var(--acento)'], rara: ['Rara', 'var(--a2)'], epica: ['Épica', 'var(--a1)'], legendaria: ['Legendaria', 'var(--a3)'], mitica: ['Mítica', '#C77DFF'], magnifica: ['Magnífica', '#FFD84A'] };
+const RAREZA = { comun: ['Común', 'var(--suave)'], 'poco-comun': ['Poco común', 'var(--acento)'], rara: ['Rara', '#2EE6E6'], epica: ['Épica', '#FF3DCB'], legendaria: ['Legendaria', '#FF8A1F'], mitica: ['Mítica', '#C77DFF'], magnifica: ['Magnífica', '#FFD84A'] };
 const MONEDA = { comun: ['Plata', 'plata'], dorada: ['Doradas', 'moneda dorada'], diamante: ['Diamantes', 'diamante'], bq: ['BitQuest (BQ)', 'BQ'] };
 const filtrosBazar = { juego: '', rareza: '', moneda: '', orden: 'recientes' };
 const nombreJuego = (id) => ([...JUEGOS, ...MULTI].find((j) => j.id === id) || { nombre: { otro: 'Otro', arte: 'Arte (Pegaso)', audio: 'Audio (Nigromante)' }[id] || id }).nombre;
@@ -74,7 +74,7 @@ function datosColeccionable(x, pieza) {
     try {
       const d = await api(`/api/biblioteca?bazar=pieza&id=${pieza}`); hist.textContent = '';
       const fechaH = (f) => new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
-      if (d.origen) hist.append(el('p', { className: 'sub' }, `${fechaH(d.origen.fecha)} · Cultivada${d.origen.granja ? ` en «${d.origen.granja}»` : ''} por `, el('a', { href: `/jugador/?u=${d.origen.granjero}`, textContent: d.origen.granjeroNombre }), `, ${d.origen.lugar}º lugar del concurso #${d.origen.concurso}, y llevada de Querencia a Genesis por ${Number(d.origen.oro || 0).toLocaleString('es-MX')} de oro`));
+      if (d.origen) hist.append(el('p', { className: 'sub' }, `${fechaH(d.origen.fecha)} · Cultivada${d.origen.granja ? ` en «${d.origen.granja}»` : ''} por `, el('a', { href: `/jugador/?u=${d.origen.granjero}`, textContent: d.origen.granjeroNombre }), `, ${d.origen.lugar}º lugar del concurso #${d.origen.concurso}, y llevada de Querencia a Génesis por ${Number(d.origen.oro || 0).toLocaleString('es-MX')} de oro`));
       if (!d.historial.length) hist.append(el('p', { className: 'sub', textContent: 'Aún no cambia de dueño.' }));
       for (const h of d.historial) hist.append(el('p', { className: 'sub' }, `${new Date(h.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })} · ${h.tipo === 'primera' ? 'Primera venta' : h.tipo === 'venta' ? 'Venta' : 'Reventa'}: `, el('a', { href: `/jugador/?u=${h.vendedor}`, textContent: h.vendedorNombre }), ' → ', el('a', { href: `/jugador/?u=${h.comprador}`, textContent: h.compradorNombre }), ' · ', precioDe(h.precio, h.moneda), h.regalia ? ` · ${cifra(h.regalia, h.moneda)} al autor` : ''));
       hist.append(el('p', { className: 'sub' }, 'Hoy es de ', el('a', { href: `/jugador/?u=${d.pieza.dueno}`, textContent: d.pieza.duenoNombre }), '.'));
@@ -163,12 +163,12 @@ export async function pintarBazar() {
     }
     tb.append(av); c.append(tb);
   }
-  // Bolsa interna de Genesis: solo la ven los fundadores (el servidor no la manda a nadie más).
+  // Bolsa interna de Génesis: solo la ven los fundadores (el servidor no la manda a nadie más).
   if (!d.bolsaInterna) return;
   const bi = d.bolsaInterna;
-  c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BOLSA DE GENESIS · SOLO FUNDADORES' }),
+  c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BOLSA DE GÉNESIS · SOLO FUNDADORES' }),
     el('p', { className: 'saldos-baz' }, ...Object.keys(MONEDA).flatMap((m, i) => [i ? ' · ' : '', precioDe(bi[m] || 0, m)])),
-    el('p', { className: 'sub', textContent: 'Crece con el 2 % de cada venta del Bazar, la plata que se gasta en las máquinas de Genesis y la parte de Genesis en los libros. Los BQ se minan.' })));
+    el('p', { className: 'sub', textContent: 'Crece con el 2 % de cada venta del Bazar, la plata que se gasta en las máquinas de Génesis y la parte de Génesis en los libros. Los BQ se minan.' })));
 }
 // Monedas a la venta: diamantes y BQ a precio libre, cobrando en plata o doradas. Lo que pones a la venta queda apartado.
 function tarjetaMonedas(d) {
@@ -286,7 +286,7 @@ function mostrarBitQuest(si) { document.querySelectorAll('.solo-fundadores').for
 export async function pintarEquipo() {
   const c = $('equipo-cuerpo'); if (!c) return; c.textContent = '';
   let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }
-  if (!d || !d.activo || !d.equipo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'Esta parte es solo para el equipo de Genesis.' }))); return; }
+  if (!d || !d.activo || !d.equipo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'Esta parte es solo para el equipo de Génesis.' }))); return; }
   const permisos = d.permisos || {};
   // Una sección a la vez: así cada tarea del equipo tiene su propia vista.
   const partes = [
@@ -471,7 +471,7 @@ function formularioAlta(cr) {
       el('li', { textContent: 'Sube solo obras tuyas o con permiso del autor.' }),
       el('li', { textContent: 'El equipo revisa cada obra antes de publicarla.' }),
       el('li', { textContent: 'Avisa si usaste inteligencia artificial.' }),
-      el('li', { textContent: 'Recibes el 80 % de cada venta, en plata de Genesis.' }),
+      el('li', { textContent: 'Recibes el 80 % de cada venta, en plata de Génesis.' }),
       el('li', { textContent: 'No pedimos datos personales.' })));
     f.append(el('label', { className: 'casilla' }, el('input', { type: 'checkbox', name: 'acepto', required: true }), ' Acepto las reglas de creadores'));
   }

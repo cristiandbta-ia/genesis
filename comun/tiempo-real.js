@@ -1,4 +1,4 @@
-// Genesis · canal en tiempo real para las salas (Supabase Realtime, mensajes «broadcast»).
+// Génesis · canal en tiempo real para las salas (Supabase Realtime, mensajes «broadcast»).
 // Cliente mínimo del protocolo de Realtime sobre WebSocket, sin librerías.
 export async function conectar(tema, alMensaje, alCerrar, datos = null) {
   let cfg = datos;

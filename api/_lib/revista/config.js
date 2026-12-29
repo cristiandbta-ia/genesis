@@ -1,4 +1,4 @@
-// Revista de Genesis · configuración editorial (secciones, formatos fijos, escala de calificación y espacios de anuncios).
+// Revista de Génesis · configuración editorial (secciones, formatos fijos, escala de calificación y espacios de anuncios).
 // Lo marcado como PROPUESTA está a la espera de que Cristian lo confirme.
 // NOMBRE es provisional: cambiarlo aquí cambia toda la revista.
 export const NOMBRE = 'Revista Retro Neón';
@@ -7,17 +7,17 @@ export const BASE = '/revista';
 
 // Secciones fijas. frecuencia = PROPUESTA (pensada para 1 hora diaria de trabajo editorial).
 export const SECCIONES = [
-  { id: 'noticias', nombre: 'Noticias', corto: 'Noticias', color: '--a2', frecuencia: '2 por semana (martes y viernes)',
+  { id: 'noticias', nombre: 'Noticias', corto: 'Noticias', frecuencia: '2 por semana (martes y viernes)',
     descripcion: 'Lo que pasa en los videojuegos, con foco en Latinoamérica.' },
-  { id: 'resenas', nombre: 'Reseñas', corto: 'Reseñas', color: '--a1', frecuencia: '1 cada 2 semanas (lunes)',
+  { id: 'resenas', nombre: 'Reseñas', corto: 'Reseñas', frecuencia: '1 cada 2 semanas (lunes)',
     descripcion: 'Juegos calificados del 0 al 10 y para quién son.' },
-  { id: 'entrevistas', nombre: 'Entrevistas', corto: 'Entrevistas', color: '--acento', frecuencia: '1 al mes',
+  { id: 'entrevistas', nombre: 'Entrevistas', corto: 'Entrevistas', frecuencia: '1 al mes',
     descripcion: 'Conversaciones con quienes hacen juegos en la región.' },
-  { id: 'eventos', nombre: 'Eventos', corto: 'Eventos', color: '--a3', frecuencia: 'Cuando pasan, más una agenda al mes',
+  { id: 'eventos', nombre: 'Eventos', corto: 'Eventos', frecuencia: 'Cuando pasan, más una agenda al mes',
     descripcion: 'Ferias, premios, game jams y torneos.' },
-  { id: 'devlog', nombre: 'Devlog', corto: 'Devlog', color: '--a2', frecuencia: '1 por semana (miércoles)',
+  { id: 'devlog', nombre: 'Devlog', corto: 'Devlog', frecuencia: '1 por semana (miércoles)',
     descripcion: 'Aprende a crear juegos, con prompts listos para copiar.' },
-  { id: 'mesa', nombre: 'De la mesa a la pantalla', corto: 'Mesa', color: '--a3', frecuencia: '1 al mes',
+  { id: 'mesa', nombre: 'De la mesa a la pantalla', corto: 'Mesa', frecuencia: '1 al mes',
     descripcion: 'Videojuegos inspirados en juegos de mesa.' },
 ];
 export const seccionPorId = (id) => SECCIONES.find((s) => s.id === id) || null;
@@ -65,7 +65,7 @@ export const FORMATOS = {
     { id: 'lo_mejor', nombre: 'Lo mejor', tipo: 'lineas', max: 4, obligatorio: true },
     { id: 'lo_que_falla', nombre: 'Lo que falla', tipo: 'lineas', max: 4, obligatorio: true },
     { id: 'si_te_gusto', nombre: 'Si te gustó…', tipo: 'texto', max: 120 },
-    { id: 'jugar', nombre: 'Jugar ahora, solo si es un juego de Genesis (por ejemplo /juegos/ritmo/)', tipo: 'enlace' },
+    { id: 'jugar', nombre: 'Jugar ahora, solo si es un juego de Génesis (por ejemplo /juegos/ritmo/)', tipo: 'enlace' },
     { id: 'video', nombre: 'Tráiler o demo en YouTube (juegos externos: nunca enlaces a tiendas)', tipo: 'enlace' },
     { id: 'promocion', nombre: 'Juego del programa «Promociona tu juego»', tipo: 'casilla' },
   ],
@@ -117,7 +117,7 @@ export const ESPACIOS = {
 // Límites de los artículos.
 export const LIMITES = { titulo: [8, 110], entrada: [20, 280], cuerpo: [200, 30000], fuentes: 12 };
 
-// «Promociona tu juego» (PROPUESTA): un colega postula su videojuego externo (Steam, itch.io, consolas, celular) y Genesis
+// «Promociona tu juego» (PROPUESTA): un colega postula su videojuego externo (Steam, itch.io, consolas, celular) y Génesis
 // le da publicidad interna, reseña honesta y videos con el material que el estudio autoriza, invitando a ver su video promocional en YouTube (sin enlaces a tiendas en lo publicado).
 export const PROMO = {
   semanas: 4,
@@ -129,10 +129,10 @@ export const PROMO = {
   tiendas: ['Steam', 'itch.io', 'Epic Games Store', 'GOG', 'Navegador (web)', 'Google Play', 'App Store', 'Nintendo eShop', 'PlayStation Store', 'Xbox', 'Otra'],
   maxEnlaces: 4, maxRedes: 6,
   copias: ['Enviaré una clave para la reseña', 'Hay demo o versión gratis pública', 'Por ahora no'],
-  pide: ['Reseña', 'Video corto', 'Video de gameplay', 'Publicidad en Genesis', 'Noticia de lanzamiento'],
+  pide: ['Reseña', 'Video corto', 'Video de gameplay', 'Publicidad en Génesis', 'Noticia de lanzamiento'],
   paquete: [
     ['Ficha en la vitrina', 'Tu juego en «Juegos promocionados» con botón a tu video promocional en YouTube.'],
-    ['Publicidad en Genesis', 'En la revista y entre partidas, marcado «Promocionado».'],
+    ['Publicidad en Génesis', 'En la revista y entre partidas, marcado «Promocionado».'],
     ['Reseña honesta', 'Con calificación independiente. Si solo hay demo, va sin calificación.'],
     ['Videos', 'Uno corto vertical y uno de gameplay, con crédito y enlace a tu video.'],
     ['Noticia', 'Si lanzas o abres demo durante la promoción, lo contamos en Noticias.'],

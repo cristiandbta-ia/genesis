@@ -2,17 +2,17 @@
 import * as M from './marco.js';
 import { rgb, mez32, mod, TRAMA, luz } from './marco.js';
 import * as B from './almacen.js';
-import { ambiente, paletaActual, reflejo, faros, flamaEn, COLOR, COLOR2 } from './escena.js';
+import { ambiente, paletaActual, reflejo, faros, flamaEn, sombra as pisa, COLOR, COLOR2 } from './escena.js';
 import { fondo } from './cielos.js';
 import { ZONAS } from './escenarios.js';
 import { paletaAuto, modeloDe } from './autos.js';
 import { luzPiso } from './estilo.js';
-import { trazosDe, ancho } from './letras.js';
+import { ancho } from './letras.js';
 import { C, CROMO, brillo, R, L, texto, entra, aparece } from './ui.js';
 import { MAPAS, AUTOS } from '../datos.js';
 
 export const CABECEO = 11, ANCHO_GARAJE = () => Math.round(104 * M.S);
-const PAL = new Uint32Array(128);
+const PAL = new Uint32Array(192);
 // ---------- el malecón de la portada: cielo, mar, barda, piso mojado, palmeras y el auto estacionado de tres cuartos
 const HOR = 296, ORILLA = 338, PISO = 350;
 function mar(t) { // refleja el cielo, con olas y el camino de luz del sol
@@ -43,32 +43,46 @@ function lucesDelanteras(s) { if (s.ld) return s.ld; const g = []; for (let y = 
 // id: modelo; look: adornos (pintura, vinil, rines…). previo: modelo que se deja puesto mientras se forja el nuevo.
 export function exhibe(id, look, grados, cx, cy, t, { ancho: an = ANCHO_GARAJE(), cab = CABECEO, amb = [0.86, 0.8, 1], luces = true, salto = 0, previo = null, sombra = true, espejo = 0, quema = -1 } = {}) {
   let s = B.vuelta(id, grados, an, cab); if (!s && previo) { B.pedir([pideVuelta(id, an, cab, grados)], true); s = B.vuelta(previo, grados, an, cab); } if (!s) { const j = pideVuelta(id, an, cab, grados); B.enSincronia(true); B.pedir([j]); B.enSincronia(false); s = B.listo(j.k); }
-  const S = M.S, x = Math.round(cx * S - s.ax), y = Math.round((cy - salto) * S - s.ay), pal = paletaAuto(COLOR[look[0]], COLOR2[look[0]], { amb, luces: 0.8, freno: false, rin: look[2] || 0, cal: look[8] || 0, t }, PAL), a = s.w * 0.46, yy = cy * S, piso = luzPiso(look[5], t), q = an / (104 * S), e = 9 * q * S; if (piso) luz(cx * S, yy, s.w * 0.72, piso, 0.7);
-  if (sombra) for (let j = -e * 0.8; j < e; j += 1) { const k = 1 - (j / e) ** 2; if (k > 0) { const d = a * Math.sqrt(k); M.rectA(cx * S - d + (s.w / 2 - s.ax), yy + j - e / 3, d * 2, 1, piso ? mez32(0xff18060c, piso, 9) : 0xff18060c, 21); } }
-  if (espejo) reflejo(s, x, Math.round(cy * S) + 1, s.w, s.h, pal, M.H, 0, espejo); M.pinta(s, x, y, s.w, s.h, pal); if (piso) luz(cx * S, yy + e * 0.6, s.w * 0.4, piso, 0.4); if (quema >= 0) faros(s).e.forEach(([ex, ey], i) => flamaEn(x + ex, y + ey, an, t, i * 2, quema)); if (luces) for (const [lx, ly] of lucesDelanteras(s)) { const z = an / 104; luz(x + lx, y + ly, 25 * z, rgb(255, 240, 190), 0.92); luz(x + lx, y + ly, 9 * z, rgb(255, 255, 240), 1); M.rectA(x + lx - 32 * z, y + ly - 0.5 * S, 64 * z, Math.max(1, S), 0xffe0f4ff, 9); }
+  const S = M.S, x = Math.round(cx * S - s.ax), y = Math.round((cy - salto) * S - s.ay), pal = paletaAuto(COLOR[look[0]], COLOR2[look[0]], { amb, luces: 0.8, freno: false, rin: look[2] || 0, cal: look[8] || 0, t }, PAL), piso = luzPiso(look[5], t), h = s.huella[0], px = x + (h[0] + h[2] + h[4] + h[6]) / 4, py = y + salto * S + (h[1] + h[3] + h[5] + h[7]) / 4; // px, py: el centro del auto en el piso
+  if (sombra) pisa(s, x, y + salto * S, s.w, s.h, false, 0, M.H, piso ? mez32(0xff18060c, piso, 6) : 0xff18060c); if (piso) luz(px, py, s.w * 0.66, piso, 0.7);
+  if (sombra) pisa(s, x, y + salto * S, s.w, s.h, false, 1, M.H, 0xff18060c);
+  if (espejo) reflejo(s, x, Math.round(cy * S) + 1, s.w, s.h, pal, M.H, 0, espejo); M.pinta(s, x, y, s.w, s.h, pal); if (quema >= 0) faros(s).e.forEach(([ex, ey], i) => flamaEn(x + ex, y + ey, an, t, i * 2, quema)); if (luces) for (const [lx, ly] of lucesDelanteras(s)) { const z = an / 104; luz(x + lx, y + ly, 25 * z, rgb(255, 240, 190), 0.92); luz(x + lx, y + ly, 9 * z, rgb(255, 255, 240), 1); M.rectA(x + lx - 32 * z, y + ly - 0.5 * S, 64 * z, Math.max(1, S), 0xffe0f4ff, 9); }
   return s;
 }
 // Un auto chico, solo si ya está dibujado; si no, lo pide y mientras tanto no aparece
 export function mini(id, look, grados, cx, cy, an, t, { amb = [1, 0.97, 1.06], luces = false, urgente = true } = {}) { const j = pideVuelta(id, an, CABECEO, grados); if (!B.listo(j.k)) { B.pedir([j], urgente); return false; } exhibe(id, look, grados, cx, cy, t, { ancho: an, amb, luces }); return true; }
 export const pedirPortada = () => { B.pedir([{ k: `C|nubes|${M.S}`, t: 'capa', n: 'nubes', S: M.S }, { k: `C|ciudad|${M.S}`, t: 'capa', n: 'ciudad', S: M.S }], true); B.pedirPista([{ tipo: 'palmera', v: 0 }, { tipo: 'palmera', v: 1 }, { tipo: 'palmera', v: 2 }, { tipo: 'farol', v: 0 }, { tipo: 'farol', v: 0, esp: true }], [], true); };
 
-// Letrero: PERSEVER en cromo y una Z de neón que titila al encender y suelta chispas
-const Z = trazosDe('Z'), INC = 0.18;
-function zeta(x, y, u, on, t) {
-  const px = (p) => [x + p[0] * u + (12 - p[1]) * INC * u, y + p[1] * u], l = (g, c) => { for (const q of Z) for (let k = 1; k < q.length; k += 1) { const [ax, ay] = px(q[k - 1]), [bx, by] = px(q[k]); L(ax, ay, bx, by, c, g); } };
-  l(13 * u / 6.7, C.tinta); if (!on) { l(7, rgb(96, 34, 92)); l(2.4, rgb(150, 70, 140)); return; }
-  for (const q of Z) for (let k = 1; k < q.length; k += 1) { const [ax, ay] = px(q[k - 1]), [bx, by] = px(q[k]); for (let s = 0; s <= 4; s += 1) brillo(ax + ((bx - ax) * s) / 4, ay + ((by - ay) * s) / 4, 3.3 * u, C.mag, 0.13); }
-  l(9 * u / 6.7, rgb(226, 24, 156)); l(6 * u / 6.7, rgb(255, 96, 206)); l(2.4 * u / 6.7, rgb(255, 236, 250));
-  if (mod(t, 96) < 14) { const v = Math.floor(t / 4); let [ax, ay] = px([8, 0]); for (let k = 1; k <= 7; k += 1) { const [bx0, by] = px([8 - (8 * k) / 7, (12 * k) / 7]), bx = bx0 + (((v * 7 + k * 13) % 9) - 4) * u * 0.32; L(ax, ay, bx, by, rgb(150, 230, 255), 2.2); L(ax, ay, bx, by, C.blanco, 0.9); ax = bx; ay = by; } }
+// Letrero: PERSEVER en cromo y la Z de la pantalla de carga (carga.webp): bloque con canto, marco de cromo, vidrio magenta y rayos que la recorren.
+// ZF: contorno de su cara, en décimas de unidad · ZR: rayos [ancho, color, puntos…]; los de afuera se salen de la letra
+const ZF = [[290, 0], [857, 0], [367, 570], [777, 570], [627, 727], [0, 727], [504, 155], [147, 155]], ZW = 85.7, ZH = 72.7, FONDO = [2.2, 5];
+const ZR = [[1, [[700, 78], [610, 170], [570, 200], [552, 290], [470, 350], [350, 420], [300, 510], [282, 560], [165, 618], [140, 680]]], [1, [[290, 128], [345, 65], [452, 112], [530, 62], [600, 40], [630, -20], [664, -62], [712, -46], [792, -106]]], [1, [[300, 688], [370, 660], [438, 632], [520, 664], [600, 590], [690, 488], [742, 508], [828, 426]]], [2, [[250, 418], [232, 362], [330, 296], [470, 330], [520, 400], [600, 412], [640, 356], [700, 340], [682, 240]]]];
+function mete(l, d) { // el mismo contorno, d hacia adentro (negativo: hacia afuera)
+  const n = l.length, q = l.map((a, i) => { const b = l[(i + 1) % n], x = b[0] - a[0], y = b[1] - a[1], g = Math.hypot(x, y); return [-y / g, x / g, (a[0] * -y + a[1] * x) / g + d]; });
+  return l.map((_, i) => { const a = q[(i + n - 1) % n], b = q[i], D = a[0] * b[1] - a[1] * b[0]; return [(a[2] * b[1] - a[1] * b[2]) / D, (a[0] * b[2] - a[2] * b[0]) / D]; });
+}
+const ZC = [-13, 0, 24, 34, 44, 54].map((d) => mete(ZF, d).map((p) => [p[0] / 10, p[1] / 10]));
+const PLATA_Z = [rgb(250, 252, 255), rgb(206, 226, 255), rgb(150, 170, 232), rgb(226, 236, 255), rgb(176, 150, 226), rgb(236, 226, 255)];
+function zeta(x, y, k, on, t) { // (x, y): esquina de arriba a la izquierda de su cara; k: tamaño
+  const S = M.S, cara = (n, c, dx = 0, dy = 0) => { const l = []; for (const p of ZC[n]) l.push((x + (p[0] + dx) * k) * S, (y + (p[1] + dy) * k) * S); M.poligono(l, c); }, n = Math.ceil(FONDO[1] * k * S);
+  if (on) { const u = 0.13 + 0.03 * Math.sin(t * 0.1); for (const [a, b] of [[34, 8], [52, 8], [70, 8], [56, 24], [44, 38], [30, 52], [14, 65], [34, 65], [54, 65]]) brillo(x + a * k, y + b * k, 25 * k, C.mag, u); }
+  for (let i = 0; i <= n; i += 1) cara(0, C.tinta, (FONDO[0] * i) / n, (FONDO[1] * i) / n); // orilla oscura
+  for (let i = n; i > 0; i -= 1) { const v = i / n; cara(1, v > 0.86 ? (on ? rgb(255, 86, 200) : rgb(120, 50, 130)) : v > 0.7 ? rgb(122, 34, 142) : v > 0.3 ? rgb(66, 34, 124) : rgb(96, 66, 168), FONDO[0] * v, FONDO[1] * v); } // canto
+  { const { W, px } = M, alto = ZH * k * S, corre = Math.floor(t * 0.05); cara(1, PLATA_Z[0]); for (let j = 0; j < alto; j += 1) { const f = (Math.round(y * S) + j) * W, c = PLATA_Z[Math.min(5, Math.floor((j / alto) * 6))], c2 = PLATA_Z[(Math.floor((j / alto) * 12) + corre) % 6]; if (f < 0 || f >= px.length) continue; for (let i = Math.max(0, Math.round(x * S)), fin = Math.min(W, Math.round((x + ZW * k) * S)); i < fin; i += 1) if (px[f + i] === PLATA_Z[0]) px[f + i] = (i + j) % 7 === 0 ? c2 : c; } } // marco de cromo
+  cara(2, rgb(74, 18, 92)); cara(3, on ? rgb(255, 128, 216) : rgb(122, 52, 128)); cara(4, on ? rgb(196, 24, 134) : rgb(84, 26, 92)); if (!on) return; cara(5, rgb(232, 44, 160));
+  for (const [a, b] of [[62, 11], [42, 38], [18, 62]]) brillo(x + a * k, y + b * k, 13 * k, rgb(255, 120, 200), 0.34);
+  // rayos: cambian de forma cada 5 pasos y uno descansa a la vez
+  const v = Math.floor(t / 5); ZR.forEach(([tipo, l], r) => { if ((v + r * 3) % 11 < 2) return; const q = l.map((p, i) => { const h = Math.imul(v * 31 + r * 977 + i * 131, 0x9e3779b1) >>> 0; return [x + (p[0] / 10 + ((h & 7) - 3.5) * 0.28) * k, y + (p[1] / 10 + (((h >> 5) & 7) - 3.5) * 0.28) * k]; }), c = tipo === 2 ? rgb(90, 214, 255) : rgb(255, 122, 226);
+    for (let i = 0; i < q.length; i += 1) brillo(q[i][0], q[i][1], 6 * k, c, 0.42); for (let i = 1; i < q.length; i += 1) L(q[i - 1][0], q[i - 1][1], q[i][0], q[i][1], tipo === 2 ? rgb(130, 228, 255) : rgb(255, 190, 240), 1.5 * k); for (let i = 1; i < q.length; i += 1) L(q[i - 1][0], q[i - 1][1], q[i][0], q[i][1], C.blanco, 0.7 * k); });
 }
 export function letrero(t, y = 52, k = 1) {
   const e = entra(t, 4, 22), on = t > 74 || (t > 34 && [1, 0, 0, 1, 0, 1, 1, 0, 1, 1][Math.floor((t - 34) / 4) % 10]), falla = t > 200 && mod(t, 610) < 9 && Math.floor(t / 3) % 2;
-  const o = { g: 0.23, i: 0.2 }; let ts = 50 * k; while (ancho('PERSEVER', { ...o, t: ts }) > 258 * k) ts -= 0.5;
-  const w = ancho('PERSEVER', { ...o, t: ts }), u = (ts * 1.75) / 12, x0 = 180 - (w + u * (8 + 12 * INC)) / 2 + 1, y0 = y + 24, zx = x0 + w - 1, zy = y0 + ts - u * 12 + 10;
+  const o = { g: 0.23, i: 0.2 }; let ts = 50 * k; while (ancho('PERSEVER', { ...o, t: ts }) > 254 * k) ts -= 0.5;
+  const w = ancho('PERSEVER', { ...o, t: ts }), z = ts / 42, x0 = 180 - (w + (ZW - 15) * z) / 2 + 1, y0 = y + 24, zx = x0 + w - 15 * z, zy = y0 - 22 * z;
   texto('PERSEVER', x0 - (1 - e) * 330, y0, { ...o, t: ts, c: CROMO, b: C.tinta, bg: 3, so: rgb(46, 60, 190), sf: 4 });
-  const a = aparece(t, 16, 24), ly = y0 + ts + 8, largo = (zx - x0) * a; R(zx - largo, ly - 1.5, largo, 8, C.tinta); R(zx - largo + 2, ly, largo, 2.4, C.mag); R(zx - largo + 2, ly + 3.6, largo, 2, C.cian);
+  const a = aparece(t, 16, 24), ly = y0 + ts + 8, largo = (zx - x0 - 3 * z) * a; const fin = zx - 3 * z; R(fin - largo, ly - 1.5, largo, 8, C.tinta); R(fin - largo + 2, ly, largo - 4, 2.4, C.mag); R(fin - largo + 2, ly + 3.6, largo - 4, 2, C.cian);
   if (a > 0.9) for (let q = 0; q < 7; q += 1) brillo(x0 + 16 + (q * (zx - x0 - 24)) / 6, ly + 2, 18, C.cian, 0.15);
-  zeta(zx, zy, u, on && !falla, t);
+  zeta(zx, zy, z, on && !falla, t);
   if (t > 60) { const s = 'GRAN PREMIO AMÉRICA LATINA', p = { t: 10 * k, g: 0.18, e: 2.6 * k }; while (ancho(s, p) > 326 * k) p.e -= 0.1; texto(s, 180, ly + 17, { ...p, al: 'c', c: C.blanco, b: C.tinta, bg: 1.6 }); }
 }
 // auto: { modelo, look }. giro: grados del auto estacionado

@@ -6,7 +6,7 @@ import { mezclaHora, cosasDe, ZONAS, ALUMBRA } from './escenarios.js';
 import { fondo } from './cielos.js';
 import { V, PJ, mirar, proyectar, muestraDe, tablas, suelo, valla, hora, nieblaEn, rumboDe, luzEn } from './pista.js';
 import * as B from './almacen.js';
-import { PINTURAS, PINTURAS2, CARROCERIAS, paletaAuto } from './autos.js';
+import { PINTURAS, PINTURAS2, CARROCERIAS, paletaAuto, rodar } from './autos.js';
 import { colorFlama, PUNTO_C } from './estilo.js';
 import { VIVA } from './adornos.js';
 import { barrera, inicioCurva, zonaEn } from '../datos.js';
@@ -27,10 +27,10 @@ export function ambiente(m, t) {
 }
 export const paletaActual = () => PAL;
 const VIVAS = new Map(); // pinturas, rines y calcomanías que cambian mientras corres: se rehacen cada 3 pasos sobre la misma lista
-function palAuto(c, freno, n, llanta, luzCerca = 0, rin = 0, t = 0, cal = 0) {
-  const k = (((((c * 2 + (freno ? 1 : 0)) * 17 + n) * 2 + llanta) * 5 + luzCerca) * 10 + rin) * 32 + (cal >= VIVA ? cal : 0), viva = COLOR[c].vivo || rin === 8 || cal >= VIVA, q3 = Math.floor(t / 3), v = viva ? VIVAS.get(k) : null; let p = viva ? v && v.q === q3 && v.H === A.H ? v.p : null : PAL_AUTO.get(k); if (p) return p;
+function palAuto(c, freno, n, luzCerca = 0, rin = 0, t = 0, cal = 0) {
+  const k = ((((c * 2 + (freno ? 1 : 0)) * 17 + n) * 5 + luzCerca) * 10 + rin) * 32 + (cal >= VIVA ? cal : 0), viva = COLOR[c].vivo || rin === 8 || cal >= VIVA, q3 = Math.floor(t / 3), v = viva ? VIVAS.get(k) : null; let p = viva ? v && v.q === q3 && v.H === A.H ? v.p : null : PAL_AUTO.get(k); if (p) return p;
   const { amb, noche, nb } = A.H, q = luzCerca * 0.12, a = [Math.min(1.12, Math.max(0.5, amb[0]) + q), Math.min(1.1, Math.max(0.48, amb[1]) + q * 0.9), Math.min(1.12, Math.max(0.56, amb[2]) + q * 0.5)];
-  p = paletaAuto(COLOR[c], COLOR2[c], { amb: a, freno, luces: 0.35 + 0.5 * noche, niebla: nb, tinte: n * 2, giroLlanta: llanta, rin, t: q3 * 3, cal }, v ? v.p : undefined); if (viva) VIVAS.set(k, { q: q3, H: A.H, p }); else PAL_AUTO.set(k, p); return p;
+  p = paletaAuto(COLOR[c], COLOR2[c], { amb: a, freno, luces: 0.35 + 0.5 * noche, niebla: nb, tinte: n * 2, rin, t: q3 * 3, cal }, v ? v.p : undefined); if (viva) VIVAS.set(k, { q: q3, H: A.H, p }); else PAL_AUTO.set(k, p); return p;
 }
 
 // ---------- partículas (humo, polvo, chispas, confeti): viven en el mundo y se pintan en su lugar de la fila
@@ -61,12 +61,19 @@ function luzFarol(s, x0, y0, w, h, p, yb, tapa, AMBAR) {
 }
 
 // ---------- autos
-const HUELLA = new Float64Array(8);
-function sombra(c) { // la huella del auto en el piso, oscura y con la orilla tramada
-  const { W, px } = M; let n = 0; for (const [dx, dz] of [[-246, -9], [246, -9], [226, 36], [-226, 36]]) { const q = proyectar(c.lat + dx, Math.max(86, c.z + dz)); if (!q) return; HUELLA[n] = q.x; HUELLA[n + 1] = q.y; n += 2; } const q = proyectar(c.lat, c.z); const tapa = q.tapa, H = HUELLA, y0 = Math.max(0, Math.round(H[5])), y1 = Math.min(tapa, Math.round(H[1]) + 1), al = Math.max(1, H[1] - H[5]);
-  for (let y = y0; y < y1; y += 1) { const u = limite((y - H[5]) / al, 0, 1), a = H[6] + (H[0] - H[6]) * u, b = H[4] + (H[2] - H[4]) * u, g = Math.max(1, (b - a) * 0.05), x1 = Math.min(W, Math.round(b)), t = (y & 3) << 2, orilla = y > y1 - 3; for (let x = Math.max(0, Math.round(a)), f = y * W; x < x1; x += 1) if ((x - a > g && b - x > g && !orilla) || TRAMA[t | (x & 3)] < 8) px[f + x] = mez32(px[f + x], 0xff1c0a10, 19); }
+// Cuadrilátero de sombra en el piso, con la orilla tramada. q: [x, y] × 4 en pixeles del sprite; k: qué tan oscura (0 a 32)
+function mancha(q, X, Y, e, k, yMax, c = 0xff1c0a10) {
+  const { W, H, px } = M; let y0 = 1e9, y1 = -1e9; for (let i = 1; i < 8; i += 2) { y0 = Math.min(y0, q[i]); y1 = Math.max(y1, q[i]); } const a0 = Y + y0 * e, a1 = Y + y1 * e, f1 = Math.min(H, yMax, Math.round(a1));
+  for (let y = Math.max(0, Math.round(a0)); y < f1; y += 1) {
+    const v = (y + 0.5 - Y) / e; let a = 1e9, b = -1e9; for (let i = 0; i < 8; i += 2) { const n = (i + 2) & 7, p = q[i + 1], r = q[n + 1]; if ((p <= v) === (r <= v)) continue; const x = q[i] + ((q[n] - q[i]) * (v - p)) / (r - p); if (x < a) a = x; if (x > b) b = x; } if (b <= a) continue;
+    a = X(a); b = X(b); if (a > b) { const w = a; a = b; b = w; } const g = Math.max(1, (b - a) * 0.07), x1 = Math.min(W, Math.round(b)), t = (y & 3) << 2, orilla = y < a0 + 2 || y > a1 - 3;
+    for (let x = Math.max(0, Math.round(a)), f = y * W; x < x1; x += 1) if ((x - a > g && b - x > g && !orilla) || TRAMA[t | (x & 3)] < 8) px[f + x] = mez32(px[f + x], c, k);
+  }
 }
-function charco(x, y, an, al) { const { W, px } = M, a = an / 2, b = al / 2; for (let j = Math.max(0, Math.round(y - b)); j < Math.min(M.H, y + b); j += 1) { const q = 1 - ((j + 0.5 - y) / b) ** 2; if (q <= 0) continue; const d = a * Math.sqrt(q), x1 = Math.min(W, Math.round(x + d)), t = (j & 3) << 2; for (let i = Math.max(0, Math.round(x - d)), f = j * W; i < x1; i += 1) if (Math.abs(i - x) < a * 0.88 || TRAMA[t | (i & 3)] < 8) px[f + i] = mez32(px[f + i], 0xff1c0a10, 19); } } // sombra redonda cuando da vueltas
+// La sombra de un auto sale del mismo dibujo (forja.js dice dónde pisa), así cada rueda queda sobre la suya en cualquier giro. parte: 0 = la de todo el auto · 1 = el apoyo de cada rueda
+export function sombra(s, x, y, w, h, esp = false, parte = 0, yMax = M.H, c = undefined) {
+  if (!s.huella) return; const e = h / s.h, ex = w / s.w, X = esp ? (u) => x + w - u * ex : (u) => x + u * ex; if (!parte) mancha(s.huella[0], X, y, e, 17, yMax, c); else if (w > 24) for (let i = 1; i < s.huella.length; i += 1) mancha(s.huella[i], X, y, e, 25, yMax, c);
+}
 export function faros(s) { // dónde quedan las luces traseras y los escapes en un sprite (se busca una vez)
   if (s.lz) return s.lz; const l = [0, 0, 0], r = [0, 0, 0], e = []; for (let y = 0, i = 0; y < s.h; y += 1) for (let x = 0; x < s.w; x += 1, i += 1) { const c = s.d[i]; if (c === 30 || c === 31) { const q = x < s.ax ? l : r; q[0] += x; q[1] += y; q[2] += 1; } else if (c === 43) { const k = e.find((v) => Math.abs(v[0] / v[2] - x) < s.w * 0.035 + 1); if (k) { k[0] += x; k[1] += y; k[2] += 1; } else e.push([x, y, 1]); } }
   s.lz = { l: [l, r].filter((q) => q[2]).map((q) => [q[0] / q[2], q[1] / q[2]]), e: e.map((q) => [q[0] / q[2], q[1] / q[2]]) }; if (!s.lz.e.length) s.lz.e = [[s.ax, s.h * 0.86]]; return s.lz;
@@ -76,17 +83,18 @@ function flama(x, y, an, t, semilla, tipo = 0) { // fuego del nitro: sale del es
   luz(x, y + g, g * 5, C4, 0.7 * f); for (let k = 4; k >= 0; k -= 1) { const u = k / 4, r = g * (0.8 + u * 0.9) * (0.85 + 0.3 * Math.sin(t * 2.3 + k * 2 + semilla)), yy = y + g * 0.6 + u * g * 3.2 * f; bolaT(x + Math.sin(t * 1.1 + k * 1.7 + semilla) * u * g * 0.7, yy, r * (1.1 - u * 0.45), k === 4 ? C3 : k >= 2 ? C2 : C1, 15 - u * 5); } bolaT(x, y + g * 0.5, g * 0.75, C0, 18);
 }
 export const flamaEn = flama;
-// c: { z (distancia a la cámara), lat, id, c (pintura), giro (grados extra), freno, nitro, mio, trompo (grados o null), salto }
+// c: { z (distancia a la cámara), lat, id, c (pintura), giro (grados extra), freno, nitro, mio, trompo (grados o null), salto, fase (cuánto han girado las ruedas) }
 function pintaAuto(c, t) {
   const q = proyectar(c.lat, c.z); if (!q) return; const { x, y, p, tapa } = q, S = M.S; const an = c.mio ? B.anchoMio(c.id) * (c.zoom || 1) : 480 * p; if (x + an * 1.6 < 0 || x - an * 1.6 > M.W || y - an > tapa) return;
   const n = Math.min(15, Math.round(nieblaEn(c.z) * 15)), noche = A.H.noche;
-  if (an < 4) { const g = Math.max(1, Math.round(an)); M.rect(x - g / 2, y - g * 0.7, g, Math.max(1, g * 0.7), palAuto(c.c, false, n, 0, 0, 0, t)[4]); if (noche > 0.3) { M.punto(x - g / 2, y - g * 0.5, ROJA); M.punto(x + g / 2, y - g * 0.5, ROJA); } return; }
+  if (an < 4) { const g = Math.max(1, Math.round(an)); M.rect(x - g / 2, y - g * 0.7, g, Math.max(1, g * 0.7), palAuto(c.c, false, n, 0, 0, t)[4]); if (noche > 0.3) { M.punto(x - g / 2, y - g * 0.5, ROJA); M.punto(x + g / 2, y - g * 0.5, ROJA); } return; }
   const rumbo = Math.atan(q.rumbo / 8), lado = Math.atan((x - M.W / 2) / p / (c.z * 8)) * (0.56 + 0.44 * suave((c.z - 160) / 600)), giro = (c.mio ? rumbo * 0.72 - lado * 0.4 : rumbo - lado) * 57.3 + (c.giro || 0); let s, e = 1, esp = false;
   if (c.trompo !== undefined && c.trompo !== null) s = B.vuelta(c.id, c.trompo + giro, B.anchoMio(c.id)); if (s) e = c.zoom || 1; if (!s) { if (c.mio) { s = B.mio(c.id, giro); e = c.zoom || 1; } else { const r = B.auto(c.id, giro, an); s = r.s; e = r.e; esp = r.espejo; } }
-  const w = s.w * e, h = s.h * e, ax = esp ? w - s.ax * e : s.ax * e, xx = Math.round(x - ax), yy = Math.round(y - s.ay * e - (c.salto || 0) * p), llanta = c.vel > 1 ? Math.floor(t / 2) & 1 : 0, cerca = Math.round(noche * luzEn(V.T, V.cam + c.z) * 4);
-  if (c.trompo !== undefined && c.trompo !== null) charco(x + (w / 2 - s.ax * e), y - an * 0.03, w * 0.94, an * 0.3); else sombra(c);
-  if (c.brillo) { luz(x, y - an * 0.02, an * 0.92, c.brillo, 0.4 + 0.4 * noche, tapa); luz(x, y + an * 0.05, an * 0.6, c.brillo, 0.5, tapa); } // neón bajo el auto
-  pinta(s, xx, yy, w, h, palAuto(c.c, c.freno, n, llanta, cerca, c.rin || 0, t, c.cal), tapa, esp);
+  const w = s.w * e, h = s.h * e, ax = esp ? w - s.ax * e : s.ax * e, xx = Math.round(x - ax), yy = Math.round(y - s.ay * e - (c.salto || 0) * p), salto = Math.round((c.salto || 0) * p), cerca = Math.round(noche * luzEn(V.T, V.cam + c.z) * 4);
+  sombra(s, xx, yy + salto, w, h, esp, 0, tapa);
+  if (c.brillo) { luz(x, y - an * 0.16, an * 0.92, c.brillo, 0.4 + 0.4 * noche, tapa); luz(x, y - an * 0.14, an * 0.6, c.brillo, 0.5, tapa); } // neón bajo el auto
+  sombra(s, xx, yy + salto, w, h, esp, 1, tapa); // el apoyo de las ruedas va sobre esa luz
+  pinta(s, xx, yy, w, h, rodar(palAuto(c.c, c.freno, n, cerca, c.rin || 0, t, c.cal), c.fase === undefined ? (c.vel > 1 ? t * 1.7 : 0) : c.fase), tapa, esp);
   const L = faros(s), k = (u) => (esp ? xx + w - 1 - u * e : xx + u * e);
   if ((noche > 0.25 || c.freno) && an > 7) for (const [lx, ly] of L.l) luz(k(lx), yy + ly * e, Math.max(3, an * (c.freno ? 0.24 : 0.16)), ROJA, (c.freno ? 0.85 : 0.5) * (0.35 + 0.65 * noche) * (1 - n / 18), tapa);
   if (c.nitro) L.e.forEach(([lx, ly], i) => { if (an > 26) flama(k(lx), yy + ly * e, an * (L.e.length > 2 ? 0.8 : 1.1), t, i * 2.1 + c.z, c.flama || 0); else luz(k(lx), yy + ly * e, Math.max(3, an * 0.3), rgb(80, 180, 255), 1, tapa); });

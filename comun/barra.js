@@ -1,9 +1,10 @@
-// Barra de arriba, igual en todo Genesis: la G, tus monedas, tu moneda dorada, tu nivel y tu nombre.
+// Barra de arriba, igual en todo Génesis: la G, tus monedas, tu moneda dorada, tu nivel y tu nombre.
 // Se dibuja al instante con lo último que se vio y luego se pone al día con la cuenta.
 import { bolsa, dorada, cuenta, guardado, esNinos, monedasDeCuenta } from './genesis.js';
 import { leer } from './progreso-cliente.js';
 import { etiquetaDe } from './progreso.js';
 import { pantallaNivel, fraccionesDe } from './avisos.js';
+import { ponerCampana } from './campana.js';
 export { fraccionesDe };
 
 const CLAVE = 'genesis.barra';
@@ -11,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 
 function pintar(d) {
   if (!$('hud-monedas')) return;
-  $('hud-monedas').textContent = d.monedas;
+  $('hud-monedas').textContent = typeof d.monedas === 'number' ? d.monedas.toLocaleString('es-MX') : d.monedas;
   $('hud-doradas').textContent = d.doradas;
   $('hud-dorada').classList.toggle('usada', !d.doradas);
   $('hud-nivel').textContent = `Nv ${Math.max(1, d.nivel || 1)}`;
@@ -37,6 +38,7 @@ export function actualizarBarra(cambios, xp = null) {
 }
 
 export async function refrescarBarra() {
+  ponerCampana();
   const nombre = nombreActual();
   if ((guardado.leer(CLAVE, {}) || {}).nombre !== nombre) { const v = guardado.leer(CLAVE, {}); guardado.escribir(CLAVE, { ...v, nombre, nivel: 0, titulo: null, elite: null }); }
   const [m, p] = await Promise.all([monedasDeCuenta(), leer().catch(() => null)]);
@@ -49,4 +51,5 @@ export async function refrescarBarra() {
 
 if (typeof window !== 'undefined') window.addEventListener('genesis:nivel', (ev) => { const x = ev.detail || {}; actualizarBarra({ nivel: typeof x === 'number' ? x : x.nivel }, x.xp || null); });
 actualizarBarra({});
+ponerCampana();
 refrescarBarra();

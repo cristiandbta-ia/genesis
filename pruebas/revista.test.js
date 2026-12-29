@@ -34,7 +34,7 @@ assert.equal(new Set(ARTICULOS.map((a) => a.slug)).size, ARTICULOS.length, 'slug
 const portada = await pedir('portada');
 assert.equal(portada.estado, 200); assert.ok(portada.tipo.startsWith('text/html'));
 for (const a of ARTICULOS) assert.ok(portada.cuerpo.includes(`/revista/${a.seccion}/${a.slug}`), `portada sin ${a.slug}`);
-assert.ok(portada.cuerpo.includes('rv-anuncio') && (portada.cuerpo.match(/class="rv-banner"/g) || []).length === 4, 'portada sin 4 banners o sin patrocinio');
+assert.ok(portada.cuerpo.includes('rv-anuncio') && (portada.cuerpo.match(/class="rv-banner[" ]/g) || []).length === 4, 'portada sin 4 banners o sin patrocinio');
 for (const s of SECCIONES) {
   const p = await pedir(s.id); assert.equal(p.estado, 200, s.id);
 }
@@ -63,7 +63,7 @@ assert.equal((await pedir('nada/de/nada')).estado, 404);
 const red = await pedir('_redaccion'); assert.equal(red.estado, 200); assert.equal(red.json.conCuenta, false); assert.ok(red.json.formatos.resenas.length);
 console.log('Revista: ok', ARTICULOS.length, 'artículos,', SECCIONES.length, 'secciones');
 
-// Juegos externos: solo enlaces a YouTube; «Jugar ahora» solo para juegos de Genesis.
+// Juegos externos: solo enlaces a YouTube; «Jugar ahora» solo para juegos de Génesis.
 {
   const { enlaceYouTube } = await import('../api/_lib/revista/texto.js');
   assert.equal(enlaceYouTube('https://store.steampowered.com/app/1'), '');

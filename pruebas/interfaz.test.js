@@ -28,7 +28,7 @@ function pagina(ruta, html) {
   vc.on('error', (e) => errores.push(`${ruta}: ${e}`));
   const dom = new JSDOM(html, { url: `https://genesis.prueba${ruta}`, runScripts: 'outside-only', virtualConsole: vc });
   const w = dom.window; w.scrollTo = () => {};
-  const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (t[k] = () => ({ addColorStop() {} }))), set: (t, k, v) => { t[k] = v; return true; } });
+  const ctx = new Proxy({ createImageData: (a, b) => ({ width: a, height: b, data: new Uint8ClampedArray(a * b * 4) }) }, { get: (t, k) => (k in t ? t[k] : (t[k] = () => ({ addColorStop() {} }))), set: (t, k, v) => { t[k] = v; return true; } });
   w.HTMLCanvasElement.prototype.getContext = () => ctx;
   w.requestAnimationFrame = (f) => { cuadros.push(f); return cuadros.length; };
   w.addEventListener('error', (ev) => errores.push(`${ruta}: ${ev.message}`));
@@ -240,8 +240,10 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   await import(`${new URL('comun/barra.js', raiz)}?c=${carga += 1}`); await espera(); await espera();
   if (!d.querySelector('header .marca-g') || !/^\d+$/.test(d.getElementById('hud-monedas').textContent) || !/^[01]$/.test(d.getElementById('hud-doradas').textContent) || !/^Nv \d+$/.test(d.getElementById('hud-nivel').textContent) || d.getElementById('hud-nombre').textContent !== 'Invitado') throw new Error('barra de arriba incompleta: ' + d.querySelector('header').textContent);
   if (d.querySelectorAll('#maquinas a.maquina').length !== JUEGOS.length) throw new Error('faltan máquinas en el salón');
-  if (d.querySelectorAll('#reto-maquinas a[href*="modo=reto"]').length !== RANKEABLES.length) throw new Error('la moneda dorada no deja elegir máquina');
-  const enSalon = (tipo) => MULTI.filter((x) => x.tipo === tipo && !x.prueba).length; // los juegos en pausa o de prueba no salen
+  { const r = [...d.querySelectorAll('#reto-maquinas input[type=radio]')]; const boton = d.getElementById('reto-jugar'); const ultimo = r[r.length - 1];
+    if (r.length !== RANKEABLES.length || r.filter((x) => x.checked).length !== 1 || boton.classList.contains('oculto')) throw new Error('la moneda dorada no deja elegir máquina');
+    ultimo.checked = true; ultimo.dispatchEvent(new w.Event('change')); if (boton.getAttribute('href') !== `/juegos/${ultimo.value}/?modo=reto` || !/^Competir en /.test(boton.textContent)) throw new Error('el botón de la moneda dorada no lleva a la máquina elegida'); }
+  const enSalon = (tipo) => MULTI.filter((x) => x.tipo === tipo && !x.prueba && !x.pronto).length; // los juegos en pausa o de prueba no salen
   if (d.querySelectorAll('#equipo a.maquina').length !== enSalon('equipo') || d.querySelectorAll('#duelos a.maquina').length !== enSalon('duelo')) throw new Error('faltan juegos en línea en el salón');
   for (const p of ['genesis', 'tabla', 'repeticiones', 'mercado', 'perfil', 'salon']) {
     w.location.hash = `#${p}`; await new Promise((r) => setTimeout(r, 5)); await espera();
@@ -252,6 +254,16 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   if (d.querySelector('nav.menu a[data-pestana="perfil"]') || d.querySelectorAll('nav.menu a').length !== 4) throw new Error('el menú de abajo debe tener 4 íconos, sin Perfil');
   if (d.querySelector('header .marca-g').getAttribute('href') !== '/#genesis' || d.getElementById('hud-nombre').getAttribute('href') !== '/#perfil') throw new Error('la G o el nombre no llevan a donde deben');
   if (d.querySelectorAll('#genesis .mapa-lista li').length < 14 || !d.querySelector('#genesis a[href="#reportar"]') || d.querySelectorAll('#reporte-juego option').length < 12 || /títulos/i.test(d.getElementById('genesis').textContent) || !/Galactica/.test(d.getElementById('mapa-equipo').textContent)) throw new Error('el mapa de la G está incompleto');
+  // Portada de la G: seis áreas, una abierta a la vez, cifras del catálogo y paleta propia solo ahí.
+  { const areas = [...d.querySelectorAll('#areas .area')]; const abiertos = () => [...d.querySelectorAll('#areas .area-panel')].filter((x) => !x.hidden).map((x) => x.id).join();
+    if (areas.length !== 6 || abiertos() || areas.some((b) => !b.querySelector('svg rect') || !d.getElementById(b.getAttribute('aria-controls')).querySelector('a'))) throw new Error('la portada no trae sus seis áreas cerradas');
+    areas[0].click(); areas[3].click(); if (abiertos() !== 'area-comercializar' || areas[0].getAttribute('aria-expanded') !== 'false') throw new Error('la portada debe abrir un área a la vez: ' + abiertos());
+    areas[3].click(); if (abiertos()) throw new Error('tocar de nuevo un área la cierra');
+    if (Number(d.getElementById('portada-juegos').textContent) !== JUEGOS.length + MULTI.filter((x) => !x.prueba && !x.pronto).length || !(Number(d.getElementById('portada-logros').textContent) > 100)) throw new Error('cifras de la portada');
+    const paleta = () => d.documentElement.classList.contains('en-portada');
+    if (paleta()) throw new Error('la paleta de la portada se quedó en el Salón');
+    w.location.hash = '#genesis'; await new Promise((r) => setTimeout(r, 5)); if (!paleta()) throw new Error('la portada no puso su paleta');
+    w.location.hash = '#salon-equipo'; await new Promise((r) => setTimeout(r, 5)); if (paleta() || vis().join() !== 'salon') throw new Error('la portada no lleva a esa parte del Salón'); }
   w.location.hash = '#perfil-libros'; await new Promise((r) => setTimeout(r, 5)); await espera();
   if (vis().join() !== 'perfil' || d.getElementById('s-libros').classList.contains('oculto')) throw new Error('el mapa no abre Perfil › Libros');
   w.location.hash = '#salon'; await new Promise((r) => setTimeout(r, 5)); await espera();
@@ -267,6 +279,28 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   d.querySelectorAll('#tabla-modos .chip')[3].click(); await espera(); await espera(); await espera();
   if (!/TU MEJOR PUNTAJE/.test(d.getElementById('tabla-titulo').textContent) || !d.getElementById('tabla-chips').classList.contains('oculto')) throw new Error('la sección personal no se abrió');
   d.querySelectorAll('#tabla-modos .chip')[0].click(); await espera();
+  // Los nombres abren el perfil; una cuenta sin «u» se ve igual, sin enlace. Y al volver, la tabla queda donde estaba.
+  { const real = api['/api/tabla']; const filas = ['Ana', 'Leo', 'Caro', 'Dani', 'Eli'].map((n, i) => ({ nombre_visible: n, puntos: 900 - i, version: 9, creado: '2026-12-26', ...(n === 'Leo' || n === 'Eli' ? {} : { u: `cuenta-${n}` }) }));
+    api['/api/tabla'] = async (q, r) => r.status(200).json({ activa: true, tipo: q.query.tipo, juego: q.query.juego, filas });
+    d.querySelectorAll('#tabla-modos .chip')[1].click(); d.querySelectorAll('#tabla-chips .chip')[1].click(); await espera(); await espera(); await espera();
+    const enlaces = [...d.querySelectorAll('#tabla-lista a.abre-perfil')];
+    if (enlaces.map((a) => `${a.querySelector('strong').textContent}:${a.getAttribute('href')}`).join() !== 'Ana:/jugador/?u=cuenta-Ana,Caro:/jugador/?u=cuenta-Caro,Dani:/jugador/?u=cuenta-Dani') throw new Error('los nombres de la Gran Tabla no abren su perfil: ' + enlaces.length);
+    if (d.querySelectorAll('#tabla-lista .podio-quien').length !== 3 || d.querySelectorAll('#tabla-lista .rank-jugador').length !== 2) throw new Error('una fila sin enlace perdió su nombre');
+    enlaces[0].click(); d.querySelectorAll('#tabla-modos .chip')[0].click(); d.querySelectorAll('#tabla-chips .chip')[0].click(); await espera(); await espera();
+    w.location.hash = '#salon'; await new Promise((r) => setTimeout(r, 5)); w.location.hash = '#tabla'; await new Promise((r) => setTimeout(r, 5)); await espera(); await espera();
+    if (!d.querySelectorAll('#tabla-modos .chip')[1].classList.contains('activo') || !d.querySelectorAll('#tabla-chips .chip')[1].classList.contains('activo')) throw new Error('al volver de un perfil, la Gran Tabla no quedó donde estaba');
+    // Lista completa: 50 renglones con su cambio y, si hay más, hasta el 100. En el resumen, podio y hasta el 10.
+    const muchas = Array.from({ length: 100 }, (_, i) => ({ nombre_visible: `J${i + 1}`, puntos: 900 - i, version: 9, cambio: [3, -1, 0, 'nuevo'][i % 4] }));
+    api['/api/tabla'] = async (q, r) => r.status(200).json({ activa: true, tipo: q.query.tipo, juego: q.query.juego, desde: 'dias', filas: muchas });
+    d.querySelectorAll('#tabla-modos .chip')[0].click(); d.querySelectorAll('#tabla-chips .chip')[3].click(); await espera(); await espera(); await espera();
+    const cuenta = () => `${d.querySelectorAll('#tabla-lista .podio-lugar').length}+${d.querySelectorAll('#tabla-lista .rank-fila').length}`;
+    const tocar = (texto) => { const b = [...d.querySelectorAll('.tabla-botones button')].find((x) => x.textContent === texto); if (!b) throw new Error(`falta el botón «${texto}»`); b.click(); };
+    if (cuenta() !== '3+7') throw new Error('resumen de la Gran Tabla: ' + cuenta());
+    tocar('Ver lista completa'); if (cuenta() !== '0+50') throw new Error('lista completa: ' + cuenta());
+    if ([...d.querySelectorAll('#tabla-lista .cambio')].slice(0, 4).map((x) => x.textContent).join() !== '▲3Subió 3 lugares,▼1Bajó 1 lugar,=Sigue igual,NuevoNuevo en la tabla') throw new Error('la lista no dice quién subió o bajó');
+    tocar('Ver hasta el 100'); if (cuenta() !== '0+100') throw new Error('hasta el 100: ' + cuenta());
+    tocar('Ver menos'); if (cuenta() !== '3+7') throw new Error('ver menos: ' + cuenta());
+    api['/api/tabla'] = real; d.querySelectorAll('#tabla-modos .chip')[0].click(); await espera(); }
   // Mercado: 4 partes y la Biblioteca pide cuenta para comprar.
   w.location.hash = '#mercado'; await new Promise((r) => setTimeout(r, 5)); await espera(); await espera();
   if ([...d.querySelectorAll('#mercado-subs .chip')].map((b) => b.textContent).join() !== 'Biblioteca,Tienda,Bazar,Juegos') throw new Error('mercado sin sus 4 partes');

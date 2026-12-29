@@ -1,11 +1,13 @@
-// Genesis · perfil público de un jugador (/jugador/?u=<id>; sin ?u= muestra el tuyo).
+// Génesis · perfil público de un jugador (/jugador/?u=<id>; sin ?u= muestra el tuyo).
 // Arriba lo básico: nombre, nivel, rol, título, frase, intereses y fans. Después sus mejores logros,
-// lo que vende, sus proyectos, sus publicaciones y quiénes lo siguen. Las cuentas de niño solo muestran su juego.
+// lo que vende, sus proyectos, sus amigos, fans y seguidos, y sus publicaciones. Las cuentas de niño solo muestran su juego.
 import { MAX_REDES } from './redes.js';
 import { cuenta } from './genesis.js';
 import { etiquetaDe, ROLES, PERSONAJES, INTERESES, etapaDe } from './progreso.js';
 import { COLOR_DIFICULTAD, medalla } from './progreso-cliente.js';
 import { tarjetaGamer } from './perfil-gamer.js';
+import { pintarAmigos } from './amigos.js';
+import { conIcono, ICONO_BANDERA, ICONO_SEGUIR, ICONO_SIGUIENDO } from './iconos-persona.js';
 import { reproductorMuestra } from './arte-venta.js';
 
 const $ = (id) => document.getElementById(id);
@@ -44,20 +46,37 @@ async function cargar() {
 
 function pintar(p) {
   const c = $('jugador'); c.textContent = '';
-  document.title = `${p.nombre} · Genesis`;
+  document.title = `${p.nombre} · Génesis`;
   const conCuenta = Boolean(cuenta.actual());
   // ---- Tarjeta gamer: avatar, nivel, fans, jugando ahora, más jugados, actividad y sobre mí ----
   const acciones = el('div', { className: 'acciones' }); const aviso = el('p', { className: 'sub', role: 'status' });
+  const amigos = el('div', { className: 'amigos-caja' });
   if (p.mio) acciones.append(botonEditar(p));
   else if (conCuenta) {
     if (!p.nino) {
-      const seguir = el('button', { type: 'button', className: p.sigo ? 'boton secundario' : 'boton', textContent: p.sigo ? 'Dejar de ser fan' : 'Hacerme fan' });
-      seguir.addEventListener('click', async () => { seguir.disabled = true; try { await api({ accion: 'seguir', id: p.id, seguir: !p.sigo }); await cargar(); } catch (err) { aviso.textContent = err.message; seguir.disabled = false; } });
+      // «Seguir» o, si ya sigues, «Siguiendo» (otro toque deja de seguir). Solo cambian el botón, las cifras y las listas.
+      const seguir = el('button', { type: 'button' });
+      const pintarSeguir = () => {
+        seguir.className = `boton con-icono${p.sigo ? ' secundario siguiendo' : ''}`;
+        conIcono(seguir, p.sigo ? ICONO_SIGUIENDO : ICONO_SEGUIR, p.sigo ? 'Siguiendo' : 'Seguir');
+        seguir.setAttribute('aria-label', p.sigo ? `Siguiendo a ${p.nombre}. Toca para dejar de seguir` : `Seguir a ${p.nombre}`);
+      };
+      pintarSeguir();
+      seguir.addEventListener('click', async () => {
+        seguir.disabled = true; aviso.textContent = '';
+        try {
+          await api({ accion: 'seguir', id: p.id, seguir: !p.sigo }); p.sigo = !p.sigo; pintarSeguir();
+          aviso.textContent = p.sigo ? '' : `Ya no sigues a ${p.nombre}.`;
+          const abierta = amigos.querySelector('.amigos'); await pintarAmigos(amigos, p.id, { lista: abierta && abierta.lista ? abierta.lista() : null });
+        } catch (err) { aviso.textContent = err.message; }
+        seguir.disabled = false;
+      });
       acciones.append(seguir);
     }
-    acciones.append(botonReportar(p, aviso));
-  } else acciones.append(el('a', { className: 'boton secundario', href: '/#perfil', textContent: 'Entra para hacerte fan' }));
+  } else if (!p.nino) acciones.append(conIcono(el('a', { className: 'boton secundario con-icono', href: '/#perfil' }), ICONO_SEGUIR, 'Entra para seguir'));
   c.append(tarjetaGamer(p, { acciones: el('div', {}, acciones, aviso), propio: p.mio }));
+  // ---- Amigos, fans, siguiendo y, en el tuyo, recientes ----
+  if (!p.nino) { c.append(amigos); pintarAmigos(amigos, p.id, { propio: p.mio }); }
   // ---- Arte y audio en venta (Pegaso y Nigromante) ----
   if (p.arte && (p.arte.obras.length || p.arte.vendidas)) {
     const lista = el('div', { className: 'arte-lista' }, ...p.arte.obras.map((o) => el('div', { className: 'arte-obra' },
@@ -86,12 +105,13 @@ function pintar(p) {
     const g = el('div', { className: 'coleccion' });
     for (const x of p.logros) {
       const d = el('div', { className: 'insignia alcanzada' }, medalla(x, true), el('strong', { textContent: x.nombre }), el('span', { className: 'logro', textContent: x.como }));
-      d.style.setProperty('--color', COLOR_DIFICULTAD[x.dificultad] || 'var(--a1)');
+      d.style.setProperty('--color', COLOR_DIFICULTAD[x.dificultad] || '#FF3DCB');
       g.append(d);
     }
     c.append(tarjeta('LOGROS DESTACADOS', g));
   }
-  if (p.nino) return;
+  const alFinal = () => { if (!p.mio && conCuenta) c.append(pieReportar(p)); }; // «Reportar conducta» cierra el perfil, lejos de «Seguir»
+  if (p.nino) { alFinal(); return; }
   // ---- En venta ----
   if (p.productos.length) c.append(tarjeta('EN VENTA', el('ul', { className: 'perfil-lista' }, ...p.productos.map((x) => el('li', {}, el('a', { href: x.enlace, textContent: x.nombre }), ` · ${TIPO_PRODUCTO[x.tipo]} · `, moneda(x.precio))))));
   if (p.proyectos.length) c.append(Object.assign(tarjeta('PROYECTOS EN LA INCUBADORA', el('ul', { className: 'perfil-lista' }, ...p.proyectos.map((x) => el('li', {}, el('a', { href: `/#incubadora-${x.id}`, textContent: x.titulo }), ` · ${ETAPAS_INC[x.etapa] || x.etapa}`)))), { id: 'proyectos' }));
@@ -115,8 +135,7 @@ function pintar(p) {
     pubs.append(caja);
   }
   c.append(pubs);
-  // ---- Fans ----
-  if (p.fansNombres.length) c.append(tarjeta('FANS', el('div', { className: 'perfil-intereses' }, ...p.fansNombres.map((f) => el('a', { className: 'chip', href: `/jugador/?u=${f.id}`, textContent: f.nombre }))), p.fans > p.fansNombres.length ? el('p', { className: 'sub', textContent: `y ${p.fans - p.fansNombres.length} más` }) : null));
+  alFinal();
 }
 
 // Editar tu frase y tus intereses (las cuentas de niño solo eligen intereses).
@@ -150,8 +169,9 @@ function botonEditar(p) {
 }
 
 // Reportar la conducta de este jugador: llega al equipo en Perfil › Equipo › Errores › Conducta.
-function botonReportar(p, aviso) {
-  const b = el('button', { type: 'button', className: 'boton secundario', textContent: 'Reportar conducta' });
+function pieReportar(p) {
+  const aviso = el('p', { className: 'sub', role: 'status' });
+  const b = conIcono(el('button', { type: 'button', className: 'perfil-reportar' }), ICONO_BANDERA, 'Reportar conducta');
   b.addEventListener('click', () => {
     if (document.querySelector('.perfil-reporte')) return;
     const texto = el('textarea', { maxLength: 600, rows: 3, placeholder: '¿Qué pasó? (mínimo 10 letras)', 'aria-label': 'Qué pasó' });
@@ -160,11 +180,11 @@ function botonReportar(p, aviso) {
       ev.preventDefault(); aviso.textContent = 'Enviando…';
       try { await api({ accion: 'reportar', juego: 'conducta', sobre: p.id, texto: texto.value }); f.remove(); aviso.textContent = 'Gracias. El equipo lo va a revisar.'; } catch (err) { aviso.textContent = err.message; }
     });
-    (b.parentElement || b).after(f);
+    b.after(f); aviso.textContent = '';
     if (f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
     texto.focus({ preventScroll: true });
   });
-  return b;
+  return el('div', { className: 'perfil-pie' }, b, aviso);
 }
 
 cargar();

@@ -332,7 +332,7 @@ button { border: 0; background: none; cursor: pointer; touch-action: manipulatio
 @media (min-height: 680px) and (orientation: landscape) { .cartas { flex: 0 1 25rem; margin: auto 0; } .aum { gap: .6rem; padding: 2rem 1.2rem 1.2rem; } .aum .cat { top: .6rem; left: .9rem; right: .9rem; font-size: .92rem; } .aum .cat em { font-size: .78rem; } .sello { width: 5.6rem; height: 5.6rem; } .sello svg { width: 3.7rem; height: 3.7rem; } .aum h2 { font-size: 1.9rem; } .aum p { font-size: 1.1rem; max-width: 18rem; } .aum .det { font-size: 1rem; } .tablero { max-width: 62rem; width: 100%; margin: 0 auto; } .frow { height: 3.6rem; } }
 @media (prefers-reduced-motion: reduce) { .aum, .nueva { animation-duration: .01s; animation-delay: 0s; } }
 
-/* ---------- dentro de Genesis: precio, monedas y regreso al Salón ---------- */
+/* ---------- dentro de Génesis: precio, monedas y regreso al Salón ---------- */
 .precio { display: inline-flex; align-items: center; gap: .28em; font-size: .92em; vertical-align: middle; } .precio[hidden] { display: none; }
 .btn > .precio { padding: .1em .5em .12em .3em; margin-right: -.35em; border-radius: 99px; background: rgba(17, 26, 44, .5); }
 .precio i { width: 1.05em; height: 1.05em; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #b9c3d6 0 38%, #eef2fa 40% 62%, #8f9bb3 64%); box-shadow: 0 0 0 .1em #111a2c; }

@@ -1,6 +1,6 @@
 // Persever Z · autos. Siete carrocerías propias modeladas por código (curvas a lo largo del auto) y forjadas como pixel art.
 // Números de color: 1-8 pintura · 9-12 franja · 13-18 vidrio · 19-23 negro · 24-27 metal · 29-31 luz roja · 32 ámbar · 34 blanca · 35-36 placa
-// 38-40 llanta · 41-42 rin · 43 escape · 46 sombra · 47-49 faro · 50-53 pintura iluminada por las luces · 45 contorno · 64 en adelante: colores fijos de los adornos (adornos.js).
+// 38-40 costado de la llanta · 41-42 rin · 128 en adelante: lo que gira de la rueda (ver llanta y rodar) · 43 escape · 46 sombra · 47-49 faro · 50-53 pintura iluminada por las luces · 45 contorno · 64 en adelante: colores fijos de los adornos (adornos.js).
 // Un modelo es la carrocería y, si lleva adornos que cambian su dibujo, «cuerpo~vinil.alerón.techo.calcomanía».
 import { curva, malla, forjar } from './forja.js';
 import { MATS_ADORNO, vinil, calca, ponerAleron, ponerTecho, coloresAdorno, matiz } from './adornos.js';
@@ -12,6 +12,24 @@ const MATS = [null,
   { i: 30, n: 1, tipo: 'luz', peso: 1.7 }, { i: 31, n: 1, tipo: 'luz', peso: 2 }, { i: 29, n: 1, tipo: 'luz', peso: 1.2 }, { i: 32, n: 1, tipo: 'luz', peso: 1.3 }, { i: 34, n: 1, tipo: 'luz', peso: 1.3 },
   { i: 35, n: 1, tipo: 'luz' }, { i: 36, n: 1, tipo: 'luz' }, { i: 38, n: 3, tipo: 'mate', trama: 0.3 }, { i: 41, n: 2, tipo: 'metal' }, { i: 43, n: 1, tipo: 'luz' }, { i: 46, n: 1, tipo: 'luz' },
   { i: 48, n: 1, tipo: 'luz', peso: 1.4 }, { i: 49, n: 1, tipo: 'luz', peso: 1.7 }, { i: 2, n: 1, tipo: 'luz', peso: 0.8 }, { i: 1, n: 4, tipo: 'pintura' }, { i: 22, n: 2, tipo: 'mate', trama: 0.2 }, { i: 16, n: 2, tipo: 'vidrio', trama: 0.3 }, ...MATS_ADORNO];
+// Ruedas que giran sin volver a forjar: el labrado y los rayos se dibujan en 6 pasos, cada uno con sus propios números de color, y rodar() los va corriendo en la paleta.
+const PASOS_R = 6, HU = MATS.length, RY = HU + PASOS_R; for (let k = 0; k < PASOS_R; k += 1) MATS.push({ i: 128 + k * 3, n: 3, tipo: 'mate', trama: 0.35 }); for (let k = 0; k < PASOS_R; k += 1) MATS.push({ i: 146 + k * 2, n: 2, tipo: 'metal', trama: 0.4 });
+export const VUELTA_R = PASOS_R * 3; // el labrado repite cada 6 pasos y los rayos, tres veces más separados, cada 18
+export function rodar(pal, fase) { // fase: cuántos pasos ha girado (crece hacia adelante)
+  const f = ((Math.floor(fase) % VUELTA_R) + VUELTA_R) % VUELTA_R, g = Math.floor(f / 3);
+  for (let k = 0; k < PASOS_R; k += 1) { const a = (k - f + VUELTA_R) % PASOS_R, b = (k - g + PASOS_R) % PASOS_R, de = a < 3 ? 160 : 163, ry = b < 3 ? 41 : 166; for (let q = 0; q < 3; q += 1) pal[128 + k * 3 + q] = pal[de + q]; pal[146 + k * 2] = pal[ry]; pal[147 + k * 2] = pal[ry + 1]; }
+  return pal;
+}
+// Una rueda completa: costado de adentro, piso labrado en flecha, hombro redondo, costado de afuera y el rin hundido, para que el hule siempre lo tape de canto.
+// lado: -1 izquierda, 1 derecha · x: cara de afuera · an: ancho · hondo: cuánto se mete el rin · tacos: dibujos del labrado en la vuelta (los rayos son la tercera parte)
+function llanta(M, lado, x, y, z, r, an, hondo, tacos, nseg) {
+  const h = an * 0.17, P = [[an, 0.3], [an, 0.9], [an - h, 1], [h, 1], [0, 0.9], [0, 0.7], [h * 0.5, 0.61], [hondo, 0.55], [hondo, 0.2], [hondo * 0.6, 0]], n = P.length - 1, vta = Math.PI * 2;
+  const taco = (a, q) => { const v = (a * tacos) / vta + Math.abs(q - 0.5) * 1.1; return HU + Math.floor((v - Math.floor(v)) * PASOS_R); };
+  M.superficie((a, t) => { const i = Math.min(n - 1, Math.floor(t)), u = t - i, d = P[i][0] + (P[i + 1][0] - P[i][0]) * u, k = (P[i][1] + (P[i + 1][1] - P[i][1]) * u) * r; return [lado * (x - d), y + Math.cos(a) * k, z + Math.sin(a) * k]; }, nseg, n, (a, t) => {
+    if (t < 1) return N; if (t < 2) return taco(a, 0); if (t < 3) return Math.abs(t - 2.5) < 0.035 ? N : taco(a, t - 2); if (t < 4) return taco(a, 1);
+    if (t < 6) return LL; if (t < 7) return t < 6.6 ? RI : SO; if (t > 8.2) return RI; const v = (a * tacos) / 3 / vta; return RY + Math.floor((v - Math.floor(v)) * PASOS_R);
+  }, [0, vta, 0, n], lado < 0);
+}
 
 const lin = (p) => (t) => { if (t <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i += 1) if (t <= p[i][0]) return p[i - 1][1] + ((p[i][1] - p[i - 1][1]) * (t - p[i - 1][0])) / (p[i][0] - p[i - 1][0]); return p[p.length - 1][1]; };
 const placa = (x, y, w = 0.25, h = 0.065, y0 = 0.465) => (x < w && Math.abs(y - y0) < h ? (Math.abs(y - y0) < h * 0.45 && x < w * 0.8 && Math.floor((x + 0.02) * 26) % 3 !== 2 ? PT : PL) : 0);
@@ -162,8 +180,11 @@ function mallaAuto(modelo) {
     if (fr && w > 1 - fr * 0.9 && w < 0.96) return FR; return w > 0.5 ? pinta(2, z, (1 - w) * 2 * t * s) : P;
   }, [za, zd, 0, 1], s > 0);
   // llantas, escapes, alerón, espejos
-  if (d.monster) for (const e of ejes) for (const s of [-1, 1]) { const x = c.aM(e) + 0.2; M.rueda(s * (x - 0.5), s * x, yl, e, rl, (a, q) => ((Math.floor(a * 6.4 + (q > 0.5 ? 0.5 : 0)) % 2) === 0 ? LL : N), (k, a) => (k > 0.6 ? (k > 0.9 && Math.floor(a * 6.4) % 2 ? N : LL) : k > 0.5 ? RI : Math.abs(((a * 6) / (Math.PI * 2)) % 1 - 0.5) < 0.22 || k < 0.18 ? RI : SO), s, 20); M.superficie((k, a) => [s * (x - 0.5), yl + Math.cos(a) * rl * k, e + Math.sin(a) * rl * k], 2, 18, (k) => (k > 0.62 ? LL : N), [0, 1, 0, Math.PI * 2], s > 0); }
-  else for (const e of ejes) for (const s of [-1, 1]) { const x = c.aM(e) - 0.005; M.rueda(s * (x - 0.3), s * x, rl, e, rl, (a) => (Math.floor(a * 7) % 2 ? LL : N), (k, a) => (k > 0.68 ? LL : k > 0.6 ? RI : Math.abs(((a * 5) / (Math.PI * 2)) % 1 - 0.5) < 0.2 || k < 0.16 ? RI : SO), s, 16); }
+  // ruedas (y los ejes de la monster): se quedan parejas en el piso aunque la carrocería se ladee. pisa: dónde toca cada una, para su sombra
+  const fijo = M.m.length, anR = d.monster ? 0.5 : 0.3, xR = (e) => c.aM(e) + (d.monster ? 0.2 : 0.035); M.pisa = []; M.eje = ejes[0];
+  for (const e of ejes) for (const s of [-1, 1]) { const x = xR(e); llanta(M, s, x, yl, e, rl, anR, d.monster ? 0.115 : 0.04, d.monster ? 18 : 15, d.monster ? 20 : 16); M.pisa.push([s * (x - anR / 2), e, anR / 2, rl]); }
+  if (d.monster) for (const e of ejes) M.caja(-0.75, 0.75, yl - 0.07, yl + 0.07, e - 0.08, e + 0.08, N);
+  M.firme = [fijo * 3, M.m.length * 3];
   for (const [x, y, r] of d.escapes) { const z = zr(y) - 0.05; M.superficie((a, k) => [x + Math.cos(a) * r, y + Math.sin(a) * r, z + k * 0.16], 12, 1, MT, [0, Math.PI * 2, 0, 1]); M.superficie((k, a) => [x + Math.cos(a) * r * k, y + Math.sin(a) * r * k, z], 1, 12, (k) => (k > 0.7 ? MT : ES), [0, 1, 0, Math.PI * 2]); }
   const serie = ale === 0; if (d.aleron && serie) { const q = d.aleron; M.caja(-q.a, q.a, q.y - q.e, q.y + q.e, q.z - q.c / 2, q.z + q.c / 2, P, { atras: P, abajo: N }); for (const s of [-1, 1]) { M.caja(s * q.a - 0.02, s * q.a + 0.02, q.y - q.e * 3.2, q.y + q.e * 2, q.z - q.c * 0.6, q.z + q.c * 0.6, P); if (q.aletas) { for (const l of [-1, 1]) M.tri([s * (q.x + l * 0.02), c.yC(q.z) - 0.1, q.z - 0.16], [s * (q.x + l * 0.02), q.y, q.z - 0.12], [s * (q.x + l * 0.02), c.yC(q.z) - 0.06, q.z + 0.95], P, [s * l, 0, 0], [s * l, 0, 0], [s * l, 0, 0]); } else M.caja(s * q.x - 0.025, s * q.x + 0.025, c.yC(q.z) - 0.05, q.y, q.z - 0.05, q.z + 0.07, N); } }
   if (d.cola && serie) M.superficie((u, w) => [u * 0.7 * (1 - 0.1 * w), 0.9 + w * 0.09, -1.93 + (1 - w) * 0.2 + 0.1 * Math.abs(u) ** 3], 12, 2, P, [-1, 1, 0, 1], true);
@@ -171,7 +192,7 @@ function mallaAuto(modelo) {
   if (d.barra) for (const s of [-1, 1]) { M.caja(s * 0.62 - 0.03, s * 0.62 + 0.03, 1.1, 1.62, -0.95, -0.88, MT); } if (d.barra) M.caja(-0.65, 0.65, 1.56, 1.63, -0.95, -0.88, MT);
   for (const s of [-1, 1]) { const y = c.yH(0.72) + (d.espejo === undefined ? 0.12 : d.espejo), x = c.aH(0.72); M.caja(Math.min(s * x, s * (x + 0.17)), Math.max(s * x, s * (x + 0.17)), y, y + 0.115, 0.66, 0.78, P, { atras: V }); }
   if (d.monster) { // ejes, amortiguadores, jaula con faros y colmillos
-    for (const e of ejes) { M.caja(-0.75, 0.75, yl - 0.07, yl + 0.07, e - 0.08, e + 0.08, N); for (const s of [-1, 1]) for (const k of [-0.16, 0.16]) M.caja(s * 0.52 - 0.05, s * 0.52 + 0.05, yl, 0.62, e + k - 0.045, e + k + 0.045, k > 0 ? MT : FR); }
+    for (const e of ejes) { for (const s of [-1, 1]) for (const k of [-0.16, 0.16]) M.caja(s * 0.52 - 0.05, s * 0.52 + 0.05, yl, 0.62, e + k - 0.045, e + k + 0.045, k > 0 ? MT : FR); }
     M.caja(-0.42, 0.42, 0.24, 0.42, -1.5, 1.5, N); for (const s of [-1, 1]) { M.caja(s * 0.6 - 0.035, s * 0.6 + 0.035, 1.02, 1.74, -0.98, -0.9, MT); M.caja(s * 0.6 - 0.03, s * 0.6 + 0.03, 0.98, 1.06, -1.9, -0.9, MT); } M.caja(-0.64, 0.64, 1.7, 1.78, -0.98, -0.9, MT);
     for (const x of [-0.42, -0.14, 0.14, 0.42]) M.caja(x - 0.1, x + 0.1, 1.79, 1.93, -0.98, -0.86, MT, { frente: FN, atras: N });
     for (const s of [-1, 1]) M.superficie((q, a) => { const r = 0.1 * (1 - q * 0.86), z = 2.02 + Math.sin(q * 1.9) * 0.58, y = 0.5 - 0.14 * Math.sin(q * 3) + q * q * 0.66, x = s * (0.47 + 0.13 * Math.sin(q * 3)); return [x + Math.cos(a) * r, y + Math.sin(a) * r, z]; }, 8, 6, BL, [0, 1, 0, Math.PI * 2]);
@@ -202,7 +223,7 @@ export function tamanoCerca(a) { let i = 0; while (i < TAMANOS.length - 1 && TAM
 export function spriteAuto(id, giro, ancho, { cabeceo = 13, alabeo = 0, exacto = false } = {}) {
   const t = exacto ? Math.round(ancho) : tamanoCerca(ancho), paso = t < 14 ? 15 : t < 40 ? 7.5 : t < 90 ? 5 : 3.75, g = Math.round(giro / paso) * paso, al = t < 60 ? 0 : Math.round(alabeo), k = `${id}|${g}|${t}|${cabeceo}|${al}`;
   let s = CACHE.get(k); if (s) return s;
-  const M = mallaAuto(id); s = forjar(M, { giro: (g * Math.PI) / 180, cabeceo: (cabeceo * Math.PI) / 180, alabeo: (al * Math.PI) / 180, ancho: t, ref: 1.96, dist: 8.5, yc: 0.55, materiales: MATS, contorno: t > 26 ? 1 : 0, tinta: 45, zApoyo: -1.3 });
+  const M = mallaAuto(id); s = forjar(M, { giro: (g * Math.PI) / 180, cabeceo: (cabeceo * Math.PI) / 180, alabeo: (al * Math.PI) / 180, ancho: t, ref: 1.96, dist: 8.5, yc: 0.55, materiales: MATS, contorno: t > 26 ? 1 : 0, tinta: 45, zApoyo: M.eje });
   resplandor(s, t * 0.055); s.ref = t; CACHE.set(k, s); return s;
 }
 export const vaciarAutos = () => CACHE.clear();
@@ -228,7 +249,7 @@ export const PINTURAS = [[24, 196, 214], [255, 186, 20], [236, 32, 110], [226, 3
 export const PINTURAS2 = [[250, 250, 255], [30, 24, 52], [250, 250, 255], [255, 220, 90], [60, 240, 230], [230, 40, 60], [30, 24, 52], [250, 250, 255], [255, 255, 255], [90, 30, 110], [255, 90, 60], [30, 40, 90], [220, 40, 60], [255, 210, 120],
   [36, 22, 40], [40, 18, 84], [250, 250, 255], [255, 220, 110], [255, 60, 190], [226, 34, 60], [30, 240, 200], [40, 20, 30], [120, 250, 255], [255, 255, 255]];
 // Paleta de un auto. amb: luz del ambiente [r, g, b] (1 = día), noche 0 a 1, freno: luces encendidas, niebla: color y cantidad (0 a 32)
-export function paletaAuto(color, color2, { amb = [1, 1, 1], freno = false, luces = 0.6, niebla = 0, tinte = 0, giroLlanta = 0, rin = 0, t = 0, cal = 0 } = {}, sal = new Uint32Array(128)) {
+export function paletaAuto(color, color2, { amb = [1, 1, 1], freno = false, luces = 0.6, niebla = 0, tinte = 0, giroLlanta = 0, rin = 0, t = 0, cal = 0 } = {}, sal = new Uint32Array(192)) {
   const pon = (i, c, em = false) => { const v = em ? rgb(c[0], c[1], c[2]) : rgb(c[0] * amb[0], c[1] * amb[1], c[2] * amb[2]); sal[i] = tinte ? mez32(v, niebla, em ? tinte >> 1 : tinte) : v; };
   const r = color.vivo ? color.vivo(t) : color.r8 || (color.r8 = rampa(color)), r2 = color2.r4 || (color2.r4 = rampa(color2, 4));
   for (let i = 0; i < 8; i += 1) pon(1 + i, r[i]); for (let i = 0; i < 4; i += 1) pon(9 + i, r2[i]);
@@ -236,8 +257,9 @@ export function paletaAuto(color, color2, { amb = [1, 1, 1], freno = false, luce
   [[14, 10, 24], [26, 20, 40], [42, 34, 60], [66, 56, 88], [98, 88, 124]].forEach((c, i) => pon(19 + i, c)); [[52, 48, 76], [112, 108, 142], [178, 178, 206], [246, 246, 255]].forEach((c, i) => pon(24 + i, c));
   const f = freno ? 1 : luces; pon(29, [110 + 60 * f, 14, 30], true); pon(30, freno ? [255, 54, 62] : [170 + 70 * f, 18 + 18 * f, 40 + 10 * f], true); pon(31, freno ? [255, 236, 214] : [255, 96 + 70 * f, 96 + 50 * f], true);
   pon(32, [255, 150, 40], true); pon(34, freno ? [255, 255, 250] : [214, 214, 230], true); pon(35, [214, 214, 226]); pon(36, [52, 48, 96]);
-  const g = giroLlanta & 1; pon(38, g ? [30, 26, 40] : [20, 17, 30]); pon(39, g ? [22, 19, 32] : [38, 34, 50]); pon(40, [54, 48, 68]); coloresAdorno(pon, rin, t, cal, r);
+  pon(38, [20, 17, 28]); pon(39, [34, 30, 44]); pon(40, [52, 47, 64]); coloresAdorno(pon, rin, t, cal, r); // labrado: tacos claros y surcos; entre los rayos, el fondo del rin
+  [[46, 42, 58], [74, 68, 90], [108, 100, 128], [14, 11, 22], [22, 18, 32], [36, 31, 48], [16, 12, 26], [40, 35, 54]].forEach((c, i) => pon(160 + i, c));
   pon(43, [10, 8, 16]); pon(45, [16, 8, 30]); pon(46, [12, 8, 22]); pon(47, [120, 120, 140]); pon(48, [190, 200, 226], true); pon(49, [255, 252, 224], true);
   const k = 0.35 + 0.65 * f; for (let i = 0; i < 4; i += 1) { const b = r[1 + i * 2]; pon(50 + i, [Math.min(255, b[0] * 0.55 + (120 + i * 40) * k), Math.min(255, b[1] * 0.5 + (18 + i * 26) * k), Math.min(255, b[2] * 0.42 + (16 + i * 8) * k)], true); }
-  return sal;
+  return rodar(sal, giroLlanta);
 }

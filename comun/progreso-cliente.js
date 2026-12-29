@@ -1,4 +1,4 @@
-// Genesis · progreso en el teléfono: con cuenta lo guarda el servidor; sin cuenta, este teléfono (y pasa a la cuenta al entrar).
+// Génesis · progreso en el teléfono: con cuenta lo guarda el servidor; sin cuenta, este teléfono (y pasa a la cuenta al entrar).
 // También dibuja los premios al terminar una partida: experiencia, nivel e insignias nuevas.
 import { guardado, cuenta, fechaLocal } from './genesis.js';
 import { avisarProgreso } from './avisos.js';
@@ -61,9 +61,27 @@ export async function leer() {
   return { xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], deCuenta: false };
 }
 
+// ---------- Hype del Salón ----------
+// Juegos de «Muy pronto» que quieres que te avisemos. Con cuenta se guarda en ella; sin cuenta, en este teléfono (y pasa a la cuenta al entrar).
+const CLAVE_HYPE = 'genesis.hype';
+const hypeLocal = () => { const l = guardado.leer(CLAVE_HYPE, []); return Array.isArray(l) ? l : []; };
+export async function hypes() {
+  const mios = hypeLocal(); if (!conCuenta()) return mios;
+  let r = null; try { r = await leer(); } catch (_) {}
+  if (!r || !r.deCuenta) return mios;
+  const dados = new Set(r.hype || []); const faltan = [];
+  for (const id of mios) if (!dados.has(id)) { if (await ponerHype(id, true)) dados.add(id); else faltan.push(id); }
+  guardado.escribir(CLAVE_HYPE, faltan);
+  return [...dados];
+}
+export async function ponerHype(juego, dar) {
+  if (conCuenta()) { try { return Boolean(await servidor({ accion: 'hype', juego, dar })); } catch (_) { return false; } }
+  guardado.escribir(CLAVE_HYPE, [...new Set([...hypeLocal().filter((x) => x !== juego), ...(dar ? [juego] : [])])]); return hypeLocal().includes(juego) === dar;
+}
+
 // ---------- Premios al terminar ----------
 const el = (tag, props = {}, hijos = []) => { const n = Object.assign(document.createElement(tag), props); n.append(...hijos); return n; };
-export const COLOR_DIFICULTAD = { 1: 'var(--suave)', 2: 'var(--a2)', 3: 'var(--acento)', 4: 'var(--a1)', 5: 'var(--a3)', 6: '#FFD84A' };
+export const COLOR_DIFICULTAD = { 1: 'var(--suave)', 2: '#2EE6E6', 3: 'var(--acento)', 4: '#FF3DCB', 5: '#FF8A1F', 6: '#FFD84A' };
 export function medalla(b, ganada = true) {
   const m = el('span', { className: `medalla${ganada ? '' : ' bloqueada'}` });
   m.style.setProperty('--color', COLOR_DIFICULTAD[b.dificultad] || 'var(--suave)');

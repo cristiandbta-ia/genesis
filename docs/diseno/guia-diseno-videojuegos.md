@@ -1,6 +1,6 @@
 # Guía de diseño de juegos (nivel profesional)
 
-Método para juegos móviles de Genesis y para otros proyectos propios. Sale de construir Persever Z, antes Ruta Neón (dic 2026): cada regla tiene un porqué y, cuando existe, un ejemplo real.
+Método para juegos móviles de Génesis y para otros proyectos propios. Sale de construir Persever Z, antes Ruta Neón (dic 2026): cada regla tiene un porqué y, cuando existe, un ejemplo real.
 
 ---
 

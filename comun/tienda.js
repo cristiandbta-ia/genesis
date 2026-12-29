@@ -1,4 +1,4 @@
-// Tienda de Genesis: vitrina de productos y una ficha por producto con lo que contiene.
+// Tienda de Génesis: vitrina de productos y una ficha por producto con lo que contiene.
 //   Pase de batalla común: 1 moneda dorada · Moneda dorada: 20 de plata · Protector de racha: 5 de plata.
 //   Los precios se ven como el ícono de la moneda y el número (sin la palabra «de plata»).
 // Al tocar un producto se abre su ficha (con su arte, lo que trae y el botón de compra). Atrás vuelve a la vitrina.
@@ -53,7 +53,7 @@ export const pintarTiendaMonedas = pintarTienda;
 function cabecera() {
   const p = datos;
   return el('section', { className: 'tienda-hero' },
-    el('p', { className: 'etiqueta', textContent: 'TIENDA DE GENESIS' }),
+    el('p', { className: 'etiqueta', textContent: 'TIENDA DE GÉNESIS' }),
     el('h2', { className: 'tienda-titulo', textContent: 'Juega más, cuida tu racha y gana logros' }),
     cuenta.actual()
       ? el('div', { className: 'tienda-saldo' },

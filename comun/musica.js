@@ -1,4 +1,4 @@
-// Genesis · motor de música. Viene del motor de sonido de Aldea Shinobi (v12): todo sintetizado en el teléfono,
+// Génesis · motor de música. Viene del motor de sonido de Aldea Shinobi (v12): todo sintetizado en el teléfono,
 // sin archivos. Koto (cuerda pulsada Karplus-Strong), shakuhachi (tono + soplo), taiko, shime, hyoshigi,
 // campana y rin por modos resonantes; sala de madera, valle y eco de ida y vuelta; compresor y limitador.
 // Los juegos de ritmo le piden: un pulso del acompañamiento, la nota de un acierto, una nota larga y efectos.

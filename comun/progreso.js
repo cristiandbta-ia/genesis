@@ -1,4 +1,4 @@
-// Genesis · progreso de la cuenta: coleccionables (insignias), experiencia y niveles.
+// Génesis · progreso de la cuenta: coleccionables (insignias), experiencia y niveles.
 // Módulo puro: lo usan el teléfono (invitados) y el servidor (cuentas) con las mismas reglas.
 
 // ---------- Niveles ----------
@@ -142,7 +142,7 @@ export function puntosDeRoles(s) {
     // Competitivo: monedas doradas usadas, lugares en el top semanal y en la temporada.
     competitivo: 4 * (s.doradas || 0) + 15 * n(s, 'premiosSemana') + 50 * n(s, 'premiosTemporada'),
     qa: 5 * n(s, 'qa'), // 5 por cada error que el equipo confirma
-    // Streamer: la insignia que da el equipo a quien transmite Genesis.
+    // Streamer: la insignia que da el equipo a quien transmite Génesis.
     streamer: s.insignias && s.insignias['rol-streamer'] ? 100 : 0,
     // Creador de contenido: arte publicado, publicaciones en su perfil, clips y compartir.
     creador: 60 * n(s, 'artePublicado') + 2 * n(s, 'posts') + 3 * n(s, 'clip') + 2 * n(s, 'compartir'),
@@ -158,7 +158,7 @@ export function puntosDeRoles(s) {
     inversionista: 10 * n(s, 'hypes') + 8 * n(s, 'participaciones'),
     // Coleccionista: 1 por insignia, pero solo desde las 30; 5 por compra en el Bazar o por pase, y extra según la rareza.
     coleccionista: (insignias(s) >= 30 ? insignias(s) : 0) + 5 * n(s, 'comprasBazar') + puntosRarezas(s) + 5 * n(s, 'pases') + puntosPases(s),
-    // Espectador: mira la TV de Genesis (2 por repetición vista).
+    // Espectador: mira la TV de Génesis (2 por repetición vista).
     espectador: 2 * n(s, 'ver-repeticion'),
     // Artista gráfico (Pegaso) y Artista de audio (Nigromante): 25 por cada copia que alguien compra.
     artista: 25 * n(s, 'arteVendidas'),
@@ -184,16 +184,16 @@ const MISIONES_ROL = {
   jugador: (s) => [['Juega 5 partidas seguidas del mismo juego', 5, n(s, 'seguidas5')], ['Entra días seguidos: cada día de racha cuenta', 6, n(s, 'diasRacha')], ['Alarga tu mejor racha de partidas seguidas', 3, s.mejorRachaJuego || 0]],
   competitivo: (s) => [['Usa tu moneda dorada del día en una máquina', 4, s.doradas || 0], ['Termina una semana en el top de una máquina', 15, n(s, 'premiosSemana')], ['Queda en el top de la temporada', 50, n(s, 'premiosTemporada')]],
   qa: (s) => [['Reporta un error en un juego (cuenta cuando el equipo lo confirma)', 5, n(s, 'qa')]],
-  streamer: (s) => [['Transmite Genesis en vivo y avisa al equipo para tu logro de Streamer', 100, s.insignias && s.insignias['rol-streamer'] ? 1 : 0]],
-  creador: (s) => [['Publica arte que el equipo apruebe', 60, n(s, 'artePublicado')], ['Escribe una publicación en tu perfil', 2, n(s, 'posts')], ['Guarda un clip de una partida', 3, n(s, 'clip')], ['Comparte Genesis', 2, n(s, 'compartir')]],
-  desarrollador: (s) => [['Inicia una idea en la Incubadora', 30, n(s, 'proyectosLider')], ['Avanza tu proyecto de etapa', 15, n(s, 'etapasLider')], ['Únete al equipo del proyecto de alguien más', 25, n(s, 'equipos')], ['Publica un juego en Genesis', 60, n(s, 'juegosPublicados')]],
+  streamer: (s) => [['Transmite Génesis en vivo y avisa al equipo para tu logro de Streamer', 100, s.insignias && s.insignias['rol-streamer'] ? 1 : 0]],
+  creador: (s) => [['Publica arte que el equipo apruebe', 60, n(s, 'artePublicado')], ['Escribe una publicación en tu perfil', 2, n(s, 'posts')], ['Guarda un clip de una partida', 3, n(s, 'clip')], ['Comparte Génesis', 2, n(s, 'compartir')]],
+  desarrollador: (s) => [['Inicia una idea en la Incubadora', 30, n(s, 'proyectosLider')], ['Avanza tu proyecto de etapa', 15, n(s, 'etapasLider')], ['Únete al equipo del proyecto de alguien más', 25, n(s, 'equipos')], ['Publica un juego en Génesis', 60, n(s, 'juegosPublicados')]],
   escritor: (s) => [['Publica un libro desde Creadores', 60, n(s, 'librosPublicados')]],
   lector: (s) => { const l = (s.cont && s.cont.libros) || {}; return [['Compra un libro en la Biblioteca', 15, l.comprados || 0], ['Termina un libro', 5, l.terminados || 0]]; },
   interesado: (s) => [['Agrega un proyecto de la Incubadora a tu wishlist', 3, largo(s, 'wishProy')], ['Comenta en un proyecto', 3, largo(s, 'comentProy')], ['Dale me gusta a un proyecto', 1, largo(s, 'likeProy')]],
   mecenas: (s) => [['Vende en el Bazar o vende participaciones', 12, n(s, 'ventas')], ['Compra en el Bazar o compra participaciones', 6, n(s, 'compras')], ['Compra un pase de batalla (más su rareza)', 6, n(s, 'pases')], ['Consigue un objeto mítico (además de la compra)', 120, objetosDeRareza(s, 'mitica')]],
   inversionista: (s) => [['Da Hype a un proyecto', 10, n(s, 'hypes')], ['Compra participaciones a otro jugador', 8, n(s, 'participaciones')]],
   coleccionista: (s) => [['Junta 30 logros: desde ahí cada una suma 1', 1, insignias(s)], ['Compra un objeto en el Bazar (más su rareza)', 5, n(s, 'comprasBazar')], ['Compra un pase de batalla (más su rareza)', 5, n(s, 'pases')], ['Consigue un objeto épico', 100, objetosDeRareza(s, 'epica')], ['Consigue un objeto legendario', 1200, objetosDeRareza(s, 'legendaria')], ['Consigue un objeto mítico', 12000, objetosDeRareza(s, 'mitica')]],
-  espectador: (s) => [['Mira una repetición en Genesis TV', 2, n(s, 'ver-repeticion')]],
+  espectador: (s) => [['Mira una repetición en Génesis TV', 2, n(s, 'ver-repeticion')]],
   artista: (s) => [['Desde nivel 16: pon a la venta una imagen JPG en Perfil › Creadores', 0, n(s, 'arteEnVenta')], ['Que alguien compre una copia de tu imagen', 25, n(s, 'arteVendidas')]],
   audio: (s) => [['Desde nivel 16: pon a la venta un audio MP3 en Perfil › Creadores', 0, n(s, 'audioEnVenta')], ['Que alguien compre una copia de tu audio', 25, n(s, 'audioVendidas')]],
 };
@@ -233,8 +233,8 @@ export const INTERESES = [['escritura', 'Escribir'], ['desarrollo', 'Hacer juego
 
 // ---------- Catálogo ----------
 // grupo: jugar (por jugar), desempeno, rol, coleccion. dificultad: 1 (muy fácil) a 6 (legendaria).
-// pronto: depende de una parte de Genesis que aún no existe (se ve bloqueada). otorga: 'equipo' = la da el equipo.
-const ARCADE = [['carrera', 'Carrera'], ['salto', 'Salto'], ['torre', 'Torre'], ['meteoros', 'Meteoros'], ['ritmo', 'Ritmo']];
+// pronto: depende de una parte de Génesis que aún no existe (se ve bloqueada). otorga: 'equipo' = la da el equipo.
+const ARCADE = [['salto', 'Salto'], ['carrera', 'Carrera'], ['torre', 'Torre'], ['meteoros', 'Meteoros'], ['ritmo', 'Ritmo']];
 const EN_LINEA = [['galactica', 'Galactica'], ['tripulacion2', 'Tripulación 2'], ['vitral', 'Vitral'], ['banda', 'Banda'], ['expedicion', 'Expedición'], ['rebote', 'Rebote'], ['frente', 'Frente a frente'], ['ajedrez', 'Ajedrez contrarreloj'], ['querencia', 'Querencia']];
 export const JUEGOS_ARCADE = ARCADE.map(([id]) => id);
 export const JUEGOS_EN_LINEA = EN_LINEA.map(([id]) => id);
@@ -273,8 +273,8 @@ export const COLECCIONABLES = [
   c('libros-5', 'Biblioteca', 'Termina 5 libros.', 'jugar', 3),
   c('tienda', 'Primera compra', 'Compra algo en la Tienda.', 'jugar', 1),
   c('ver-10', 'Espectador', 'Ve 10 repeticiones.', 'jugar', 1),
-  c('tv-vivo', 'En vivo', 'Ve una partida en vivo en Genesis TV.', 'jugar', 1, { pronto: true }),
-  c('tv-30', 'Maratón de TV', 'Ve 30 minutos de Genesis TV.', 'jugar', 2, { pronto: true }),
+  c('tv-vivo', 'En vivo', 'Ve una partida en vivo en Génesis TV.', 'jugar', 1, { pronto: true }),
+  c('tv-30', 'Maratón de TV', 'Ve 30 minutos de Génesis TV.', 'jugar', 2, { pronto: true }),
   c('compartir', 'Compartido', 'Comparte una repetición.', 'jugar', 1),
   c('codigo', 'Código secreto', 'Canjea tu primer código promocional.', 'jugar', 1),
   c('clips-5', 'Productor', 'Descarga 5 clips.', 'jugar', 2),
@@ -283,7 +283,7 @@ export const COLECCIONABLES = [
   c('personal', 'Récord personal', 'Mira tu sección Personal en la Gran Tabla.', 'jugar', 1),
   c('arcade-todo', 'Arcade completo', 'Juega las 5 máquinas al menos una vez.', 'jugar', 2),
   c('linea-todo', 'En línea completo', 'Juega los 7 juegos en línea.', 'jugar', 3),
-  c('todo-genesis', 'Todo Genesis', 'Juega los 12 juegos.', 'jugar', 3),
+  c('todo-genesis', 'Todo Génesis', 'Juega los 12 juegos.', 'jugar', 3),
   c('equipo', 'Trabajo en equipo', 'Juega una partida en equipo con otras personas.', 'jugar', 1),
   c('cuarteto', 'Cuarteto', 'Juega en equipo con 4 personas.', 'jugar', 2),
   c('anfitrion', 'Anfitrión', 'Crea una sala y empieza la partida con alguien más.', 'jugar', 1),
@@ -327,12 +327,12 @@ export const COLECCIONABLES = [
   c('rol-tester', 'Tester', 'Reporta 3 errores o sugerencias.', 'rol', 4, { otorga: 'equipo' }),
   c('rol-lector', 'Lector', 'Termina 3 libros.', 'rol', 4),
   c('rol-comprador', 'Comprador', 'Haz 3 compras en la Tienda.', 'rol', 4, { pronto: true }),
-  c('rol-escritor', 'Escritor', 'Publica una historia o libro en Genesis.', 'rol', 5, { otorga: 'equipo' }),
-  c('rol-desarrollador', 'Desarrollador', 'Aporta un juego, nivel o arte que entre a Genesis.', 'rol', 5, { otorga: 'equipo' }),
+  c('rol-escritor', 'Escritor', 'Publica una historia o libro en Génesis.', 'rol', 5, { otorga: 'equipo' }),
+  c('rol-desarrollador', 'Desarrollador', 'Aporta un juego, nivel o arte que entre a Génesis.', 'rol', 5, { otorga: 'equipo' }),
   c('rol-influencer', 'Influencer', 'Que 5 amigos que invitaste jueguen al menos una partida.', 'rol', 4, { pronto: true }),
   c('rol-profesional', 'Profesional', 'Consigue el oro en las 5 máquinas.', 'rol', 6),
   c('rol-famoso', 'Famoso', 'Que tu partida salga 5 veces como destacada del día.', 'rol', 5, { pronto: true }),
-  c('rol-streamer', 'Streamer', 'Transmite Genesis en vivo.', 'rol', 5, { otorga: 'equipo' }),
+  c('rol-streamer', 'Streamer', 'Transmite Génesis en vivo.', 'rol', 5, { otorga: 'equipo' }),
   // Arte y audio a la venta (desde nivel 16).
   ...[['arte', 'imagen', 'Pincel'], ['audio', 'audio', 'Eco']].flatMap(([k, cosa, nombre]) => [
     c(`${k}-en-venta`, `${nombre} en vitrina`, `Pon a la venta tu primer ${cosa} (desde nivel 16).`, 'rol', 3),
@@ -599,7 +599,7 @@ export function registrarEnLinea(s, { juego, personas, anfitrion, invitado, reva
   return { xp: s.xp - xp0, insignias: nuevas, detalle, monedas };
 }
 
-// Entrar a Genesis en el día: XP mínima que se multiplica por los días de racha.
+// Entrar a Génesis en el día: XP mínima que se multiplica por los días de racha.
 export function registrarVisita(s, fecha) {
   if (s.ultimaVisita === fecha) return { xp: 0, insignias: [], detalle: [], racha: s.rachaVisita };
   s.rachaVisita = s.ultimaVisita === ayer(fecha) || seSalva(s, s.ultimaVisita, fecha) ? s.rachaVisita + 1 : 1; s.ultimaVisita = fecha;

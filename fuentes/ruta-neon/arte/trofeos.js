@@ -1,6 +1,6 @@
 // Persever Z · trofeos torneados: la copa de la celebración, el casco dorado del primer campeonato y la copa de la colección completa.
 import * as M from './marco.js';
-import { rgb, limite, TRAMA } from './marco.js';
+import { rgb, mez32, limite, TRAMA } from './marco.js';
 import { C, brillo, R, O, P, L, texto } from './ui.js';
 
 // ---------- copa torneada: cada fila es un círculo visto de lado; el metal refleja en franjas que se corren al girar
@@ -47,8 +47,9 @@ export function casco(cx, cy, k, giro) { // (cx, cy): centro; k: 1 = 100 de alto
   const { S } = M, tam = Math.round(100 * k * S), i = ((Math.round((giro / (Math.PI * 2)) * N_CASCO) % N_CASCO) + N_CASCO) % N_CASCO, c = `${tam}|${i}`; let s = CASCOS.get(c); if (!s) { s = hacerCasco(tam, i); if (CASCOS.size > 80) CASCOS.clear(); CASCOS.set(c, s); } M.pinta(s, cx * S - tam / 2, cy * S - tam / 2, tam, tam, T_CASCO);
 }
 
-// ---------- cajas de premio: madera, bronce, plata, oro y leyenda. abre: 0 cerrada, 1 abierta
-const CAJA = [[[70, 34, 30], [124, 70, 46], [176, 112, 66], [222, 168, 104], C.nar], [[72, 32, 28], [136, 72, 44], [200, 120, 74], [246, 184, 130], C.nar], [[56, 56, 92], [116, 122, 164], [180, 188, 222], [240, 246, 255], C.cian], [[96, 48, 20], [190, 120, 30], [248, 190, 60], [255, 238, 150], C.oro], [[40, 14, 84], [104, 40, 176], [186, 80, 240], [244, 180, 255], C.mag]];
+// ---------- cajas de premio: madera, bronce, plata, oro, leyenda y mítica. abre: 0 cerrada, 1 abierta
+const CAJA = [[[70, 34, 30], [124, 70, 46], [176, 112, 66], [222, 168, 104], C.nar], [[72, 32, 28], [136, 72, 44], [200, 120, 74], [246, 184, 130], C.nar], [[56, 56, 92], [116, 122, 164], [180, 188, 222], [240, 246, 255], C.cian], [[96, 48, 20], [190, 120, 30], [248, 190, 60], [255, 238, 150], C.oro], [[40, 14, 84], [104, 40, 176], [186, 80, 240], [244, 180, 255], C.mag],
+  [[4, 44, 62], [10, 112, 126], [44, 206, 192], [255, 226, 130], rgb(120, 255, 226)]];
 export const colorCaja = (n) => CAJA[n][4];
 export function caja(cx, cy, k, n, t, abre = 0, tiembla = 0) { // (cx, cy): centro de la base; k: 1 = 90 de ancho
   const [a, b, d, e] = CAJA[n].slice(0, 4).map((q) => rgb(...q)), luzC = CAJA[n][4], x = cx + (tiembla ? Math.sin(t * 1.9) * tiembla * 2.4 : 0), w = 45 * k, h = 34 * k, p = 13 * k, y1 = cy, y0 = cy - h, sube = abre * 34 * k, gira = abre * 0.7;
@@ -58,7 +59,12 @@ export function caja(cx, cy, k, n, t, abre = 0, tiembla = 0) { // (cx, cy): cent
   if (n === 0) for (let q = 1; q < 3; q += 1) R(x - w * 0.95, y0 + (h * q) / 3, w * 1.9, 1.2 * k, a);
   const ty = y0 - sube, tx = x + gira * 10 * k, arco = 17 * k; for (let q = 0; q < arco * M.S; q += 1) { const v = q / (arco * M.S), an = w * (0.72 + 0.3 * Math.sqrt(1 - (1 - v) ** 2)); R(tx - an, ty - arco + q / M.S - abre * 6 * k * Math.sin(v * 3), an * 2, 1.2 / M.S + 0.3, v < 0.2 ? e : v < 0.62 ? d : b); } for (const s of [-1, 1]) P([tx + s * w * 0.62 - 5 * k, ty, tx + s * w * 0.62 + 5 * k, ty, tx + s * w * 0.52 + 4 * k, ty - arco, tx + s * w * 0.52 - 4 * k, ty - arco], e); R(tx - w * 1.03, ty - 3 * k, w * 2.06, 3.4 * k, a);
   if (abre < 0.5) { P([x - 8 * k, y0 - 5 * k, x + 8 * k, y0 - 5 * k, x + 8 * k, y0 + 7 * k, x, y0 + 12 * k, x - 8 * k, y0 + 7 * k], e); O(x, y0 + 2 * k, 2.6 * k, a); R(x - 1 * k, y0 + 2 * k, 2 * k, 5 * k, a); }
-  if (n === 4) for (let q = 0; q < 3; q += 1) { const g = (t * 0.02 + q / 3) % 1; destello(x - w + ((q * 53 + Math.floor(t * 0.02 + q / 3) * 37) % 90) * k, y0 - 8 * k + ((q * 31) % 30) * k, 7 * k * Math.sin(g * Math.PI)); }
+  if (n === 5) { // la mítica: herrajes de oro, una gema en la tapa que cambia de color y rayos que giran detrás de ella
+    const gx = tx + gira * 4 * k, gy = ty - arco - 7 * k - abre * 6 * k, col = [C.cian, C.mag, C.oro, C.verde], u = (t * 0.012) % 4, i = Math.floor(u), luz = mez32(col[i], col[(i + 1) % 4], Math.round((u - i) * 32));
+    for (let q = 0; q < 8; q += 1) { const g = (q * Math.PI) / 4 + t * 0.012, l = (q % 2 ? 17 : 24) * k; P([gx + Math.cos(g + 1.5) * 2 * k, gy + Math.sin(g + 1.5) * 2 * k, gx + Math.cos(g) * l, gy + Math.sin(g) * l, gx - Math.cos(g + 1.5) * 2 * k, gy - Math.sin(g + 1.5) * 2 * k], luz, 9); }
+    brillo(gx, gy, 24 * k, luz, 0.6); P([gx - 9 * k, ty - arco + 1.5 * k, gx - 6 * k, gy + 3 * k, gx + 6 * k, gy + 3 * k, gx + 9 * k, ty - arco + 1.5 * k], e); P([gx - 9 * k, gy - 2 * k, gx - 5 * k, gy - 7 * k, gx + 5 * k, gy - 7 * k, gx + 9 * k, gy - 2 * k, gx, gy + 8 * k], luz); P([gx - 4 * k, gy - 2 * k, gx - 2 * k, gy - 6 * k, gx + 3 * k, gy - 6 * k, gx + 4 * k, gy - 2 * k, gx, gy + 5 * k], mez32(luz, C.blanco, 20));
+  }
+  if (n >= 4) for (let q = 0; q < (n === 5 ? 5 : 3); q += 1) { const g = (t * 0.02 + q / 3) % 1; destello(x - w + ((q * 53 + Math.floor(t * 0.02 + q / 3) * 37) % 90) * k, y0 - 8 * k + ((q * 31) % 30) * k, 7 * k * Math.sin(g * Math.PI)); }
 }
 // Moneda del juego: un neón (hexágono con luz)
 export function neon(x, y, r, t = 0) { const l = [], m = []; for (let q = 0; q < 6; q += 1) { const a = (q * Math.PI) / 3; l.push(x + Math.sin(a) * r, y - Math.cos(a) * r); m.push(x + Math.sin(a) * r * 0.72, y - Math.cos(a) * r * 0.72); } brillo(x, y, r * 2.1, C.verde, 0.32 + 0.1 * Math.sin(t * 0.1)); P(l, rgb(150, 255, 130)); P(m, rgb(16, 74, 62)); const w = r * 0.32; L(x - w, y + w, x - w, y - w, rgb(210, 255, 190), r * 0.2); L(x - w, y - w, x + w, y + w, rgb(210, 255, 190), r * 0.2); L(x + w, y + w, x + w, y - w, rgb(210, 255, 190), r * 0.2); }

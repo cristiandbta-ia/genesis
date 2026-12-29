@@ -740,9 +740,9 @@ export function enterCal(s, id) {
   if (!s.alacena.some(x => x.id === id)) return { ok: false, msg: 'Solo concursan calabazas de la alacena' };
   k.entry = k.entry === id ? null : id; return { ok: true, on: k.entry === id };
 }
-// Llevar una medalla a Genesis: la calabaza pasa al perfil como coleccionable (se puede poner en la repisa o vender en el Bazar).
+// Llevar una medalla a Génesis: la calabaza pasa al perfil como coleccionable (se puede poner en la repisa o vender en el Bazar).
 // Cuesta el oro que vale la medalla ahora. La clave la identifica para siempre: aunque la partida vuelva atrás o se copie,
-// Genesis no deja exportar dos veces la misma calabaza.
+// Génesis no deja exportar dos veces la misma calabaza.
 const medalTok = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 export const medalKey = m => m.tok || `v-${m.n}-${m.id}-${m.place}-${m.h}`;
 export const exportCost = m => medalValue(m.place);
@@ -751,7 +751,7 @@ export function canExport(s, id) {
   const cost = exportCost(m); if (s.coins < cost) return { ok: false, msg: `Te faltan monedas: llevarla cuesta ${cost}` };
   return { ok: true, m, cost };
 }
-// Ya la aceptó Genesis: sale de la bolsa, se cobra el oro y queda anotada en «En tu perfil».
+// Ya la aceptó Génesis: sale de la bolsa, se cobra el oro y queda anotada en «En tu perfil».
 export function exportMedal(s, id, info = {}) {
   const m = s.medallas.find(x => x.id === id); if (!m) return { ok: false };
   const cost = info.gratis ? 0 : Math.min(s.coins, exportCost(m)); s.coins -= cost;

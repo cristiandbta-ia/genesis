@@ -1,4 +1,4 @@
-// Genesis · motor de las máquinas del salón: jugar, repetir, clip para reels, reto y Gran Tabla.
+// Génesis · motor de las máquinas del salón: jugar, repetir, clip para reels, reto y Gran Tabla.
 // Cada máquina aporta su simulación (juegos/<id>/sim.js) y su dibujo (juegos/<id>/dibujo.js).
 import { bolsa, dorada, repeticiones, enlaceRepeticion, leerRepeticionDelEnlace, esNinos, visita, PAUSA_AMABLE_CADA, cuenta, estadisticas, fechaLocal, guardado, monedasDeCuenta } from './genesis.js';
 import { actualizarBarra, refrescarBarra, fraccionesDe } from './barra.js';
@@ -39,10 +39,24 @@ const params = new URLSearchParams(location.search);
 const modo = params.get('modo') || 'libre';
 const PPS = sim.PASOS_POR_SEGUNDO;
 
-document.title = `${info.nombre} · Genesis`;
+document.title = `${info.nombre} · Génesis`;
 $('titulo').textContent = `${info.nombre.toUpperCase()} · ${info.genero}`;
-$('volver').href = ninos ? salon : '/#genesis'; $('al-salon').href = salon;
+$('volver').href = ninos ? salon : '/#genesis'; $('al-salon').href = salon; for (const a of document.querySelectorAll('.solo-acostado')) a.href = salon;
 lienzo.setAttribute('aria-label', `Juego ${info.nombre}. ${info.ayuda}`);
+
+// ---------- Pantalla acostada (opcional: «acostado: true» en el catálogo y dibujarAcostado() en dibujo.js) ----------
+// Solo cambia el dibujo y dónde van los controles: la simulación y las acciones son las mismas que con el teléfono parado.
+let dibujado = null; // lo último que se dibujó, para acomodarlo si la pantalla gira sin partida en curso
+const acostado = info.acostado ? (await import('./acostado.js')).armarAcostado({ lienzo, info, accion, puede: () => jugando && !pausa, alGirar }) : null;
+function pintar(e, resto) {
+  dibujado = e; const vista = acostado && acostado.preparar(pantalla);
+  if (vista) pantalla.dibujarAcostado(g, e, C, fuente, vista, resto); else pantalla.dibujar(g, e, C, fuente, resto);
+  return vista;
+}
+function alGirar(cambio) {
+  if (jugando) { if (cambio && (!pausa || pausa.giro)) { cola = []; pausa = { giro: true }; } } // 3, 2, 1 para acomodar las manos
+  else if (dibujado && !document.body.classList.contains('repitiendo')) pintar(dibujado);
+}
 
 // ---------- Controles ----------
 let cola = []; let jugando = false;
@@ -53,7 +67,7 @@ const menuAbierto = () => (jugando && enCurso && pantalla.zonas && pantalla.zona
 function accion(a, seguro = false) { if (jugando && a && (cola.length < 4 || seguro)) cola.push(a); } // seguro: soltar un botón nunca se pierde
 for (const c of info.controles) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'boton secundario'; b.textContent = c.etiqueta; b.setAttribute('aria-label', c.aria);
-  b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (c.soltar) try { b.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } accion(c.accion); });
+  b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (pausa) return; if (c.soltar) try { b.setPointerCapture(ev.pointerId); } catch (_) { /* sin captura */ } accion(c.accion); });
   // Botones que se mantienen presionados (notas largas de Ritmo): al soltar avisan al juego. El dedo puede moverse un poco
   // fuera del botón sin cortar la nota (el botón captura el dedo hasta que lo levantas).
   if (c.soltar) for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => accion(c.soltar));
@@ -78,6 +92,7 @@ lienzo.addEventListener('pointerdown', (ev) => {
   if (info.toqueHasta && y > info.toqueHasta && !menuAbierto()) return; // abajo solo cuentan la palanca y sus botones
   const zonas = menuAbierto();
   if (zonas) { const z = zonas.find((k) => x * 360 >= k.x && x * 360 < k.x + k.w && y * 640 >= k.y && y * 640 < k.y + k.h); if (z) accion(z.accion); return; }
+  if (acostado?.activo()) { if (repitiendo) { if (!acostado.grabando()) { corrida += 1; $('aviso').textContent = ''; } } else if (!pausa) accion(acostado.toque(x, y)); return; }
   const a = toque(x, y); accion(a);
   const carril = Math.min(2, Math.max(0, Math.floor(x * 3)));
   if (info.toque === 'tablero' && info.controles[carril]?.soltar) sostenidos.set(ev.pointerId, info.controles[carril].soltar);
@@ -96,8 +111,8 @@ document.addEventListener('keydown', (ev) => {
   if (enVestibulo) { encenderSonido(); if (vestibulo.tecla(ev.key)) ev.preventDefault(); return; }
   if (pantalla.pausa && jugando && (ev.key === 'Escape' || ev.key === 'p')) { ev.preventDefault(); if (pausa) seguirPausa(); else pausar(); return; }
   const zonas = menuAbierto();
-  const a = zonas ? zonas.find((z) => z.tecla === ev.key)?.accion ?? TECLAS_MENU[ev.key] : TECLAS[info.toque][ev.key];
-  if (a !== undefined && jugando) { ev.preventDefault(); if (!ev.repeat) accion(a); }
+  const a = zonas ? zonas.find((z) => z.tecla === ev.key)?.accion ?? TECLAS_MENU[ev.key] : (acostado?.activo() ? acostado.teclas : TECLAS[info.toque])[ev.key];
+  if (a !== undefined && jugando) { ev.preventDefault(); if (!ev.repeat && !pausa) accion(a); } // en pausa nada se guarda para después
 });
 document.addEventListener('keyup', (ev) => { const a = TECLAS[info.toque][ev.key]; const c = info.controles.find((x) => x.accion === a); if (c?.soltar && jugando) accion(c.soltar, true); });
 
@@ -192,7 +207,7 @@ function rotulo(t) {
 function marcaDeAgua() {
   g.fillStyle = 'rgba(0,0,0,.8)'; g.fillRect(0, 606, 360, 34);
   g.fillStyle = C.a1; g.font = `13px ${fuente}`; g.textBaseline = 'top'; g.textAlign = 'center';
-  g.fillText(`GENESIS · ${location.host}/juegos/${id}`, 180, 616); g.textAlign = 'left';
+  g.fillText(`GÉNESIS · ${location.host}/juegos/${id}`, 180, 616); g.textAlign = 'left';
 }
 
 // ---------- Pausa (opcional) ----------
@@ -214,11 +229,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pausa
 function jugar(semilla, preparacion = []) {
   const e = sim.crear(semilla); const entradas = []; cola = [...preparacion]; jugando = true; enCurso = e; pausa = null; dejada = false;
   const pasos = reloj(); let enMenu = false;
-  $('mandos').classList.remove('oculto'); if (palanca) palanca.classList.remove('oculto');
+  $('mandos').classList.remove('oculto'); if (palanca) palanca.classList.remove('oculto'); acostado?.mandos(true);
   return animar((ahora) => {
     if (dejada) return false;
     if (pausa) {
-      if (pausa.fin && ahora >= pausa.fin) { pausa = null; pasos.reiniciar(); if (palanca && !menuAbierto()) palanca.classList.remove('oculto'); }
+      if (pausa.giro && !pausa.fin) pausa.fin = ahora + 2400;
+      if (pausa.fin && ahora >= pausa.fin) { if (pausa.giro) cola = []; pausa = null; pasos.reiniciar(); if (palanca && !menuAbierto()) palanca.classList.remove('oculto'); }
+      else if (pausa.giro) { pintar(e); acostado.cuenta(g, Math.max(1, Math.ceil((pausa.fin - ahora) / 800)), C, fuente); return true; }
       else { pantalla.pausa.dibujar(g, e, ahora, pausa.fin ? Math.ceil((pausa.fin - ahora) / 800) : 0); return true; }
     }
     for (let n = pasos(ahora); n > 0 && !e.fin; n -= 1) {
@@ -229,14 +246,16 @@ function jugar(semilla, preparacion = []) {
     }
     if (palanca && Boolean(menuAbierto()) !== enMenu) { enMenu = !enMenu; if (enMenu) palanca.reiniciar(); palanca.classList.toggle('oculto', enMenu); }
     if (palanca && pantalla.rotulos) palanca.rotular(pantalla.rotulos(e));
-    pantalla.dibujar(g, e, C, fuente, e.fin ? 0 : pasos.resto());
+    pintar(e, e.fin ? 0 : pasos.resto());
     return !e.fin;
-  }).then(() => { jugando = false; enCurso = null; pausa = null; $('mandos').classList.add('oculto'); if (palanca) { palanca.classList.add('oculto'); palanca.rotular(null); } return { e, entradas, dejada }; });
+  }).then(() => { jugando = false; enCurso = null; pausa = null; $('mandos').classList.add('oculto'); if (palanca) { palanca.classList.add('oculto'); palanca.rotular(null); } acostado?.mandos(false); return { e, entradas, dejada }; });
 }
 
 // ---------- Repetición (vertical, con marca de agua) ----------
 // «Ver repetición» muestra la partida completa desde el primer segundo: misma semilla, mismas acciones,
 // así que salen los mismos objetos en los mismos lugares. El clip para reels guarda los últimos 30 s.
+let repitiendo = false;
+const enRepeticion = (si) => { repitiendo = si; if (acostado) document.body.classList.toggle('repitiendo', si); };
 function reproducir(semilla, entradas, { soloFinal = false, alEmpezar = null, tramo = null, alAvanzar = null } = {}) {
   const total = simular(sim, semilla, entradas);
   const inicio = tramo ? tramo.desde : soloFinal ? Math.max(0, total.paso - 30 * PPS) : 0, final = tramo ? tramo.hasta : Infinity;
@@ -245,7 +264,7 @@ function reproducir(semilla, entradas, { soloFinal = false, alEmpezar = null, tr
   const titulo = `${inicio > 0 ? 'Últimos 30 s · ' : ''}¿Puedes superar ${total.puntos} puntos?`;
   const pasos = reloj(); let cierre = 0;
   $('ver').disabled = true; $('grabar').disabled = true;
-  if (alEmpezar) alEmpezar();
+  if (alEmpezar) alEmpezar(); enRepeticion(true);
   return animar((ahora) => {
     let n = pasos(ahora);
     for (; n > 0 && !e.fin && e.paso < final; n -= 1) {
@@ -253,12 +272,12 @@ function reproducir(semilla, entradas, { soloFinal = false, alEmpezar = null, tr
       sim.avanzar(e, a); sonar(e);
       if (espia) espia('repeticion', e);
     }
-    pantalla.dibujar(g, e, C, fuente, e.fin ? 0 : pasos.resto());
-    if (pantalla.sello) pantalla.sello(g, e, total); else { rotulo(titulo); marcaDeAgua(); } // sello (opcional): el juego pone su propia marca de agua
+    const vista = pintar(e, e.fin ? 0 : pasos.resto());
+    if (vista) acostado.rotulo(g, titulo, C); else if (pantalla.sello) pantalla.sello(g, e, total); else { rotulo(titulo); marcaDeAgua(); } // sello (opcional): el juego pone su propia marca de agua
     if (alAvanzar) alAvanzar((e.paso - inicio) / (Math.min(final, total.paso) - inicio || 1));
     if (e.fin || e.paso >= final) cierre += 1 + n;
     return cierre < 36;
-  }).then((completa) => { $('ver').disabled = false; $('grabar').disabled = false; return { completa, e }; });
+  }).then((completa) => { enRepeticion(false); if (acostado?.activo()) pintar(e); $('ver').disabled = false; $('grabar').disabled = false; return { completa, e }; });
 }
 
 async function verRepeticion(r) {
@@ -282,6 +301,7 @@ async function grabarClip(r, tramo = null) {
   $('ver').disabled = true; $('grabar').disabled = true;
   corrida += 1; // detiene cualquier animación anterior al instante
   if (!listas[r.v || 1]) await usar(r.v); else usar(r.v);
+  acostado?.vertical(true); acostado?.preparar(pantalla); // el clip para reels va parado
   const flujo = lienzo.captureStream(60); let cinta = null;
   if (mezclaAudio) { encenderSonido(); cinta = audio.createMediaStreamDestination(); mezclaAudio.connect(cinta); for (const pista of cinta.stream.getAudioTracks()) flujo.addTrack(pista); }
   const trozos = []; const rec = new MediaRecorder(flujo, { mimeType: tipo, ...(lienzo.width > 360 ? { videoBitsPerSecond: 9e6 } : {}) }); // lienzo nítido: más calidad en el clip
@@ -289,7 +309,7 @@ async function grabarClip(r, tramo = null) {
   const terminado = new Promise((x) => { rec.onstop = x; });
   $('aviso').textContent = 'Creando tu clip…'; $('bajar').classList.add('oculto');
   const { completa } = await reproducir(r.s, r.e, { soloFinal: true, tramo, alEmpezar: () => rec.start(1000), alAvanzar: tramo ? (k) => { $('aviso').textContent = `Grabando ${tramo.nombre}: ${Math.min(100, Math.floor(k * 100))} %. No cierres esta página.`; } : null });
-  rec.stop(); await terminado; if (cinta) try { mezclaAudio.disconnect(cinta); } catch (_) { /* ya estaba suelta */ }
+  acostado?.vertical(false); rec.stop(); await terminado; if (acostado) alGirar(false); if (cinta) try { mezclaAudio.disconnect(cinta); } catch (_) { /* ya estaba suelta */ }
   if (!completa) { $('aviso').textContent = 'Se interrumpió el clip. Inténtalo de nuevo.'; return; }
   const blob = new Blob(trozos, { type: tipo });
   const a = $('bajar'); if (a.href.startsWith('blob:')) URL.revokeObjectURL(a.href); a.href = URL.createObjectURL(blob); a.download = `genesis-${id}${tramo ? `-${tramo.archivo || 'clip'}` : ''}.${tipo.includes('mp4') ? 'mp4' : 'webm'}`; a.classList.remove('oculto');
@@ -304,13 +324,14 @@ function armarClips(r, e) {
 
 // ---------- Pantallas ----------
 function esperarToque(titulo, texto, boton, conDorada = false, doradaLibre = dorada.disponible()) {
+  if (acostado?.activo()) pintar(sim.crear(1)); // detrás del botón, el cielo limpio y no la partida anterior
   return new Promise((listo) => {
     $('inicio-titulo').textContent = titulo; $('inicio-texto').textContent = texto;
     if (Array.isArray(boton)) conPrecio($('empezar'), ...boton); else $('empezar').textContent = boton;
     $('inicio').classList.remove('oculto'); $('final').classList.add('oculto'); $('clip').classList.add('oculto');
-    $('empezar').onclick = () => { $('inicio').classList.add('oculto'); encenderSonido(); listo(); };
+    $('empezar').onclick = () => { $('inicio').classList.add('oculto'); encenderSonido(); acostado?.llenar(); listo(); };
     // Portada animada (opcional): el juego la dibuja detrás del botón hasta que empieza la partida.
-    if (pantalla.portada) { $('inicio').classList.add('con-portada'); animar((ahora) => { pantalla.portada(g, C, fuente, ahora); return true; }).catch(() => {}); }
+    if (pantalla.portada) { $('inicio').classList.add('con-portada'); $('inicio-titulo').classList.toggle('solo-lector', titulo === info.nombre.toUpperCase()); animar((ahora) => { pantalla.portada(g, C, fuente, ahora); return true; }).catch(() => {}); }
     // La moneda dorada se puede usar en cualquier máquina rankeable.
     let b = $('usar-dorada');
     if (conDorada && info.rankeable && !ninos && doradaLibre) {
@@ -354,15 +375,15 @@ function resumen(e) {
   return '';
 }
 // Un botón con precio: el texto, el ícono de la plata y el número (sin la palabra «de plata»).
-function conPrecio(nodo, texto, n = 1) {
-  nodo.textContent = `${texto} · `;
+function conPrecio(nodo, texto, n = 1) { nodo.textContent = `${texto} · `; nodo.append(cifraDePlata(n)); }
+function cifraDePlata(n) {
   const c = document.createElement('span'); c.className = 'cifra-moneda';
   const i = document.createElement('span'); i.className = 'ico-moneda'; i.setAttribute('aria-hidden', 'true');
   const b = document.createElement('b'); b.textContent = String(n);
   const l = document.createElement('span'); l.className = 'solo-lector'; l.textContent = ' de plata';
-  c.append(i, b, l); nodo.append(c);
+  c.append(i, b, l); return c;
 }
-const saldo = (n = bolsa().saldo) => { $('modo').textContent = `${n} de plata`; actualizarBarra({ monedas: n }); };
+const saldo = (n = bolsa().saldo) => { $('modo').replaceChildren(cifraDePlata(n)); actualizarBarra({ monedas: n }); };
 
 // ---------- Servidor: semilla firmada y Gran Tabla ----------
 async function pedirPartida(m) {
@@ -521,6 +542,6 @@ $('compartir').addEventListener('click', async () => {
 function visitante() { let v = guardado.leer('genesis.visitante', ''); if (!v) { v = `v${Math.floor(Math.random() * 1e12).toString(36)}`; guardado.escribir('genesis.visitante', v); } return v; }
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
 import('./nube.js').then((n) => n.sincronizarCuenta()).catch(() => {}); // repeticiones, nombre y ajustes siguen a la cuenta
-pantalla.dibujar(g, sim.crear(1), C, fuente);
+pintar(sim.crear(1));
 $('mandos').classList.add('oculto');
 export const listo = modo === 'reto' ? partidaReto() : modo === 'ver' ? verGuardada() : partidaLibre();

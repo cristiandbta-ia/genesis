@@ -1,4 +1,4 @@
-// Guardados por cuenta: dos teléfonos simulados con la misma cuenta, un servidor de Genesis real (api/_lib/nube.js)
+// Guardados por cuenta: dos teléfonos simulados con la misma cuenta, un servidor de Génesis real (api/_lib/nube.js)
 // y una base de datos falsa que entiende lo que usa el servidor. Revisa que la granja, Mis granjas, las repeticiones
 // y los ajustes sigan a la cuenta, que un teléfono viejo no pise lo nuevo, que sin señal no se pierda nada,
 // que dos cuentas en el mismo teléfono no se mezclen y que cada cuenta solo toque lo suyo.
