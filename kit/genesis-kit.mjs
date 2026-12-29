@@ -26,12 +26,12 @@ const variable = (id) => id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 const clave = (id) => (/^[a-z][a-z0-9]*$/.test(id) ? id : `'${id}'`);
 export const idValido = (id) => /^[a-z][a-z0-9-]{1,23}$/.test(id || '');
 
-// La página de la máquina: copia la de la primera máquina del catálogo (así lleva la barra del salón de hoy)
+// La página de la máquina: copia la de la primera máquina sencilla del catálogo (así lleva la barra del salón de hoy)
 // y le cambia el id y el nombre. Si no se puede, usa kit/plantilla/index.html.
 async function paginaPara(id, nombre) {
   try {
     const { JUEGOS } = await import(pathToFileURL(CATALOGO).href);
-    const m = JUEGOS[0]; const html = readFileSync(join(RAIZ, 'juegos', m.id, 'index.html'), 'utf8');
+    const m = JUEGOS.find((x) => !x.propia && !x.nitido); const html = readFileSync(join(RAIZ, 'juegos', m.id, 'index.html'), 'utf8');
     if (!html.includes(`data-juego="${m.id}"`)) throw new Error('página distinta');
     return html.split(`data-juego="${m.id}"`).join(`data-juego="${id}"`).split(m.nombre.toUpperCase()).join(nombre.toUpperCase()).split(m.nombre).join(nombre);
   } catch {
