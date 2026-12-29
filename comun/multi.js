@@ -17,9 +17,11 @@ const sim = await import(`../multi/${id}/sim.js`);
 const pantalla = await import(`../multi/${id}/dibujo.js`);
 // Sonido: el juego que trae música (como Banda) suena desde el primer toque en la página.
 let audio = null;
-const encenderSonido = () => { if (audio || !pantalla.sonar) return; try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { audio = null; } };
+// En 1 vs 1 también, aunque el juego no traiga música: el letrero del final suena y para entonces ya no hay toque que lo encienda.
+const encenderSonido = () => { if (audio || !(pantalla.sonar || info.tipo === 'duelo')) return; try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { audio = null; } };
 document.addEventListener('pointerdown', encenderSonido, { capture: true });
-const sonar = (e) => { if (audio && pantalla.sonar) { try { if (audio.state === 'suspended') audio.resume(); pantalla.sonar(e, audio, yo); } catch (_) {} } };
+const revivir = () => { if (audio.state !== 'running') { const p = audio.resume(); if (p && p.catch) p.catch(() => {}); } };
+const sonar = (e) => { if (audio && pantalla.sonar) { try { revivir(); if (window.genesisSonido?.listo(audio) !== false) pantalla.sonar(e, audio, yo); } catch (_) {} } };
 const espia = typeof window.__espiaGenesis === 'function' ? window.__espiaGenesis : null; // solo pruebas automáticas
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const C = { fondo: css('--pantalla'), carrilA: css('--carril-a'), carrilB: css('--carril-b'), linea: css('--linea'), a1: css('--a1'), a2: css('--a2'), a3: css('--a3'), acento: css('--acento'), tinta: css('--tinta'), suave: css('--suave') };
@@ -345,7 +347,7 @@ function letreroDuelo(cual, titulo, marcador) {
   g.fillStyle = C.tinta; g.font = `22px ${fuente}`; g.fillText(marcador, 180, 355); g.restore();
   try {
     if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state === 'suspended') audio.resume();
+    revivir();
     import('./musica.js').then(({ musica }) => { const M = musica(audio); if (M) M.efecto(cual === 'gane' ? 'nivel' : 'fin', 0); }).catch(() => {});
   } catch (_) { /* sin sonido */ }
 }

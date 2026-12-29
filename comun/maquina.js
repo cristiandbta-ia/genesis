@@ -181,7 +181,8 @@ function encenderSonido() {
 }
 // Una llamada o cambiar de app deja el sonido detenido (en iPhone, «interrumpido»): vuelve con el siguiente toque, también a media partida.
 for (const t of ['pointerup', 'touchend', 'keydown']) document.addEventListener(t, () => { if (audio && audio.state !== 'running') audio.resume().catch(() => {}); });
-const sonar = (e) => { if (audio && pantalla.sonar) { try { pantalla.sonar(e, audio); } catch (_) {} } };
+const listoAudio = () => audio && window.genesisSonido?.listo(audio) !== false; // detenido: no se le juntan notas (comun/sonido.js)
+const sonar = (e) => { if (pantalla.sonar && listoAudio()) { try { pantalla.sonar(e, audio); } catch (_) {} } };
 
 // ---------- Animación: solo una a la vez (ver dos veces no mezcla partidas) ----------
 let corrida = 0;
@@ -405,7 +406,7 @@ const prepararSiguiente = () => { proxima = pedirPartida('libre').catch(() => se
 //   abrir() → promesa con la preparación: las acciones con que empieza la partida · terminar(datos) → promesa que se cumple cuando el jugador ya vio su premio.
 //   volver() → regresa a su menú · ctx.verVideo() enseña debajo la repetición y el video de la última partida; se cierra con «Volver al menú».
 let plata = 0; let enVideo = false;
-const mostrarVestibulo = () => { enVestibulo = true; animar((ahora) => { vestibulo.dibujar(g, ahora); if (audio) try { vestibulo.sonar(audio); } catch (_) { /* sin sonido */ } return true; }).catch(() => {}); };
+const mostrarVestibulo = () => { enVestibulo = true; animar((ahora) => { vestibulo.dibujar(g, ahora); if (listoAudio()) try { vestibulo.sonar(audio); } catch (_) { /* sin sonido */ } return true; }).catch(() => {}); };
 async function pedirDelJuego(accionJuego, datos = {}) { // para lo que el juego guarda en la cuenta; null = sin cuenta o sin señal; { sinServidor } = el servidor no guarda cuentas (vista previa sin base)
   if (!cuenta.actual()) return null;
   try { const r = await fetch('/api/progreso', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ accion: accionJuego, ...datos }) }); const j = await r.json(); return !j || j.sinCuenta ? null : j.activo === false && !j.error ? { sinServidor: true } : j.activo ? j : null; } catch (_) { return null; }

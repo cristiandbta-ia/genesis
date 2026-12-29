@@ -106,6 +106,7 @@ input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 #load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 18px;font-size:18px}
 @media (prefers-reduced-motion:reduce){#msg,.side{transition:none}}
 </style>
+<script src="/comun/sonido.js"></script>
 </head>
 <body>
 <div id="bg"></div>
@@ -801,9 +802,9 @@ function alMensaje(ev, d) {
     if (soyAnfitrion && !(mode === 'net' && !over)) { rival = null; }
   }
 }
-$('lCrear').onclick = crearSala;
-$('lUnirme').onclick = () => unirse($('lCodigoIn').value);
-$('lCodigoIn').addEventListener('keydown', e => { if (e.key === 'Enter') unirse($('lCodigoIn').value); });
+$('lCrear').onclick = () => { audioInit(); crearSala(); };
+$('lUnirme').onclick = () => { audioInit(); unirse($('lCodigoIn').value); }; // con una invitación se entra directo aquí, sin pasar por el menú
+$('lCodigoIn').addEventListener('keydown', e => { if (e.key === 'Enter') { audioInit(); unirse($('lCodigoIn').value); } });
 $('lVolver').onclick = () => { salirSala(); $('lobby').classList.remove('show'); openMenu(); };
 $('lInvitar').onclick = async () => {
   const url = `${location.origin}${location.pathname}?sala=${salaCodigo}`;
