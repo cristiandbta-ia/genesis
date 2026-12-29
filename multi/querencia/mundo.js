@@ -1,6 +1,7 @@
 // Mundo 3D: render, cámara, luz, terreno, mar, decorado fijo y modelos de cada objeto.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 import * as L from './logica.js';
+import { tipoDe, coordenadas } from './superficies.js';
 export { THREE };
 
 export const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
@@ -48,6 +49,8 @@ export function setQuality(q) {
   resize();
 }
 
+// Capas de dibujo: 1 = se refleja en el mar, 2 = deja oclusión de contacto en el suelo
+export const enCapa = (o, n) => { o.traverse(x => x.layers.enable(n)); return o; };
 /* ---------- Constructor de mallas ---------- */
 export const G = {
   box: new THREE.BoxGeometry(1, 1, 1), ico0: new THREE.IcosahedronGeometry(1, 0), ico1: new THREE.IcosahedronGeometry(1, 1),
@@ -60,10 +63,16 @@ const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector
 export function M(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) { _e.set(rx, ry, rz); _q.setFromEuler(_e); return new THREE.Matrix4().compose(_v.set(x, y, z), _q, _s.set(sx, sy, sz)); }
 export const matV = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 export class B {
-  constructor(ruin = false) { this.p = []; this.n = []; this.c = []; this.ruin = ruin; }
+  constructor(ruin = false) { this.p = []; this.n = []; this.c = []; this.s = []; this.ruin = ruin; }
   add(geo, m, color, jit = 0.035) {
-    const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(m);
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    // La forma sola con su tamaño real: de ahí salen las coordenadas de su textura
+    const e = m.elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]), F = g.attributes.position.array.slice();
+    let mx = 0, my = 0, mz = 0; for (let i = 0; i < F.length; i += 3) { F[i] *= sx; F[i + 1] *= sy; F[i + 2] *= sz; mx = Math.max(mx, Math.abs(F[i])); my = Math.max(my, Math.abs(F[i + 1])); mz = Math.max(mz, Math.abs(F[i + 2])); }
+    g.applyMatrix4(m);
     const P = g.attributes.position.array, N = g.attributes.normal.array;
+    const orden = [mx, my, mz].sort((a, b) => b - a);
+    coordenadas(P, F, tipoDe(color, orden[1] > .4, geo.type === 'ExtrudeGeometry'), [mx, my, mz], this.s);
     tmpC.set(color);
     if (jit) tmpC.offsetHSL(rnd(-jit, jit) * .3, rnd(-jit, jit), rnd(-jit, jit));
     if (this.ruin) { tmpC.lerp(gray, .62); tmpC.multiplyScalar(.82); }
@@ -80,6 +89,7 @@ export class B {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('sup', new THREE.Float32BufferAttribute(this.s, 3)); // textura: coordenadas y capa
     g.computeBoundingSphere(); return g;
   }
   mesh(shadow = true, recv = true, mat = matV) { const m = new THREE.Mesh(this.geo(), mat); m.castShadow = shadow; m.receiveShadow = recv; return m; }
@@ -143,7 +153,7 @@ export const isLand = (i, j) => land.has(key(i, j));
   road.box(2 * W, .07, .12, 0, .035, 3.02, '#cfc6b5', 0, 0, 0, .01);
   // piedras de los senderos
   for (const [i0, j0, i1, j1] of L.PATHS) for (let i = Math.min(i0, i1); i <= Math.max(i0, i1); i++) for (let j = Math.min(j0, j1); j <= Math.max(j0, j1); j++) if (Math.random() < .4) road.cyl(.16, .2, .06, i + rnd(.25, .75), .02, j + rnd(.25, .75), P.stone, 6, 0, rnd(3), 0, .04);
-  scene.add(top.mesh(false, true), side.mesh(false, true), road.mesh(false, true));
+  scene.add(top.mesh(false, true), enCapa(side.mesh(false, true), 1), road.mesh(false, true));
 }
 export const uTime = { value: 0 };
 export let waterMat;
@@ -172,7 +182,7 @@ export let foamMesh;
   const b = new B();
   for (const k of sandTiles) { const [i, j] = k.split(',').map(Number); if (!isLand(i, j + 1) && Math.random() < .28 && Math.abs(i + .5 - 1.5) > 2.5) b.ball(rnd(.25, .55), i + rnd(.2, .8), -.45, j + 1 + rnd(0, .4), Math.random() < .5 ? '#9aa3a8' : '#b4bcc0', .6, 0, .04); }
   for (const k of sandTiles) { const [i, j] = k.split(',').map(Number); if (Math.random() < .12) for (let n = 0; n < 4; n++) b.box(.03, rnd(.2, .35), .03, i + rnd(.3, .7), .12, j + rnd(.3, .7), '#9fb85a', 0, rnd(-.4, .4), rnd(-.4, .4), .05); }
-  scene.add(b.mesh(true, true));
+  scene.add(enCapa(b.mesh(true, true), 1));
 }
 // Bosque y montañas alrededor
 {
@@ -186,7 +196,7 @@ export let foamMesh;
     if (Math.random() < .55) { b.cyl(.12 * s, .18 * s, .6 * s, px, .3 * s, pz, P.wood2, 6, 0, 0, 0, .03); for (let n = 0; n < 3; n++) b.add(coneG(7), M(px, (.95 + n * .62) * s, pz, 0, rnd(1), 0, (1 - n * .24) * s, s, (1 - n * .24) * s), n % 2 ? P.pine : '#358a52', .05); }
     else { b.cyl(.13 * s, .2 * s, 1.1 * s, px, .55 * s, pz, P.wood2, 6, 0, 0, 0, .03); b.ball(.85 * s, px, 1.55 * s, pz, P.leaf, .9, 0, .06); b.ball(.55 * s, px + .4 * s, 1.95 * s, pz, P.leaf3, .9, 0, .06); }
   }
-  scene.add(b.mesh(true, true));
+  scene.add(enCapa(b.mesh(true, true), 2));
   const m = new B();
   for (let x = -42; x <= 42; x += rnd(5, 7)) { const z = rnd(-31, -26), r = rnd(5, 8), h = rnd(6, 13); m.add(coneG(7), M(x, h / 2, z, 0, rnd(1), 0, r, h, r), Math.random() < .5 ? '#7d9a74' : '#8a9a84', .04); if (h > 9) m.add(coneG(7), M(x, h - h * .14, z, 0, rnd(1), 0, r * .3, h * .28, r * .3), '#f4f6f8', .01); }
   scene.add(m.mesh(false, true));
@@ -215,7 +225,7 @@ export function setPier(broken) {
     b.box(.22, 1.4, .22, 5.2, .5, 12.5, P.wood2, 0, .5, .4, .02); b.box(1.2, .14, .14, 4.6, .1, 12.9, P.wood, .6, 0, 0, .02);
     for (const [x, z] of [[-1, 12.5], [3.7, 12.5]]) b.box(.5, .2, .4, x, .08, z, '#8a7a60', rnd(1), 0, .3, .03);
   }
-  const m = b.mesh(true, true); m.userData.pier = true; pier.add(m);
+  const m = b.mesh(true, true); m.userData.pier = true; pier.add(enCapa(m, 1));
 }
 setPier(false);
 export let beam;
@@ -227,7 +237,7 @@ export let beam;
   b.cyl(.62, .62, .1, lx, H + .05, lz, '#3a3a40', 10, 0, 0, 0, 0);
   for (let n = 0; n < 10; n++) { const a = n / 10 * 6.28; b.box(.04, .3, .04, lx + Math.cos(a) * .6, H + .25, lz + Math.sin(a) * .6, '#3a3a40', 0, 0, 0, 0); }
   b.add(coneG(10), M(lx, H + 1.2, lz, 0, 0, 0, .5, .5, .5), '#d9473f', .01); b.box(.4, .6, .06, lx, .3, lz + .76, P.wood2, 0, 0, 0, 0);
-  scene.add(b.mesh());
+  scene.add(enCapa(enCapa(b.mesh(), 1), 2));
   const room = new THREE.Mesh(cylG(.36, .36, 10), glowMat(0xdfe8ee)); room.position.set(lx, H + .55, lz); room.scale.y = .6; scene.add(room);
   const cone = new THREE.ConeGeometry(1.4, 14, 16, 1, true); cone.translate(0, -7, 0); cone.rotateZ(Math.PI / 2);
   beam = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -241,7 +251,7 @@ export const ship = new THREE.Group();
   b.box(1.62, .08, Ln + .3, 0, .42, .1, '#b0855a', 0, 0, 0, .01);
   b.box(1.4, .95, 1.1, 0, .92, -1.85, '#f6f3ec', 0, 0, 0, .01); b.box(1.6, .08, 1.3, 0, 1.43, -1.85, '#2f4a6e', 0, 0, 0, 0);
   b.cyl(.16, .2, .7, 0, 1.75, -2.2, '#c0392b', 8, 0, 0, 0, 0); b.cyl(.17, .17, .12, 0, 2.12, -2.2, '#2a2a2e', 8, 0, 0, 0, 0); b.box(.04, .9, .04, 0, 1.9, -1.5, '#3a3a40', 0, 0, 0, 0);
-  ship.add(b.mesh(true, false));
+  ship.add(enCapa(b.mesh(true, false), 1));
   const win = new THREE.Mesh(G.box, glowMat(0x34495e)); win.scale.set(1.42, .2, 1.12); win.position.set(0, 1.12, -1.85); ship.add(win);
   const cargo = new THREE.Group(); ship.add(cargo); ship.userData.cargo = cargo;
   ship.rotation.y = -Math.PI / 2; ship.position.set(48, -.55, 14.2); scene.add(ship);
@@ -249,9 +259,9 @@ export const ship = new THREE.Group();
 export function shipCargo(rows) { // contenedores: uno por fila cargada
   const c = ship.userData.cargo; while (c.children.length) c.remove(c.children[0]);
   const cols = ['#e67e22', '#16a085', '#f1c40f', '#8e44ad']; let z = 1.6;
-  rows.forEach((r, k) => { const b = new B(); b.box(1.3, .6, .95, 0, .76, z, r.loaded ? cols[k % 4] : '#b8b0a2', 0, 0, 0, .02); if (!r.loaded) b.box(1.32, .04, .97, 0, 1.07, z, '#8e8676', 0, 0, 0, 0); c.add(b.mesh(true, false)); z -= 1.05; });
+  rows.forEach((r, k) => { const b = new B(); b.box(1.3, .6, .95, 0, .76, z, r.loaded ? cols[k % 4] : '#b8b0a2', 0, 0, 0, .02); if (!r.loaded) b.box(1.32, .04, .97, 0, 1.07, z, '#8e8676', 0, 0, 0, 0); c.add(enCapa(b.mesh(true, false), 1)); z -= 1.05; });
 }
-export const rowboat = (() => { const b = new B(); b.box(.9, .3, 1.7, 0, 0, 0, '#e9775a', 0, 0, 0, .02); b.box(.72, .08, 1.45, 0, .14, 0, P.wood, 0, 0, 0, .02); b.box(.8, .05, .18, 0, .2, .2, P.wood2, 0, 0, 0, 0); const m = b.mesh(true, false); m.position.set(4.2, -.62, 8.6); m.rotation.y = .5; scene.add(m); return m; })();
+export const rowboat = (() => { const b = new B(); b.box(.9, .3, 1.7, 0, 0, 0, '#e9775a', 0, 0, 0, .02); b.box(.72, .08, 1.45, 0, .14, 0, P.wood, 0, 0, 0, .02); b.box(.8, .05, .18, 0, .2, .2, P.wood2, 0, 0, 0, 0); const m = enCapa(b.mesh(true, false), 1); m.position.set(4.2, -.62, 8.6); m.rotation.y = .5; scene.add(m); return m; })();
 export const cars = [];
 function wheel(b, x, z, r = .2, w = .16) { b.cyl(r, r, w, x, r, z, '#26262a', 10, Math.PI / 2, 0, 0, 0); b.cyl(r * .45, r * .45, w + .02, x, r, z, '#bdbdbd', 8, Math.PI / 2, 0, 0, 0); }
 function vehicle(kind, lane, dir, speed, x) {
@@ -292,15 +302,15 @@ vehicle('auto', 2.5, -1, 3.4, 8); vehicle('tractor', 1.5, 1, 1.2, 6);
     b.box(.1, 1.5, .1, x, .75, z, '#4a3a2e', 0, 0, 0, 0); b.box(.35, .06, .35, x, 1.52, z, '#4a3a2e', 0, 0, 0, 0); b.box(.3, .06, .3, x, 1.86, z, '#4a3a2e', 0, 0, 0, 0);
     const l = new THREE.Mesh(G.box, lampMat); l.scale.set(.22, .28, .22); l.position.set(x, 1.69, z); scene.add(l); addHalo(scene, x, 1.69, z);
   }
-  scene.add(b.mesh(true, false));
+  scene.add(enCapa(enCapa(b.mesh(true, false), 1), 2));
   // tablero de pedidos junto a la carretera
   const bb = new B(), bx = L.BOARD.i + .5, bz = L.BOARD.j + .5;
   bb.box(.1, 1.3, .1, bx - .45, .65, bz, P.wood2, 0, 0, 0, 0).box(.1, 1.3, .1, bx + .45, .65, bz, P.wood2, 0, 0, 0, 0);
   bb.box(1.1, .75, .08, bx, 1.05, bz, P.wood, 0, 0, 0, .02); bb.box(1.2, .08, .14, bx, 1.46, bz, '#c95a4c', 0, 0, 0, 0);
   for (const [dx, dy, c] of [[-.28, 1.12, '#fff4e0'], [.02, 1.0, '#ffe6a8'], [.3, 1.1, '#fff4e0']]) bb.box(.24, .3, .02, bx + dx, dy, bz + .05, c, 0, 0, rnd(-.15, .15), 0);
-  const bm = bb.mesh(true, false); bm.userData.board = true; scene.add(bm);
+  const bm = bb.mesh(true, false); bm.userData.board = true; scene.add(enCapa(bm, 2));
   // buzón
-  const mb = new B(); mb.box(.08, .8, .08, -3.7, .4, .55, P.wood2, 0, 0, 0, 0); mb.box(.3, .25, .45, -3.7, .9, .55, '#3a7bd5', 0, 0, 0, .02); mb.box(.05, .2, .05, -3.52, 1.05, .7, '#d9473f', 0, 0, 0, 0); scene.add(mb.mesh());
+  const mb = new B(); mb.box(.08, .8, .08, -3.7, .4, .55, P.wood2, 0, 0, 0, 0); mb.box(.3, .25, .45, -3.7, .9, .55, '#3a7bd5', 0, 0, 0, .02); mb.box(.05, .2, .05, -3.52, 1.05, .7, '#d9473f', 0, 0, 0, 0); scene.add(enCapa(mb.mesh(), 2));
 }
 export const boardMesh = scene.children.find(o => o.userData.board);
 
@@ -318,20 +328,20 @@ const KEYS = [
 export const PHASES = [[0, 'Amanecer'], [0.06, 'Mañana'], [0.28, 'Mediodía'], [0.46, 'Atardecer'], [0.66, 'Noche'], [0.94, 'Amanecer']];
 export const phaseOf = t => { let n = PHASES[0][1]; for (const [s, name] of PHASES) if (t >= s) n = name; return n; };
 const cA = new THREE.Color(), cB = new THREE.Color(), lc = (a, b, t) => cA.set(a).lerp(cB.set(b), t);
-export const day = { night: 0 };
+export const day = { night: 0, warm: 0, arriba: new THREE.Color(), abajo: new THREE.Color(), mar: new THREE.Color() };
 export function applyDay(t) {
   let k = 0; while (k < KEYS.length - 2 && t > KEYS[k + 1][0]) k++;
   const a = KEYS[k], b = KEYS[k + 1], f = (t - a[0]) / (b[0] - a[0]);
   sun.color.copy(lc(a[1], b[1], f)); sun.intensity = lerp(a[2], b[2], f);
   hemi.color.copy(lc(a[3], b[3], f)); hemi.groundColor.copy(lc(a[4], b[4], f)); hemi.intensity = lerp(a[5], b[5], f);
   const st = document.documentElement.style;
-  st.setProperty('--top', '#' + lc(a[6], b[6], f).getHexString()); st.setProperty('--bot', '#' + lc(a[7], b[7], f).getHexString());
+  st.setProperty('--top', '#' + day.arriba.copy(lc(a[6], b[6], f)).getHexString()); st.setProperty('--bot', '#' + day.abajo.copy(lc(a[7], b[7], f)).getHexString());
   const night = day.night = lerp(a[8], b[8], f);
   st.setProperty('--stars', night.toFixed(2));
-  const warm = Math.max(0, 1 - Math.abs(t - .57) / .09);
+  const warm = day.warm = Math.max(0, 1 - Math.abs(t - .57) / .09);
   st.setProperty('--tint', `rgba(${Math.round(lerp(255, 90, night))},${Math.round(lerp(175, 110, night))},${Math.round(lerp(120, 200, night))},${(warm * .16 + night * .22).toFixed(3)})`);
   st.setProperty('--vig', (.22 + night * .2).toFixed(2));
-  waterMat.color.copy(lc(a[9], b[9], f));
+  waterMat.color.copy(day.mar.copy(lc(a[9], b[9], f)));
   const s = t < .68 ? t / .68 : (t - .68) / .32, ang = lerp(.15, Math.PI - .15, s);
   sun.position.set(Math.cos(ang) * -18 + view.target.x * 0, Math.pow(Math.sin(ang), 1.8) * 16 + 2.2, 9); sun.target.position.set(0, 0, 0);
   for (const m of nightMats) m.emissiveIntensity = night * 1.6;
