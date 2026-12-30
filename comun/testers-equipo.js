@@ -126,7 +126,7 @@ export function panelTesters(api) {
       s.addEventListener('change', () => { elegido = s.value; cargar(); }); c.append(el('div', { className: 'filtros filtros-cuentas' }, el('label', {}, 'Grupo', s)));
     }
     c.append(el('details', { className: 'tester-crear', open: !r.codigos.length }, el('summary', { textContent: 'Crear códigos' }), formulario(api, (g) => { elegido = g; cargar(); })), listaCodigos(r.codigos, api, cargar));
-    caja.append(reporte(r.testers), c);
+    caja.append(...(r.testers.length ? [reporte(r.testers), c] : [c, reporte([])])); // sin testers, primero los códigos
   };
   cargar(); return caja;
 }

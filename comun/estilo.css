@@ -321,7 +321,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .cuenta-dato{color:var(--suave);white-space:nowrap;font-size:13px}
 .cuenta-titulo{overflow:hidden;text-overflow:ellipsis}
 .cuenta-mas{border:0;background:none;color:var(--a2);font:700 12px var(--texto);padding:4px;cursor:pointer;white-space:nowrap}
-.cuenta-detalle{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.cuenta-detalle{margin-top:8px;display:flex;flex-direction:column;gap:6px}.cuenta-detalle[hidden]{display:none}
 @media (max-width:420px){.cuenta-linea{grid-template-columns:minmax(0,1fr) auto auto;}.cuenta-titulo{grid-column:1/3;grid-row:2}.cuenta-mas{grid-column:3;grid-row:2;justify-self:end}}
 /* Semana de prueba: el aviso en Perfil y el reporte de Equipo › Testers. Barras de un solo color; el dato va siempre escrito al lado. */
 .tester-aviso{margin-top:12px;padding:12px;border:2px solid var(--a3);border-radius:10px}
@@ -343,7 +343,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .tester-cifras{margin:0 0 2px;font-size:14px}.tester .sub{margin:0}.tester .alerta-cuenta{margin:0}
 .tester-codigo strong{font-size:17px;letter-spacing:.06em;user-select:all;-webkit-user-select:all}
 .tester-crear>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;color:var(--a2)}
-@media (min-width:480px){.tester-resumen{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:700px){.tester-resumen{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* Perfil público */
 .perfil-publico{text-align:center}
 .perfil-titulo{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--a3)}
