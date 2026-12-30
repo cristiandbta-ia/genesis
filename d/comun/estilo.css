@@ -700,6 +700,6 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .deseo-texto h3{margin:0;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.deseo-texto p{margin:0;line-height:1.35}
 .deseo-datos{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--suave)}.deseo-etapa{color:var(--a2);font-weight:700}
 .deseo-novedad{font-size:14px;overflow-wrap:anywhere}.deseo .sub:empty{display:none}
-.deseo .proximo-botones{grid-column:1/-1;display:flex;flex-wrap:wrap;padding:0 12px 12px}.deseo .proximo-botones>*{flex:1 1 96px;min-height:44px;padding:6px 10px}.deseo>.sub{grid-column:1/-1;margin:0;padding:0 12px 12px}
+.deseo .proximo-botones{grid-column:1/-1;display:flex;flex-wrap:wrap;padding:0 12px 12px}.deseo .proximo-botones>*{flex:1 1 90px;min-height:44px;padding:6px 10px;text-align:center;white-space:nowrap}.deseo .proximo-botones>.boton:first-child{flex-grow:2}.deseo>.sub{grid-column:1/-1;margin:0;padding:0 12px 12px}
 #s-wishlist .sub+.boton{margin-top:8px}
 @media (min-width:900px){.deseos{grid-template-columns:1fr 1fr}}
