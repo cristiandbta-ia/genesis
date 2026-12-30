@@ -26,7 +26,7 @@ function arrancar() {
   if (hilo !== null) return; hilo = false;
   if (typeof Worker === 'undefined' || typeof document === 'undefined') return;
   try {
-    const w = new Worker(new URL('./obrero.js', import.meta.url), { type: 'module' }); hilo = w; const espera = [];
+    const w = new Worker(new URL('/juegos/ruta-neon/obrero.js', location.href), { type: 'module' }); hilo = w; const espera = [];
     w.onmessage = (ev) => { enviados -= 1; const j = espera.shift(); guardar(j, ev.data || hacer(j)); surtir(); };
     w.onerror = (ev) => { if (ev.preventDefault) ev.preventDefault(); hilo = false; cola = [...espera.splice(0), ...cola]; enviados = 0; }; // si el teléfono no puede, se hace por ratos en el hilo principal
     w.pedir = (j) => { espera.push(j); w.postMessage(j); };

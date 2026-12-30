@@ -16,7 +16,7 @@ Para quien vaya a cambiarlo. Todo el arte, la música y los sonidos salen del c�
 | `musica.js` / `sintes.js` | Partituras / instrumentos. |
 | `dibujo.js` | Qué pantalla toca, efectos que solo se ven y finura automática. |
 | `arte/marco.js` | Lienzo por software: una lista de pixeles que se vuelca de una vez. |
-| `arte/almacen.js` + `obrero.js` | Forja dibujos e instrumentos en otro hilo y los guarda. |
+| `arte/almacen.js` + `obrero.js` (en la raíz del juego) | Forja dibujos e instrumentos en otro hilo y los guarda. |
 | `arte/escena.js`, `pista.js`, `cielos.js`, `horizontes.js` | La carrera: autos, ruta, cielo y fondo. |
 | `arte/cosas.js`, `cosas2.js`, `escenarios.js` | Objetos y las zonas donde aparecen. |
 | `arte/autos.js`, `adornos.js`, `estilo.js` | Carrocerías, ruedas (`llanta`, `rodar`), pinturas, viniles, calcomanías y piezas. |
