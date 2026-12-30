@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head><script>
-{const q=new URLSearchParams(location.search);
+{const q=new URLSearchParams(location.search);if(q.has('limpio')){localStorage.clear();sessionStorage.clear()}
 if(q.has('sesion'))localStorage.setItem('genesis.sesion',JSON.stringify({access_token:'x',refresh_token:'x',expira:9e12,expires_at:9e12,perfil:{id:'p',nombre:'PLAYER2'}}));else localStorage.removeItem('genesis.sesion');
 const pr=[{monedas:87500,xp:8000,doradas:250},{monedas:60000,xp:6000,doradas:150},{monedas:40000,xp:4500,doradas:100},{monedas:25000,xp:3000,doradas:50}];
 const N=['Ana','Beto','PLAYER2','Caro','Dani','Eli','Fer','Gabo','Hugo'];
