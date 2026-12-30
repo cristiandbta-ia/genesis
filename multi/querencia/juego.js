@@ -3,9 +3,9 @@ import * as L from './logica.js';
 import * as R from './ranuras.js';
 import { calabazaSVG, descripcionCalabaza } from './calabaza-svg.js';
 import { THREE, rnd, lerp, clamp, renderer, scene, cam, view, resize, placeCam, setQuality, MAKERS, getCropGeo, makeHen, makeCow, makeFarmer, makeSheep, makeVillager, makeBarrow, beeGeo, fishGeo, makeFestival, makeCalStage, makePlaza, setFruits, signTex, arrow, ship, shipCargo, PIER_X, pier, setPier, cars, truck, orderCar, truckLoad, WORLD, beam, boardMesh, mecerBote, uTime, applyDay, day, removeHalos, G, enCapa } from './mundo.js';
-import { arte, cambiar, pintar, contactoCambio, ponMuestras, aligerar, preparar } from './efectos.js';
+import { arte, cambiar, pintar, contactoCambio, ponMuestras, aligerar, preparar, MOVIL } from './efectos.js';
 import { sonidoOla } from './mar.js';
-import { iniciarArte, estado as arteEstado } from './arte.js';
+import { iniciarArte } from './arte.js';
 
 const $ = id => document.getElementById(id);
 const hot = window.claude?.hot;
@@ -906,8 +906,12 @@ function pan(dx, dy) {
 }
 $('rr').onclick = () => { view.azGoal += Math.PI / 2; sfx('clic'); };
 // Pausa: se guarda con la granja; en pausa nada avanza y solo se usan los menús
-function pausaUI() { const on = !!S.pausa; $('pausa').classList.toggle('on', on); $('pausaTag').hidden = !on; $('pausa').setAttribute('aria-label', on ? 'Seguir' : 'Pausa'); $('pz1').style.display = on ? 'none' : ''; $('pz2').style.display = on ? '' : 'none'; }
+function pausaUI() { const on = !!S.pausa; $('pausa').classList.toggle('on', on); $('pausaTag').hidden = $('pausaOp').hidden = !on; $('pausa').setAttribute('aria-label', on ? 'Seguir' : 'Pausa'); $('pz1').style.display = on ? 'none' : ''; $('pz2').style.display = on ? '' : 'none'; }
 $('pausa').onclick = () => { L.setPausa(S, !S.pausa); sfx('clic'); pausaUI(); save(); toast(S.pausa ? 'En pausa' : 'Seguimos', 1200); };
+$('pSeguir').onclick = () => $('pausa').click();
+$('pSalir').hidden = !EN_GENESIS;
+// Salir: la granja no avanza cerrada, así que se guarda sin pausa para que al volver siga donde estaba
+$('pSalir').onclick = () => { L.setPausa(S, false); sfx('clic'); save(); NUBE?.empujar(true); location.href = '/#salon'; };
 const enPausa = () => { if (!S.pausa) return false; toast('Estás en pausa'); sfx('error'); return true; };
 for (const n of ['hacer', 'recogerP', 'recoger', 'alimentar', 'recogerF', 'pescar', 'entregar', 'cargar', 'regarTodo', 'cosecharTodo']) { const f = ACT[n]; if (f) ACT[n] = d => enPausa() ? undefined : f(d); }
 $('snd').onclick = () => { if (!A.ctx) { audioStart(); setSound(true); return; } setSound(!A.on); };
@@ -1275,9 +1279,9 @@ addEventListener('resize', orient); orient();
 
 /* ============ Bucle ============ */
 const gente = () => [...farmerViews.values()].map(v => v.g);
-iniciarArte({ clic: () => sfx('clic'), dia: () => dayT, gente });
+const calidadDelNivel = () => { quality = arte.nivel === 'bajo' ? 'Minima' : 'Alta'; setQuality(quality); ponMuestras(4); lentos = 0; arte.aoCompleta = !MOVIL; };
 addEventListener('resize', resize);
-let quality = 'Alta'; setQuality(quality);
+let quality = 'Alta', lentos = 0; iniciarArte({ clic: () => sfx('clic'), alCambiar: calidadDelNivel }); calidadDelNivel();
 setPier(S.pier.broken);
 syncViews(); hud(); renderTray(); applyDay(dayT); verCultivo(true); placeCam(); preparar();
 if (window.querenciaLista) window.querenciaLista(); else $('load')?.remove();
@@ -1290,9 +1294,8 @@ $('goLand').onclick = ev => { ev.stopPropagation(); begin(true); };
 inicioGranjas();
 $('start').onclick = () => begin(document.body.classList.contains('land')); // ya en horizontal: también pantalla completa
 const clock = new THREE.Clock();
-let t = 0, frames = 0, fpsT = 0, lentos = 0, cuadro = 0, slow = 0;
+let t = 0, frames = 0, fpsT = 0, cuadro = 0, slow = 0;
 function loop() {
-  if (arteEstado.midiendo) { clock.getDelta(); requestAnimationFrame(loop); return; } // al medir el arte, la granja espera
   const real = clock.getDelta(), dt = Math.min(real, .05); t += dt; uTime.value = t;
   L.tick(S, dt); events();
   if (EN_GENESIS && !S.pausa && !document.hidden && performance.now() - ultimoToque < 60000) { actSeg += dt; if (actSeg >= 300) reportarXP(); }
@@ -1306,7 +1309,7 @@ function loop() {
   updateBubbles();
   slow += dt; if (slow > .25) { slow = 0; hud(); tutorial(); $('zc').classList.toggle('on', cercaDelCultivo()); if (sheetR && !sheetDown) renderSheet(); }
   // Si va lento 3 segundos seguidos, apaga primero la técnica de arte más pesada y luego baja un paso la calidad (sin avisar: solo se siente más fluido)
-  if (started && !document.hidden) { frames++; fpsT += real; if (fpsT >= 1) { lentos = frames / fpsT < 45 ? lentos + 1 : 0; frames = 0; fpsT = 0; if (lentos >= 3 && aligerar()) lentos = 0; else if (lentos >= 3 && quality !== 'Baja') { lentos = 0; quality = quality === 'Alta' ? 'Media' : 'Baja'; setQuality(quality); ponMuestras(quality === 'Media' ? 2 : 0); } } } else frames = fpsT = lentos = 0;
+  if (started && !document.hidden) { frames++; fpsT += real; if (fpsT >= 1) { lentos = frames / fpsT < 45 ? lentos + 1 : 0; frames = 0; fpsT = 0; if (lentos >= 3 && aligerar()) lentos = 0; else if (lentos >= 3 && (quality === 'Alta' || quality === 'Media')) { lentos = 0; quality = quality === 'Alta' ? 'Media' : 'Baja'; setQuality(quality); ponMuestras(quality === 'Media' ? 2 : 0); } } } else frames = fpsT = lentos = 0;
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
