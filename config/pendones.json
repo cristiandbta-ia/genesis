@@ -1,0 +1,11 @@
+{
+  "nota": "Pendones de los costados y cartelera de la Plaza, en computadora. «imagen» y «video» son rutas de este sitio; «enlace», a dónde lleva. Con «temporada»: true, el título es el nombre de la temporada abierta.",
+  "pendones": [
+    { "lado": "izquierda", "temporada": true, "titulo": "Temporada", "texto": "Tu moneda dorada cuenta para el top 100.", "enlace": "/#tabla", "color": "coral" },
+    { "lado": "derecha", "titulo": "Salto", "texto": "Seis mundos y un solo dedo.", "imagen": "/comun/pc/clips/salto.webp", "enlace": "/juegos/salto/", "color": "jade" }
+  ],
+  "cartelera": [
+    { "titulo": "Esto es Génesis", "texto": "Juegos gratis, sin descargar.", "imagen": "/comun/img/portada-escritorio-1680.webp", "enlace": "/#salon", "boton": "Ir al Salón" },
+    { "titulo": "Querencia", "texto": "Tu granja junto al mar te espera.", "video": "/comun/pc/clips/querencia-mar.mp4", "imagen": "/comun/pc/clips/querencia-mar.webp", "enlace": "/multi/querencia/", "boton": "Jugar" }
+  ]
+}

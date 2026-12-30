@@ -3,6 +3,7 @@ import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from './_lib
 import { titulosDe } from './_lib/permisos.js';
 import { hoy } from './_lib/firma.js';
 import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
+import { quienAnda } from './_lib/vivo.js';
 
 // Gran Tabla. Las marcas y las monedas doradas se guardan para siempre en la base de datos.
 //   Un puntaje por cuenta en cada lista: el mejor de cada quien.
@@ -15,6 +16,7 @@ import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
 //   ?tipo=hoy                       → la mejor partida de moneda dorada de hoy en cada máquina
 //   ?tipo=tv                        → partidas con moneda dorada de los últimos 7 días de quienes están en Competitivo
 //   ?tipo=tv&de=amigos              → las de tus amigos en esos 7 días (pide sesión)
+//   ?tipo=vivo                      → quién está en línea y quién se conectó en los últimos 7 días
 export const LIMITES = { competitivo: 100, libre: 50, semana: 50, reto: 10, tv: 100 };
 export const DIAS_TV = 7;
 export const DIAS_CAMBIO = 7;
@@ -95,6 +97,10 @@ export default async function handler(req, res) {
       const filas = RANKEABLES.map((j) => todas.find((f) => f.juego === j.id || (j.id === 'carrera' && f.juego === 'fichas'))).filter(Boolean);
       return res.status(200).json({ ...base, activa: true, de: 'retos', filas });
     } catch { return res.status(200).json({ ...base, activa: false, filas: [] }); }
+  }
+  if (q.tipo === 'vivo') {
+    if (!hayBaseDeDatos()) return res.status(200).json({ tipo: 'vivo', activa: false, enLinea: 0, personas: [] });
+    try { return res.status(200).json({ tipo: 'vivo', activa: true, ...(await quienAnda()) }); } catch { return res.status(200).json({ tipo: 'vivo', activa: false, enLinea: 0, personas: [] }); }
   }
   if (q.tipo === 'tv') {
     const deAmigos = q.de === 'amigos'; const base = { tipo: 'tv', fecha };
