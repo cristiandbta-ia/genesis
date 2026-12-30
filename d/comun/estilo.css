@@ -684,3 +684,21 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .perdido h1{margin:0;font-size:22px}.perdido p{margin:0}
 .perdido .perdido-num{font-family:var(--pixel);font-size:88px;line-height:1;color:var(--a1);text-shadow:5px 5px 0 var(--pantalla),0 0 26px var(--a1)}
 .fila-codigo label{min-width:0}.fila-codigo input{width:100%;box-sizing:border-box}
+/* Jugadores de 12 meses y Hype, en cada juego del Salón */
+.cifras-juego{display:inline-flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--suave)}
+.cifras-juego span{display:inline-flex;align-items:center;gap:4px}.cifras-juego b{color:var(--tinta)}
+.cifras-juego svg{width:16px;height:16px;fill:none;stroke:var(--a2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.proximo .lema .cifras-juego{display:flex;margin-top:6px}
+#salon-cifras:empty{display:none}
+/* Wishlist: privada, en tu Perfil */
+.deseos{display:grid;gap:12px}
+.deseo{display:grid;grid-template-columns:minmax(96px,34%) 1fr;border:2px solid var(--linea);border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--panel) 45%,var(--fondo))}
+.deseo-marco{display:grid;place-items:center;background:var(--pantalla);overflow:hidden;color:var(--a2)}
+.deseo-marco .portada{width:100%;height:100%;object-fit:cover;image-rendering:auto}
+.deseo-letra{font:32px var(--pixel)}
+.deseo-texto{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px}
+.deseo-texto h3{margin:0;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.deseo-texto p{margin:0;line-height:1.35}
+.deseo-datos{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--suave)}.deseo-etapa{color:var(--a2);font-weight:700}
+.deseo-novedad{font-size:14px;overflow-wrap:anywhere}.deseo .sub:empty{display:none}
+.deseo .proximo-botones{display:flex;flex-wrap:wrap}.deseo .proximo-botones>*{flex:1 1 96px;min-height:44px;padding:6px 10px}
+@media (min-width:900px){.deseos{grid-template-columns:1fr 1fr}}

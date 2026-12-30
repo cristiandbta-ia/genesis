@@ -17,7 +17,7 @@ async function avisar() {
   if (!guarda && ultima) return; // si no se pudo anotar, basta con una vez por página
   ultima = Date.now();
   try {
-    const j = await pedirProgreso({ accion: 'aqui', desde: vistosAqui(), juego: (location.pathname.match(/^\/(?:juegos|multi)\/([a-z0-9-]+)/) || [])[1] }); if (!j.activo) return;
+    const j = await pedirProgreso({ accion: 'aqui', desde: vistosAqui(), juego: (location.pathname.match(/\/(?:juegos|multi)\/([a-z0-9-]+)/) || [])[1] }); if (!j.activo) return;
     guarda = Boolean(j.guarda);
     window.dispatchEvent(new CustomEvent('genesis:avisos', { detail: { nuevos: j.nuevos || 0 } }));
   } catch (_) {}
@@ -26,3 +26,5 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   avisar(); const reloj = setInterval(avisar, CADA); if (reloj && reloj.unref) reloj.unref();
   document.addEventListener('visibilitychange', avisar);
 }
+// Juegos con página propia: cuentan a quien juega y pueden preguntar «¿Te gustó?» al terminar. Va aquí porque todas ya cargan este archivo.
+if (typeof location !== 'undefined' && /\/multi\/(ajedrez|descerebrados|mazmorras|querencia)\//.test(location.pathname)) import('./juego-propio.js').catch(() => {});

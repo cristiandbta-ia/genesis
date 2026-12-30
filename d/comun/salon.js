@@ -13,11 +13,14 @@ import { abrirIncubadora, pintarApoyos, irAProyecto } from './incubadora.js';
 import { avisarProgreso } from './avisos.js';
 import { sincronizarCuenta } from './nube.js';
 import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, PERSONAJES, etiquetaDe, VISTAS } from './progreso.js';
-import { leer as leerProgreso, hypes, ponerHype, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
+import { leer as leerProgreso, hypes, darHype, cerrarAvisoHype, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 import { prepararPortada } from './portada.js';
 import { iconoPerfil } from './iconos-perfil.js';
+import { cifras, nodoCifras, notaCifras, juntarConCuenta } from './jugadores.js';
+import { pintarWishlist } from './wishlist.js';
+import { tomarVuelta } from './volver.js';
 
 const $ = (x) => document.getElementById(x);
 const el = (tag, props = {}, ...hijos) => { const n = document.createElement(tag); Object.assign(n, props); for (const h of hijos) n.append(h); return n; };
@@ -45,7 +48,7 @@ window.addEventListener('hashchange', mostrar);
 
 // ---------- Salón ----------
 function maquina(j, enLinea = false) {
-  const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/juegos/${j.id}/` });
+  const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/juegos/${j.id}/` }); a.dataset.juego = j.id;
   const jugadores = j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores`;
   a.append(el('span', { className: 'marco' }, portadaJuego(j)),
     el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : precio(j.costo || 1)));
@@ -56,6 +59,15 @@ function precio(n) {
   const c = el('span', { className: 'costo precio' }, el('span', { className: 'ico-moneda' }), el('b', { textContent: String(n) }));
   c.setAttribute('aria-label', `${n} ${n === 1 ? 'moneda' : 'monedas'}`); c.querySelector('.ico-moneda').setAttribute('aria-hidden', 'true');
   return c;
+}
+// Cuántas personas jugaron cada juego en 12 meses y cuántas le dieron Hype. Solo totales; si no se pueden leer, la tarjeta sale igual.
+async function pintarCifras() {
+  const d = await cifras(); if (!d) return;
+  for (const t of document.querySelectorAll('#salon [data-juego]')) {
+    const viejo = t.querySelector('.cifras-juego'); if (viejo) viejo.remove();
+    const n = nodoCifras(d.juegos[t.dataset.juego]); if (n) t.querySelector('.maquina-texto,.proximo-texto .lema').append(n);
+  }
+  $('salon-cifras').textContent = notaCifras(d);
 }
 async function pintarSalon() {
   const srv = await monedasDeCuenta();
@@ -86,6 +98,7 @@ async function pintarSalon() {
   pintarUltimos();
   pintarProximos();
   pintarPaseComprado('salon-pase');
+  pintarCifras();
 }
 // Muy pronto: juegos con demo abierta. El Hype es gratis; cuando el juego sale completo, el aviso espera arriba del Salón hasta que lo cierras.
 async function pintarProximos() {
@@ -93,24 +106,24 @@ async function pintarProximos() {
   const tarjetas = MULTI.filter((m) => m.pronto && !m.prueba).map((j) => {
     const nota = el('p', { className: 'sub' }); nota.setAttribute('role', 'status');
     const hype = el('button', { className: 'boton secundario', type: 'button', disabled: true, textContent: 'Dar Hype' });
-    const pinta = (dado) => { hype.textContent = dado ? 'Hype dado' : 'Dar Hype'; hype.classList.toggle('dado', dado); hype.setAttribute('aria-pressed', String(dado)); nota.textContent = dado ? 'Listo. Te avisamos aquí, en el Salón, cuando salga completo.' : 'Dale Hype y te avisamos cuando salga completo. Es gratis.'; };
+    const pinta = (dado) => { hype.textContent = dado ? 'Hype dado' : 'Dar Hype'; hype.classList.toggle('dado', dado); hype.setAttribute('aria-pressed', String(dado)); nota.textContent = dado ? 'Listo. Te avisamos aquí, en el Salón, cuando salga completo.' : 'Dale Hype: es gratis, entra a tu wishlist y te avisamos cuando salga completo.'; };
     pinta(false);
     hype.addEventListener('click', async () => {
       const dar = hype.getAttribute('aria-pressed') !== 'true'; hype.disabled = true;
-      if (await ponerHype(j.id, dar)) pinta(dar); else nota.textContent = 'No se pudo guardar. Inténtalo otra vez.';
+      if (await darHype(j.id, dar)) pinta(dar); else nota.textContent = 'No se pudo guardar. Inténtalo otra vez.';
       hype.disabled = false;
     });
     const enlace = `/multi/${j.id}/`; const marco = el('a', { className: 'marco', href: enlace }, portadaJuego(j), el('span', { className: 'proximo-demo', textContent: 'DEMO' })); marco.setAttribute('aria-label', `Jugar la demo de ${j.nombre}`);
-    caja.append(el('article', { className: 'proximo' }, marco, el('div', { className: 'proximo-texto' }, el('h2', { className: 'nombre', textContent: j.nombre }), el('p', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: enlace, textContent: 'Jugar demo' }), hype), nota)));
+    const art = el('article', { className: 'proximo' }, marco, el('div', { className: 'proximo-texto' }, el('h2', { className: 'nombre', textContent: j.nombre }), el('p', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: enlace, textContent: 'Jugar demo' }), hype), nota)); art.dataset.juego = j.id; caja.append(art);
     return { j, hype, pinta };
   });
-  const dados = await hypes();
-  for (const t of tarjetas) { t.pinta(dados.includes(t.j.id)); t.hype.disabled = false; }
+  const { salon: dados, todos } = await hypes();
+  for (const t of tarjetas) { t.pinta(todos.includes(t.j.id)); t.hype.disabled = false; }
   avisos.textContent = '';
   for (const j of MULTI.filter((m) => !m.pronto && !m.prueba && dados.includes(m.id))) {
     const cerrar = el('button', { className: 'boton secundario', type: 'button', textContent: 'Cerrar' });
     const a = el('section', { className: 'tarjeta hype-aviso' }, el('p', { className: 'etiqueta', textContent: 'LE DISTE HYPE' }), el('p', { textContent: `${j.nombre} ya salió completo.` }), el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: `/multi/${j.id}/`, textContent: 'Jugar' }), cerrar));
-    cerrar.addEventListener('click', async () => { cerrar.disabled = true; if (await ponerHype(j.id, false)) a.remove(); else cerrar.disabled = false; });
+    cerrar.addEventListener('click', async () => { cerrar.disabled = true; if (await cerrarAvisoHype(j.id)) a.remove(); else cerrar.disabled = false; });
     avisos.append(a);
   }
 }
@@ -122,6 +135,7 @@ async function pintarUltimos() {
   const u = $('ultimos'); u.textContent = '';
   for (const id of ids) { const j = juegoPorId(id); u.append(j ? maquina(j) : maquina(MULTI.find((m) => m.id === id), true)); }
   caja.classList.toggle('oculto', !ids.length);
+  if (ids.length) pintarCifras();
 }
 
 // ---------- Gran Tabla ----------
@@ -423,7 +437,7 @@ function pintarRepeticiones() {
 }
 
 // ---------- Perfil: menú de servicios ----------
-const SERVICIOS = [['cuenta', 'Cuenta'], ['libros', 'Libros'], ['tv', 'TV'], ['coleccionables', 'Logros'], ['creadores', 'Creadores'], ['apoyos', 'Apoyos'], ['comunidad', 'Comunidad']];
+const SERVICIOS = [['cuenta', 'Cuenta'], ['libros', 'Libros'], ['tv', 'TV'], ['coleccionables', 'Logros'], ['creadores', 'Creadores'], ['wishlist', 'Wishlist'], ['apoyos', 'Apoyos'], ['comunidad', 'Comunidad']];
 let servicio = 'cuenta';
 // La pestaña Equipo solo aparece para las cuentas del equipo de Génesis.
 let equipo = false;
@@ -442,6 +456,7 @@ function abrirServicio(s = servicio) {
   if (s === 'libros') pintarMisLibros();
   if (s === 'creadores') pintarCreadores();
   if (s === 'apoyos') pintarApoyos();
+  if (s === 'wishlist') pintarWishlist($('wishlist-cuerpo'));
 }
 // Logros (antes Coleccionables): filtros en listas desplegables (grupo, cuáles mostrar y orden).
 let grupoColeccion = 'todas'; let mostrarColeccion = 'todas'; let ordenColeccion = 'ganadas';
@@ -553,7 +568,10 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
   $(id).addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const boton = ev.target.querySelector('button[type=submit]'); boton.disabled = true; $('perfil-aviso').textContent = 'Un momento…';
-    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); seguirCuenta(); unirAlEntrar().catch(() => {}).finally(() => { pintarNumeros(); pintarSalon(); refrescarBarra(); actualizarEquipo(); }); }
+    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); seguirCuenta(); unirAlEntrar().catch(() => {}).finally(async () => {
+      const junta = juntarConCuenta(); const vuelta = tomarVuelta(); // venías de un juego o de una repetición: guarda tu Hype y vuelve ahí
+      if (vuelta) { await Promise.all([junta, hypes()]).catch(() => {}); location.href = vuelta; return; }
+      pintarNumeros(); pintarSalon(); refrescarBarra(); actualizarEquipo(); }); }
     catch (err) { $('perfil-aviso').textContent = err.message; }
     finally { boton.disabled = false; }
   });

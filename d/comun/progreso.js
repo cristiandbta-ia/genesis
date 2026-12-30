@@ -88,8 +88,10 @@ export function premioDeTemporada(lugar) {
   return e ? { monedas: e[1], xp: e[2], doradas: e[3] } : null;
 }
 // Vistas de tus partidas doradas: lo que ganas por cada jugador que las ve. La plata cuenta desde esta fecha; las vistas de antes solo dan XP.
-export const VISTAS = { xp: 1, monedas: 1, desde: '2026-12-30T01:48:29Z' };
+export const VISTAS = { xp: 1, monedas: 1, desde: '2026-12-30T04:22:00Z' };
 export const vistaConPlata = (v) => Date.parse(v.creado) >= Date.parse(VISTAS.desde);
+// Dar Hype a un juego: experiencia que recibes, una sola vez por juego.
+export const HYPE = { xp: 5 };
 // Libros: lo que gana quien compra, quien lee y quien escribe.
 export const LIBROS = { regalia: 0.95, xpCompra: 30, xpPrimeraLectura: 10, xpAutorPorLector: 2, famaPorLector: 1 };
 // Al aprobar una obra: bono alto para el creador.

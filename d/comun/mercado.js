@@ -151,7 +151,7 @@ export async function pintarBazar() {
       if (x.venta) fila = tarjetaObjeto({ objeto: x.objeto, coleccionable: x.coleccionable, pieza: x.id, linea }, [el('span', { className: 'estado-baz', textContent: 'En venta' }), botonBazar('Quitar de la venta', { accion: 'bazar-quitar', venta: x.venta }, av)]);
       else {
         fila = tarjetaObjeto({ objeto: x.objeto, coleccionable: x.coleccionable, pieza: x.id, linea });
-        const precio = el('input', { type: 'number', min: 0.00000001, step: 'any', placeholder: 'Precio en plata', 'aria-label': `Precio en plata de ${x.objeto.nombre}` });
+        const precio = el('input', { type: 'number', min: 0.00000001, step: 'any', placeholder: 'Precio', 'aria-label': `Precio en plata de ${x.objeto.nombre}` });
         const vender = el('button', { type: 'button', className: 'boton secundario', textContent: 'Vender' });
         vender.addEventListener('click', () => accionBazar({ accion: 'bazar-vender', objeto: x.id, precio: Number(precio.value) }, av, vender));
         fila.append(el('div', { className: 'pie-baz vender-baz' }, icoMoneda('comun'), precio, vender));
