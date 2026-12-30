@@ -28,7 +28,9 @@ async function sonar(nombre, k = 0) {
   try {
     if (typeof window === 'undefined') return;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    if (!audio) audio = new AC(); if (audio.state === 'suspended') audio.resume();
+    const S = window.genesisSonido; if (S && S.apagado) return; // apagó el sonido del juego
+    if (!audio || audio.state !== 'running') audio = (S && S.vivo()) || audio || new AC(); // en el teléfono, uno nuevo sin toque nace mudo: mejor el del juego
+    if (audio.state !== 'running') { const p = audio.resume(); if (p && p.catch) p.catch(() => {}); }
     const { musica } = await import('./musica.js'); const M = musica(audio); if (!M) return;
     if (nombre === 'sube') M.efecto('nivel', k * 4); else if (nombre === 'llena') M.efecto('moneda', k * 4);
   } catch (_) {}

@@ -87,8 +87,10 @@ export function premioDeTemporada(lugar) {
   const e = ESCALERA_TEMPORADA.find(([hasta]) => lugar >= 1 && lugar <= hasta);
   return e ? { monedas: e[1], xp: e[2], doradas: e[3] } : null;
 }
+// Vistas de tus partidas doradas: lo que ganas por cada jugador que las ve. Las monedas (plata) siguen en 0 hasta que se decida cuántas.
+export const VISTAS = { xp: 1, monedas: 0 };
 // Libros: lo que gana quien compra, quien lee y quien escribe.
-export const LIBROS = { regalia: 0.8, xpCompra: 30, xpPrimeraLectura: 10, xpAutorPorLector: 2, famaPorLector: 1 };
+export const LIBROS = { regalia: 0.95, xpCompra: 30, xpPrimeraLectura: 10, xpAutorPorLector: 2, famaPorLector: 1 };
 // Al aprobar una obra: bono alto para el creador.
 export const PUBLICAR = { libro: { xp: 200, monedas: 20, doradas: 1, fama: 10 }, juego: { xp: 300, monedas: 30, doradas: 1, fama: 15 }, arte: { xp: 80, monedas: 10, doradas: 0, fama: 5 } };
 

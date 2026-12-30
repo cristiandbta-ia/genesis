@@ -12,7 +12,7 @@ import { banner } from './anuncios.js';
 import { abrirIncubadora, pintarApoyos, irAProyecto } from './incubadora.js';
 import { avisarProgreso } from './avisos.js';
 import { sincronizarCuenta } from './nube.js';
-import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, PERSONAJES, etiquetaDe } from './progreso.js';
+import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, PERSONAJES, etiquetaDe, VISTAS } from './progreso.js';
 import { leer as leerProgreso, hypes, ponerHype, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
@@ -176,6 +176,13 @@ function premioCifras(p, clase) {
   const lista = [p.monedas && cifra(p.monedas, 'ico-moneda', 'de plata'), p.xp && cifra(p.xp, '', 'XP'), p.doradas && cifra(p.doradas, 'dorada', p.doradas === 1 ? 'dorada' : 'doradas')].filter(Boolean);
   return lista.length ? el('span', { className: clase }, el('span', { className: 'solo-lector', textContent: 'Premio: ' }), ...lista) : null;
 }
+const OJO = '<svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1 6c1.6-3 4-4.6 7-4.6S13.4 3 15 6c-1.6 3-4 4.6-7 4.6S2.6 9 1 6Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="6" r="2.1" fill="currentColor"/></svg>';
+// Cuántos jugadores vieron esta repetición. Solo las partidas doradas traen el número.
+function vistasDe(f, clase = '') {
+  if (f.vistas === undefined || f.vistas === null) return null;
+  const v = el('span', { className: `vistas ${clase}`.trim() }); v.innerHTML = OJO;
+  v.append(Number(f.vistas).toLocaleString('es-MX'), el('span', { className: 'solo-lector', textContent: f.vistas === 1 ? ' vista' : ' vistas' })); return v;
+}
 const PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7-4.5z" fill="currentColor"/></svg>';
 // Fechas de la base (2026-12-01) como se leen: 1 de diciembre de 2026.
 const fechaLarga = (f) => new Date(`${String(f).slice(0, 10)}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -245,6 +252,7 @@ function filasTabla(c, t, vacio, hasta = EN_COMPLETA) {
           el('strong', { className: 'podio-nombre', textContent: nombre(f, juego) })), puntos);
       if (etiqueta(f)) lugar.append(el('span', { className: 'podio-titulo', textContent: etiqueta(f) }));
       if (fecha(f, juego)) lugar.append(el('span', { className: 'podio-meta', textContent: fecha(f, juego) }));
+      const vistas = vistasDe(f, 'podio-meta'); if (vistas) lugar.append(vistas);
       const cambio = cambioDe(f); if (cambio) lugar.append(cambio);
       const pie = el('span', { className: 'podio-pie' });
       const premio = premioCifras(f.premio, 'podio-premio'); if (premio) pie.append(premio);
@@ -265,7 +273,7 @@ function filasTabla(c, t, vacio, hasta = EN_COMPLETA) {
     const li = el('li', { className: `rank-fila${esMio ? ' mia' : ''}` });
     if (!personal) li.append(el('span', { className: 'rank-pos' }, String(i + 1), cambioDe(f) || ''));
     li.append(quienEs(f, 'rank-jugador', avatar(nombre(f, juego), personal ? juego : null),
-      el('span', { className: 'rank-quien' }, el('strong', { textContent: nombre(f, juego) }), detalle.length ? el('small', {}, ...detalle.map((x) => el('span', { textContent: x }))) : '')), puntos);
+      el('span', { className: 'rank-quien' }, el('strong', { textContent: nombre(f, juego) }), detalle.length || f.vistas !== undefined ? el('small', {}, vistasDe(f) || '', ...detalle.map((x) => el('span', { textContent: x }))) : '')), puntos);
     const ver = verPartida(t, f, juego); if (ver) li.append(ver);
     const premio = premioCifras(f.premio, 'rank-premio'); if (premio) li.append(premio);
     lista.append(li);
@@ -349,7 +357,7 @@ async function pintarMejoresDeHoy(c) {
   if (!t || !t.activa || !t.filas.length) { c.append(el('p', { className: 'sub', textContent: 'Aún no hay partidas doradas hoy. ¡Juega la primera!' })); return; }
   for (const f of t.filas) {
     const fila = el('div', { className: 'fila-repe' });
-    fila.append(el('p', {}, el('strong', { textContent: nombreDe(f.juego) }), ` · ${f.nombre_visible || 'Jugador'} · ${f.puntos} puntos`));
+    fila.append(el('p', {}, el('strong', { textContent: nombreDe(f.juego) }), ` · ${f.nombre_visible || 'Jugador'} · ${f.puntos} puntos`, ...(f.vistas === undefined ? [] : [' · ', vistasDe(f)])));
     fila.append(el('div', { className: 'acciones' }, el('a', { className: 'boton secundario', href: `/juegos/${juegoPorId(f.juego) ? juegoPorId(f.juego).id : f.juego}/?modo=ver&de=retos&id=${f.id}`, textContent: 'Ver la partida' })));
     c.append(fila);
   }
@@ -384,7 +392,7 @@ function filasDoradas(c, t) {
   for (const f of filas.slice(0, cuantasTV)) {
     const nombre = f.nombre_visible || 'Jugador'; const clase = 'rank-jugador';
     const detalle = [nombreDe(f.juego), ...(f.lugar ? [`${f.lugar}º en la tabla`] : []), haceDias(f.fecha, t.fecha)];
-    const dentro = [avatar(nombre), el('span', { className: 'rank-quien' }, el('strong', { textContent: nombre }), el('small', {}, ...detalle.map((x) => el('span', { textContent: x }))))];
+    const dentro = [avatar(nombre), el('span', { className: 'rank-quien' }, el('strong', { textContent: nombre }), el('small', {}, vistasDe(f) || '', ...detalle.map((x) => el('span', { textContent: x }))))];
     const cifra = Number(f.puntos).toLocaleString('es-MX'); const puntos = el('span', { className: 'rank-puntos', textContent: cifra }); puntos.style.setProperty('--n', String(cifra.length));
     lista.append(el('li', { className: 'rank-fila' }, f.u ? el('a', { className: `${clase} abre-perfil`, href: `/jugador/?u=${f.u}` }, ...dentro) : el('span', { className: clase }, ...dentro), puntos, verPartida(t, f, f.juego)));
   }
@@ -492,11 +500,18 @@ async function pintarVistas() {
   if (!cuenta.actual()) { c.append(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para verlo.' })); return; }
   let v = null; try { v = await (await fetch('/api/vista', { headers: await cuenta.cabeceras() })).json(); } catch (_) { v = null; }
   if (!v || !v.activo || v.sinCuenta) { c.append(el('p', { className: 'sub', textContent: 'No está disponible ahora.' })); return; }
-  c.append(el('p', { textContent: `${v.total} vistas · ${v.estaSemana} esta semana · +${v.porPagar} XP el lunes` }));
-  if (!v.filas.length) { c.append(el('p', { className: 'sub', textContent: 'Comparte tu mejor repetición para que la vean.' })); return; }
-  const tb = el('table', { className: 'tabla' });
-  for (const f of v.filas) { const tr = tb.insertRow(); tr.insertCell().textContent = `${nombreDe(f.juego)} · ${f.puntos} puntos`; tr.insertCell().textContent = `${f.vistas} ${f.vistas === 1 ? 'vista' : 'vistas'}`; }
-  c.append(tb);
+  const cuadro = (valor, texto, ico) => el('div', {}, el('b', {}, ...(ico ? [el('span', { className: 'ico-moneda', 'aria-hidden': 'true' }), ' '] : []), Number(valor || 0).toLocaleString('es-MX')), el('span', { textContent: texto }));
+  c.append(el('div', { className: 'vistas-total' }, cuadro(v.total, v.total === 1 ? 'vista en total' : 'vistas en total'), cuadro(v.monedas, 'de plata recibida por vistas', true)));
+  if (v.total) c.append(el('p', { className: 'sub', textContent: `${v.estaSemana} esta semana${v.porPagar ? ` · +${v.porPagar * VISTAS.xp} XP el lunes` : ''}` }));
+  if (!v.filas.length) { c.append(el('p', { className: 'sub', textContent: 'Juega con tu moneda dorada y aquí verás quién ve tu partida.' })); return; }
+  const lista = el('ol', { className: 'ranking mis-vistas con-ver' });
+  for (const f of v.filas) {
+    const juego = (juegoPorId(f.juego) || { id: f.juego }).id;
+    lista.append(el('li', { className: 'rank-fila' }, el('span', { className: 'rank-jugador' }, avatar(nombreDe(juego), juego),
+      el('span', { className: 'rank-quien' }, el('strong', { textContent: nombreDe(juego) }), el('small', {}, el('span', { textContent: `${Number(f.puntos).toLocaleString('es-MX')} puntos` }), el('span', { textContent: new Date(f.creado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) })))),
+    vistasDe(f, 'vistas-grande'), verPartida({ tipo: 'personal', de: 'retos' }, f, juego)));
+  }
+  c.append(lista);
 }
 async function pintarNumeros() {
   const c = $('numeros'); c.textContent = '';
