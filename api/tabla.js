@@ -3,6 +3,7 @@ import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from './_lib
 import { titulosDe } from './_lib/permisos.js';
 import { hoy } from './_lib/firma.js';
 import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
+import { cifrasDeJuegos } from './_lib/cifras.js';
 import { conVistas } from './_lib/vistas.js';
 
 // Gran Tabla. Las marcas y las monedas doradas se guardan para siempre en la base de datos.
@@ -14,6 +15,7 @@ import { conVistas } from './_lib/vistas.js';
 //   Las partidas con moneda dorada llevan «vistas»: cuántos jugadores vieron su repetición.
 //   ?tipo=personal                  → tu mejor puntaje en cada máquina (con repetición; pide sesión)
 //   ?juego=carrera&tipo=reto        → moneda dorada de hoy en esa máquina
+//   ?tipo=juegos                    → de cada juego, cuántas personas lo jugaron en 12 meses y cuántas le dieron Hype (solo totales)
 //   ?tipo=hoy                       → la mejor partida de moneda dorada de hoy en cada máquina
 //   ?tipo=tv                        → partidas con moneda dorada de los últimos 7 días de quienes están en Competitivo
 //   ?tipo=tv&de=amigos              → las de tus amigos en esos 7 días (pide sesión)
@@ -89,6 +91,11 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=20');
   const q = req.query || {};
   const fecha = hoy();
+  if (q.tipo === 'juegos') {
+    if (!hayBaseDeDatos()) return res.status(200).json({ tipo: 'juegos', activa: false, juegos: {} });
+    try { const c = await cifrasDeJuegos(); res.setHeader('Cache-Control', 's-maxage=120, stale-while-revalidate=600'); return res.status(200).json({ tipo: 'juegos', activa: true, ...c }); }
+    catch { return res.status(200).json({ tipo: 'juegos', activa: false, juegos: {} }); }
+  }
   if (q.tipo === 'hoy') {
     const base = { tipo: 'hoy', fecha };
     if (!hayBaseDeDatos()) return res.status(200).json({ ...base, activa: false, filas: [] });

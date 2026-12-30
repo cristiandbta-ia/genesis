@@ -26,3 +26,5 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   avisar(); const reloj = setInterval(avisar, CADA); if (reloj && reloj.unref) reloj.unref();
   document.addEventListener('visibilitychange', avisar);
 }
+// Juegos con página propia: cuentan a quien juega y pueden preguntar «¿Te gustó?» al terminar. Va aquí porque todas ya cargan este archivo.
+if (typeof location !== 'undefined' && /^\/multi\/(ajedrez|descerebrados|mazmorras|querencia)\//.test(location.pathname)) import('./juego-propio.js').catch(() => {});

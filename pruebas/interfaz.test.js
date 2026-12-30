@@ -110,11 +110,27 @@ for (const j of JUEGOS) {
   fotos.repeticion = [];
   await bombear(2000, () => !d.getElementById('ver').disabled);
   if (fotos.repeticion.some((x, i) => x !== fotos.juego[fotos.juego.length - fotos.repeticion.length + i])) throw new Error(`${j.id}: dos repeticiones se mezclaron`);
+  // La siguiente partida se pide sobre la pantalla del juego: dice costo y saldo, cobra una vez aunque se toque dos veces y no pasa por la portada.
+  if (!vestibulo) {
+    await bombear(4000, () => d.getElementById('sobre'));
+    const saldo = () => JSON.parse(w.localStorage.getItem('genesis.bolsa')).saldo; const antes = saldo(); const b = d.getElementById('sobre-otra');
+    if (!b || b.textContent !== 'Otra partida · 1 de plata' || d.querySelector('.sobre-saldo').textContent !== `Tienes ${antes} de plata` || d.querySelector('.sobre-salir').getAttribute('href') !== '/') throw new Error(`${j.id}: no ofrece otra partida sobre el juego: ${(d.getElementById('sobre') || {}).textContent} saldo ${antes} aviso ${d.getElementById('aviso').textContent}`);
+  }
   // 4) El enlace para compartir abre la misma partida.
   const enlace = `/juegos/${j.id}/?modo=ver#r=${Buffer.from(JSON.stringify({ s: g.s, e: g.e, v: g.v })).toString('base64url')}`;
   const otra = await probarMaquina(j, enlace);
   await bombear(2000, () => visible(otra.w, 'final'));
   if (otra.fotos.repeticion.length !== fotos.juego.length || otra.fotos.repeticion.some((x, i) => x !== fotos.juego[i])) throw new Error(`${j.id}: el enlace no repite igual ${otra.fotos.repeticion.length} vs ${fotos.juego.length} final=${visible(otra.w,"final")} aviso=${otra.w.document.getElementById("aviso").textContent} t=${otra.w.document.getElementById("final-texto").textContent}`);
+  // 5) Desde ahí se juega otra sin pasar por la portada: cobra una sola vez aunque se toque dos veces.
+  if (!vestibulo) {
+    const o = otra.w.document; const saldo = () => JSON.parse(otra.w.localStorage.getItem('genesis.bolsa') || '{"saldo":50}').saldo; for (let v = 0; v < 12; v += 1) await espera();
+    const b = o.getElementById('sobre-otra'); const antes = saldo(); if (!b || b.textContent !== 'Jugar · 1 de plata' || !b.disabled) throw new Error(`${j.id}: la repetición no ofrece jugar, o el botón que cobra no espera a que dejes de tocar`);
+    await new Promise((r) => setTimeout(r, 750)); b.click(); b.click(); o.getElementById('otra').click();
+    for (let v = 0; v < 12; v += 1) await espera(); await bombear(6);
+    if (visible(otra.w, 'inicio') || o.getElementById('sobre') || visible(otra.w, 'final') || !visible(otra.w, 'mandos')) throw new Error(`${j.id}: otra partida no empezó ahí mismo`);
+    if (saldo() !== antes - 1) throw new Error(`${j.id}: cobró ${antes - saldo()} en vez de 1`);
+    await bombear(6000, () => visible(otra.w, 'final')); if (!o.getElementById('sobre-otra')) throw new Error(`${j.id}: la segunda partida no terminó con su botón`);
+  }
   console.log(`${j.id}: jugó ${g.puntos} puntos en ${Math.round(fotos.juego.length / 60)} s con ${g.e.length} toques; repetición idéntica`);
 }
 
@@ -320,8 +336,8 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   w.location.hash = '#perfil'; await new Promise((r) => setTimeout(r, 5));
   if (d.querySelectorAll('#numeros tr').length !== JUEGOS.length + 5) throw new Error('perfil sin números');
   const servicios = [...d.querySelectorAll('#servicios .chip')];
-  if (servicios.map((b) => b.textContent).join() !== 'Cuenta,Libros,TV,Logros,Creadores,Apoyos,Comunidad') throw new Error('menú de servicios: ' + servicios.map((b) => b.textContent));
-  for (const [k, id] of [[1, 's-libros'], [2, 's-tv'], [3, 's-coleccionables'], [4, 's-creadores'], [5, 's-apoyos'], [6, 's-comunidad'], [0, 's-cuenta']]) {
+  if (servicios.map((b) => b.textContent).join() !== 'Cuenta,Libros,TV,Logros,Creadores,Wishlist,Apoyos,Comunidad') throw new Error('menú de servicios: ' + servicios.map((b) => b.textContent));
+  for (const [k, id] of [[1, 's-libros'], [2, 's-tv'], [3, 's-coleccionables'], [4, 's-creadores'], [5, 's-wishlist'], [6, 's-apoyos'], [7, 's-comunidad'], [0, 's-cuenta']]) {
     d.querySelectorAll('#servicios .chip')[k].click(); await espera(); await espera();
     const vis = [...d.querySelectorAll('.servicio')].filter((x) => !x.classList.contains('oculto')).map((x) => x.id);
     if (vis.join() !== id) throw new Error(`servicio ${id} no se mostró solo: ${vis}`);

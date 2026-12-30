@@ -18,7 +18,7 @@ globalThis.fetch = async (url, op = {}) => {
 const { default: progreso } = await import('../api/progreso.js');
 const pide = async (body, conCuenta = true) => { const r = { c: 200, status(c) { this.c = c; return this; }, json(b) { this.b = JSON.parse(JSON.stringify(b)); return this; }, setHeader() {} }; await progreso({ method: body ? 'POST' : 'GET', headers: conCuenta ? { authorization: 'Bearer tok' } : {}, query: {}, body }, r); return r; };
 assert.deepEqual((await pide()).b.hype, []); assert.deepEqual((await pide({ accion: 'hype', juego: 'mazmorras', dar: true })).b.hype, ['mazmorras']); assert.equal(escrituras, 1);
-await pide({ accion: 'hype', juego: 'mazmorras', dar: true }); assert.equal(escrituras, 1, 'repetirlo no guarda otra vez'); assert.deepEqual((await pide()).b.hype, ['mazmorras']); assert.equal(fila.estado.xp, 50, 'no da XP');
-for (const juego of ['galactica', 'no-existe', '__proto__']) assert.equal((await pide({ accion: 'hype', juego, dar: true })).c, 400, juego);
+await pide({ accion: 'hype', juego: 'mazmorras', dar: true }); assert.equal(escrituras, 1, 'repetirlo no guarda otra vez'); assert.deepEqual((await pide()).b.hype, ['mazmorras']); assert.equal(fila.estado.xp, 55, 'da 5 XP una sola vez');
+for (const juego of ['no-existe', '__proto__']) assert.equal((await pide({ accion: 'hype', juego, dar: true })).c, 400, juego);
 assert.deepEqual((await pide({ accion: 'hype', juego: 'mazmorras', dar: false })).b.hype, []); assert.ok((await pide({ accion: 'hype', juego: 'mazmorras' }, false)).b.sinCuenta);
 console.log('mazmorras ok · un archivo, en Muy pronto, vuelve al Salón, no cobra; el Hype se guarda y se quita');
