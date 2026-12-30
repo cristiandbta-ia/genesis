@@ -373,8 +373,12 @@ function cerrarSobre() { if (sobre) { sobre.remove(); sobre = null; } }
 // plata: tu saldo · boton: texto del botón de jugar · cuadro: algo más para enseñar (a quién seguir) · repetir: ofrece «Ver otra vez»
 function abrirSobre(datos) {
   datosSobre = datos; cerrarSobre(); const { titulo, texto, plata: tengo, boton = 'Otra partida', cuadro = null, repetir = false } = datos;
-  if (acostado?.activo()) { if (cuadro) $('final').append(cuadro); return; } // acostado, el final ya va encima del juego con sus botones
   const crea = (tag, clase, t = '') => { const n = document.createElement(tag); n.className = clase; n.textContent = t; return n; };
+  $('final').querySelector('.sobre-saldo')?.remove();
+  if (acostado?.activo()) { // acostado, el final ya va encima del juego con sus botones: aquí solo se suma tu saldo
+    const s = crea('p', 'sobre-saldo', tengo >= 1 ? 'Tienes ' : 'Ya no tienes plata. Mañana recibes 50 más.'); if (tengo >= 1) s.append(cifraDePlata(tengo)); $('otra').parentElement.before(s);
+    if (cuadro) $('final').append(cuadro); return;
+  }
   sobre = crea('div', 'inicio sobre'); sobre.id = 'sobre'; sobre.append(crea('p', 'etiqueta', titulo), crea('p', 'sobre-texto', texto)); if (cuadro) sobre.append(cuadro);
   if (tengo >= 1) {
     const b = crea('button', 'boton'); b.type = 'button'; b.id = 'sobre-otra'; conPrecio(b, boton); conCalma(b); b.addEventListener('click', otraPartida);
