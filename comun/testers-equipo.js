@@ -113,7 +113,7 @@ function listaCodigos(codigos, api, recargar) {
 }
 
 export function panelTesters(api) {
-  const caja = el('div', { 'aria-live': 'polite' }); let elegido = '';
+  const caja = el('div', { className: 'tester-panel', 'aria-live': 'polite' }); let elegido = '';
   const cargar = async () => {
     caja.textContent = ''; caja.append(el('section', { className: 'tarjeta' }, sub('Cargando…')));
     let r; try { r = await api('/api/creadores', { accion: 'tester-reporte', grupo: elegido }); if (r.activo === false) throw new Error(r.error); } catch (err) { r = { error: err.message }; }

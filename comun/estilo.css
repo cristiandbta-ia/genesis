@@ -341,6 +341,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .tester-dias li{display:grid;place-items:center;height:26px;border-radius:6px;border:2px solid var(--linea);font-size:12px;font-weight:700;color:var(--suave)}
 .tester-dias .si{background:var(--a2);border-color:var(--a2);color:var(--fondo)}.tester-dias .falta{border-style:dashed;opacity:.7}
 .tester-cifras{margin:0 0 2px;font-size:14px}.tester .sub{margin:0}.tester .alerta-cuenta{margin:0}
+.tester-reporte,.tester-panel{display:flex;flex-direction:column;gap:14px}.tester-crear>summary::before{content:'+';font-size:20px}.tester-crear[open]>summary::before{content:'−'}
 .tester-codigo strong{font-size:17px;letter-spacing:.06em;user-select:all;-webkit-user-select:all}
 .tester-crear>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;color:var(--a2)}
 @media (min-width:700px){.tester-resumen{grid-template-columns:repeat(4,minmax(0,1fr))}}
