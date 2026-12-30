@@ -1,9 +1,9 @@
 import { premioDeLugar, premioDeTemporada } from '../comun/progreso.js';
 import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from './_lib/supabase.js';
+import { quienAnda } from './_lib/vivo.js';
 import { titulosDe } from './_lib/permisos.js';
 import { hoy } from './_lib/firma.js';
 import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
-import { quienAnda } from './_lib/vivo.js';
 
 // Gran Tabla. Las marcas y las monedas doradas se guardan para siempre en la base de datos.
 //   Un puntaje por cuenta en cada lista: el mejor de cada quien.
@@ -89,6 +89,10 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=20');
   const q = req.query || {};
   const fecha = hoy();
+  if (q.tipo === 'vivo') {
+    if (!hayBaseDeDatos()) return res.status(200).json({ tipo: 'vivo', activa: false, enLinea: 0, personas: [] });
+    try { return res.status(200).json({ tipo: 'vivo', activa: true, ...(await quienAnda()) }); } catch { return res.status(200).json({ tipo: 'vivo', activa: false, enLinea: 0, personas: [] }); }
+  }
   if (q.tipo === 'hoy') {
     const base = { tipo: 'hoy', fecha };
     if (!hayBaseDeDatos()) return res.status(200).json({ ...base, activa: false, filas: [] });
@@ -97,10 +101,6 @@ export default async function handler(req, res) {
       const filas = RANKEABLES.map((j) => todas.find((f) => f.juego === j.id || (j.id === 'carrera' && f.juego === 'fichas'))).filter(Boolean);
       return res.status(200).json({ ...base, activa: true, de: 'retos', filas });
     } catch { return res.status(200).json({ ...base, activa: false, filas: [] }); }
-  }
-  if (q.tipo === 'vivo') {
-    if (!hayBaseDeDatos()) return res.status(200).json({ tipo: 'vivo', activa: false, enLinea: 0, personas: [] });
-    try { return res.status(200).json({ tipo: 'vivo', activa: true, ...(await quienAnda()) }); } catch { return res.status(200).json({ tipo: 'vivo', activa: false, enLinea: 0, personas: [] }); }
   }
   if (q.tipo === 'tv') {
     const deAmigos = q.de === 'amigos'; const base = { tipo: 'tv', fecha };
