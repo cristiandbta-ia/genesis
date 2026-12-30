@@ -3,6 +3,7 @@ import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from './_lib
 import { titulosDe } from './_lib/permisos.js';
 import { hoy } from './_lib/firma.js';
 import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
+import { conVistas } from './_lib/vistas.js';
 
 // Gran Tabla. Las marcas y las monedas doradas se guardan para siempre en la base de datos.
 //   Un puntaje por cuenta en cada lista: el mejor de cada quien.
@@ -10,6 +11,7 @@ import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
 //   ?juego=carrera&tipo=libre       → las 50 mejores en modo libre (sin repetición)
 //   ?juego=carrera&tipo=semana      → las 50 mejores de esta semana (sin repetición; premio hasta el 30)
 //   En esas tres, «cambio» dice cuántos lugares subió (+) o bajó (−) cada quien, o «nuevo»; «desde», contra qué se compara.
+//   Las partidas con moneda dorada llevan «vistas»: cuántos jugadores vieron su repetición.
 //   ?tipo=personal                  → tu mejor puntaje en cada máquina (con repetición; pide sesión)
 //   ?juego=carrera&tipo=reto        → moneda dorada de hoy en esa máquina
 //   ?tipo=hoy                       → la mejor partida de moneda dorada de hoy en cada máquina
@@ -93,7 +95,7 @@ export default async function handler(req, res) {
     try {
       const todas = await sb(`retos?select=id,juego,puntos,nombre_visible&fecha=eq.${fecha}&valido=eq.true&usuario_id=not.is.null&order=puntos.desc,creado.asc&limit=200`);
       const filas = RANKEABLES.map((j) => todas.find((f) => f.juego === j.id || (j.id === 'carrera' && f.juego === 'fichas'))).filter(Boolean);
-      return res.status(200).json({ ...base, activa: true, de: 'retos', filas });
+      return res.status(200).json({ ...base, activa: true, de: 'retos', filas: await conVistas(filas) });
     } catch { return res.status(200).json({ ...base, activa: false, filas: [] }); }
   }
   if (q.tipo === 'tv') {
@@ -101,11 +103,11 @@ export default async function handler(req, res) {
     if (deAmigos) res.setHeader('Cache-Control', 'no-store');
     if (!hayBaseDeDatos()) return res.status(200).json({ ...base, activa: false, filas: [] });
     try {
-      if (!deAmigos) return res.status(200).json({ ...base, activa: true, de: 'retos', filas: await partidasTV(fecha) });
+      if (!deAmigos) return res.status(200).json({ ...base, activa: true, de: 'retos', filas: await conVistas(await partidasTV(fecha)) });
       const u = await usuarioDe(req);
       if (!u) return res.status(200).json({ ...base, activa: true, sinCuenta: true, filas: [] });
       const amigos = await amigosDe(u.id);
-      return res.status(200).json({ ...base, activa: true, de: 'retos', amigos: amigos.length, filas: await partidasTV(fecha, amigos) });
+      return res.status(200).json({ ...base, activa: true, de: 'retos', amigos: amigos.length, filas: await conVistas(await partidasTV(fecha, amigos)) });
     } catch { return res.status(200).json({ ...base, activa: false, filas: [] }); }
   }
   if (q.tipo === 'personal') {
@@ -122,7 +124,7 @@ export default async function handler(req, res) {
       const todas = [...m.map((f) => ({ ...f, de: 'marcas' })), ...r.map((f) => ({ ...f, de: 'retos' }))];
       const filas = RANKEABLES.map((j) => todas.filter((f) => f.juego === j.id || (j.id === 'carrera' && f.juego === 'fichas'))
         .sort((a, b) => b.puntos - a.puntos)[0]).filter(Boolean).map((f) => ({ ...f, juego: juegoPorId(f.juego).id }));
-      return res.status(200).json({ ...base, activa: true, filas });
+      return res.status(200).json({ ...base, activa: true, filas: await conVistas(filas, (f) => f.de === 'retos') });
     } catch { return res.status(200).json({ ...base, activa: false, filas: [] }); }
   }
   const j = juegoPorId(q.juego || '');
@@ -166,6 +168,7 @@ export default async function handler(req, res) {
     if (tipo === 'semana') filas = filas.map((f, i) => ({ ...f, premio: premioDeLugar(i + 1) }));
     filas = await conTitulos(filas);
     const conRepeticion = tipo === 'competitivo' || tipo === 'reto';
+    if (conRepeticion) filas = await conVistas(filas);
     return res.status(200).json({ ...base, activa: true, repeticion: conRepeticion, de: conRepeticion ? 'retos' : null, ...(desde ? { desde } : {}), filas, ...(temporadas ? { temporadas, temporada } : {}) });
   } catch {
     return res.status(200).json({ ...base, activa: false, filas: [] });

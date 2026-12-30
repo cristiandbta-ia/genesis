@@ -15,6 +15,7 @@ import { sumarMonedas, pagarConDorada, aLaBolsa, cobrarMonedas, leerMonedas } fr
 import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
 import { socialDe, anotarPartida } from './_lib/amigos.js';
+import { cobrarVistas } from './_lib/vistas.js';
 import { aqui, avisosDe } from './_lib/avisos.js';
 import { grupos } from './_lib/grupos.js';
 import { exportarCalabaza, conColeccion } from './_lib/querencia.js';
@@ -28,7 +29,7 @@ import { normalizar as normalizarAvatar } from '../comun/avatar.js';
 import { vitrinaDe, inventarioDe, normalizarVitrina } from '../comun/vitrina.js';
 import { armaSiguiente } from '../comun/armas.js';
 import { normalizarRedes } from '../comun/redes.js';
-import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, JUEGOS_CON_XP_EN_LINEA, INTERESES, PASES, puedeComprarPase, comprarPase, vistaPase, guiaDeRoles, PROTECTOR, comprarProtector } from '../comun/progreso.js';
+import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, JUEGOS_CON_XP_EN_LINEA, INTERESES, PASES, puedeComprarPase, comprarPase, vistaPase, guiaDeRoles, PROTECTOR, comprarProtector, VISTAS } from '../comun/progreso.js';
 
 const esVistaPrevia = (req) => (process.env.VERCEL_ENV ? process.env.VERCEL_ENV === 'preview' : /-git-/.test(String((req.headers && req.headers.host) || '')));
 
@@ -131,16 +132,8 @@ export default async function handler(req, res) {
       const delMes = await insigniasDeCierreDeMes(u, antes, fecha);
       // Semana nueva: premios por tu lugar en el top semanal de la semana pasada.
       const cobro = await cobrarSemana(u, antes, fecha);
-      // Las vistas de tus partidas de semanas pasadas se pagan ahora: 1 XP cada una, a quien las marque primero.
-      let vistas = 0;
-      try {
-        const semana = semanaDe(fecha);
-        const pendientes = await sb(`vistas?select=id&duenio=eq.${u.id}&pagada=eq.false&semana=lt.${semana}&limit=5000`);
-        if (pendientes.length) {
-          const mias = await sb(`vistas?duenio=eq.${u.id}&pagada=eq.false&semana=lt.${semana}&select=id`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ pagada: true }) });
-          if (mias.length) vistas = pendientes.length;
-        }
-      } catch { /* sin vistas */ }
+      // Las vistas de tus partidas de semanas pasadas se pagan ahora (VISTAS). La vista previa usa la misma base que la oficial: ahí no se paga nada.
+      const { vistas, plata } = esVistaPrevia(req) ? { vistas: 0, plata: 0 } : await cobrarVistas(u, semanaDe(fecha));
       hecho = await cambiar(u, (s) => {
         const r = registrarVisita(s, fecha);
         s.cont.mesRevisado = fecha.slice(0, 7);
@@ -150,7 +143,10 @@ export default async function handler(req, res) {
         if ((s.cont.pendientes || []).length) { r.detalle.push(...s.cont.pendientes); s.cont.pendientes = []; }
         const premios = anotarSemana(s, cobro, fecha);
         r.xp += premios.xp; r.insignias.push(...premios.insignias); r.detalle.push(...premios.detalle);
-        if (vistas) { s.xp += vistas; r.xp += vistas; r.detalle.push([`${vistas} vistas de tus partidas`, vistas]); }
+        if (vistas) {
+          const xp = vistas * VISTAS.xp; s.xp += xp; r.xp += xp; r.detalle.push([`${vistas} ${vistas === 1 ? 'vista' : 'vistas'} de tus partidas`, xp]);
+          if (plata) { s.cont.monedasVistas = (s.cont.monedasVistas || 0) + plata; r.detalle.push([`+${plata} de plata por tus vistas`, 0]); } // el acumulado se ve en TV
+        }
         return r;
       });
     }

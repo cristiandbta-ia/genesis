@@ -1,6 +1,6 @@
 // Biblioteca de Génesis: libros publicados por creadores, ligados a la cuenta de su autor.
 //   GET                               → libros publicados (y los tuyos comprados, si tienes cuenta)
-//   POST { accion: 'comprar', id }    → cobra el precio en monedas; el autor recibe el 80 % en regalías
+//   POST { accion: 'comprar', id }    → cobra el precio en monedas; el autor recibe el 95 % en regalías (comisión de Génesis: 5 %)
 //   POST { accion: 'leer', id }       → enlace temporal para leerlo (solo si lo compraste o es tuyo)
 //   POST { accion: 'terminar', id }   → marca que lo terminaste de leer
 //   POST { accion: 'pagina', id, pagina } → guarda dónde ibas
@@ -9,7 +9,6 @@ import { cargar, cambiar, respuesta, ahoraMexico, cambiarProgresoDe } from './_l
 import { cobrarMonedas, aLaBolsa } from './_lib/monedas.js';
 import { bazar } from './_lib/bazar.js';
 import { catalogo } from './_lib/catalogo.js';
-import { bitquest } from './_lib/bitquest.js';
 import { registrarLibro, LIBROS } from '../comun/progreso.js';
 import { permisosDe } from './_lib/permisos.js';
 import { revista, esDeRevista } from './_lib/revista/index.js';
@@ -27,8 +26,6 @@ export default async function handler(req, res) {
   const u = await usuarioDe(req);
   try {
     // El Bazar vive aquí (mismo Mercado): GET ?bazar=1 y POST { accion: 'bazar-…' }.
-    // BitQuest también (cadena de BQ): GET ?bq=1|admin y POST { accion: 'bq-…' }.
-    if ((req.method === 'GET' && req.query && req.query.bq) || (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('bq-'))) return await bitquest(req, res, u);
     // Catálogo de juegos de la Comunidad: GET ?catalogo=… y POST { accion: 'cat-…' }.
     if ((req.method === 'GET' && req.query && req.query.catalogo) || (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('cat-'))) return await catalogo(req, res, u);
     if ((req.method === 'GET' && req.query && req.query.bazar) || (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('bazar-'))) return await bazar(req, res, u);
@@ -64,13 +61,14 @@ export default async function handler(req, res) {
         await sb(`compras_libros?usuario_id=eq.${u.id}&libro_id=eq.${id}`, { method: 'DELETE' });
         return res.status(409).json({ error: `Necesitas ${libro.precio} de plata y tienes ${cobro.saldo}.`, sinMonedas: true });
       }
-      // Autor: 80 % del precio en regalías, fama y un poco de XP por cada lector.
+      // Autor: 95 % del precio en regalías, fama y un poco de XP por cada lector.
       try {
+        const delAutor = Math.round(libro.precio * LIBROS.regalia * 100) / 100;
         const [cr] = await sb(`creadores?select=regalias,fama&usuario_id=eq.${libro.autor_id}`);
-        if (cr) await sb(`creadores?usuario_id=eq.${libro.autor_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ regalias: Number(cr.regalias) + libro.precio * LIBROS.regalia, fama: cr.fama + LIBROS.famaPorLector }) });
+        if (cr) await sb(`creadores?usuario_id=eq.${libro.autor_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ regalias: Number(cr.regalias) + delAutor, fama: cr.fama + LIBROS.famaPorLector }) });
         await sb(`libros?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ lectores: libro.lectores + 1 }) });
         await cambiarProgresoDe(libro.autor_id, (s) => { s.xp += LIBROS.xpAutorPorLector; s.cont.lectores = (s.cont.lectores || 0) + 1; });
-        await aLaBolsa('comun', libro.precio * (1 - LIBROS.regalia), 'comision libro'); // lo que no es del autor va a la bolsa interna
+        await aLaBolsa('comun', libro.precio - delAutor, 'comision libro'); // lo que no es del autor va a la bolsa interna
       } catch { /* la compra ya quedó; las regalías se pueden revisar después */ }
       const { s, r, xp0 } = await cambiar(u, (x) => registrarLibro(x, 'compra', fecha));
       return res.status(200).json({ activo: true, comprado: true, saldo: cobro.saldo, progreso: respuesta(s, r, xp0) });
