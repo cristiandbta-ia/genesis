@@ -43,7 +43,7 @@ function estilo() { if (!document.getElementById('estilo-te-gusto')) document.he
 // En pantalla completa: la primera esquina donde no tape botones ni el resultado.
 function acomodar(caja) {
   const r = caja.getBoundingClientRect(); const W = innerWidth, H = innerHeight, m = 12; const cx = Math.max(m, (W - r.width) / 2), fx = Math.max(m, W - r.width - m), fy = Math.max(m, H - r.height - m);
-  const ocupado = [...document.querySelectorAll('button,a[href],input,select,h1,h2,h3,[role=button],.titulo')].filter((n) => !caja.contains(n) && n.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) !== false).map((n) => n.getBoundingClientRect()).filter((b) => b.width && b.height && b.bottom > 0 && b.top < H && b.right > 0 && b.left < W);
+  const ocupado = [...document.querySelectorAll('button,a[href],input,select,h1,h2,h3,[role=button],.titulo,.panel')].filter((n) => !caja.contains(n) && n.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) !== false).map((n) => n.getBoundingClientRect()).filter((b) => b.width && b.height && b.bottom > 0 && b.top < H && b.right > 0 && b.left < W);
   const tapa = (x, y) => ocupado.reduce((t, b) => t + Math.max(0, Math.min(x + r.width, b.right) - Math.max(x, b.left)) * Math.max(0, Math.min(y + r.height, b.bottom) - Math.max(y, b.top)), 0);
   let mejor = null; for (const [x, y] of [[cx, m], [cx, fy], [m, m], [fx, m], [m, fy], [fx, fy], [m, (H - r.height) / 2], [fx, (H - r.height) / 2]]) { const t = tapa(x, y); if (!mejor || t < mejor.t) mejor = { x, y, t }; if (!t) break; }
   caja.style.left = `${mejor.x}px`; caja.style.top = `${mejor.y}px`;
