@@ -9,6 +9,7 @@ import { MULTI } from '../multi/catalogo.js';
 import { calabazaSVG } from '../multi/querencia/calabaza-svg.js';
 import { ROLES, PERSONAJES, rarezaActual } from './progreso.js';
 import { pintarTiendaMonedas } from './tienda.js';
+import { promedio, calificador, preguntarAlTerminar } from './estrellas.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...hijos) => {
@@ -187,6 +188,16 @@ async function accionBazar(cuerpo, aviso, boton) {
   catch (err) { aviso.textContent = err.message; boton.disabled = false; }
 }
 
+// Guarda tu calificación y actualiza el promedio que está a la vista.
+async function calificar(l, n) {
+  const r = await api('/api/biblioteca', { accion: 'calificar', id: l.id, estrellas: n });
+  l.miCalificacion = n; if (r.calificaciones) { l.promedio = r.promedio; l.calificaciones = r.calificaciones; }
+  for (const x of document.querySelectorAll(`[data-libro="${l.id}"] > .estrellas, [data-libro="${l.id}"] > div > .estrellas`)) x.replaceWith(promedio(l));
+}
+const paraCalificar = (l) => (l.puedeCalificar ? calificador(l, (n) => calificar(l, n)) : null);
+// Una fila con su número de libro, para poder actualizar sus estrellas.
+const filaLibro = (l, info) => { const f = el('div', { className: 'libro-fila' }, portada(l.titulo), info); f.dataset.libro = l.id; return f; };
+
 async function pintarBiblioteca() {
   const c = $('biblioteca-lista');
   let b; try { b = await api('/api/biblioteca'); } catch (_) { b = null; }
@@ -197,6 +208,7 @@ async function pintarBiblioteca() {
     const info = el('div', {},
       el('p', {}, el('strong', { textContent: l.titulo })),
       el('p', { className: 'sub', textContent: `De ${l.autor} · ${l.edad || 'Todo público'} · ${l.lectores} ${l.lectores === 1 ? 'lector' : 'lectores'}` }),
+      promedio(l),
       l.descripcion ? el('p', { className: 'sub', textContent: l.descripcion }) : null);
     const acc = el('div', { className: 'acciones' });
     const aviso = el('p', { className: 'sub', role: 'status' });
@@ -219,8 +231,8 @@ async function pintarBiblioteca() {
       });
       acc.append(comprar);
     }
-    info.append(acc, aviso);
-    c.append(el('div', { className: 'libro-fila' }, portada(l.titulo), info));
+    info.append(acc, aviso); const estrellas = paraCalificar(l); if (estrellas) info.append(estrellas);
+    c.append(filaLibro(l, info));
   }
 }
 
@@ -235,23 +247,29 @@ export async function pintarMisLibros() {
   for (const l of mios) {
     const leer = el('button', { type: 'button', className: 'boton', textContent: l.terminado ? 'Leer otra vez' : l.leido ? 'Seguir leyendo' : 'Leer' });
     leer.addEventListener('click', () => abrirLector(l));
-    c.append(el('div', { className: 'libro-fila' }, portada(l.titulo), el('div', {}, el('p', {}, el('strong', { textContent: l.titulo })), el('p', { className: 'sub', textContent: `De ${l.autor}${l.terminado ? ' · Terminado' : ''}` }), el('div', { className: 'acciones' }, leer))));
+    c.append(filaLibro(l, el('div', {}, el('p', {}, el('strong', { textContent: l.titulo })), el('p', { className: 'sub', textContent: `De ${l.autor}${l.terminado ? ' · Terminado' : ''}` }), promedio(l), el('div', { className: 'acciones' }, leer), paraCalificar(l))));
   }
 }
 
 // ---------- Lector ----------
+let recienTerminado = null; // el libro cuya última página acabas de ver: al salir se te pregunta qué te pareció
 async function abrirLector(l) {
   let r;
   try { r = await api('/api/biblioteca', { accion: 'leer', id: l.id }); }
   catch (err) { aviso(err.message, { tipo: 'insignia', icono: '!' }); return; }
-  avisarProgreso(r.progreso); refrescarBarra();
+  avisarProgreso(r.progreso); refrescarBarra(); recienTerminado = null; document.querySelector('.estrellas-aviso')?.remove();
   await abrirLibro({
     titulo: r.titulo || l.titulo, url: r.url, formato: r.formato, pagina: r.pagina || 0,
     alGuardar: (pagina) => { api('/api/biblioteca', { accion: 'pagina', id: l.id, pagina }).catch(() => {}); },
-    alTerminar: () => { if (l.terminado || l.mio) return; l.terminado = true; api('/api/biblioteca', { accion: 'terminar', id: l.id }).then((x) => { avisarProgreso(x.progreso); refrescarBarra(); }).catch(() => {}); },
+    alTerminar: () => { if (l.comprado && !l.mio && !l.miCalificacion) recienTerminado = l; if (l.terminado || l.mio) return; l.terminado = true; api('/api/biblioteca', { accion: 'terminar', id: l.id }).then((x) => { avisarProgreso(x.progreso); refrescarBarra(); }).catch(() => {}); },
   });
 }
-export function prepararLector(alCambiar) { prepararPantalla(alCambiar); }
+export function prepararLector(alCambiar) {
+  prepararPantalla(() => {
+    alCambiar(); if (location.hash.startsWith('#mercado')) pintarBiblioteca();
+    const l = recienTerminado; recienTerminado = null; if (l) preguntarAlTerminar(l, (n) => calificar(l, n).then(() => { alCambiar(); if (location.hash.startsWith('#mercado')) pintarBiblioteca(); }));
+  });
+}
 
 // ---------- Equipo (pestaña aparte en Perfil, solo para el equipo) ----------
 export async function esDelEquipo() {
@@ -416,7 +434,7 @@ export async function pintarCreadores() {
   const panel = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: `CREADOR · ${cr.nombre.toUpperCase()}` }),
     el('p', { textContent: `💎 ${Math.floor(Number(cr.diamantes || 0) + 1e-9)} ${Math.floor(Number(cr.diamantes || 0) + 1e-9) === 1 ? 'diamante' : 'diamantes'} · ${Number(cr.regalias || 0).toLocaleString('es-MX', { maximumFractionDigits: 2 })} de plata en regalías · ${cr.fama} de fama · ${d.libros.reduce((t, l) => t + l.lectores, 0)} lectores` }),
     el('p', { className: 'sub', textContent: `Creas: ${cr.tipos.map((t) => (TIPOS.find((x) => x[0] === t) || [t, t])[1]).join(', ')}.` }));
-  for (const l of d.libros) panel.append(el('p', { className: 'sub', textContent: `«${l.titulo}»: ${l.lectores} ${l.lectores === 1 ? 'lector' : 'lectores'} · ${l.precio} de plata` }));
+  for (const l of d.libros) panel.append(el('p', { className: 'sub', textContent: `«${l.titulo}»: ${l.lectores} ${l.lectores === 1 ? 'lector' : 'lectores'} · ${l.precio} de plata${l.calificaciones ? ` · ★ ${l.promedio.toLocaleString('es-MX', { minimumFractionDigits: 1 })} de ${l.calificaciones} ${l.calificaciones === 1 ? 'calificación' : 'calificaciones'}` : ''}` }));
   const editar = el('button', { type: 'button', className: 'boton secundario', textContent: 'Cambiar mi perfil de creador' });
   editar.addEventListener('click', () => { panel.replaceWith(formularioAlta(cr)); });
   panel.append(el('div', { className: 'acciones' }, editar));

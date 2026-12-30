@@ -159,7 +159,24 @@ nav.menu a.activo{color:var(--a1)}
 .libro-fila{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--linea)}
 .libro-fila:last-child{border-bottom:0}
 .libro-fila svg{flex:none}
-.libro-fila .acciones{margin-top:6px}
+.libro-fila .acciones{margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.libro-fila>div{min-width:0;flex:1}
+/* Estrellas de los libros: el promedio y las cinco para tocar */
+.estrellas{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0;font-size:14px}
+.estrellas-barra{position:relative;display:inline-flex;flex:none;color:color-mix(in srgb,var(--suave) 45%,transparent)}
+.estrellas-llenas{position:absolute;inset:0 auto 0 0;display:flex;overflow:hidden;color:var(--oro-moneda,#FFD84A)}
+.estrellas-barra svg{flex:none;width:16px;height:16px;fill:currentColor}
+.calificador{min-width:0;margin:10px 0 0;padding:0;border:0}
+.calificador legend{padding:0;font-weight:700;font-size:14px}.calificador .sub{margin:0}.calificador .sub:empty{display:none}
+.calificador-fila{display:flex;margin-left:-8px}
+.estrella{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;cursor:pointer;color:color-mix(in srgb,var(--suave) 45%,transparent);-webkit-tap-highlight-color:transparent}
+.estrella span{display:grid}.estrella svg{width:28px;height:28px;fill:currentColor;transition:transform .12s}
+.estrella.llena{color:var(--oro-moneda,#FFD84A)}.estrella:active svg{transform:scale(1.18)}
+.estrella:has(:focus-visible){outline:2px solid var(--a2);outline-offset:-3px}
+@media (hover:hover){.estrella:hover svg{transform:scale(1.12)}}
+.estrellas-aviso{position:fixed;z-index:58;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(360px,calc(100vw - 24px));padding:14px 16px;border:2px solid var(--linea);border-radius:12px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.estrellas-aviso .estrellas-pregunta{margin:0;font-weight:700;overflow-wrap:anywhere}.estrellas-aviso .boton{margin-top:10px}
+@media (prefers-reduced-motion:reduce){.estrella svg{transition:none}}
 .precio{font-family:var(--pixel);font-size:12px;color:var(--a2)}
 .lector{position:fixed;inset:0;z-index:60;background:#0b0b10;overflow:hidden;touch-action:none;user-select:none}
 body.leyendo{overflow:hidden}
