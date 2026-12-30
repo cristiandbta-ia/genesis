@@ -28,8 +28,8 @@ function tarjeta(x, total, alQuitar) {
   const art = el('article', { className: 'deseo' }, marco, el('div', { className: 'deseo-texto' },
     el('h3', { textContent: nombre }),
     el('p', { className: 'deseo-datos' }, el('span', { className: 'deseo-etapa', textContent: etapa }), x.hype ? el('span', { textContent: 'Diste Hype' }) : null, j && total ? nodoCifras(total.juegos[j.id]) : null),
-    novedad ? el('p', { className: 'deseo-novedad', textContent: novedad }) : null,
-    el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: enlace, textContent: j ? (j.pronto ? 'Jugar demo' : 'Jugar') : 'Ver proyecto' }), quitar), nota));
+    novedad ? el('p', { className: 'deseo-novedad', textContent: novedad }) : null),
+    el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: enlace, textContent: j ? (j.pronto ? 'Jugar demo' : 'Jugar') : 'Ver proyecto' }), quitar), nota);
   quitar.addEventListener('click', async () => { quitar.disabled = true; try { await alQuitar(x); art.remove(); } catch (err) { nota.textContent = err.message; quitar.disabled = false; } });
   return art;
 }
