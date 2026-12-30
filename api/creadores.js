@@ -6,6 +6,7 @@
 //   POST { accion: 'revisar', id, decision, precio, nota } → solo el equipo: aprobar o rechazar
 // Solo se piden datos públicos de creador: nada de nombre legal, dirección, identificación ni datos bancarios.
 import { hayBaseDeDatos, sb, usuarioDe, enlaceSubida, enlaceLectura } from './_lib/supabase.js';
+import { calificacionesSiHay } from './_lib/estrellas.js';
 import { ahoraMexico, cambiarProgresoDe } from './_lib/progreso.js';
 import { sumarMonedas } from './_lib/monedas.js';
 import { permisosDe, TITULOS, subirElite } from './_lib/permisos.js';
@@ -75,7 +76,9 @@ export default async function handler(req, res) {
     const [creador] = await sb(`creadores?select=nombre,tipos,descripcion,pais,portafolio,regalias,fama,diamantes,creado&usuario_id=eq.${u.id}`);
     if (req.method === 'GET') {
       const obras = creador ? await sb(`postulaciones?select=id,tipo,titulo,estado,nota,precio_sugerido,creado&creador_id=eq.${u.id}&order=creado.desc&limit=50`) : [];
-      const libros = creador ? await sb(`libros?select=id,titulo,precio,lectores,postulacion_id&autor_id=eq.${u.id}`) : [];
+      const misLibros = creador ? await sb(`libros?select=id,titulo,precio,lectores,postulacion_id&autor_id=eq.${u.id}`) : [];
+      const estrellas = misLibros.length ? (await calificacionesSiHay()).libros : {};
+      const libros = misLibros.map((l) => ({ ...l, promedio: (estrellas[l.id] || {}).promedio || 0, calificaciones: (estrellas[l.id] || {}).total || 0 }));
       const permisos = await permisosDe(u); const equipo = permisos.admin;
       let porRevisar = [];
       if (equipo) {

@@ -6,7 +6,12 @@
 //   POST { accion: 'visita' }           → XP del día (se multiplica por la racha)
 //   POST { accion: 'actividad', que }   → insignias de actividad del salón (ver repeticiones, clips…)
 //   POST { accion: 'enlinea', datos }   → partida en línea terminada
-//   POST { accion: 'hype', juego, dar } → Hype gratis a un juego de «Muy pronto»: te avisa cuando sale completo
+//   POST { accion: 'hype', juego, dar } → Hype gratis a un juego del Salón: 5 XP una vez por juego y entra a tu wishlist
+//                                         ({ cerrar: true } solo cierra el aviso de «ya salió completo»)
+//   GET ?wishlist=1                     → tu wishlist (solo la tuya)
+//   POST { accion: 'wishlist-quitar', juego } → sale de tu wishlist; tu Hype se queda
+//   POST { accion: 'gusto-visto', juego }     → ya viste «¿Te gustó?» de ese juego: no vuelve a salir
+//   POST { accion: 'jugo', juego, equipo }    → alguien empezó una partida, con o sin cuenta (api/_lib/cifras.js)
 //   POST { accion: 'unir', invitado }   → lo que ganaste sin cuenta en este teléfono pasa a tu cuenta
 import { hayBaseDeDatos, usuarioDe, sb } from './_lib/supabase.js';
 import { semanaDe } from './_lib/juegos.js';
@@ -20,6 +25,8 @@ import { aqui, avisosDe } from './_lib/avisos.js';
 import { grupos } from './_lib/grupos.js';
 import { exportarCalabaza, conColeccion } from './_lib/querencia.js';
 import { coleccionDe } from './_lib/coleccion.js';
+import { anotarJugador, esJuego } from './_lib/cifras.js';
+import { darHype, quitarHype, cerrarAviso, misHypes, wishlistDe } from './_lib/hype.js';
 import { nube } from './_lib/nube.js';
 import { rutaNeon } from './_lib/rutaneon.js';
 import { JUEGOS } from '../juegos/catalogo.js';
@@ -55,6 +62,11 @@ export default async function handler(req, res) {
       const social = await socialDe(req.query.social, u ? u.id : null);
       return social ? res.status(200).json({ activo: true, yo: u ? u.id : null, social }) : res.status(404).json({ error: 'Ese jugador no existe.' });
     } catch (_) { return res.status(200).json({ activo: false, error: 'No se pudieron leer las listas.' }); }
+  }
+  // Jugadores de cada juego: cuenta a quien empieza una partida, también sin cuenta. Solo desde las páginas de Génesis.
+  if (req.method === 'POST' && req.body && req.body.accion === 'jugo') {
+    const sitio = (req.headers && req.headers['sec-fetch-site']) || 'same-origin';
+    return res.status(200).json({ activo: true, ok: sitio === 'same-origin' && await anotarJugador(u, req.body.juego, req.body.equipo) });
   }
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
   // Conexión y avisos de seguidores.
@@ -115,12 +127,13 @@ export default async function handler(req, res) {
     } catch (_) { return res.status(200).json({ activo: false, error: 'No se pudo guardar.' }); }
   }
   try {
+    if (req.method === 'GET' && req.query && req.query.wishlist) return res.status(200).json({ activo: true, wishlist: await wishlistDe(u, await cargar(u)) });
     if (req.method === 'GET') {
       const s = await cargar(u); const n = nivelDe(s.xp);
       // Título: el que dio el equipo. Élite: el nivel que ganó jugando (C, B, A o S).
       const permisos = await permisosDe(u);
       const sv = conColeccion(s, await coleccionDe(u.id)); // tus coleccionables también van en la repisa
-      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), hype: Object.keys(s.cont.hypeSalon || {}), armaSiguiente: armaSiguiente(s), guia: guiaDeRoles(s) });
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), ...misHypes(s), armaSiguiente: armaSiguiente(s), guia: guiaDeRoles(s) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     // Lo que cobra, avisa o escribe en otra tabla va fuera de «cambiar»: ese paso puede repetirse si dos guardados llegan a la vez.
@@ -165,15 +178,19 @@ export default async function handler(req, res) {
       });
       if (hecho.r.monedas) await sumarMonedas(u, { monedas: hecho.r.monedas });
     } else if (b.accion === 'hype') {
-      // Hype del Salón (gratis): a qué juegos de «Muy pronto» quieres que te avisemos cuando salgan completos. No es el Hype de la Incubadora.
+      // Hype del Salón: gratis, para cualquier juego. No es el Hype de la Incubadora, que cuesta 1 de plata y reparte.
       const juego = String(b.juego || ''); const dar = b.dar !== false;
-      if (dar && !MULTI.some((m) => m.id === juego && m.pronto)) return res.status(400).json({ error: 'Ese juego no está en Muy pronto.' });
-      const { s } = await cambiar(u, (x) => {
-        const h = x.cont.hypeSalon || {}; if (Object.hasOwn(h, juego) === dar) return SIN_CAMBIO;
-        if (dar) h[juego] = fecha; else delete h[juego];
-        x.cont.hypeSalon = h; return nada;
+      if (dar && !esJuego(juego)) return res.status(400).json({ error: 'Ese juego no existe.' });
+      const { s, r, xp0 } = await cambiar(u, (x) => {
+        const xp = b.cerrar ? cerrarAviso(x, juego) : dar ? darHype(x, juego, fecha) : quitarHype(x, juego);
+        return xp === null ? SIN_CAMBIO : { xp, insignias: [], detalle: xp ? [['Hype', xp]] : [] };
       });
-      return res.status(200).json({ activo: true, ok: true, hype: Object.keys(s.cont.hypeSalon || {}) });
+      return res.status(200).json({ activo: true, ok: true, ...misHypes(s), ...respuesta(s, r === SIN_CAMBIO ? nada : r, xp0) });
+    } else if (b.accion === 'wishlist-quitar' || b.accion === 'gusto-visto') {
+      const juego = String(b.juego || ''); if (!esJuego(juego)) return res.status(400).json({ error: 'Ese juego no existe.' });
+      const donde = b.accion === 'gusto-visto' ? 'gusto' : 'sinDeseo';
+      await cambiar(u, (x) => { const t = x.cont[donde] || {}; if (Object.hasOwn(t, juego)) return SIN_CAMBIO; t[juego] = fecha; x.cont[donde] = t; return nada; });
+      return res.status(200).json({ activo: true, ok: true });
     } else if (b.accion === 'avatar') {
       // Tu avatar: solo números de las listas de estilos y paletas (se revisan aquí).
       if (!b.avatar || typeof b.avatar !== 'object') return res.status(400).json({ error: 'Avatar no válido.' });
