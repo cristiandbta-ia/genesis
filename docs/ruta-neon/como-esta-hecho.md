@@ -122,3 +122,16 @@ El juego ya es público: cambiar una regla cambia cómo se repiten las partidas 
 ## Tráiler
 
 `herramientas/trailer-ruta-neon.mjs` y `.py` arman un video vertical de 52 s con momentos reales del juego, su música y sus efectos. Al cambiar el arte o las reglas se vuelve a generar; si cambian las reglas, hay que buscar momentos nuevos (los tramos dependen de la semilla). **Pendiente:** los tramos actuales se eligieron con la versión 1 y el nombre anterior.
+
+## Teléfono acostado (prueba de concepto, 30-dic-2026)
+
+- Página: `prueba-concepto/persever-horizontal/`. Se maneja o se ve sola (`?ver=1&auto=0-5&pista=0-5`). No guarda nada ni paga neones.
+- `formato(ancho, 360, izquierda, derecha)` en `arte/marco.js` cambia las medidas. Las reglas no cambian: la misma partida vale parada o acostada.
+- La cámara acostada es `ACOSTADA` en `arte/pista.js`. El tablero es `tableroAcostado()` en `arte/tablero.js`: usa las mismas piezas, movidas con `origen(x, y)`.
+- `lejanas()` en `arte/escena.js` agrega dos filas de decorado a los lados. Solo es dibujo.
+- Falta: vestíbulo, garaje, sorteo, presentación, tablas, fiesta, pausa, y conectarlo con `comun/maquina.js`.
+
+## Peso
+
+- `herramientas/comprimir.mjs` junta el código en pocos archivos (`ENTRADAS` dice cuáles se piden desde fuera). Un módulo que se importe desde fuera del juego debe estar en esa lista.
+- La imagen de carga es AVIF. Un teléfono que no lo abra (iPhone con iOS 15 o anterior) ve el fondo morado y la barra.

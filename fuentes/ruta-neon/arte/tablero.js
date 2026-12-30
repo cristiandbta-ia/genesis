@@ -18,7 +18,7 @@ export function trazo(m) {
 }
 const enTrazo = (m, d) => { const t = trazo(m), n = t.length, f = (mod(d, largoMapa(m)) / largoMapa(m)) * n, i = Math.floor(f) % n, u = f - Math.floor(f), a = t[i], b = t[(i + 1) % n]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; };
 export function dibujaTrazo(m, x, y, w, { g = 3, c = C.blanco, borde = C.tinta, hasta = 1, pits = true, cp = C.nar } = {}) {
-  const t = trazo(m), n = t.length, S = M.S, pt = (i) => [(x + t[i % n][0] * w) * S, (y + t[i % n][1] * w) * S], fin = Math.round(n * hasta); if (borde !== null) for (let i = 0; i < fin; i += 1) { const [a, b] = pt(i), [q, r] = pt(i + 1); M.linea(a, b, q, r, borde, Math.round((g + 2.2) * S)); }
+  const t = trazo(m), n = t.length, S = M.S, pt = (i) => [(x + t[i % n][0] * w) * S + M.OX, (y + t[i % n][1] * w) * S + M.OY], fin = Math.round(n * hasta); if (borde !== null) for (let i = 0; i < fin; i += 1) { const [a, b] = pt(i), [q, r] = pt(i + 1); M.linea(a, b, q, r, borde, Math.round((g + 2.2) * S)); }
   for (let i = 0; i < fin; i += 1) { const [a, b] = pt(i), [q, r] = pt(i + 1); M.linea(a, b, q, r, c, Math.max(1, Math.round(g * S))); }
   if (pits) for (const [ent, , sal] of m.pits) { const L0 = largoMapa(m), a0 = Math.round((ent / L0) * n), a1 = Math.round((sal / L0) * n); for (let i = a0; i < Math.min(a1, fin); i += 1) { const [a, b] = pt(i), [q, r] = pt(i + 1); M.linea(a, b, q, r, cp, Math.max(1, Math.round(g * S))); } }
   if (hasta >= 1) { const a = enTrazo(m, 0), b = enTrazo(m, 120), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, u = (g + 2.4) * 0.9; L(x + a[0] * w - (dy / l) * u, y + a[1] * w + (dx / l) * u, x + a[0] * w + (dy / l) * u, y + a[1] * w - (dx / l) * u, C.tinta, 3.4); L(x + a[0] * w - (dy / l) * u, y + a[1] * w + (dx / l) * u, x + a[0] * w + (dy / l) * u, y + a[1] * w - (dx / l) * u, C.blanco, 1.6); }
@@ -31,7 +31,7 @@ export const esAs = (e, k) => e.v !== 1 && k !== JUGADOR && Boolean(pilotosDe(e)
 let MAPA = null; M.alCambiar(() => { MAPA = null; });
 const MX = 8, MY = 8, MW = 86;
 function minimapa(m, e, t, quiere) {
-  panel(MX, MY, MW, MW, { f: C.noche, k: 21, b: mez32(C.cian, C.tinta, 10), g: 1, c: 6 }); const S = M.S, w = Math.round(MW * S), x0 = Math.round(MX * S), y0 = Math.round(MY * S), i0 = MX + 12, w0 = MW - 24;
+  panel(MX, MY, MW, MW, { f: C.noche, k: 21, b: mez32(C.cian, C.tinta, 10), g: 1, c: 6 }); const S = M.S, w = Math.round(MW * S), x0 = Math.round(MX * S) + M.OX, y0 = Math.round(MY * S) + M.OY, i0 = MX + 12, w0 = MW - 24;
   if (!MAPA || MAPA.id !== m.id) { const CLAVE = 0xff010203, guarda = new Uint32Array(w * w); for (let y = 0; y < w; y += 1) { guarda.set(M.px.subarray((y0 + y) * M.W + x0, (y0 + y) * M.W + x0 + w), y * w); M.px.fill(CLAVE, (y0 + y) * M.W + x0, (y0 + y) * M.W + x0 + w); } dibujaTrazo(m, i0, MY + 12, w0, { g: 2.6, c: C.gris }); const d = new Uint32Array(w * w); for (let y = 0; y < w; y += 1) { d.set(M.px.subarray((y0 + y) * M.W + x0, (y0 + y) * M.W + x0 + w), y * w); M.px.set(guarda.subarray(y * w, (y + 1) * w), (y0 + y) * M.W + x0); } MAPA = { id: m.id, d, CLAVE }; }
   for (let y = 0; y < w; y += 1) { const f = (y0 + y) * M.W + x0; for (let x = 0; x < w; x += 1) { const c = MAPA.d[y * w + x]; if (c !== MAPA.CLAVE) M.px[f + x] = c; } }
   const pt = (d) => { const [a, b] = enTrazo(m, d); return [i0 + a * w0, MY + 12 + b * w0]; };
@@ -71,17 +71,19 @@ export function tanque(x, y, w, h, hay, c, total = CUADROS) {
 }
 // Verde: llega a la meta o hay de sobra (en los pits: ya cargaste lo que falta) · amarillo: piensa en los pits · rojo: último cuadro y no alcanza
 export const colorGas = (e) => { const n = cuadros(e), bien = e.pit === 2 ? n >= Math.min(CUADROS, vueltasQueFaltan(e)) : n > 2 || (n > 0 && alcanza(e)); return bien ? C.verde : n > 1 ? C.oro : C.rojo; };
-function instrumentos(e, t, v, vis) {
-  vis.ahorro = limite((vis.ahorro || 0) + (e.ahorra ? 0.14 : -0.05), 0, 1); if (vis.ahorro > 0.3 && !e.pit) { const u = 0.5 + 0.5 * Math.sin(t * 0.16); panel(8, 411, 95, 16, { f: mez32(C.tinta, C.verde, 7), k: 28, b: mez32(C.verde, C.blanco, Math.round(u * 10)), g: 1.2, c: 4 }); icono('gas', 17, 419, 5, C.verde); texto(`AHORRAS ${Math.round(AHORRO * 100)} %`, 26, 415.6, { t: 7.2, g: 0.19, c: C.blanco }); }
+function instrumentos(e, t, vis, ay = 0) { // ay: cuánto baja el letrero AHORRAS
+  vis.ahorro = limite((vis.ahorro || 0) + (e.ahorra ? 0.14 : -0.05), 0, 1); if (vis.ahorro > 0.3 && !e.pit) { const u = 0.5 + 0.5 * Math.sin(t * 0.16); panel(8, 411 + ay, 95, 16, { f: mez32(C.tinta, C.verde, 7), k: 28, b: mez32(C.verde, C.blanco, Math.round(u * 10)), g: 1.2, c: 4 }); icono('gas', 17, 419 + ay, 5, C.verde); texto(`AHORRAS ${Math.round(AHORRO * 100)} %`, 26, 415.6 + ay, { t: 7.2, g: 0.19, c: C.blanco }); }
   panel(8, 430, 66, 16, { f: C.tinta, k: 20, c: 3 }); icono('llave', 17, 438, 5.4, e.vidas === 3 ? C.cian : e.vidas === 2 ? C.oro : C.rojo); for (let i = 0; i < 3; i += 1) { const vivo = i < e.vidas, x = 27 + i * 15; R(x, 434.4, 12, 7.4, vivo ? (e.vidas === 1 && Math.floor(t / 10) % 2 ? C.rojo : C.cian) : mez32(C.tinta, C.morado, 12)); if (vivo) R(x, 434.4, 12, 2, mez32(C.cian, C.blanco, 18)); }
   const tono = colorGas(e), baja = tono === C.rojo && !e.pit, on = !baja || Math.floor(t / 12) % 2 === 0, c = on ? tono : mez32(C.rojo, C.tinta, 14); if (baja && on) brillo(52, 458, 50, C.rojo, 0.5); panel(8, 449, 92, 19, { f: C.tinta, k: 22, b: baja ? c : null, g: 1, c: 3 }); icono('gas', 17, 458.5, 5.6, c); tanque(28, 454, 72, 9, cuadros(e), c, e.v === 1 ? 4.2 : CUADROS);
+}
+function velocimetro(e, v) {
   const cx = 52, cy = 508, r = 37, a0 = -2.1, a1 = 2.1, k = limite((v * 9) / 440, 0, 1), n = 24; O(cx, cy, r + 2.5, C.tinta, 17); for (let i = 0; i < n; i += 1) { const u = i / (n - 1), a = a0 + (a1 - a0) * u, q = u < 0.5 ? mez32(C.cian, C.azul, Math.round(u * 46)) : u < 0.74 ? mez32(C.azul, C.mag, Math.round((u - 0.5) * 130)) : mez32(C.mag, C.rojo, Math.round((u - 0.74) * 120)), s = Math.sin(a), o = -Math.cos(a); L(cx + s * (r - 7), cy + o * (r - 7), cx + s * r, cy + o * r, u <= k + 0.001 ? q : mez32(C.morado, C.tinta, 12), 2.2); }
   texto(String(Math.round(v * 9)), cx, cy - 10, { t: 17, g: 0.18, al: 'c', c: e.turboT > 0 ? FUEGO : e.resT > 0 ? FLOR : C.blanco, tab: true }); texto('KM/H', cx, cy + 12, { t: 5.6, g: 0.16, al: 'c', c: C.gris });
 }
 
 // Anillo del nitro alrededor del botón: 30 segmentos. Qué pixel toca a cada segmento se calcula una sola vez.
 let ANILLO = null; M.alCambiar(() => { ANILLO = null; });
-function segmentos(cx, cy) { const S = M.S, l = [], r0 = 36.6 * S, r1 = 42 * S, X = cx * S, Y = cy * S; for (let y = Math.floor(Y - r1); y <= Y + r1; y += 1) for (let x = Math.floor(X - r1); x <= X + r1; x += 1) { const dx = x + 0.5 - X, dy = y + 0.5 - Y, d = dx * dx + dy * dy; if (d < r0 * r0 || d > r1 * r1 || y < 0 || y >= M.H || x < 0 || x >= M.W) continue; const a = (mod(Math.atan2(dx, -dy), Math.PI * 2) / (Math.PI * 2)) * 30, k = Math.floor(a); if (a - k > 0.18 && a - k < 0.92) l.push(y * M.W + x, k); } return Int32Array.from(l); }
+function segmentos(cx, cy) { const S = M.S, l = [], r0 = 36.6 * S, r1 = 42 * S, X = cx * S + M.OX, Y = cy * S + M.OY; for (let y = Math.floor(Y - r1); y <= Y + r1; y += 1) for (let x = Math.floor(X - r1); x <= X + r1; x += 1) { const dx = x + 0.5 - X, dy = y + 0.5 - Y, d = dx * dx + dy * dy; if (d < r0 * r0 || d > r1 * r1 || y < 0 || y >= M.H || x < 0 || x >= M.W) continue; const a = (mod(Math.atan2(dx, -dy), Math.PI * 2) / (Math.PI * 2)) * 30, k = Math.floor(a); if (a - k > 0.18 && a - k < 0.92) l.push(y * M.W + x, k); } return Int32Array.from(l); }
 const TINTE = new Uint32Array(30);
 function anilloNitro(e, t, vis) {
   vis.recta = limite((vis.recta || 0) + (e.recta ? 0.08 : -0.08), 0, 1); const cx = 310, cy = 594, f = e.turboT > 0 ? e.turboT / NITRO_PASOS : e.turbo / 100, lleno = e.turbo >= 100 && e.turboT === 0 && e.pit === 0 && e.gas > 0, u = 0.5 + 0.5 * Math.sin(t * 0.22); if (lleno) brillo(cx, cy, 56, C.nar, 0.45 + 0.35 * u); O(cx, cy, 42, C.tinta, 15);
@@ -110,16 +112,21 @@ function arranque(e, resto, t) { // la barra, bajo el semáforo
 function anilloFreno(e, t) { const u = 0.5 + 0.5 * Math.sin(t * 0.3); if (e.freno && e.sigue) brillo(50, 594, 52, C.cian, 0.4 + 0.3 * u); if (e.freno) O(50, 594, 41, e.sigue ? C.cian : C.rojo, 5 + Math.round(u * 3)); if (e.freno) for (let k = 0; k < 2; k += 1) A(50, 594, 38 + k * 3, 39.4 + k * 3, 0, 6.3, e.sigue ? C.cian : C.rojo, 24); }
 
 // En la repetición y en los videos no están los botones de verdad: se dibujan aquí, moviéndose como los movió el jugador.
-function mandos(e, t, vis) {
-  if (e.fase !== 'carrera' && e.fase !== 'cuenta') return; const obj = e.pit ? 0 : e.vol / NIVELES; vis.perilla = (vis.perilla || 0) + (obj - (vis.perilla || 0)) * 0.35; A(180, 591, 41.6, 43, 0, 6.3, C.blanco, 9); O(180, 591, 41, C.blanco, 2); const x = 180 + vis.perilla * 30; O(x, 591, 17, C.cian, 11); O(x - 4, 586, 7, C.blanco, 12);
-  if (!e.freno) A(50, 594, 34.6, 36, 0, 6.3, C.blanco, 9); texto('FRENO', 50, 590, { t: 9, g: 0.19, al: 'c', c: C.blanco }); const r = rotuloNitro(e); texto(r, 310, 590, { t: r.length > 5 ? 7.6 : 9, g: 0.19, al: 'c', c: C.blanco });
+function mandos(e, vis) {
+  if (e.fase !== 'carrera' && e.fase !== 'cuenta') return; perilla(e, vis); rotuloFreno(e); rotuloDerecha(e);
+}
+function perilla(e, vis) {
+  const obj = e.pit ? 0 : e.vol / NIVELES; vis.perilla = (vis.perilla || 0) + (obj - (vis.perilla || 0)) * 0.35; A(180, 591, 41.6, 43, 0, 6.3, C.blanco, 9); O(180, 591, 41, C.blanco, 2); const x = 180 + vis.perilla * 30; O(x, 591, 17, C.cian, 11); O(x - 4, 586, 7, C.blanco, 12);
+}
+function rotuloFreno(e) { if (!e.freno) A(50, 594, 34.6, 36, 0, 6.3, C.blanco, 9); texto('FRENO', 50, 590, { t: 9, g: 0.19, al: 'c', c: C.blanco }); }
+function rotuloDerecha(e) { const r = rotuloNitro(e); texto(r, 310, 590, { t: r.length > 5 ? 7.6 : 9, g: 0.19, al: 'c', c: C.blanco });
 }
 
 // ---------- rebufo: flechas sobre tu auto. Se llenan mientras vas pegado atrás de alguien; las llenas empujan al rebasarlo.
 const flecha = (x, y, w, c, k = 32) => P([x - w, y + w * 0.62, x, y - w * 0.3, x + w, y + w * 0.62, x + w, y + w * 1.2, x, y + w * 0.28, x - w, y + w * 1.2], c, k);
 function rebufo(e, A, t, vis) {
   const cap = A.rebufo, va = e.pts > 0 || e.carga > 0.02 || e.rebufo > 12; vis.rebK = limite((vis.rebK || 0) + (va || e.resT > 0 ? 0.12 : -0.08), 0, 1); if (vis.rebK < 0.15 || e.pit) return; const r = proyectar(e.x, PJ + vis.atras); if (!r) return;
-  const S = M.S, x = limite(r.x / S, 56, 304), y = r.y / S - (vis.altoMio || 104) - 18, c = PUNTO_C[Math.min(3, Math.max(1, e.pts))], g = 11, alto = 11.5;
+  const S = M.S, x = limite(r.x / S, 56, M.AN - 56), y = r.y / S - (vis.altoMio || 104) - 18, c = PUNTO_C[Math.min(3, Math.max(1, e.pts))], g = 11, alto = 11.5;
   if (e.resT > 0) { const n = e.resN, k = e.resT / RESORTE_PASOS[n], q = PUNTO_C[n]; for (let i = 0; i < 3; i += 1) flecha(x, y - 4 - i * 13 - mod(t * 1.6, 13), g + 3 - i * 2, mez32(q, C.blanco, i * 6), Math.round(30 * k * (1 - i * 0.22))); return; }
   panel(x - 17, y - cap * alto - 1, 34, cap * alto + 9, { f: C.tinta, k: 17, b: e.pts >= cap ? c : null, g: 1.2, c: 5 });
   for (let i = 0; i < cap; i += 1) { const yy = y - i * alto - 6, llena = i < e.pts, u = 0.5 + 0.5 * Math.sin(t * 0.24 - i); flecha(x, yy, g, mez32(C.morado, C.tinta, 6)); if (llena) { brillo(x, yy + 4, 16, c, 0.3 + 0.2 * u); flecha(x, yy, g, mez32(c, C.blanco, Math.round(u * 12))); } else if (i === e.pts && e.carga > 0) { const w = g * Math.min(1, 0.2 + e.carga * 0.8); flecha(x, yy, w, mez32(PUNTO_C[Math.min(3, i + 1)], C.tinta, 6)); } }
@@ -167,20 +174,41 @@ export function semaforo(e, t) {
 
 // Nombre del auto que llevas adelante, sobre su techo
 function rivalCerca(e, vis) {
-  let b = null, dz = 2600; for (const q of e.rivales) { const d = q.z - e.dist; if (d > 40 && d < dz) { dz = d; b = q; } } if (!b || e.pit) return; const z = b.z - V.cam, r = proyectar(b.x, z); if (!r || r.y > r.tapa + 2) return; const p = pilotosDe(e)[b.k], S = M.S, x = limite(r.x / S, 60, 300), y = r.y / S - 330 * (r.p / S) - 15, tx = `${e.pos - 1}º ${p.nombre}`, as = esAs(e, b.k), w = ancho(tx, { t: 7, g: 0.18 }) + (as ? 35 : 24); if (y < 128 || (e.freno && e.sigue)) return;
+  let b = null, dz = 2600; for (const q of e.rivales) { const d = q.z - e.dist; if (d > 40 && d < dz) { dz = d; b = q; } } if (!b || e.pit) return; const z = b.z - V.cam, r = proyectar(b.x, z); if (!r || r.y > r.tapa + 2) return; const p = pilotosDe(e)[b.k], S = M.S, x = limite(r.x / S, 60, M.AN - 60), y = r.y / S - 330 * (r.p / S) - 15, tx = `${e.pos - 1}º ${p.nombre}`, as = esAs(e, b.k), w = ancho(tx, { t: 7, g: 0.18 }) + (as ? 35 : 24); if (y < (M.ACOSTADO ? 64 : 128) || (e.freno && e.sigue)) return;
   panel(x - w / 2, y - 3, w, 13, { f: C.tinta, k: as ? 26 : 20, b: as ? C.oro : null, g: 1, c: 3 }); if (as) icono('estrella', x + w / 2 - 8, y + 3.6, 4.6, C.oro); bandera(p.pais, x - w / 2 + 4, y - 0.2, 11, 7.4); texto(tx, x - w / 2 + 19, y, { t: 7, g: 0.18, c: C.blanco });
 }
 
 // Consejos de la primera vez: una franja arriba de tu auto, corta y sin parar la carrera
 function consejo(vis, t) { const a = vis.consejo; if (!a) return; const q = t - a.desde; if (q > a.dura) { vis.consejo = null; return; } const k = Math.min(aparece(q, 0, 12), 1 - aparece(q, a.dura - 12, 12)), w = ancho(a.t, { t: 8.6, g: 0.19 }) + 46, y = 332 + (1 - k) * 12; if (k < 0.3) return; panel(180 - w / 2, y, w, 26, { f: rgb(20, 60, 96), k: 29, b: C.cian, g: 1.4, c: 6 }); icono(a.ic || 'pregunta', 180 - w / 2 + 17, y + 13, 7.4, C.oro, rgb(20, 60, 96)); texto(a.t, 180 - w / 2 + 32, y + 9, { t: 8.6, g: 0.19, c: C.blanco }); }
 
+function racha(e) {
+  if (e.racha > 1 && e.rachaT > 0) { const k = e.rachaT / RACHA_PASOS; texto('RACHA', 352, 470, { t: 8, g: 0.2, al: 'd', c: C.gris, b: C.tinta, bg: 1.4 }); texto(`×${e.racha}`, 352, 481, { t: 24, g: 0.21, i: 0.18, al: 'd', c: FLOR, b: C.tinta, bg: 2 }); R(300, 509, 52, 3.4, C.tinta); R(300 + 52 * (1 - k), 509, 52 * k, 3.4, C.mag); }
+}
+function flotantes(vis, t) {
+  for (const p of vis.flotan) { const q = t - p.desde; if (q > 50) continue; const u = q / 50, tam = p.tam || 9; texto(p.t, Math.min(p.x, 349 - ancho(p.t, { t: tam, g: 0.2 }) / 2), p.y - u * 34, { t: tam, g: 0.2, i: 0.16, al: 'c', c: p.c, b: C.tinta, bg: 1.8 }); } vis.flotan = vis.flotan.filter((p) => t - p.desde <= 50);
+}
+function golpe(vis) {
+  if (vis.golpe > 0) { const k = Math.min(9, Math.round(vis.golpe * 0.4)); for (let i = 0; i < 4; i += 1) { const a = i * 13; RA(0, a, 12, M.AL - a * 2, C.rojo, k); RA(M.AN - 12, a, 12, M.AL - a * 2, C.rojo, k); } RA(0, 0, M.AN, M.AL, C.rojo, k >> 1); }
+}
+
 // Todo el tablero durante la carrera
 export function tablero(e, t, vis, v) {
   const m = MAPAS[e.mapa], A = autosDe(e)[e.auto], corre = e.fase === 'carrera', quiere = pidePits(e); if (corre) { mira(e, t); rivalCerca(e, vis); rebufo(e, A, t, vis); }
-  minimapa(m, e, t, quiere); vueltas(e, m, t, vis); posicion(e, t, vis); instrumentos(e, t, v, vis); if (arrancando(e)) anilloArranque(e, t, vis); else anilloNitro(e, t, vis); anilloFreno(e, t); if (vis.repite) mandos(e, t, vis); else botonPausa(); if (e.fase === 'cuenta' || e.carreraT < 50) semaforo(e, t); if (e.v !== 1 && (e.fase === 'cuenta' || e.carreraT < 64)) arranque(e, t - vis.t, t);
+  minimapa(m, e, t, quiere); vueltas(e, m, t, vis); posicion(e, t, vis); instrumentos(e, t, vis); velocimetro(e, v); if (arrancando(e)) anilloArranque(e, t, vis); else anilloNitro(e, t, vis); anilloFreno(e, t); if (vis.repite) mandos(e, vis); else botonPausa(); if (e.fase === 'cuenta' || e.carreraT < 50) semaforo(e, t); if (e.v !== 1 && (e.fase === 'cuenta' || e.carreraT < 64)) arranque(e, t - vis.t, t);
   let ocupado = false; if (corre && e.gas <= 0 && !e.pit && e.v !== 1) ocupado = sinGas(e, m, t); else if (corre && quiere) ocupado = avisoPits(e, m, t); if (corre && e.pit) { enPits(e, m, t); ocupado = true; }
-  if (e.racha > 1 && e.rachaT > 0) { const k = e.rachaT / RACHA_PASOS; texto('RACHA', 352, 470, { t: 8, g: 0.2, al: 'd', c: C.gris, b: C.tinta, bg: 1.4 }); texto(`×${e.racha}`, 352, 481, { t: 24, g: 0.21, i: 0.18, al: 'd', c: FLOR, b: C.tinta, bg: 2 }); R(300, 509, 52, 3.4, C.tinta); R(300 + 52 * (1 - k), 509, 52 * k, 3.4, C.mag); }
-  for (const p of vis.flotan) { const q = t - p.desde; if (q > 50) continue; const u = q / 50, tam = p.tam || 9; texto(p.t, Math.min(p.x, 349 - ancho(p.t, { t: tam, g: 0.2 }) / 2), p.y - u * 34, { t: tam, g: 0.2, i: 0.16, al: 'c', c: p.c, b: C.tinta, bg: 1.8 }); } vis.flotan = vis.flotan.filter((p) => t - p.desde <= 50);
-  if (vis.golpe > 0) { const k = Math.min(9, Math.round(vis.golpe * 0.4)); for (let i = 0; i < 4; i += 1) { const a = i * 13; RA(0, a, 12, 640 - a * 2, C.rojo, k); RA(348, a, 12, 640 - a * 2, C.rojo, k); } RA(0, 0, 360, 640, C.rojo, k >> 1); } if (!ocupado && !(corre && e.carreraT < 46)) avisos(vis, t); if (corre && !e.pit) consejo(vis, t);
+  racha(e); flotantes(vis, t); golpe(vis); if (!ocupado && !(corre && e.carreraT < 46)) avisos(vis, t); if (corre && !e.pit) consejo(vis, t);
+}
+// Con el teléfono acostado son las mismas piezas en otro lugar: mapa y tanque a la izquierda, vueltas al centro, lugar y velocidad a la derecha.
+// La palanca queda bajo el pulgar izquierdo; FRENO y NITRO, bajo el derecho. MANDOS dice a la página dónde poner los botones de verdad.
+export const MANDOS = () => { const d = M.AN - M.DE; return { palanca: [M.IZ + 88, 268, 52], freno: [d - 158, 306, 37], nitro: [d - 62, 284, 37], pausa: [M.IZ + 98, 6, 38] }; };
+export function tableroAcostado(e, t, vis, v) {
+  const m = MAPAS[e.mapa], A = autosDe(e)[e.auto], corre = e.fase === 'carrera', quiere = pidePits(e), c = M.AN / 2 - 180, K = MANDOS(), en = (x, y, f) => { M.origen(x, y); f(); }, i = M.IZ, d = M.AN - M.DE - 360;
+  if (corre) { mira(e, t); rivalCerca(e, vis); rebufo(e, A, t, vis); } golpe(vis);
+  en(i, 0, () => minimapa(m, e, t, quiere)); en(c + 8, -2, () => vueltas(e, m, t, vis)); en(d, 0, () => posicion(e, t, vis)); en(i, -330, () => instrumentos(e, t, vis, 60)); en(d + 246, -350, () => velocimetro(e, v));
+  en(K.nitro[0] - 310, K.nitro[1] - 594, () => { if (arrancando(e)) anilloArranque(e, t, vis); else anilloNitro(e, t, vis); rotuloDerecha(e); }); en(K.freno[0] - 50, K.freno[1] - 594, () => { O(50, 594, 36, C.tinta, 15); anilloFreno(e, t); rotuloFreno(e); }); en(K.palanca[0] - 180, K.palanca[1] - 591, () => { O(180, 591, 41, C.tinta, 8); perilla(e, vis); }); if (!vis.repite) en(i + 92, -91, botonPausa);
+  en(d - 96, -262, () => racha(e)); en(d - 172, -222, () => flotantes(vis, t));
+  en(c, -86, () => { if (e.fase === 'cuenta' || e.carreraT < 50) semaforo(e, t); }); en(c, -98, () => { if (e.v !== 1 && (e.fase === 'cuenta' || e.carreraT < 64)) arranque(e, t - vis.t, t); });
+  let ocupado = false; en(c, -20, () => { if (corre && e.gas <= 0 && !e.pit && e.v !== 1) ocupado = sinGas(e, m, t); else if (corre && quiere) ocupado = avisoPits(e, m, t); if (corre && e.pit) { enPits(e, m, t); ocupado = true; } });
+  en(c, -66, () => { if (!ocupado && !(corre && e.carreraT < 46)) avisos(vis, t); }); en(c, -142, () => { if (corre && !e.pit) consejo(vis, t); }); M.origen();
 }
 export { inicioCurva };

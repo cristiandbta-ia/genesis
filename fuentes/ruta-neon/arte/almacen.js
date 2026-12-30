@@ -65,8 +65,8 @@ export function auto(id, giro, ancho) {
 }
 
 // Tu auto: un dibujo exacto por cada posición del volante (gira y se ladea), y una vuelta completa para trompos, garaje y celebración.
-export const PASOS_MIO = 11, GRADOS_MIO = 3, anchoMio = (id = '') => Math.round(101.4 * M.S * (id.startsWith('monster') ? 0.88 : 1)); // el monster se dibuja un poco más chico para que deje ver la ruta
-const claveMio = (id, q) => `M|${id}|${M.S}|${q}`, trabajoMio = (id, q) => ({ k: claveMio(id, q), t: 'auto', id, g: q * GRADOS_MIO, a: anchoMio(id), al: -q * 0.42 });
+export const PASOS_MIO = 11, GRADOS_MIO = 3, anchoMio = (id = '') => Math.round(101.4 * M.S * (M.ACOSTADO ? 0.852 : 1) * (id.startsWith('monster') ? 0.88 : 1)); // el monster se dibuja un poco más chico para que deje ver la ruta
+const claveMio = (id, q) => `M|${id}|${M.S}${M.ACOSTADO ? 'a' : ''}|${q}`, trabajoMio = (id, q) => ({ k: claveMio(id, q), t: 'auto', id, g: q * GRADOS_MIO, a: anchoMio(id), al: -q * 0.42 });
 export function mio(id, giro) {
   const q = Math.max(-PASOS_MIO, Math.min(PASOS_MIO, Math.round(giro / GRADOS_MIO))); if (sincrono && !LISTO.has(claveMio(id, q))) guardar(trabajoMio(id, q), hacer(trabajoMio(id, q)));
   for (let d = 0; d <= PASOS_MIO; d += 1) { const a = LISTO.get(claveMio(id, q - d)) || LISTO.get(claveMio(id, q + d)); if (a) return a; }

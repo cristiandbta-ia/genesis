@@ -7,7 +7,7 @@ import { escena, ambiente, soltar, moverPartes, PARTES, libreaDe, mecanicos, lis
 import { ZONAS } from './arte/escenarios.js';
 import { modeloDe } from './arte/autos.js';
 import { luzPiso, colorHumo, PUNTO_C } from './arte/estilo.js';
-import { tablero, rotuloNitro, esAs } from './arte/tablero.js';
+import { tablero, tableroAcostado, rotuloNitro, esAs } from './arte/tablero.js';
 import { C, FUEGO, HIELO, FLOR, CROMO, texto, velo } from './arte/ui.js';
 import * as TABLAS from './arte/tablas.js';
 import * as CARTEL from './arte/carteles.js';
@@ -18,6 +18,7 @@ import { NITRO_PASOS, NITRO, VERDE, lugarFinal, autosEnPista, filasDe, pidePits,
 export { sonar } from './arte/sonido.js';
 export { vestibulo } from './arte/vestibulo.js';
 export { pausa } from './arte/pausa.js';
+export { MANDOS as mandosAcostado } from './arte/tablero.js';
 
 // ---------- lo que se ve pero no es parte de las reglas
 const nuevaVista = () => ({ e: null, paso: 0, t: 0, fase: '', vx: 0, giro: 0, atras: 0, freno: 0, x: 0, vel: 0, adel: 0, vuelta: 1, vueltaT: 0, vueltaIni: 0, choqueT: 0, roceT: 0, pit: 0, largada: 0, turboT: 0, resT: 0, pos: 30, posT: 0, vidas: 3, golpe: 0, embiste: 0, aviso: null, consejo: null, ultimoConsejo: -999, flotan: [], riv: new Map(), foto: null, trompo: 0, rueda: 0, modelo: 'ligero', look: new Array(9).fill(0), tierra: 0xffc8a090 });
@@ -105,9 +106,9 @@ function presentacion(e, resto) { // la cámara nace adelante de la parrilla y r
 // ---------- pasar el cuadro al lienzo
 let cv = null, cx = null, img = null, de = null;
 export function volcar(g) {
-  if (typeof document === 'undefined' || typeof ImageData === 'undefined') { g.fillRect(0, 0, 360, 640); return; } // en las pruebas no hay lienzo de verdad
+  if (typeof document === 'undefined' || typeof ImageData === 'undefined') { g.fillRect(0, 0, M.AN, M.AL); return; } // en las pruebas no hay lienzo de verdad
   if (!cv) { cv = document.createElement('canvas'); cx = cv.getContext('2d', { alpha: false }); } if (de !== M.px) { de = M.px; cv.width = M.W; cv.height = M.H; img = new ImageData(new Uint8ClampedArray(M.px.buffer), M.W, M.H); }
-  cx.putImageData(img, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(cv, 0, 0, 360, 640);
+  cx.putImageData(img, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(cv, 0, 0, M.AN, M.AL);
 }
 
 // ---------- finura: si el teléfono no alcanza a dibujar a tiempo, baja a 360×640; si aún no, quita reflejos y partículas. Lo aprendido se recuerda
@@ -134,7 +135,7 @@ export function dibujar(g, e, colores, fuente, resto = 0) {
   if (f === 'listo') { M.px.fill(C.tinta); texto('PERSEVER Z', 180, 304, { t: 24, g: 0.22, i: 0.18, al: 'c', c: CROMO, so: C.morado, sf: 2.4 }); }
   else if (f === 'sorteo') CARTEL.sorteo(e, t);
   else if (f === 'previa') presentacion(e, resto);
-  else if (f === 'cuenta' || f === 'carrera' || f === 'llegada') { carrera(e, resto); if (f === 'llegada') TABLAS.llegada(e, t, vis); else tablero(e, vis.t + resto, vis, e.vel); }
+  else if (f === 'cuenta' || f === 'carrera' || f === 'llegada') { carrera(e, resto); if (f === 'llegada') TABLAS.llegada(e, t, vis); else (M.ACOSTADO ? tableroAcostado : tablero)(e, vis.t + resto, vis, e.vel); }
   else if (f === 'resultado' || f === 'general') { fondoTabla(e); if (f === 'resultado') TABLAS.resultado(e, t); else TABLAS.general(e, t); }
   else if (f === 'fiesta') fiesta(e, t, vis); else cierre(e, t, vis);
   if (f === 'cuenta' && t < 10) velo(20 * (1 - t / 10)); B.trabajar(f === 'carrera' ? 3 : 10); volcar(g); if (t0) medir(performance.now() - t0, f === 'carrera');
