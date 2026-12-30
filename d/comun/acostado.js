@@ -15,7 +15,7 @@ export function acomodo(ancho, alto) {
 export function armarAcostado({ lienzo, info, accion, puede, alGirar }) {
   const caja = lienzo.parentElement, cuerpo = document.body;
   const forzada = new URLSearchParams(location.search).get('pantalla') === 'acostada'; // para probar en una computadora
-  const tactil = () => forzada || Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const tactil = () => forzada || Boolean(window.matchMedia && window.matchMedia('(pointer:fine)').matches);
   const acostada = () => tactil() && window.innerWidth > window.innerHeight * 1.15;
   let activo = false, vertical = false, vista = null; // vertical: el clip para reels siempre se graba parado
 
