@@ -501,7 +501,7 @@ async function pintarVistas() {
   let v = null; try { v = await (await fetch('/api/vista', { headers: await cuenta.cabeceras() })).json(); } catch (_) { v = null; }
   if (!v || !v.activo || v.sinCuenta) { c.append(el('p', { className: 'sub', textContent: 'No está disponible ahora.' })); return; }
   const cuadro = (valor, texto, ico) => el('div', {}, el('b', {}, ...(ico ? [el('span', { className: 'ico-moneda', 'aria-hidden': 'true' }), ' '] : []), Number(valor || 0).toLocaleString('es-MX')), el('span', { textContent: texto }));
-  c.append(el('div', { className: 'vistas-total' }, cuadro(v.total, v.total === 1 ? 'vista en total' : 'vistas en total'), cuadro(v.monedas, 'de plata recibida por vistas', true)));
+  c.append(el('div', { className: 'vistas-total' }, cuadro(v.total, v.total === 1 ? 'vista en total' : 'vistas en total'), cuadro(v.monedas, 'monedas recibidas por vistas', true)));
   if (v.total) c.append(el('p', { className: 'sub', textContent: `${v.estaSemana} esta semana${v.porPagar ? ` · +${v.porPagar * VISTAS.xp} XP el lunes` : ''}` }));
   if (!v.filas.length) { c.append(el('p', { className: 'sub', textContent: 'Juega con tu moneda dorada y aquí verás quién ve tu partida.' })); return; }
   const lista = el('ol', { className: 'ranking mis-vistas con-ver' });
