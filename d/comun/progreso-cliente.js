@@ -62,22 +62,32 @@ export async function leer() {
 }
 
 // ---------- Hype del Salón ----------
-// Juegos de «Muy pronto» que quieres que te avisemos. Con cuenta se guarda en ella; sin cuenta, en este teléfono (y pasa a la cuenta al entrar).
+// Juegos a los que diste Hype: es gratis. Con cuenta se guarda en ella, entra a tu wishlist y da experiencia una vez por juego;
+// sin cuenta, se queda en este teléfono y pasa a la cuenta al entrar.
 const CLAVE_HYPE = 'genesis.hype';
-const hypeLocal = () => { const l = guardado.leer(CLAVE_HYPE, []); return Array.isArray(l) ? l : []; };
+export const hypeLocal = () => { const l = guardado.leer(CLAVE_HYPE, []); return Array.isArray(l) ? l : []; };
+const guardarHypeLocal = (juego, dar) => guardado.escribir(CLAVE_HYPE, [...new Set([...hypeLocal().filter((x) => x !== juego), ...(dar ? [juego] : [])])]);
+// { salon: los de «Muy pronto», todos }
 export async function hypes() {
-  const mios = hypeLocal(); if (!conCuenta()) return mios;
+  const mios = hypeLocal(); if (!conCuenta()) return { salon: mios, todos: mios };
   let r = null; try { r = await leer(); } catch (_) {}
-  if (!r || !r.deCuenta) return mios;
-  const dados = new Set(r.hype || []); const faltan = [];
-  for (const id of mios) if (!dados.has(id)) { if (await ponerHype(id, true)) dados.add(id); else faltan.push(id); }
+  if (!r || !r.deCuenta) return { salon: mios, todos: mios };
+  let salon = r.hype || []; let otros = r.hypeJuegos || []; const faltan = [];
+  for (const id of mios) if (!salon.includes(id) && !otros.includes(id)) { const x = await darHype(id); if (x) { salon = x.hype; otros = x.hypeJuegos; } else faltan.push(id); }
   guardado.escribir(CLAVE_HYPE, faltan);
-  return [...dados];
+  return { salon, todos: [...new Set([...salon, ...otros])] };
 }
-export async function ponerHype(juego, dar) {
-  if (conCuenta()) { try { return Boolean(await servidor({ accion: 'hype', juego, dar })); } catch (_) { return false; } }
-  guardado.escribir(CLAVE_HYPE, [...new Set([...hypeLocal().filter((x) => x !== juego), ...(dar ? [juego] : [])])]); return hypeLocal().includes(juego) === dar;
+// Da (o quita) tu Hype. Devuelve null si no se pudo, o { deCuenta, xp, hype, hypeJuegos }.
+export async function darHype(juego, dar = true) {
+  if (conCuenta()) { try { const r = await servidor({ accion: 'hype', juego, dar }); if (!r || !r.ok) return null; if (r.xp) avisarProgreso(r); return { ...r, deCuenta: true }; } catch (_) { return null; } }
+  guardarHypeLocal(juego, dar); return hypeLocal().includes(juego) === dar ? { deCuenta: false, xp: 0 } : null;
 }
+// Cierra el aviso de «ya salió completo» sin quitar tu Hype.
+export async function cerrarAvisoHype(juego) {
+  if (conCuenta()) { try { const r = await servidor({ accion: 'hype', juego, cerrar: true }); return Boolean(r && r.ok); } catch (_) { return false; } }
+  guardarHypeLocal(juego, false); return true;
+}
+export function gustoVisto(juego) { if (conCuenta()) servidor({ accion: 'gusto-visto', juego }).catch(() => {}); }
 
 // ---------- Premios al terminar ----------
 const el = (tag, props = {}, hijos = []) => { const n = Object.assign(document.createElement(tag), props); n.append(...hijos); return n; };

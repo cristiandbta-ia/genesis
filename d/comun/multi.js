@@ -304,6 +304,8 @@ function empezar(semillaRecibida) {
   const estado = () => (anfitrion ? sesion.e : sesion.previa); // lo que se dibuja
   estadoActual = estado(); misToques = [];
   enJuego = true; jugando = true; armarMandos();
+  import('./jugadores.js').then((m) => m.jugo(id)).catch(() => {}); // cuenta a quien juega
+  const aviso1 = document.querySelector('.te-gusto'); if (aviso1) aviso1.remove();
   ver(['pantalla']); $('mandos').classList.remove('oculto'); aviso(anfitrion && !canal ? '' : 'Partida en línea.');
   const nombres = jugadores.map((p) => p.nombre);
   const cuadro = (ahora) => {
@@ -378,6 +380,7 @@ function terminar(e) {
   $('otra').textContent = duelo ? 'Revancha' : 'Otra partida';
   $('final-espera').classList.toggle('oculto', anfitrion);
   ver(['pantalla', 'final']);
+  import('./te-gusto.js').then((m) => m.preguntar(id, m.comoTermino(id, e, yo), (caja) => $('final').after(caja), () => !jugando)).catch(() => {});
 }
 
 // ---------- Botones de la página ----------

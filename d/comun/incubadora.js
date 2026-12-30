@@ -145,7 +145,7 @@ async function pintarProyecto(id, chips) {
   if (p.yo.cuenta) acciones.append(boton(`${p.meGusta ? '♥' : '♡'} ${p.likes}`, hacer(a, { accion: 'like', id, quitar: p.meGusta }, otra)), boton(`${p.enWishlist ? '★ En tu wishlist' : '☆ Wishlist'} · ${p.wishlist}`, hacer(a, { accion: 'wishlist', id, quitar: p.enWishlist }, otra)));
   else acciones.append(el('span', { className: 'sub', textContent: `♥ ${p.likes}` }));
   if (p.etapa === 'produccion' && p.plataforma === 'externo' && !p.conHype) acciones.append(el('span', { className: 'sub', textContent: `Fuera de Génesis: no recibe Hype${p.hypes ? ` · ⚡ ${p.hypes}` : ''}.` }));
-  else if (p.etapa === 'produccion' && p.yo.cuenta && !p.yo.equipo) acciones.append(p.conHype ? el('span', { className: 'hype-dado', textContent: `⚡ Jugador Beta · ${p.hypes}` }) : boton(`⚡ Hype (1 de plata) · ${p.hypes}`, hacer(a, { accion: 'hype', id }, otra), 'boton'));
+  else if (p.etapa === 'produccion' && p.yo.cuenta && !p.yo.equipo) acciones.append(p.conHype ? el('span', { className: 'hype-dado', textContent: `⚡ Jugador Beta · ${p.hypes}` }) : boton(`⚡ Hype (1 de plata) · ${p.hypes}`, hacer(a, { accion: 'hype', id }, (r) => { if (r.xp) aviso(`+${r.xp} XP`, { tipo: 'xp', detalle: 'Hype · ya está en tu wishlist' }); otra(r); }), 'boton'));
   else if (p.hypes) acciones.append(el('span', { className: 'sub', textContent: `⚡ ${p.hypes} Hype` }));
   if (p.abierto && ['idea', 'prototipo', 'produccion'].includes(p.etapa) && p.yo.cuenta && !p.yo.equipo) {
     if (p.miPostulacion) acciones.append(el('span', { className: 'sub', textContent: p.miPostulacion === 'pendiente' ? 'Te postulaste' : p.miPostulacion === 'aceptada' ? 'Estás en el equipo' : 'Postulación no aceptada' }));
@@ -488,10 +488,6 @@ export async function pintarApoyos() {
   c.append(el('p', { className: 'sub', textContent: 'Cargando…' }));
   let d; try { d = await api(null); } catch (err) { c.textContent = ''; c.append(el('p', { className: 'sub', textContent: err.message })); return; }
   c.textContent = '';
-  if (d.deseos && d.deseos.length) {
-    c.append(el('p', { className: 'etiqueta', textContent: 'TU WISHLIST' }));
-    for (const x of d.deseos) c.append(el('p', {}, el('strong', { textContent: x.titulo }), ` · ${NOMBRE_ETAPA[x.etapa] || ''}`));
-  }
   if (!d.apoyos || !d.apoyos.length) { c.append(el('p', { className: 'sub', textContent: 'Aún no apoyas ningún juego. Da Hype en la Incubadora.' }), el('a', { href: '#incubadora', textContent: 'Ir a la Incubadora' })); return; }
   const tb = el('table', { className: 'tabla' });
   const h = tb.createTHead().insertRow(); for (const x of ['Juego', 'Tuyo', 'Ganado']) h.append(el('th', { textContent: x }));

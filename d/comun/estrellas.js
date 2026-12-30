@@ -10,7 +10,7 @@ export function promedio(libro) {
   if (!total) return el('p', { className: 'estrellas sub', textContent: 'Sin calificaciones' });
   const lleno = el('span', { className: 'estrellas-llenas', innerHTML: FORMA.repeat(5) }); lleno.style.width = `${(100 * p) / 5}%`;
   const barra = el('span', { className: 'estrellas-barra', innerHTML: FORMA.repeat(5) }, lleno); barra.setAttribute('aria-hidden', 'true');
-  const personas = `${total} ${total === 1 ? 'calificación' : 'calificaciones'}`;
+  const personas = `${total.toLocaleString('es-MX')} ${total === 1 ? 'calificación' : 'calificaciones'}`;
   const numero = el('span', { textContent: `${p.toLocaleString('es-MX', { minimumFractionDigits: 1 })} · ${personas}` }); numero.setAttribute('aria-hidden', 'true');
   return el('p', { className: 'estrellas' }, barra, numero, el('span', { className: 'solo-lector', textContent: `${p} de 5 estrellas, ${personas}` }));
 }
