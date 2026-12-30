@@ -1,37 +1,22 @@
-// Las 12 técnicas de luz y detalle. Cada una se prende y se apaga sola; con todas apagadas el juego se dibuja exactamente como antes.
+// Las técnicas de luz y detalle de Alta resolución. En Clásico y en Bajo rendimiento no va ninguna y el juego se dibuja con colores lisos.
 // Nueve viven en el mismo dibujo de la escena. Tres (oclusión completa, luz volumétrica y desenfoque) piden dibujar primero a una imagen aparte.
 import { THREE, renderer, scene, cam, view, sun, hemi, matV, matArena, waterMat, WORLD, cars, day, uTime, lerp, halos, beam } from './mundo.js';
 import { pintarCapas, CAPAS, LADO, semilla } from './superficies.js';
 const azar = semilla(7), rnd = (a, b) => b === undefined ? azar() * a : a + azar() * (b - a);
 
-export const TECNICAS = [
-  ['ruido', 'Textura procedural', 'Pinceladas de pasto, vetas, piedra y teja'],
-  ['relieve', 'Relieve', 'La luz marca cada pincelada y cada tabla'],
-  ['brillo', 'Rugosidad', 'La teja y la madera brillan; la tierra no'],
-  ['ao', 'Oclusión ambiental', 'Sombra suave donde las cosas tocan el suelo'],
-  ['cielo', 'Cielo HDRI', 'El cielo de cada hora ilumina la granja'],
-  ['sombras', 'Sombras suaves', 'Nítidas cerca del objeto y difusas lejos'],
-  ['reflejo', 'Reflejo en el mar', 'El muelle, el faro y el barco en el agua'],
-  ['hojas', 'Luz en las hojas', 'El sol atraviesa árboles y cultivos'],
-  ['particulas', 'Partículas', 'Polen, hojas, luciérnagas y polvo'],
-  ['rayos', 'Luz volumétrica', 'Rayos de sol entre los árboles'],
-  ['movimiento', 'Desenfoque de movimiento', 'Al mover la vista'],
-  ['color', 'Etalonaje', 'Un tono de color para cada hora'],
-];
-const IDS = TECNICAS.map(t => t[0]);
+const IDS = ['ruido', 'relieve', 'brillo', 'ao', 'cielo', 'sombras', 'reflejo', 'hojas', 'particulas', 'rayos', 'movimiento', 'color'];
 export const MOVIL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-// Apagadas de inicio en todos los equipos: comparadas en teléfono, la granja se ve mejor sin ellas. Siguen en el panel.
+// Fuera de Alta resolución: comparadas en teléfono, la granja se ve mejor sin luz volumétrica ni rugosidad
 export const APAGADAS = ['rayos', 'brillo'];
-// En teléfono, el desenfoque también empieza apagado (pide una imagen aparte) y la oclusión va reducida
-const PESADAS = ['movimiento'];
-export const deFabrica = () => Object.fromEntries(IDS.map(id => [id, !APAGADAS.includes(id) && !(MOVIL && PESADAS.includes(id))]));
-// `on`: lo que elige el jugador. `auto`: lo que el juego apagó solo porque el equipo iba lento
-export const arte = { on: deFabrica(), antes: false, auto: new Set(), aoCompleta: !MOVIL };
-const activa = id => !arte.antes && arte.on[id] && !arte.auto.has(id);
+// En teléfono tampoco va el desenfoque (pide una imagen aparte) y la oclusión va reducida
+const DE_ALTA = IDS.filter(id => !APAGADAS.includes(id) && !(MOVIL && id === 'movimiento'));
+// `nivel`: lo que elige el jugador (bajo, clasico o alta); las técnicas van solo en alta. `auto`: lo que el juego apagó solo porque el equipo iba lento
+export const arte = { nivel: 'alta', auto: new Set(), aoCompleta: !MOVIL };
+const activa = id => arte.nivel === 'alta' && DE_ALTA.includes(id) && !arte.auto.has(id);
 const segundaImagen = () => activa('rayos') || activa('movimiento') || (activa('ao') && arte.aoCompleta);
 // Si va lento, primero se apaga lo que más pesa y menos se extraña. Devuelve false cuando ya no queda qué apagar
 export function aligerar() {
-  if (arte.antes) return false; const id = ['movimiento', 'rayos'].find(activa); if (id) { arte.auto.add(id); cambiar(); return true; }
+  if (arte.nivel !== 'alta') return false; const id = ['movimiento', 'rayos'].find(activa); if (id) { arte.auto.add(id); cambiar(); return true; }
   if (activa('ao') && arte.aoCompleta) { arte.aoCompleta = false; cambiar(); return true; }
   if (activa('reflejo')) { arte.auto.add('reflejo'); cambiar(); return true; } return false;
 }
@@ -387,7 +372,7 @@ function etalonaje(d) { let k = 0; while (k < GR.length - 2 && d > GR[k + 1][0])
 /* ---------- Dibujar un cuadro ---------- */
 let sucio = true; export function cambiar() { sucio = true; tLuz = tCielo = -9; hayAntes = false; contactoSucio = true; cuadroR = 0; }
 // Se llama con la pantalla de carga puesta: pintar las texturas tarda un momento
-export function preparar() { if (!arte.antes && IDS.some(activa)) { texturas(); cieloListo(); } }
+export function preparar() { if (IDS.some(activa)) { texturas(); cieloListo(); } }
 export function pintar(dt, t, dia, gente) {
   if (sucio) { sucio = false; for (const [m] of VESTIDOS) m.needsUpdate = true; preparar(); }
   renderer.getDrawingBufferSize(tam);
@@ -397,19 +382,4 @@ export function pintar(dt, t, dia, gente) {
   U.uContactoF.value = arte.aoCompleta ? .45 : .8; contacto(); reflejo(); particulas(dt, t, gente);
   renderer.shadowMap.needsUpdate = pide;
   if (segundaImagen()) conAcabado(); else { hayAntes = false; renderer.setRenderTarget(null); renderer.render(scene, cam); }
-}
-
-/* ---------- Cuánto pesa cada técnica en este equipo ---------- */
-// Dibuja muchos cuadros seguidos y espera a que la tarjeta gráfica termine: así se ve el costo aunque la pantalla vaya a 60 o 120
-export async function medir(dia, gente, avisa) {
-  const gl = renderer.getContext(), punto = new Uint8Array(4), espera = () => new Promise(r => setTimeout(r, 30)), guarda = { on: arte.on, antes: arte.antes, auto: arte.auto, ao: arte.aoCompleta };
-  let t = uTime.value; const cuadro = n => { t += .016; if (n % 2 === 0) renderer.shadowMap.needsUpdate = true; pintar(.016, t, dia, gente); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, punto); };
-  const toma = async ms => { cambiar(); for (let n = 0; n < 4; n++) cuadro(n); await espera(); const ini = performance.now(); let n = 0; while (n < 6 || (performance.now() - ini < ms && n < 200)) cuadro(n++); return { ms: (performance.now() - ini) / n }; };
-  const nada = () => Object.fromEntries(IDS.map(id => [id, false])), out = { cada: {} };
-  try {
-    arte.auto = new Set(); arte.antes = true; avisa(0); out.antes = (await toma(350)).ms; arte.antes = false;
-    for (let k = 0; k < IDS.length; k++) { avisa(k + 1); arte.on = { ...nada(), [IDS[k]]: true }; out.cada[IDS[k]] = Math.max(0, (await toma(220)).ms - out.antes); }
-    arte.on = guarda.on; arte.auto = guarda.auto; avisa(IDS.length + 1); out.ya = (await toma(350)).ms;
-  } finally { Object.assign(arte, { on: guarda.on, antes: guarda.antes, auto: guarda.auto, aoCompleta: guarda.ao }); cambiar(); }
-  return out;
 }

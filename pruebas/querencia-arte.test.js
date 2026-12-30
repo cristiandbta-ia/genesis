@@ -1,4 +1,4 @@
-// Querencia: las texturas pintadas por código y el panel Arte (antes y después) están completos.
+// Querencia: las texturas pintadas por código y las tres opciones de gráficos están completas.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CAPAS, LADO, pintarCapas, tipoDe, coordenadas } from '../multi/querencia/superficies.js';
@@ -15,10 +15,12 @@ assert.equal(tipoDe('#a8743f', false, false), 'madera'); assert.equal(tipoDe('#4
 const s = []; coordenadas([0, 0, 0, 1, 0, 0, 0, 0, 1], [0, 0, 0, 1, 0, 0, 0, 0, 1], 'madera', [.5, 0, .1], s); assert.equal(s.length, 9); assert.ok(s.every(Number.isFinite));
 
 const leer = f => readFileSync(new URL(`../multi/querencia/${f}`, import.meta.url), 'utf8'), ef = leer('efectos.js'), html = leer('index.html');
-assert.equal(ef.match(/export const TECNICAS = \[([^]*?)\n\];/)[1].trim().split('\n').length, 12);
-assert.match(ef, /APAGADAS = \['rayos', 'brillo'\]/, 'luz volumétrica y rugosidad empiezan apagadas');
+assert.match(ef, /APAGADAS = \['rayos', 'brillo'\]/, 'luz volumétrica y rugosidad no van en Alta resolución');
 assert.match(leer('juego.js'), /view\.az \+= da/, 'el suelo gira hacia donde giran los dedos'); assert.match(leer('juego.js'), /azGoal \+= Math\.PI \/ 2/, 'el botón gira como su flecha');
+// Tres opciones y ningún interruptor suelto; Alta resolución viene puesta
+const panel = leer('arte.js'); assert.deepEqual([...panel.matchAll(/^  \['(\w+)', '([^']+)'/gm)].map(m => m[2]), ['Bajo rendimiento', 'Clásico', 'Alta resolución']);
+assert.match(ef, /nivel: 'alta'/, 'Alta resolución es la de inicio'); assert.doesNotMatch(panel, /role="switch"|URLSearchParams|medir/, 'el jugador no cambia nada por separado'); assert.doesNotMatch(leer('juego.js'), /midiendo/);
 assert.match(html, /id="ar"/); assert.match(html, /id="arte"/);
 for (const f of ['efectos.js', 'superficies.js', 'arte.js']) assert.doesNotMatch(leer(f), /Math\.random/, `${f}: el arte no debe mover el azar del juego`);
 assert.doesNotMatch(leer('arte.js'), /genesis\.querencia/, 'el panel no toca la granja guardada');
-console.log('querencia-arte ok · 11 texturas sin cortes, 12 técnicas y panel de antes y después');
+console.log('querencia-arte ok · 11 texturas sin cortes, tres opciones de gráficos');
