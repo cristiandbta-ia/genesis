@@ -152,6 +152,8 @@ body.land #nivel{top:8px;max-width:44vw}
 #need .nd.cap,#need .nd.fest{grid-column:1/-1}
 #pausa.on{background:#ffd23f;color:#5a3d12}
 #pausaTag{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);background:#5a3d12;color:#fff;font-weight:700;z-index:30;pointer-events:none}
+#pausaOp{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 108px);transform:translateX(-50%);display:flex;gap:10px;z-index:3}#pausaOp[hidden]{display:none}#pausaOp .btn{white-space:nowrap}
+@media (max-width:480px) and (orientation:portrait){#pausaOp{left:calc(50% - 26px);gap:8px}#pausaOp .btn{padding:10px 12px;font-size:14px}}
 .hens{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0}
 .hen{aspect-ratio:1;border-radius:10px;background:conic-gradient(var(--ok) calc(var(--p,0)*1%),#e8dcc4 0);display:grid;place-items:center;font-weight:800;color:#5a3d12;position:relative}
 .hen::after{content:'';position:absolute;inset:5px;border-radius:7px;background:#fff8ec}
@@ -266,6 +268,7 @@ body.land .gname .gic{width:52px;height:52px}body.land .gname{gap:6px}
 <div id="hint" class="pill" style="opacity:0"></div>
 <button id="nivel" hidden></button>
 <div id="pausaTag" class="pill" hidden>En pausa</div>
+<div id="pausaOp" hidden><button class="btn g" id="pSeguir">Seguir jugando</button><button class="btn q" id="pSalir">Salir al Salón</button></div>
 <div id="side">
   <button id="zc" aria-label="Ver mi cultivo de cerca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9M12 13C12 9 9 7 4 7c0 4 3 6 8 6zM12 11c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg></button>
   <button id="zm" aria-label="Acercar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>

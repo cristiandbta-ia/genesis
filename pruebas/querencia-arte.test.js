@@ -23,4 +23,6 @@ assert.match(ef, /nivel: 'alta'/, 'Alta resolución es la de inicio'); assert.do
 assert.match(html, /id="ar"/); assert.match(html, /id="arte"/);
 for (const f of ['efectos.js', 'superficies.js', 'arte.js']) assert.doesNotMatch(leer(f), /Math\.random/, `${f}: el arte no debe mover el azar del juego`);
 assert.doesNotMatch(leer('arte.js'), /genesis\.querencia/, 'el panel no toca la granja guardada');
+// La pausa deja seguir o salir al Salón, y al salir se guarda antes de irse
+assert.match(html, /id="pSeguir"/); assert.match(html, /id="pSalir"[^>]*>Salir al Salón</); assert.match(leer('juego.js'), /pSalir'\)\.onclick = [^\n]*save\(\);[^\n]*location\.href = '\/#salon'/);
 console.log('querencia-arte ok · 11 texturas sin cortes, tres opciones de gráficos');

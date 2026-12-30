@@ -906,8 +906,12 @@ function pan(dx, dy) {
 }
 $('rr').onclick = () => { view.azGoal += Math.PI / 2; sfx('clic'); };
 // Pausa: se guarda con la granja; en pausa nada avanza y solo se usan los menús
-function pausaUI() { const on = !!S.pausa; $('pausa').classList.toggle('on', on); $('pausaTag').hidden = !on; $('pausa').setAttribute('aria-label', on ? 'Seguir' : 'Pausa'); $('pz1').style.display = on ? 'none' : ''; $('pz2').style.display = on ? '' : 'none'; }
+function pausaUI() { const on = !!S.pausa; $('pausa').classList.toggle('on', on); $('pausaTag').hidden = $('pausaOp').hidden = !on; $('pausa').setAttribute('aria-label', on ? 'Seguir' : 'Pausa'); $('pz1').style.display = on ? 'none' : ''; $('pz2').style.display = on ? '' : 'none'; }
 $('pausa').onclick = () => { L.setPausa(S, !S.pausa); sfx('clic'); pausaUI(); save(); toast(S.pausa ? 'En pausa' : 'Seguimos', 1200); };
+$('pSeguir').onclick = () => $('pausa').click();
+$('pSalir').hidden = !EN_GENESIS;
+// Salir: la granja no avanza cerrada, así que se guarda sin pausa para que al volver siga donde estaba
+$('pSalir').onclick = () => { L.setPausa(S, false); sfx('clic'); save(); NUBE?.empujar(true); location.href = '/#salon'; };
 const enPausa = () => { if (!S.pausa) return false; toast('Estás en pausa'); sfx('error'); return true; };
 for (const n of ['hacer', 'recogerP', 'recoger', 'alimentar', 'recogerF', 'pescar', 'entregar', 'cargar', 'regarTodo', 'cosecharTodo']) { const f = ACT[n]; if (f) ACT[n] = d => enPausa() ? undefined : f(d); }
 $('snd').onclick = () => { if (!A.ctx) { audioStart(); setSound(true); return; } setSound(!A.on); };
