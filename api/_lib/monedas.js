@@ -8,7 +8,7 @@ import { sb } from './supabase.js';
 import { hoy } from './firma.js';
 
 export const MONEDAS_DIA = 50;
-const CAMPOS = 'saldo,banco,semana_recarga,ultima_dorada,doradas_extra,bq';
+const CAMPOS = 'saldo,banco,semana_recarga,ultima_dorada,doradas_extra';
 export const r4 = (x) => Math.round(Number(x || 0) * 1e4) / 1e4;
 export const visibles = (x) => Math.floor(r4(x) + 1e-9);
 
@@ -24,14 +24,14 @@ async function fila(u) {
     const [n] = await sb(`monedas?usuario_id=eq.${u.id}&semana_recarga=lt.${dia}&saldo=eq.${m.saldo}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ saldo: r4(Number(m.saldo) + MONEDAS_DIA), semana_recarga: dia }) });
     [m] = n ? [n] : await sb(`monedas?select=${CAMPOS}&usuario_id=eq.${u.id}`);
   }
-  return { ...m, saldo: r4(m.saldo), banco: r4(m.banco), doradas_extra: r4(m.doradas_extra), bq: Number(m.bq || 0) };
+  return { ...m, saldo: r4(m.saldo), banco: r4(m.banco), doradas_extra: r4(m.doradas_extra) };
 }
 
 // Lee las monedas (y recarga la semana si empezó otra). total = semana + guardadas.
 export async function leerMonedas(u) {
   const m = await fila(u);
   const delDia = m.ultima_dorada !== hoy() ? 1 : 0;
-  return { saldo: visibles(m.saldo + m.banco), exacto: r4(m.saldo + m.banco), semana: visibles(m.saldo), banco: visibles(m.banco), dorada: delDia + m.doradas_extra >= 1, doradas: delDia + visibles(m.doradas_extra), extra: visibles(m.doradas_extra), bq: m.bq };
+  return { saldo: visibles(m.saldo + m.banco), exacto: r4(m.saldo + m.banco), semana: visibles(m.saldo), banco: visibles(m.banco), dorada: delDia + m.doradas_extra >= 1, doradas: delDia + visibles(m.doradas_extra), extra: visibles(m.doradas_extra) };
 }
 
 // Gasta n monedas: primero de la semana y luego del banco. Cambia la fila solo si nadie la cambió entre
@@ -79,12 +79,13 @@ export async function aLaBolsa(moneda, cantidad, motivo) {
   try { await sb('rpc/bolsa_sumar', { method: 'POST', body: JSON.stringify({ p_moneda: moneda, p_cantidad: r4(cantidad), p_motivo: motivo }) }); } catch (_) { /* sin bolsa */ }
 }
 
-// Premios: las monedas van al banco (no se borran el lunes) y las doradas a las extra.
+// Premios: las monedas van al banco (no se borran el lunes) y las doradas a las extra. Dice si quedaron guardadas.
 export async function sumarMonedas(u, { monedas = 0, doradas = 0 }) {
-  if (!monedas && !doradas) return;
+  if (!monedas && !doradas) return true;
   for (let intento = 0; intento < 5; intento += 1) {
     const m = await fila(u);
     const r = await sb(`monedas?usuario_id=eq.${u.id}&banco=eq.${m.banco}&doradas_extra=eq.${m.doradas_extra}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ banco: r4(m.banco + Number(monedas)), doradas_extra: r4(m.doradas_extra + Number(doradas)) }) });
-    if (r.length) return;
+    if (r.length) return true;
   }
+  return false;
 }

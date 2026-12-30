@@ -7,7 +7,7 @@ globalThis.fetch = async (u, o = {}) => {
   const x = new URL(u); rutas.push(`${o.method || 'GET'} ${x.pathname}`); const ok = (d) => new Response(JSON.stringify(d), { status: 200 });
   if (x.pathname === '/auth/v1/user') return o.headers.Authorization === 'Bearer bueno' ? ok({ id: 'u1' }) : new Response('{}', { status: 401 });
   if (caida) return new Response('{}', { status: 500 });
-  if (x.pathname === '/rest/v1/monedas') { if (o.method === 'PATCH') saldo = JSON.parse(o.body).saldo; return ok([{ saldo, banco: 0, semana_recarga: hoy(), doradas_extra: 0, bq: 0 }]); }
+  if (x.pathname === '/rest/v1/monedas') { if (o.method === 'PATCH') saldo = JSON.parse(o.body).saldo; return ok([{ saldo, banco: 0, semana_recarga: hoy(), doradas_extra: 0 }]); }
   if (x.pathname.endsWith('bolsa_sumar')) bolsa.push(JSON.parse(o.body)); return ok(null);
 };
 const { default: iniciar } = await import('../api/partida/iniciar.js');

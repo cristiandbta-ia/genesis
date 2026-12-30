@@ -43,18 +43,17 @@ export function abrirMercado(chips, p = parte) {
 }
 
 // ---------- Bazar ----------
-// Objetos de los juegos que venden y compran los jugadores, en 4 monedas. Filtros por juego, rareza y moneda.
+// Objetos de los juegos que venden y compran los jugadores, solo en plata. Filtros por juego y rareza.
 const RAREZA = { comun: ['Común', 'var(--suave)'], 'poco-comun': ['Poco común', 'var(--acento)'], rara: ['Rara', '#2EE6E6'], epica: ['Épica', '#FF3DCB'], legendaria: ['Legendaria', '#FF8A1F'], mitica: ['Mítica', '#C77DFF'], magnifica: ['Magnífica', '#FFD84A'] };
-const MONEDA = { comun: ['Plata', 'plata'], dorada: ['Doradas', 'moneda dorada'], diamante: ['Diamantes', 'diamante'], bq: ['BitQuest (BQ)', 'BQ'] };
-const filtrosBazar = { juego: '', rareza: '', moneda: '', orden: 'recientes' };
+const MONEDA = { comun: ['Plata', 'plata'], dorada: ['Doradas', 'moneda dorada'], diamante: ['Diamantes', 'diamante'] };
+const filtrosBazar = { juego: '', rareza: '', orden: 'recientes' };
 const nombreJuego = (id) => ([...JUEGOS, ...MULTI].find((j) => j.id === id) || { nombre: { otro: 'Otro', arte: 'Arte (Pegaso)', audio: 'Audio (Nigromante)' }[id] || id }).nombre;
 function icoMoneda(m) {
-  if (m === 'bq') return el('img', { className: 'ico-bq', src: '/comun/img/bq.png', alt: '' });
   if (m === 'diamante') return el('span', { className: 'ico-diamante', 'aria-hidden': 'true', textContent: '💎' });
   return el('span', { className: m === 'dorada' ? 'ico-moneda dorada-mini' : 'ico-moneda', 'aria-hidden': 'true' });
 }
-const cifra = (n, m) => Number(n).toLocaleString('es-MX', { maximumFractionDigits: m === 'bq' ? 8 : 2 });
-const precioDe = (n, m) => el('span', { className: 'precio-baz', title: `${cifra(n, m)} ${MONEDA[m][1]}` }, icoMoneda(m), ` ${cifra(n, m)}`);
+const cifra = (n) => Number(n).toLocaleString('es-MX', { maximumFractionDigits: 2 });
+const precioDe = (n, m) => el('span', { className: 'precio-baz', title: `${cifra(n)} ${(MONEDA[m] || MONEDA.comun)[1]}` }, icoMoneda(m), ` ${cifra(n)}`);
 // Coleccionable: número de ejemplar, código y autor; «Historial» muestra dueños y precios de la pieza.
 function datosColeccionable(x, pieza) {
   if (!x) return null;
@@ -76,7 +75,7 @@ function datosColeccionable(x, pieza) {
       const fechaH = (f) => new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
       if (d.origen) hist.append(el('p', { className: 'sub' }, `${fechaH(d.origen.fecha)} · Cultivada${d.origen.granja ? ` en «${d.origen.granja}»` : ''} por `, el('a', { href: `/jugador/?u=${d.origen.granjero}`, textContent: d.origen.granjeroNombre }), `, ${d.origen.lugar}º lugar del concurso #${d.origen.concurso}, y llevada de Querencia a Génesis por ${Number(d.origen.oro || 0).toLocaleString('es-MX')} de oro`));
       if (!d.historial.length) hist.append(el('p', { className: 'sub', textContent: 'Aún no cambia de dueño.' }));
-      for (const h of d.historial) hist.append(el('p', { className: 'sub' }, `${new Date(h.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })} · ${h.tipo === 'primera' ? 'Primera venta' : h.tipo === 'venta' ? 'Venta' : 'Reventa'}: `, el('a', { href: `/jugador/?u=${h.vendedor}`, textContent: h.vendedorNombre }), ' → ', el('a', { href: `/jugador/?u=${h.comprador}`, textContent: h.compradorNombre }), ' · ', precioDe(h.precio, h.moneda), h.regalia ? ` · ${cifra(h.regalia, h.moneda)} al autor` : ''));
+      for (const h of d.historial) hist.append(el('p', { className: 'sub' }, `${new Date(h.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })} · ${h.tipo === 'primera' ? 'Primera venta' : h.tipo === 'venta' ? 'Venta' : 'Reventa'}: `, el('a', { href: `/jugador/?u=${h.vendedor}`, textContent: h.vendedorNombre }), ' → ', el('a', { href: `/jugador/?u=${h.comprador}`, textContent: h.compradorNombre }), ' · ', precioDe(h.precio, h.moneda), h.regalia ? ` · ${cifra(h.regalia)} al autor` : ''));
       hist.append(el('p', { className: 'sub' }, 'Hoy es de ', el('a', { href: `/jugador/?u=${d.pieza.dueno}`, textContent: d.pieza.duenoNombre }), '.'));
     } catch (err) { hist.textContent = err.message; }
   });
@@ -120,15 +119,14 @@ export async function pintarBazar() {
   };
   const filtros = el('div', { className: 'filtros filtros-cuentas' },
     select('juego', opcionesJuego, 'Juego'), select('rareza', [['', 'Todas'], ...Object.entries(RAREZA).map(([k, [t]]) => [k, t])], 'Rareza'),
-    select('moneda', [['', 'Todas'], ...Object.entries(MONEDA).filter(([k]) => !d.monedas || d.monedas.includes(k)).map(([k, [t]]) => [k, t])], 'Moneda'),
     select('orden', [['recientes', 'Más nuevos'], ['barato', 'Precio menor'], ['caro', 'Precio mayor'], ['rareza', 'Más raros']], 'Ordenar'));
   const pasa = (o) => (!filtrosBazar.juego || o.juego === filtrosBazar.juego) && (!filtrosBazar.rareza || o.rareza === filtrosBazar.rareza);
   const orden = Object.keys(RAREZA);
-  let ventas = d.ventas.filter((v) => pasa(v.objeto) && (!filtrosBazar.moneda || v.moneda === filtrosBazar.moneda));
+  let ventas = d.ventas.filter((v) => pasa(v.objeto));
   if (filtrosBazar.orden === 'barato') ventas.sort((a, b) => a.precio - b.precio); else if (filtrosBazar.orden === 'caro') ventas.sort((a, b) => b.precio - a.precio);
   else if (filtrosBazar.orden === 'rareza') ventas.sort((a, b) => orden.indexOf(b.objeto.rareza) - orden.indexOf(a.objeto.rareza));
-  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BAZAR' }), el('p', { className: 'sub', textContent: `Compra y vende objetos y coleccionables. Comisión por venta: ${Math.round(d.comision * 100)} %. En reventas, el autor recibe ${Math.round((d.regalia || 0.05) * 100)} %.` }), filtros);
-  if (d.saldos) t.append(el('p', { className: 'saldos-baz' }, 'Tienes: ', ...Object.keys(MONEDA).filter((m) => d.saldos[m] !== null).flatMap((m, i) => [i ? ' · ' : '', precioDe(d.saldos[m], m)])));
+  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BAZAR' }), el('p', { className: 'sub', textContent: `Compra y vende objetos y coleccionables en plata. Comisión por venta: ${Math.round(d.comision * 100)} %. En reventas, el autor recibe ${Math.round((d.regalia || 0.05) * 100)} %.` }), filtros);
+  if (d.saldos) t.append(el('p', { className: 'saldos-baz' }, 'Tienes: ', precioDe(d.saldos.comun, 'comun')));
   const aviso = el('p', { className: 'sub', role: 'status' });
   if (!ventas.length) t.append(el('p', { className: 'sub', textContent: d.ventas.length ? 'Nada coincide con estos filtros.' : 'Aún no hay objetos a la venta.' }));
   const lista = el('div', { className: 'lista-baz' });
@@ -140,7 +138,7 @@ export async function pintarBazar() {
   }
   if (!d.cuenta) t.append(el('a', { className: 'boton secundario', href: '#perfil', textContent: 'Entra para comprar y vender' }));
   t.append(lista, aviso); c.append(t);
-  c.append(tarjetaMonedas(d));
+  if ((d.ofertas || []).length) c.append(tarjetaMonedas(d));
   // Tu bolsa de objetos: lo que tienes y lo que puedes poner a la venta.
   if (d.cuenta) {
     const tb = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'TU BOLSA DE OBJETOS' }));
@@ -153,11 +151,10 @@ export async function pintarBazar() {
       if (x.venta) fila = tarjetaObjeto({ objeto: x.objeto, coleccionable: x.coleccionable, pieza: x.id, linea }, [el('span', { className: 'estado-baz', textContent: 'En venta' }), botonBazar('Quitar de la venta', { accion: 'bazar-quitar', venta: x.venta }, av)]);
       else {
         fila = tarjetaObjeto({ objeto: x.objeto, coleccionable: x.coleccionable, pieza: x.id, linea });
-        const moneda = el('select', { 'aria-label': `Moneda para ${x.objeto.nombre}` }, ...Object.entries(MONEDA).filter(([k]) => !d.monedas || d.monedas.includes(k)).map(([k, [t2]]) => el('option', { value: k, textContent: t2 })));
-        const precio = el('input', { type: 'number', min: 0.00000001, step: 'any', placeholder: 'Precio', 'aria-label': `Precio de ${x.objeto.nombre}` });
+        const precio = el('input', { type: 'number', min: 0.00000001, step: 'any', placeholder: 'Precio', 'aria-label': `Precio en plata de ${x.objeto.nombre}` });
         const vender = el('button', { type: 'button', className: 'boton secundario', textContent: 'Vender' });
-        vender.addEventListener('click', () => accionBazar({ accion: 'bazar-vender', objeto: x.id, moneda: moneda.value, precio: Number(precio.value) }, av, vender));
-        fila.append(el('div', { className: 'pie-baz vender-baz' }, moneda, precio, vender));
+        vender.addEventListener('click', () => accionBazar({ accion: 'bazar-vender', objeto: x.id, precio: Number(precio.value) }, av, vender));
+        fila.append(el('div', { className: 'pie-baz vender-baz' }, icoMoneda('comun'), precio, vender));
       }
       tb.append(fila);
     }
@@ -168,34 +165,14 @@ export async function pintarBazar() {
   const bi = d.bolsaInterna;
   c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BOLSA DE GÉNESIS · SOLO FUNDADORES' }),
     el('p', { className: 'saldos-baz' }, ...Object.keys(MONEDA).flatMap((m, i) => [i ? ' · ' : '', precioDe(bi[m] || 0, m)])),
-    el('p', { className: 'sub', textContent: 'Crece con el 2 % de cada venta del Bazar, la plata que se gasta en las máquinas de Génesis y la parte de Génesis en los libros. Los BQ se minan.' })));
+    el('p', { className: 'sub', textContent: 'Crece con el 2 % de cada venta del Bazar, la plata que se gasta en las máquinas de Génesis y el 5 % de cada libro.' })));
 }
-// Monedas a la venta: diamantes y BQ a precio libre, cobrando en plata o doradas. Lo que pones a la venta queda apartado.
+// La venta de monedas ya no existe: si quedó una oferta tuya de antes, aquí la quitas y recuperas lo apartado.
 function tarjetaMonedas(d) {
-  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'MONEDAS A LA VENTA' }),
-    el('p', { className: 'sub', textContent: `Diamantes${(d.venderMonedas || []).includes('bq') ? ' y BQ' : ''} al precio que quieras. Comisión: ${Math.round(d.comision * 100)} %.` }));
+  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'TUS OFERTAS DE MONEDAS' }),
+    el('p', { className: 'sub', textContent: 'El Bazar ahora es solo en plata. Quítalas para recuperar tus monedas.' }));
   const aviso = el('p', { className: 'sub', role: 'status' });
-  const ofertas = d.ofertas || [];
-  if (!ofertas.length) t.append(el('p', { className: 'sub', textContent: 'Aún no hay monedas a la venta.' }));
-  for (const o of ofertas) {
-    const fila = el('div', { className: 'objeto-baz moneda-baz' },
-      el('div', {}, el('strong', {}, precioDe(o.cantidad, o.moneda)), el('p', { className: 'sub' }, 'vende ', el('a', { href: `/jugador/?u=${o.vendedorId}`, textContent: o.vendedor }))),
-      el('div', { className: 'objeto-baz-precio' }, precioDe(o.precio, o.cobra)));
-    if (o.mia) fila.lastChild.append(botonBazar('Quitar', { accion: 'bazar-monedas-quitar', oferta: o.id }, aviso));
-    else if (d.cuenta) fila.lastChild.append(botonBazar('Comprar', { accion: 'bazar-monedas-comprar', oferta: o.id }, aviso, 'boton'));
-    t.append(fila);
-  }
-  // Vender: diamantes (si eres creador) y BQ (cuando esté abierto).
-  const puede = (d.venderMonedas || []).filter((m) => d.saldos && d.saldos[m] !== null && d.saldos[m] !== undefined);
-  if (d.cuenta && puede.length) {
-    const moneda = el('select', { 'aria-label': 'Qué vendes' }, ...puede.map((m) => el('option', { value: m, textContent: MONEDA[m][0] })));
-    const cantidad = el('input', { type: 'number', min: 0.0001, step: 'any', placeholder: 'Cantidad', 'aria-label': 'Cantidad que vendes' });
-    const cobra = el('select', { 'aria-label': 'En qué cobras' }, el('option', { value: 'comun', textContent: 'Cobrar en plata' }), el('option', { value: 'dorada', textContent: 'Cobrar en doradas' }));
-    const precio = el('input', { type: 'number', min: 0.0001, step: 'any', placeholder: 'Precio total', 'aria-label': 'Precio total' });
-    const vender = el('button', { type: 'button', className: 'boton secundario', textContent: 'Poner a la venta' });
-    vender.addEventListener('click', () => accionBazar({ accion: 'bazar-monedas-vender', moneda: moneda.value, cantidad: Number(cantidad.value), cobra: cobra.value, precio: Number(precio.value) }, aviso, vender));
-    t.append(el('p', { className: 'sub', textContent: 'Vende las tuyas:' }), el('div', { className: 'acciones vender-baz vender-monedas' }, moneda, cantidad, cobra, precio, vender));
-  }
+  for (const o of d.ofertas) t.append(el('div', { className: 'objeto-baz moneda-baz' }, el('strong', {}, precioDe(o.cantidad, o.moneda)), botonBazar('Quitar', { accion: 'bazar-monedas-quitar', oferta: o.id }, aviso)));
   t.append(aviso);
   return t;
 }
@@ -278,11 +255,9 @@ export function prepararLector(alCambiar) { prepararPantalla(alCambiar); }
 
 // ---------- Equipo (pestaña aparte en Perfil, solo para el equipo) ----------
 export async function esDelEquipo() {
-  if (!cuenta.actual()) { mostrarBitQuest(false); return false; }
-  try { const d = await api('/api/creadores'); mostrarBitQuest(Boolean(d.activo && d.permisos && d.permisos.fundador)); return Boolean(d.activo && d.equipo); } catch (_) { mostrarBitQuest(false); return false; }
+  if (!cuenta.actual()) return false;
+  try { const d = await api('/api/creadores'); return Boolean(d.activo && d.equipo); } catch (_) { return false; }
 }
-// BitQuest es solo para fundadores: sus enlaces (mapa de la G y Bazar) solo se ven con una cuenta fundadora.
-function mostrarBitQuest(si) { document.querySelectorAll('.solo-fundadores').forEach((x) => x.classList.toggle('oculto', !si)); }
 export async function pintarEquipo() {
   const c = $('equipo-cuerpo'); if (!c) return; c.textContent = '';
   let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }
@@ -439,7 +414,7 @@ export async function pintarCreadores() {
   // Panel del creador.
   const cr = d.creador;
   const panel = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: `CREADOR · ${cr.nombre.toUpperCase()}` }),
-    el('p', { textContent: `💎 ${Math.floor(Number(cr.diamantes || 0) + 1e-9)} ${Math.floor(Number(cr.diamantes || 0) + 1e-9) === 1 ? 'diamante' : 'diamantes'} · ${Number(cr.regalias).toFixed(1)} de plata en regalías · ${cr.fama} de fama · ${d.libros.reduce((t, l) => t + l.lectores, 0)} lectores` }),
+    el('p', { textContent: `💎 ${Math.floor(Number(cr.diamantes || 0) + 1e-9)} ${Math.floor(Number(cr.diamantes || 0) + 1e-9) === 1 ? 'diamante' : 'diamantes'} · ${Number(cr.regalias || 0).toLocaleString('es-MX', { maximumFractionDigits: 2 })} de plata en regalías · ${cr.fama} de fama · ${d.libros.reduce((t, l) => t + l.lectores, 0)} lectores` }),
     el('p', { className: 'sub', textContent: `Creas: ${cr.tipos.map((t) => (TIPOS.find((x) => x[0] === t) || [t, t])[1]).join(', ')}.` }));
   for (const l of d.libros) panel.append(el('p', { className: 'sub', textContent: `«${l.titulo}»: ${l.lectores} ${l.lectores === 1 ? 'lector' : 'lectores'} · ${l.precio} de plata` }));
   const editar = el('button', { type: 'button', className: 'boton secundario', textContent: 'Cambiar mi perfil de creador' });
@@ -456,7 +431,7 @@ export async function pintarCreadores() {
 function formularioAlta(cr) {
   const f = el('form', { className: 'tarjeta formulario' });
   f.append(el('p', { className: 'etiqueta', textContent: cr ? 'TU PERFIL DE CREADOR' : 'SÉ CREADOR' }));
-  if (!cr) f.append(el('p', { className: 'sub', textContent: 'Publica tus libros, juegos y arte. El 80 % de cada venta es tuyo.' }));
+  if (!cr) f.append(el('p', { className: 'sub', textContent: 'Publica tus libros, juegos y arte. De cada libro que vendes, el 95 % es tuyo.' }));
   const nombre = el('input', { name: 'nombre', required: true, minLength: 3, maxLength: 24, value: cr ? cr.nombre : '' });
   f.append(campo('Nombre de creador (público)', nombre));
   const casillas = el('div', { className: 'casillas' });
@@ -471,7 +446,7 @@ function formularioAlta(cr) {
       el('li', { textContent: 'Sube solo obras tuyas o con permiso del autor.' }),
       el('li', { textContent: 'El equipo revisa cada obra antes de publicarla.' }),
       el('li', { textContent: 'Avisa si usaste inteligencia artificial.' }),
-      el('li', { textContent: 'Recibes el 80 % de cada venta, en plata de Génesis.' }),
+      el('li', { textContent: 'Recibes el 95 % de cada libro que vendes, en plata de Génesis. La comisión es del 5 %.' }),
       el('li', { textContent: 'No pedimos datos personales.' })));
     f.append(el('label', { className: 'casilla' }, el('input', { type: 'checkbox', name: 'acepto', required: true }), ' Acepto las reglas de creadores'));
   }
