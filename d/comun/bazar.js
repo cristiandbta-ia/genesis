@@ -73,7 +73,7 @@ export function volverAlBazar() {
   if (!regreso) return false;
   const { y } = regreso; regreso = null;
   const poner = () => window.scrollTo(0, y);
-  if (cambio) { cambio = false; pintarBazar().then(poner); } else { poner(); requestAnimationFrame(poner); }
+  if (cambio) { cambio = false; pintarBazar().then(poner); } else { poner(); window.requestAnimationFrame(poner); }
   return true;
 }
 const fechaDe = (f) => new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });

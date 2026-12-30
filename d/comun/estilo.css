@@ -662,7 +662,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 
 /* Bazar: tarjeta compacta de la lista (imagen, nombre, rareza, quién vende, precio y botón). No crece: lo demás va en la página del producto. */
 .lista-baz{display:flex;flex-direction:column;gap:10px}
-.objeto-baz{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr);gap:6px 12px;align-items:center;padding:10px;border:2px solid color-mix(in srgb,var(--color,var(--linea)) 55%,var(--linea));border-radius:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--color,transparent) 10%,var(--panel)),var(--panel) 60%)}
+.objeto-baz{position:relative;isolation:isolate;display:grid;grid-template-columns:76px minmax(0,1fr);gap:6px 12px;align-items:center;padding:10px;border:2px solid color-mix(in srgb,var(--color,var(--linea)) 55%,var(--linea));border-radius:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--color,transparent) 10%,var(--panel)),var(--panel) 60%)}
 .objeto-baz p{margin:0}
 .img-baz{width:76px;height:76px;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--color) 28%,#fff8ec) 0,color-mix(in srgb,var(--color) 12%,#2a1f3d) 70%);color:var(--color);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--color) 45%,transparent)}
 .img-baz svg{width:90%;height:90%;display:block}
@@ -676,9 +676,9 @@ a.nombre-baz:focus-visible{outline:none}
 .linea-baz{display:flex;align-items:center;gap:6px;min-width:0}
 .linea-baz .rareza{flex:none}
 .linea-baz>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pie-baz{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pie-baz{min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
 .pie-baz .precio-baz{font-size:1.15rem}
-.pie-baz .boton{position:relative;z-index:1;margin:0;width:auto;min-height:44px;padding:8px 16px}
+.pie-baz .boton{position:relative;z-index:1;margin:0;width:auto;min-height:44px;padding:8px 14px;margin-left:auto}
 .estado-baz{font-size:.85rem;font-weight:700;color:var(--a3)}
 .estado-baz .precio-baz{font-size:inherit}
 .objeto-baz.moneda-baz{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
@@ -689,8 +689,10 @@ a.nombre-baz:focus-visible{outline:none}
 .pagina-baz .tarjeta{margin:0}
 .ficha-baz{display:flex;flex-direction:column;gap:12px}
 .ficha-baz p,.ficha-historial p{margin:0}
-.ficha-baz .img-baz{width:100%;height:180px}
-.ficha-baz .img-baz svg{width:160px;height:160px}
+.ficha-baz .img-baz{width:100%;height:150px}
+.ficha-baz .img-baz svg{width:136px;height:136px}
+.ficha-baz .img-baz:has(img){height:240px}
+.ficha-baz>[role=status]:empty{margin-top:-12px}
 .cabeza-ficha{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .cabeza-ficha h1{margin:0;font:700 1.35rem/1.2 var(--texto);color:var(--tinta);outline:none}
 .compra-ficha{display:flex;align-items:center;justify-content:space-between;gap:12px}
