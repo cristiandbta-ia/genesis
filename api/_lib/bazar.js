@@ -1,6 +1,6 @@
 // Bazar de Génesis: objetos de los juegos que se crean con el crafteo y que cualquier cuenta (no de niño)
 // pone a la venta o compra. Solo se compra y se vende en plata.
-// La compra la hace la función baz_comprar en la base: todo o nada, el 2 % va a la bolsa interna.
+// La compra la hace la función baz_comprar en la base: todo o nada, el 5 % va a la bolsa interna.
 // Las obras de arte y audio son coleccionables: cada copia es un ejemplar numerado (7/100) con un código
 // (GEN-P12-7) que la liga a su obra y a su autor; en cada reventa el autor recibe el 5 %.
 //   GET ?bazar=1                                   → ventas abiertas, tu bolsa de objetos, tus saldos y la bolsa interna
@@ -13,13 +13,12 @@
 import { sb, enlaceLectura } from './supabase.js';
 import { leerMonedas } from './monedas.js';
 import { cambiarProgresoDe, ahoraMexico } from './progreso.js';
-import { registrarCompraBazar } from '../../comun/progreso.js';
+import { COMISION, registrarCompraBazar } from '../../comun/progreso.js';
 import { permisosDe } from './permisos.js';
 import { descripcionCalabaza } from '../../multi/querencia/calabaza-svg.js';
 
 export const MONEDAS_BAZAR = ['comun']; // solo plata
 export const SOLO_PLATA = 'En el Bazar solo se compra y se vende en plata.';
-export const COMISION = 0.02;
 export const REGALIA = 0.05;
 const EN_BOLSA = ['comun', 'dorada', 'diamante']; // lo que se muestra de la Bolsa de Génesis
 const redondear = (x) => Math.round(Number(x) * 1e4) / 1e4;

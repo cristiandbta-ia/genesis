@@ -4,7 +4,7 @@
 import { pintarArteBazar, reproductorMuestra } from './arte-venta.js';
 import { cuenta } from './genesis.js';
 import { refrescarBarra } from './barra.js';
-import { rarezaActual } from './progreso.js';
+import { LINEA_COMISION, rarezaActual } from './progreso.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 import { calabazaSVG } from '../multi/querencia/calabaza-svg.js';
@@ -115,7 +115,9 @@ function acciones(d, aviso) {
     const precio = el('input', { type: 'number', min: 0.0001, step: 'any', inputMode: 'decimal', placeholder: 'Precio', required: true, 'aria-label': `Precio en plata de ${d.pieza.objeto.nombre}` });
     const f = el('form', { className: 'vender-baz' }, icoMoneda('comun'), precio, el('button', { type: 'submit', className: 'boton', textContent: 'Vender' }));
     f.addEventListener('submit', (ev) => { ev.preventDefault(); accionBazar({ accion: 'bazar-vender', objeto: d.pieza.id, precio: Number(precio.value) }, aviso, f.querySelector('button'), alTerminar); });
-    caja.append(f);
+    // Quien revende algo de otra persona también le deja su parte al autor.
+    const autor = d.pieza.coleccionable && d.pieza.coleccionable.autor; const yo = (cuenta.actual() || {}).perfil || {};
+    caja.append(f, el('p', { className: 'sub nota-comision', textContent: autor && autor !== yo.id ? `${LINEA_COMISION} Su autor, otro 5 %.` : LINEA_COMISION }));
   } else if (d.venta && d.cuenta) caja.append(botonBazar('Comprar', { accion: 'bazar-comprar', venta: d.venta.id }, aviso, 'boton', alTerminar));
   else if (d.venta) caja.append(el('a', { className: 'boton secundario', href: '#perfil', textContent: 'Entra para comprar' }));
   else if (d.historial) caja.append(el('p', { className: 'sub', textContent: 'Ahora no está a la venta.' }));
@@ -188,7 +190,7 @@ export async function pintarBazar() {
   let ventas = d.ventas.filter((v) => pasa(v.objeto));
   if (filtrosBazar.orden === 'barato') ventas.sort((a, b) => a.precio - b.precio); else if (filtrosBazar.orden === 'caro') ventas.sort((a, b) => b.precio - a.precio);
   else if (filtrosBazar.orden === 'rareza') ventas.sort((a, b) => orden.indexOf(b.objeto.rareza) - orden.indexOf(a.objeto.rareza));
-  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BAZAR' }), el('p', { className: 'sub', textContent: `Compra y vende objetos y coleccionables en plata. Comisión por venta: ${Math.round(d.comision * 100)} %. En reventas, el autor recibe ${Math.round((d.regalia || 0.05) * 100)} %.` }), filtros);
+  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BAZAR' }), el('p', { className: 'sub', textContent: 'Compra y vende objetos y coleccionables en plata.' }), filtros);
   if (d.saldos) t.append(el('p', { className: 'saldos-baz' }, 'Tienes: ', precioDe(d.saldos.comun, 'comun')));
   const aviso = el('p', { className: 'sub', role: 'status' });
   if (!ventas.length) t.append(el('p', { className: 'sub', textContent: d.ventas.length ? 'Nada coincide con estos filtros.' : 'Aún no hay objetos a la venta.' }));
