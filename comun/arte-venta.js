@@ -1,6 +1,7 @@
 // Arte (JPG) y audio (MP3) a la venta: vender en Perfil › Creadores (desde nivel 16), comprar en Mercado › Bazar
 // y revisar en Equipo. Del audio solo se oye una muestra de 30 segundos, sin botón de descarga.
 import { cuenta } from './genesis.js';
+import { LINEA_COMISION } from './progreso.js';
 
 const el = (tag, props = {}, ...hijos) => {
   const n = document.createElement(tag);
@@ -76,7 +77,7 @@ function formularioArte(limites, idCaja) {
   const medir = (f) => new Promise((ok) => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { ok(Math.round(a.duration)); URL.revokeObjectURL(a.src); }; a.onerror = () => ok(0); a.src = URL.createObjectURL(f); });
   const f = el('form', { className: 'formulario' },
     el('label', {}, '¿Qué vendes?', tipo), el('label', {}, 'Archivo', archivo), el('label', {}, 'Nombre', nombre), el('label', {}, 'Descripción', desc),
-    el('label', {}, 'Cuántas copias (1 = pieza única)', copias), el('label', {}, 'Precio por copia, en plata', precio),
+    el('label', {}, 'Cuántas copias (1 = pieza única)', copias), el('label', {}, 'Precio por copia, en plata', precio), el('p', { className: 'sub', textContent: LINEA_COMISION }),
     el('p', { className: 'sub', textContent: 'Sube solo obras tuyas. El equipo las revisa antes de venderlas.' }),
     el('button', { type: 'submit', className: 'boton', textContent: 'Enviar a revisión' }), av);
   f.addEventListener('submit', async (ev) => {

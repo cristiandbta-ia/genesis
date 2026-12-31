@@ -1,5 +1,6 @@
 // Catálogo de juegos en Perfil › Comunidad: fichas de juegos de afuera (no se juegan aquí) con el link de dónde
-// están y de su trailer; reseñas con estrellas del 1 al 5, me gusta y «lo compré». Cualquiera con cuenta publica.
+// están y de su trailer; reseñas con estrellas del 1 al 5, me gusta y «lo compré».
+// Aquí no se invita a publicar: el formulario está en Perfil › Creadores (pintarPublicarCatalogo), para quien lo busque.
 import { cuenta } from './genesis.js';
 
 const el = (tag, props = {}, ...hijos) => {
@@ -37,10 +38,8 @@ export async function pintarCatalogo(idCaja = 'catalogo') {
   f.addEventListener('submit', (ev) => { ev.preventDefault(); buscar = texto.value.trim(); pintarCatalogo(idCaja); });
   ord.addEventListener('change', () => { orden = ord.value; pintarCatalogo(idCaja); });
   cuerpo.append(f);
-  // Publicar.
-  if (d.cuenta && !d.nino) cuerpo.append(formularioPublicar(d.generos, idCaja));
-  else if (!d.cuenta) cuerpo.append(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para publicar o reseñar.' }));
-  if (!d.juegos.length) { cuerpo.append(el('p', { className: 'sub', textContent: buscar ? 'No hay juegos con ese nombre.' : 'Aún no hay juegos. ¡Publica el primero!' })); return; }
+  if (!d.juegos.length) { cuerpo.append(el('p', { className: 'sub', textContent: buscar ? 'No hay juegos con ese nombre.' : 'Aún no hay juegos.' })); return; }
+  if (!d.cuenta) cuerpo.append(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para reseñar.' }));
   const lista = el('div', { className: 'cat-lista' });
   for (const j of d.juegos) {
     const fila = el('button', { type: 'button', className: 'cat-juego' },
@@ -53,8 +52,14 @@ export async function pintarCatalogo(idCaja = 'catalogo') {
   cuerpo.append(lista);
 }
 
-function formularioPublicar(generos, idCaja) {
-  const det = el('details', { className: 'cat-publicar' }, el('summary', { textContent: 'Publicar un juego' }));
+// Perfil › Creadores: agregar un juego de otro sitio al catálogo. Las cuentas de niño no publican.
+export async function pintarPublicarCatalogo(caja) {
+  let d; try { d = await api(null, '/api/biblioteca?catalogo=1'); } catch (_) { return; }
+  if (!d.activo || !d.cuenta || d.nino) return;
+  caja.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'CATÁLOGO DE JUEGOS' }), formularioPublicar(d.generos)));
+}
+function formularioPublicar(generos) {
+  const det = el('details', { className: 'cat-publicar' }, el('summary', { textContent: 'Agregar un juego de otro sitio' }));
   const titulo = el('input', { maxLength: 60, required: true, placeholder: 'Nombre del juego' });
   const genero = el('select', {}, ...generos.map((g) => el('option', { value: g, textContent: g })));
   const desc = el('textarea', { maxLength: 500, rows: 3, placeholder: '¿De qué se trata? (opcional)' });
@@ -67,7 +72,7 @@ function formularioPublicar(generos, idCaja) {
     el('button', { type: 'submit', className: 'boton', textContent: 'Publicar' }), av);
   f.addEventListener('submit', async (ev) => {
     ev.preventDefault(); av.textContent = 'Publicando…';
-    try { await api({ accion: 'cat-publicar', titulo: titulo.value, genero: genero.value, descripcion: desc.value, enlace: link.value, trailer: trailer.value }); await pintarCatalogo(idCaja); } catch (err) { av.textContent = err.message; }
+    try { await api({ accion: 'cat-publicar', titulo: titulo.value, genero: genero.value, descripcion: desc.value, enlace: link.value, trailer: trailer.value }); f.reset(); av.textContent = 'Listo. Ya está en Comunidad.'; } catch (err) { av.textContent = err.message; }
   });
   det.append(f);
   return det;

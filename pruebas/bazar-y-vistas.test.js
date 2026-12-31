@@ -33,7 +33,7 @@ empieza();
 for (const quien of [ANA, BETO]) {
   const { body: b } = await llamar(biblioteca, quien, null, { bazar: '1' });
   assert.deepEqual(b.monedas, ['comun']); assert.deepEqual(b.ventas.map((v) => v.id), [1], 'solo se ven ventas en plata'); assert.deepEqual(Object.keys(b.saldos), ['comun']);
-  assert.equal(b.ofertas.length, quien === BETO ? 1 : 0, 'una oferta de antes solo la ve su dueño'); assert.equal(b.comision, 0.02);
+  assert.equal(b.ofertas.length, quien === BETO ? 1 : 0, 'una oferta de antes solo la ve su dueño'); assert.equal(b.comision, 0.05);
   assert.deepEqual(b.bolsaInterna, quien === ANA ? { comun: 3 } : null);
   if (quien === BETO) assert.equal(b.bolsaDeObjetos.find((x) => x.id === 8).venta, 2, 'tu venta en otra moneda se puede quitar');
   for (const moneda of ['dorada', 'diamante', 'otra', '']) { const r = await llamar(biblioteca, quien, { accion: 'bazar-vender', objeto: 5, moneda, precio: 3 }); assert.equal(r.code, 400, moneda); assert.match(r.body.error, /solo .*plata/); }
