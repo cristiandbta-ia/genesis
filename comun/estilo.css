@@ -719,8 +719,9 @@ a.nombre-baz:focus-visible{outline:none}
 .ficha-baz>[role=status]:empty{margin-top:-12px}
 .cabeza-ficha{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .cabeza-ficha h1{margin:0;font:700 1.35rem/1.2 var(--texto);color:var(--tinta);outline:none}
-.compra-ficha{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.compra-ficha{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .compra-ficha .boton{width:auto;margin:0}
+.nota-comision{flex:1 0 100%;margin:0}
 .precio-grande-baz{display:flex;flex-direction:column;gap:1px}
 .precio-grande-baz .precio-baz{font-size:1.4rem}
 .vender-baz{display:flex;align-items:center;gap:8px;width:100%}

@@ -93,7 +93,7 @@ quien = ANA; rota = true; p = await abrir(); const otra = [...p.querySelectorAll
 const { partesDeApoyos, partesDeRendimiento } = await import('../comun/rendimientos.js'); const ver = (partes) => { const d = D.createElement('div'); d.append(...partes); return texto(d); };
 assert.match(ver(partesDeApoyos([...await apoyos(CARO), ...await apoyos(ANA)])), /Juegos con tu Hype.*Nave de Ana.*ganado por tu Hype.*0\.02 de plata.*Otras participaciones.*Nave de Ana/);
 assert.ok(!/Por jugar/.test(ver(partesDeRendimiento(a)))); POR_JUGAR.visible = true; a.juegos[0].porJugar = { partidas: 200, jugadores: 40, ...repartoPorJugar(200) };
-assert.match(ver(partesDeRendimiento(a)), /Por jugar.*creador \(80 %\)160 de plata.*Hype \(15 %\)30 de plata.*Génesis \(5 %\)10 de plata/); POR_JUGAR.visible = false;
+assert.match(ver(partesDeRendimiento(a)), /Por jugar.*creador \(80 %\)160 de plata.*comunidad \(15 %\)30 de plata.*Génesis \(5 %\)10 de plata/); POR_JUGAR.visible = false;
 console.log('rendimientos (pantalla): ok');
 
 // ---------- Catálogo de juegos: la Comunidad no invita a publicar; el formulario está en Creadores

@@ -471,9 +471,10 @@ begin
   insert into inc_participaciones (proyecto, usuario_id, origen, pct) values (o.proyecto, p_comprador, 'compra', p_pct)
     on conflict (proyecto, usuario_id, origen) do update set pct = inc_participaciones.pct + excluded.pct;
   update inc_ordenes set restante = restante - p_pct, activa = (restante - p_pct) > 0 where id = p_orden;
-  insert into monedas (usuario_id, saldo, banco, semana_recarga) values (o.vendedor, 0, total, '2000-01-03')
+  insert into monedas (usuario_id, saldo, banco, semana_recarga) values (o.vendedor, 0, total - round(total * 0.05, 4), '2000-01-03')
     on conflict (usuario_id) do update set banco = monedas.banco + excluded.banco;
   insert into inc_operaciones (proyecto, orden, vendedor, comprador, pct, precio, total) values (o.proyecto, p_orden, o.vendedor, p_comprador, p_pct, o.precio, total);
+  perform bolsa_sumar('comun', round(total * 0.05, 4), 'comision participaciones');
   return jsonb_build_object('total', total, 'proyecto', o.proyecto);
 end $$;
 
@@ -626,7 +627,7 @@ begin
   if v.vendedor = p_comprador then raise exception 'propia'; end if;
   select * into inv from inventario where id = v.inventario for update;
   if inv.id is null or inv.dueno <> v.vendedor then raise exception 'objeto'; end if;
-  precio := v.precio; comision := round(precio * 0.02, 8); neto := precio - comision;
+  precio := v.precio; comision := round(precio * 0.05, 8); neto := precio - comision;
   if v.moneda = 'comun' then
     select * into m from monedas where usuario_id = p_comprador for update;
     if m.usuario_id is null or m.saldo + m.banco < precio then raise exception 'fondos'; end if;
@@ -848,7 +849,7 @@ begin
   if o.id is null or o.estado <> 'aprobada' or o.objeto is null then raise exception 'obra'; end if;
   if o.autor = p_comprador then raise exception 'propia'; end if;
   if o.vendidas >= o.copias then raise exception 'agotada'; end if;
-  comision := round(o.precio * 0.02, 8);
+  comision := round(o.precio * 0.05, 8);
   perform arte_cobrar(p_comprador, o.moneda, o.precio);
   perform arte_pagar(o.autor, o.moneda, o.precio - comision);
   perform bolsa_sumar(o.moneda, comision, 'comision arte');
@@ -868,7 +869,7 @@ begin
   if v.vendedor = p_comprador then raise exception 'propia'; end if;
   select * into inv from inventario where id = v.inventario for update;
   if inv.id is null or inv.dueno <> v.vendedor then raise exception 'objeto'; end if;
-  precio := v.precio; comision := round(precio * 0.02, 8);
+  precio := v.precio; comision := round(precio * 0.05, 8);
   select a.autor into autor from arte_obras a where a.objeto = inv.objeto;
   if autor is not null and autor <> v.vendedor then regalia := round(precio * 0.01, 8); end if;
   neto := precio - comision - regalia;
@@ -911,7 +912,7 @@ begin
   if o.id is null or o.estado <> 'aprobada' or o.objeto is null then raise exception 'obra'; end if;
   if o.autor = p_comprador then raise exception 'propia'; end if;
   if o.vendidas >= o.copias then raise exception 'agotada'; end if;
-  comision := round(o.precio * 0.02, 8);
+  comision := round(o.precio * 0.05, 8);
   n := o.vendidas + 1; cod := arte_codigo(o.tipo, o.id, n);
   perform arte_cobrar(p_comprador, o.moneda, o.precio);
   perform arte_pagar(o.autor, o.moneda, o.precio - comision);
@@ -932,7 +933,7 @@ begin
   if v.vendedor = p_comprador then raise exception 'propia'; end if;
   select * into inv from inventario where id = v.inventario for update;
   if inv.id is null or inv.dueno <> v.vendedor then raise exception 'objeto'; end if;
-  precio := v.precio; comision := round(precio * 0.02, 8);
+  precio := v.precio; comision := round(precio * 0.05, 8);
   select a.autor into autor from arte_obras a where a.objeto = inv.objeto;
   if autor is not null and autor <> v.vendedor then regalia := round(precio * 0.05, 8); end if;
   neto := precio - comision - regalia;
@@ -1019,7 +1020,7 @@ begin
   if o.id is null or not o.activa then raise exception 'oferta'; end if;
   if o.vendedor = p_comprador then raise exception 'propia'; end if;
   if o.moneda = 'diamante' then perform 1 from creadores where usuario_id = p_comprador; if not found then raise exception 'creador'; end if; end if;
-  comision := round(o.precio * 0.02, 8);
+  comision := round(o.precio * 0.05, 8);
   perform arte_cobrar(p_comprador, o.cobra, o.precio);
   perform arte_pagar(o.vendedor, o.cobra, o.precio - comision);
   perform bolsa_sumar(o.cobra, comision, 'comision venta de monedas');
@@ -1094,7 +1095,7 @@ begin
   if v.vendedor = p_comprador then raise exception 'propia'; end if;
   select * into inv from inventario where id = v.inventario for update;
   if inv.id is null or inv.dueno <> v.vendedor then raise exception 'objeto'; end if;
-  precio := v.precio; comision := round(precio * 0.02, 8);
+  precio := v.precio; comision := round(precio * 0.05, 8);
   select a.autor into autor from arte_obras a where a.objeto = inv.objeto;
   if autor is null then select e.usuario_id into autor from exportes_juego e where e.inventario = inv.id; end if;
   if autor is not null and autor <> v.vendedor then regalia := round(precio * 0.05, 8); end if;

@@ -7,7 +7,7 @@ import { refrescarBarra } from './barra.js';
 import { abrir as abrirLibro, prepararPantalla } from './lector.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
-import { ROLES, PERSONAJES } from './progreso.js';
+import { LINEA_COMISION, ROLES, PERSONAJES } from './progreso.js';
 import { pintarTiendaMonedas } from './tienda.js';
 import { panelTesters } from './testers-equipo.js';
 import { panelBuzon } from './buzon.js';
@@ -331,7 +331,7 @@ function formularioAlta(cr) {
       el('li', { textContent: 'Sube solo obras tuyas o con permiso del autor.' }),
       el('li', { textContent: 'El equipo revisa cada obra antes de publicarla.' }),
       el('li', { textContent: 'Avisa si usaste inteligencia artificial.' }),
-      el('li', { textContent: 'Recibes el 95 % de cada libro que vendes, en plata de Génesis. La comisión es del 5 %.' }),
+      el('li', { textContent: LINEA_COMISION }),
       el('li', { textContent: 'No pedimos datos personales.' })));
     f.append(el('label', { className: 'casilla' }, el('input', { type: 'checkbox', name: 'acepto', required: true }), ' Acepto las reglas de creadores'));
   }
@@ -360,7 +360,7 @@ function formularioObra() {
   f.append(campo('De qué trata', el('textarea', { name: 'descripcion', maxLength: 600, rows: 3 })));
   const edad = el('select', { name: 'edad' }); for (const e of EDADES) edad.append(el('option', { value: e, textContent: e }));
   f.append(campo('Para quién', edad));
-  f.append(campo('Precio en plata (0 a 50)', el('input', { name: 'precio', type: 'number', min: 0, max: 50, value: 2 })));
+  f.append(campo('Precio en plata (0 a 50)', el('input', { name: 'precio', type: 'number', min: 0, max: 50, value: 2 })), el('p', { className: 'sub', textContent: LINEA_COMISION }));
   const archivo = el('input', { name: 'archivo', type: 'file', accept: '.epub,application/epub+zip,image/png,image/jpeg,image/webp,application/zip,.zip' });
   f.append(campo('Archivo (hasta 50 MB)', archivo));
   const enlace = el('input', { name: 'enlace', type: 'url', placeholder: 'https://' });

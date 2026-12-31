@@ -2,6 +2,7 @@
 // También pinta «Apoyos» en el Perfil: cuánto ganaste por cada juego que apoyaste.
 import { partesDeApoyos } from './rendimientos.js';
 import { POR_JUGAR } from './por-jugar.js';
+import { LINEA_COMISION } from './progreso.js';
 import { cuenta } from './genesis.js';
 import { refrescarBarra } from './barra.js';
 import { JUEGOS } from '../juegos/catalogo.js';
@@ -224,9 +225,9 @@ function panelParticipaciones(p, otra) {
   const t = tarjeta('PARTICIPACIONES'); const a = aviso();
   t.append(el('p', { className: 'sub', textContent: `Generado: ${monedas(p.generado)} · repartido: ${monedas(p.distribuido)}${p.retenido ? ` · retenido: ${monedas(p.retenido)}` : ''}` }));
   const tb = el('table', { className: 'tabla' });
-  for (const x of p.participaciones) { const tr = tb.insertRow(); tr.insertCell().textContent = `${x.nombre}${x.mio ? ' (tú)' : ''}`; tr.insertCell().textContent = `${n2(x.pct)} %`; }
+  for (const x of p.participaciones) { const tr = tb.insertRow(); tr.insertCell().textContent = `${x.nombre}${x.mio ? ' (tú)' : ''}${(x.origenes || []).includes('hype') ? ' · comunidad' : ''}`; tr.insertCell().textContent = `${n2(x.pct)} %`; }
   if (p.genesis) { const tr = tb.insertRow(); tr.insertCell().textContent = 'Génesis'; tr.insertCell().textContent = `${n2(p.genesis)} %`; }
-  if (p.sinDueno > 0) { const tr = tb.insertRow(); tr.insertCell().textContent = 'Sin dueño aún'; tr.insertCell().textContent = `${n2(p.sinDueno)} %`; }
+  if (p.sinDueno > 0) { const tr = tb.insertRow(); tr.insertCell().textContent = 'Comunidad, aún sin Hype'; tr.insertCell().textContent = `${n2(p.sinDueno)} %`; }
   t.append(tb);
   if (!CON_MERCADO.includes(p.etapa)) return t;
   t.append(el('p', { className: 'sub', textContent: `Precio por 1 %: compra promedio ${p.promedioCompra !== null ? n2(p.promedioCompra) : '—'} · venta promedio ${p.promedioVenta !== null ? n2(p.promedioVenta) : '—'}` }));
@@ -240,7 +241,7 @@ function panelParticipaciones(p, otra) {
   if (p.participaciones.some((x) => x.mio)) {
     const pct = el('input', { type: 'number', min: 0.0001, step: 0.0001, placeholder: '%', 'aria-label': 'Porcentaje a vender' });
     const precio = el('input', { type: 'number', min: 0.0001, step: 0.0001, placeholder: 'Monedas por 1 %', 'aria-label': 'Precio por 1 %' });
-    t.append(el('div', { className: 'acciones' }, pct, precio, boton('Vender', () => hacer(a, { accion: 'vender', id: p.id, pct: Number(pct.value), precio: Number(precio.value) }, otra)())));
+    t.append(el('div', { className: 'acciones' }, pct, precio, boton('Vender', () => hacer(a, { accion: 'vender', id: p.id, pct: Number(pct.value), precio: Number(precio.value) }, otra)())), el('p', { className: 'sub', textContent: LINEA_COMISION }));
   }
   t.append(a);
   return t;
@@ -455,6 +456,7 @@ async function pintarMercado(chips) {
       el('p', { className: 'sub', textContent: `Último precio: ${x.ultimoPrecio !== null ? `${n2(x.ultimoPrecio)} por 1 %` : 'sin ventas aún'}` }),
       x.libre > 0 ? el('div', { className: 'acciones' }, pct, precio, boton('Vender', () => hacer(am, { accion: 'vender', id: x.proyecto, pct: Number(pct.value), precio: Number(precio.value) }, otra)())) : null));
   }
+  if (mias.some((x) => x.libre > 0)) tm.append(el('p', { className: 'sub', textContent: LINEA_COMISION }));
   tm.append(am); c.append(tm);
 }
 

@@ -30,7 +30,7 @@ const filaJuego = (p) => fila({ imagen: p.imagen, clase: 'rinde-juego', titulo: 
 // Lo que deja cada partida. No se ve hasta que se cobre por jugar (comun/por-jugar.js).
 const porJugar = (j) => (POR_JUGAR.visible && j ? el('div', { className: 'rinde-jugar' }, el('p', { className: 'rinde-nota', textContent: 'Por jugar' }),
   datosDe([[j.partidas, uno(j.partidas, 'partida', 'partidas')], [j.jugadores, uno(j.jugadores, 'jugador', 'jugadores')], [j.cobrado, 'cobrado', true]]),
-  datosDe([[j.creador, `creador (${POR_JUGAR.creador} %)`, true], [j.hype, `Hype (${POR_JUGAR.hype} %)`, true], [j.genesis, `Génesis (${POR_JUGAR.genesis} %)`, true]])) : null);
+  datosDe([[j.creador, `creador (${POR_JUGAR.creador} %)`, true], [j.hype, `comunidad (${POR_JUGAR.hype} %)`, true], [j.genesis, `Génesis (${POR_JUGAR.genesis} %)`, true]])) : null);
 const filaLibro = (l) => fila({ clase: 'rinde-libro', titulo: l.titulo, nota: l.retirado ? 'Retirado' : '', extra: promedio(l),
   datos: [[l.lectores, uno(l.lectores, 'lector', 'lectores')], [l.terminaron, uno(l.terminaron, 'lo terminó', 'lo terminaron')], [l.precio, 'precio', true]],
   dinero: [[l.vendido, 'vendido', true], [l.comision, 'comisión', true], [l.ganado, 'ganado', true]] });

@@ -1,5 +1,5 @@
 // Lo que rendirá un juego por jugarlo (pedido de Cris, 30 dic 2026): 1 de plata por partida, que se parte en
-// 80 % creador, 15 % quienes dieron Hype antes del lanzamiento y 5 % Génesis.
+// 80 % creador, 15 % la comunidad (quienes dieron Hype antes del lanzamiento, en partes iguales) y 5 % Génesis.
 // AÚN NO SE COBRA NI SE VE: falta guardar las partidas pagadas. Con «visible» en true, sale en Perfil › Creadores.
 export const POR_JUGAR = { visible: false, precio: 1, creador: 80, hype: 15, genesis: 5 };
 // La plata de cada Hype de la Incubadora no se reparte: queda para la publicidad de ese juego (pedido de Cris, 30 dic 2026).
