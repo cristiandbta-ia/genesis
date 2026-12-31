@@ -4,7 +4,7 @@
 //   casa    : los juegos del catálogo de Génesis; no tienen dueño en la base, así que solo los recibe un fundador (null para los demás)
 //   libros  : tus libros publicados
 //   Juegos y libros van por título, con lo que ha vendido cada uno en total: sus ventas no salen una por una.
-//   ventas  : tus ventas de arte, objetos y participaciones, en plata, la más nueva primero (hasta VENTAS_MAX); «totales» las suma todas, por tipo
+//   ventas  : los coleccionables que vendiste (arte, audio y objetos), en plata, un renglón por objeto; «totales» los suma, por tipo
 // Nunca se lee ni se responde quién compró.
 import { sb, enlaceLectura } from './supabase.js';
 import { r4 } from './monedas.js';
@@ -16,7 +16,6 @@ import { LIBROS } from '../../comun/progreso.js';
 import { JUEGOS, idActual } from '../../juegos/catalogo.js';
 import { MULTI } from '../../multi/catalogo.js';
 
-export const VENTAS_MAX = 300;
 const PUBLICADOS = ['demo', 'qa', 'lanzamiento'];
 // La compra de un libro guarda su precio, no la parte del autor. Hasta esta hora la comisión fue de 20 %; después, la de LIBROS.
 export const COMISION_ANTES = { hasta: '2026-12-30T04:19:44Z', regalia: 0.8 };
@@ -49,11 +48,9 @@ async function deLibros(id) {
 
 async function deIncubadora(id) {
   const equipo = await sb(`inc_equipo?select=proyecto&usuario_id=eq.${id}&limit=500`);
-  const operaciones = await todo(`inc_operaciones?select=id,proyecto,pct,total,creado&vendedor=eq.${id}`, 'id.asc');
-  const ids = [...equipo, ...operaciones].map((x) => x.proyecto); if (!ids.length) return { juegos: [], ventas: [] };
-  const proyectos = await porTandas(ids, (l) => sb(`inc_proyectos?select=id,titulo,etapa,creador_id,portada,generado&id=in.(${l})&order=id.asc`));
-  const titulo = (p) => (proyectos.find((x) => x.id === p) || {}).titulo;
-  const mios = proyectos.filter((p) => PUBLICADOS.includes(p.etapa) && equipo.some((e) => e.proyecto === p.id));
+  if (!equipo.length) return [];
+  const proyectos = await porTandas(equipo.map((x) => x.proyecto), (l) => sb(`inc_proyectos?select=id,titulo,etapa,portada,generado&id=in.(${l})&order=id.asc`));
+  const mios = proyectos.filter((p) => PUBLICADOS.includes(p.etapa));
   const lista = mios.map((p) => p.id);
   const [accesos, hype, wish, ganancias] = await Promise.all([
     porTandas(lista, (l) => todo(`inc_accesos?select=proyecto,tipo&proyecto=in.(${l})`, 'proyecto.asc,usuario_id.asc,tipo.asc')),
@@ -63,13 +60,10 @@ async function deIncubadora(id) {
   ]);
   const nAccesos = contar(accesos, 'proyecto'); const nHype = contar(hype, 'proyecto'); const nWish = contar(wish, 'proyecto');
   const ganado = (p) => r4((ganancias.find((g) => g.proyecto === p) || {}).monto || 0);
-  return {
-    juegos: await Promise.all(mios.map(async (p) => ({ id: p.id, titulo: p.titulo, etapa: p.etapa, imagen: p.portada ? await enlaceLectura('obras', p.portada).catch(() => null) : null, accesos: nAccesos[p.id] || 0, hype: nHype[p.id] || 0, wishlist: nWish[p.id] || 0, generado: r4(p.generado), reparto: r4(p.generado - ganado(p.id)), ganado: ganado(p.id) }))),
-    ventas: operaciones.map((o) => ({ tipo: 'participaciones', nombre: titulo(o.proyecto) || 'Proyecto', pct: Number(o.pct), fecha: o.creado, precio: r4(o.total), comision: 0, neto: r4(o.total) })),
-  };
+  return await Promise.all(mios.map(async (p) => ({ id: p.id, titulo: p.titulo, etapa: p.etapa, imagen: p.portada ? await enlaceLectura('obras', p.portada).catch(() => null) : null, accesos: nAccesos[p.id] || 0, hype: nHype[p.id] || 0, wishlist: nWish[p.id] || 0, generado: r4(p.generado), reparto: r4(p.generado - ganado(p.id)), ganado: ganado(p.id) })));
 }
 
-// Bazar, arte y audio: lo que vendiste y la regalía que te toca cuando otra persona revende algo tuyo.
+// Coleccionables vendidos, por objeto: lo que vendiste y la regalía que te toca cuando otra persona revende algo tuyo.
 async function deBazar(id) {
   const campos = 'id,objeto,venta,precio,comision,regalia,creado';
   const [obras, exportes, propias] = await Promise.all([
@@ -85,10 +79,12 @@ async function deBazar(id) {
   const objetos = await porTandas([...propias, ...reventas].map((o) => o.objeto), (l) => sb(`objetos?select=id,nombre&id=in.(${l})`));
   const nombre = (o) => (objetos.find((x) => x.id === o) || {}).nombre || 'Objeto';
   const tipo = (o) => (String(o).startsWith('arte-') ? 'arte' : 'objetos');
-  return [
-    ...propias.map((o) => ({ tipo: tipo(o.objeto), nombre: nombre(o.objeto), reventa: tipo(o.objeto) === 'arte' && Boolean(o.venta), fecha: o.creado, precio: r4(o.precio), comision: r4(o.comision), reparto: r4(o.regalia), neto: r4(o.precio - o.comision - (o.regalia || 0)) })),
-    ...reventas.map((o) => ({ tipo: tipo(o.objeto), nombre: nombre(o.objeto), regalia: true, fecha: o.creado, precio: 0, comision: 0, neto: r4(o.regalia) })),
-  ];
+  const r = {};
+  const de = (o) => r[o.objeto] || (r[o.objeto] = { tipo: tipo(o.objeto), nombre: nombre(o.objeto), vendidos: 0, vendido: 0, comision: 0, alAutor: 0, regalias: 0, neto: 0, ultima: '' });
+  const sumar = (x, k, n) => { x[k] = r4(x[k] + Number(n || 0)); };
+  for (const o of propias) { const x = de(o); x.vendidos += 1; sumar(x, 'vendido', o.precio); sumar(x, 'comision', o.comision); sumar(x, 'alAutor', o.regalia); sumar(x, 'neto', o.precio - o.comision - (o.regalia || 0)); if (o.creado > x.ultima) x.ultima = o.creado; }
+  for (const o of reventas) { const x = de(o); sumar(x, 'regalias', o.regalia); sumar(x, 'neto', o.regalia); if (o.creado > x.ultima) x.ultima = o.creado; }
+  return Object.values(r).sort((a, b) => b.ultima.localeCompare(a.ultima)).map(({ ultima, ...x }) => x);
 }
 
 // Los juegos del catálogo: jugadores en 12 meses, Hype y vistas de sus partidas doradas. Las monedas gastadas no se guardan por juego.
@@ -100,12 +96,11 @@ async function deLaCasa() {
     .sort((a, b) => b.jugadores - a.jugadores || b.hype - a.hype || b.vistas - a.vistas);
 }
 
-export function sumar(ventas) {
+export function totalesDe(ventas) {
   const t = {};
   for (const v of ventas) for (const k of ['todas', v.tipo]) {
-    const x = t[k] || (t[k] = { ventas: 0, vendido: 0, comision: 0, reparto: 0, regalias: 0, neto: 0 });
-    if (v.regalia) x.regalias = r4(x.regalias + v.neto); else { x.ventas += 1; x.vendido = r4(x.vendido + v.precio); }
-    x.comision = r4(x.comision + v.comision); x.reparto = r4(x.reparto + (v.reparto || 0)); x.neto = r4(x.neto + v.neto);
+    const x = t[k] || (t[k] = { vendidos: 0, vendido: 0, comision: 0, alAutor: 0, regalias: 0, neto: 0 });
+    for (const c of Object.keys(x)) x[c] = r4(x[c] + v[c]);
   }
   return t;
 }
@@ -114,8 +109,7 @@ export async function rendimientos(req, res, u) {
   if (!u) return res.status(401).json({ error: 'Entra a tu cuenta.' });
   try {
     const { fundador } = await permisosDe(u);
-    const [libros, i, b, casa] = await Promise.all([deLibros(u.id), deIncubadora(u.id), deBazar(u.id), fundador ? deLaCasa() : null]);
-    const ventas = [...i.ventas, ...b].sort((x, y) => String(y.fecha).localeCompare(String(x.fecha)));
-    return res.status(200).json({ activo: true, juegos: i.juegos, casa, libros, ventas: ventas.slice(0, VENTAS_MAX), totales: sumar(ventas) });
+    const [libros, juegos, ventas, casa] = await Promise.all([deLibros(u.id), deIncubadora(u.id), deBazar(u.id), fundador ? deLaCasa() : null]);
+    return res.status(200).json({ activo: true, juegos, casa, libros, ventas, totales: totalesDe(ventas) });
   } catch { return res.status(200).json({ activo: false }); }
 }

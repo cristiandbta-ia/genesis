@@ -55,19 +55,17 @@ export function partesDeRendimiento(r) {
   return partes;
 }
 
-// ---------- Ventas: arte, objetos y participaciones. Los libros y los juegos van por título, arriba. ----------
-const TIPO = { arte: ['Arte y audio', 'Arte'], objetos: ['Objetos', 'Objeto'], participaciones: ['Participaciones', 'Participación'] };
+// ---------- Ventas: los coleccionables que vendiste, un renglón por objeto. Los libros y los juegos van por título, arriba. ----------
+const TIPO = { arte: ['Arte y audio', 'Arte'], objetos: ['Objetos', 'Objeto'] };
 const PASO = 10;
-const fecha = (f) => new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Mexico_City' });
 function filaVenta(v) {
-  const que = [v.regalia ? 'Regalía por reventa' : v.reventa ? 'Reventa de arte' : TIPO[v.tipo][1], v.pct ? `${cifra(v.pct)} %` : '', fecha(v.fecha)].filter(Boolean).join(' · ');
   const linea = (texto, n, clase = '') => el('span', { className: clase }, `${texto} `, plata(n));
-  return el('li', { className: 'venta-fila' }, el('div', {}, el('strong', { textContent: v.nombre }), el('span', { className: 'sub', textContent: que })),
-    el('div', { className: 'venta-cuenta' }, v.regalia ? null : linea('Precio', v.precio), v.comision ? linea('Comisión', v.comision) : null, v.reparto ? linea('Al autor', v.reparto) : null, linea('Te quedó', v.neto, 'venta-neto')));
+  return el('li', { className: 'venta-fila' }, el('div', {}, el('strong', { textContent: v.nombre }), el('span', { className: 'sub', textContent: v.vendidos ? `${cifra(v.vendidos)} ${uno(v.vendidos, 'vendido', 'vendidos')}` : 'Reventas' })),
+    el('div', { className: 'venta-cuenta' }, v.vendidos ? linea('Vendido', v.vendido) : null, v.comision ? linea('Comisión', v.comision) : null, v.alAutor ? linea('Al autor', v.alAutor) : null, v.regalias ? linea('Regalías', v.regalias) : null, linea('Te quedó', v.neto, 'venta-neto')));
 }
 export function tarjetaVentas(r) {
   const t = el('section', { className: 'tarjeta', id: 'creador-ventas' }, el('p', { className: 'etiqueta', textContent: 'VENTAS' }));
-  if (!r.ventas.length) { t.append(el('p', { className: 'sub', textContent: 'Aún no tienes ventas.' })); return t; }
+  if (!r.ventas.length) { t.append(el('p', { className: 'sub', textContent: 'Aún no vendes coleccionables.' })); return t; }
   const tipos = Object.keys(TIPO).filter((k) => r.totales[k]); let elegido = 'todas'; let cuantas = PASO;
   const chips = el('div', { className: 'chips', role: 'group', 'aria-label': 'Qué ventas ver' }); const cuerpo = el('div', { 'aria-live': 'polite' });
   const pintar = () => {
@@ -77,8 +75,8 @@ export function tarjetaVentas(r) {
       b.addEventListener('click', () => { elegido = k; cuantas = PASO; pintar(); chips.querySelector('.activo').focus(); }); chips.append(b);
     }
     const s = r.totales[elegido]; const l = r.ventas.filter((v) => elegido === 'todas' || v.tipo === elegido);
-    cuerpo.append(cuadros([[s.ventas, uno(s.ventas, 'venta', 'ventas')], [s.vendido, 'vendido', true], [s.comision, 'comisión', true],
-      ...(s.reparto ? [[s.reparto, 'a los autores', true]] : []), ...(s.regalias ? [[s.regalias, 'regalías', true]] : []), [s.neto, 'te quedó', true]]),
+    cuerpo.append(cuadros([[s.vendidos, uno(s.vendidos, 'coleccionable vendido', 'coleccionables vendidos')], [s.vendido, 'vendido', true], [s.comision, 'comisión', true],
+      ...(s.alAutor ? [[s.alAutor, 'a los autores', true]] : []), ...(s.regalias ? [[s.regalias, 'regalías', true]] : []), [s.neto, 'te quedó', true]]),
     el('ul', { className: 'rinde-lista' }, ...l.slice(0, cuantas).map(filaVenta)));
     if (l.length > cuantas) cuerpo.append(boton('Ver más', () => { cuantas += PASO; pintar(); }));
   };
