@@ -752,12 +752,12 @@ a.nombre-baz:focus-visible{outline:none}
 .corazon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linejoin:round}
 .dado>.corazon,.likes>.corazon{fill:var(--p-1);stroke:var(--p-1)}
 .like:active{transform:scale(.94)}.like:disabled{opacity:1;cursor:default}
-.like-boton{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}.likes{display:inline-flex;align-items:center;gap:4px}
+.proximo-botones .like-boton{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding-inline:8px;white-space:nowrap}.likes{display:inline-flex;align-items:center;gap:4px}
 .maquinas .con-like:last-child:nth-child(odd){grid-column:1/-1}
 .con-like:last-child:nth-child(odd)>.maquina{flex-direction:row}
 .con-like:last-child:nth-child(odd) .marco{flex:0 0 46%}
 .con-like:last-child:nth-child(odd) .maquina-texto{justify-content:center;padding:12px 14px}
-.con-like:last-child:nth-child(odd)>.like{right:calc(54% + 7px)}
+.con-like:last-child:nth-child(odd)>.like{right:calc(54% + 7px);top:auto;bottom:9px}
 .proximo .lema .cifras-juego{display:flex;margin-top:6px}
 #salon-cifras:empty{display:none}
 /* Wishlist: privada, en tu Perfil */
