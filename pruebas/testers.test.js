@@ -53,4 +53,5 @@ const fila = p.querySelector('.cuenta-fila'); assert.ok(fila.querySelector('.cue
 const nf = p.querySelector('form'); nf.elements.grupo.value = 'Dos'; nf.elements.apodos.value = 'Leo\nMar'; nf.dispatchEvent(new w.Event('submit', { cancelable: true })); await espera(); const cr = llamo.find((x) => x.accion === 'tester-crear'); assert.deepEqual([cr.grupo, cr.apodos, cr.monedas, cr.doradas, cr.xp], ['Dos', 'Leo\nMar', '150', '1', '0']); assert.equal(llamo.at(-1).grupo, 'Dos', 'al crear abre ese grupo');
 dato = { activo: true, pendiente: true }; const p2 = E.panelTesters(async () => dato); await espera(); assert.match(p2.textContent, /Falta crear las tablas/); assert.ok(!p2.querySelector('form'));
 assert.match(E.reporte([]).textContent, /Nadie ha canjeado/);
+assert.equal((await import('../comun/testers.js')).nombreDe('mercado-pieza'), 'Bazar › Producto');
 console.log('Testers: cuentas del reporte, rastro, aviso, canje, salir y panel de Equipo, bien.'); process.exit(0);

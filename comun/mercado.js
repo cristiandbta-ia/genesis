@@ -1,13 +1,13 @@
 // Mercado (Biblioteca, Tienda, Bazar, Juegos), tus libros en Perfil y el espacio de Creadores.
-import { pintarVenderArte, pintarArteBazar, panelArteRevision } from './arte-venta.js';
+import { pintarVenderArte, panelArteRevision } from './arte-venta.js';
+import { pintarBazar, pintarPieza, volverAlBazar } from './bazar.js';
 import { cuenta } from './genesis.js';
 import { avisarProgreso, aviso } from './avisos.js';
 import { refrescarBarra } from './barra.js';
 import { abrir as abrirLibro, prepararPantalla } from './lector.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
-import { calabazaSVG } from '../multi/querencia/calabaza-svg.js';
-import { ROLES, PERSONAJES, rarezaActual } from './progreso.js';
+import { ROLES, PERSONAJES } from './progreso.js';
 import { pintarTiendaMonedas } from './tienda.js';
 import { panelTesters } from './testers-equipo.js';
 import { promedio, calificador, preguntarAlTerminar } from './estrellas.js';
@@ -35,158 +35,18 @@ const portada = (titulo) => {
 // ---------- Mercado ----------
 const PARTES = [['biblioteca', 'Biblioteca'], ['tienda', 'Tienda'], ['bazar', 'Bazar'], ['juegos', 'Juegos']];
 let parte = 'biblioteca';
-export function abrirMercado(chips, p = parte) {
+export { pintarBazar };
+// Con una pieza se abre la página de ese producto del Bazar (#mercado-pieza-55) en lugar de las partes del Mercado.
+export function abrirMercado(chips, p = parte, pieza = null) {
   parte = p;
+  $('mercado').classList.toggle('en-ficha', Boolean(pieza));
+  $('m-pieza').classList.toggle('oculto', !pieza);
+  if (pieza) { for (const [x] of PARTES) $(`m-${x}`).classList.add('oculto'); pintarPieza(pieza); return; }
   chips($('mercado-subs'), PARTES, p, (v) => abrirMercado(chips, v));
   for (const [x] of PARTES) $(`m-${x}`).classList.toggle('oculto', x !== p);
   if (p === 'biblioteca') pintarBiblioteca();
-  if (p === 'bazar') pintarBazar();
+  if (p === 'bazar' && !volverAlBazar()) pintarBazar();
   if (p === 'tienda') pintarTiendaMonedas();
-}
-
-// ---------- Bazar ----------
-// Objetos de los juegos que venden y compran los jugadores, solo en plata. Filtros por juego y rareza.
-const RAREZA = { comun: ['Común', 'var(--suave)'], 'poco-comun': ['Poco común', 'var(--acento)'], rara: ['Rara', '#2EE6E6'], epica: ['Épica', '#FF3DCB'], legendaria: ['Legendaria', '#FF8A1F'], mitica: ['Mítica', '#C77DFF'], magnifica: ['Magnífica', '#FFD84A'] };
-const MONEDA = { comun: ['Plata', 'plata'], dorada: ['Doradas', 'moneda dorada'], diamante: ['Diamantes', 'diamante'] };
-const filtrosBazar = { juego: '', rareza: '', orden: 'recientes' };
-const nombreJuego = (id) => ([...JUEGOS, ...MULTI].find((j) => j.id === id) || { nombre: { otro: 'Otro', arte: 'Arte (Pegaso)', audio: 'Audio (Nigromante)' }[id] || id }).nombre;
-function icoMoneda(m) {
-  if (m === 'diamante') return el('span', { className: 'ico-diamante', 'aria-hidden': 'true', textContent: '💎' });
-  return el('span', { className: m === 'dorada' ? 'ico-moneda dorada-mini' : 'ico-moneda', 'aria-hidden': 'true' });
-}
-const cifra = (n) => Number(n).toLocaleString('es-MX', { maximumFractionDigits: 2 });
-const precioDe = (n, m) => el('span', { className: 'precio-baz', title: `${cifra(n)} ${(MONEDA[m] || MONEDA.comun)[1]}` }, icoMoneda(m), ` ${cifra(n)}`);
-// Coleccionable: número de ejemplar, código y autor; «Historial» muestra dueños y precios de la pieza.
-function datosColeccionable(x, pieza) {
-  if (!x) return null;
-  const chip = (t, clase = '') => el('span', { className: `chip-baz${clase}`, textContent: t });
-  const caja = el('div', { className: 'coleccionable' },
-    el('div', { className: 'chips-baz' },
-      chip('Coleccionable', ' col'),
-      chip(x.copias == null ? `Nº ${x.ejemplar || '?'}` : x.ejemplar ? `${x.ejemplar}/${x.copias}` : `de ${x.copias}`, ' num'),
-      x.altura ? chip(`${x.altura} cm`) : null,
-      x.codigo ? chip(x.codigo, ' codigo') : null),
-    el('p', { className: 'sub' }, x.tipo === 'calabaza' ? 'Cultivada por ' : 'De ', el('a', { href: `/jugador/?u=${x.autor}`, textContent: x.autorNombre })));
-  const hist = el('div', { className: 'coleccionable-historial', hidden: true });
-  const b = el('button', { type: 'button', className: 'enlace-baz', textContent: 'Historial' });
-  b.addEventListener('click', async () => {
-    if (!hist.hidden) { hist.hidden = true; return; }
-    hist.hidden = false; hist.textContent = 'Un momento…';
-    try {
-      const d = await api(`/api/biblioteca?bazar=pieza&id=${pieza}`); hist.textContent = '';
-      const fechaH = (f) => new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
-      if (d.origen) hist.append(el('p', { className: 'sub' }, `${fechaH(d.origen.fecha)} · Cultivada${d.origen.granja ? ` en «${d.origen.granja}»` : ''} por `, el('a', { href: `/jugador/?u=${d.origen.granjero}`, textContent: d.origen.granjeroNombre }), `, ${d.origen.lugar}º lugar del concurso #${d.origen.concurso}, y llevada de Querencia a Génesis por ${Number(d.origen.oro || 0).toLocaleString('es-MX')} de oro`));
-      if (!d.historial.length) hist.append(el('p', { className: 'sub', textContent: 'Aún no cambia de dueño.' }));
-      for (const h of d.historial) hist.append(el('p', { className: 'sub' }, `${new Date(h.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })} · ${h.tipo === 'primera' ? 'Primera venta' : h.tipo === 'venta' ? 'Venta' : 'Reventa'}: `, el('a', { href: `/jugador/?u=${h.vendedor}`, textContent: h.vendedorNombre }), ' → ', el('a', { href: `/jugador/?u=${h.comprador}`, textContent: h.compradorNombre }), ' · ', precioDe(h.precio, h.moneda), h.regalia ? ` · ${cifra(h.regalia)} al autor` : ''));
-      hist.append(el('p', { className: 'sub' }, 'Hoy es de ', el('a', { href: `/jugador/?u=${d.pieza.dueno}`, textContent: d.pieza.duenoNombre }), '.'));
-    } catch (err) { hist.textContent = err.message; }
-  });
-  caja.append(b, hist);
-  return caja;
-}
-const etiquetaRareza = (r) => { const [t, c] = RAREZA[rarezaActual(r)] || RAREZA.comun; const s = el('span', { className: 'rareza', textContent: t }); s.style.setProperty('--color', c); return s; };
-
-// Tarjeta de un objeto del Bazar: su imagen a la izquierda (la calabaza con su medalla, o el ícono de su rareza),
-// nombre, rareza y descripción a la derecha, y abajo el precio con su botón.
-const CAJA = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18 24 10l16 8v18l-16 8-16-8Z" fill="currentColor" opacity=".18"/><path d="M8 18 24 26l16-8M24 26v18M8 18 24 10l16 8v18l-16 8-16-8Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>';
-function tarjetaObjeto({ objeto, coleccionable: col, pieza, linea }, pie) {
-  const [, color] = RAREZA[rarezaActual(objeto.rareza)] || RAREZA.comun;
-  const img = el('div', { className: 'img-baz' }); img.style.setProperty('--color', color);
-  img.innerHTML = col && col.tipo === 'calabaza' ? calabazaSVG({ lugar: col.lugar, clase: col.clase }, 96) : CAJA;
-  const desc = (col && col.descripcion) || objeto.descripcion;
-  const t = el('article', { className: 'objeto-baz' }, img,
-    el('div', { className: 'info-baz' },
-      el('div', { className: 'titulo-baz' }, el('strong', { textContent: objeto.nombre }), etiquetaRareza(objeto.rareza)),
-      linea, desc ? el('p', { className: 'desc-baz', textContent: desc }) : null, datosColeccionable(col, pieza)));
-  t.style.setProperty('--color', color);
-  if (pie) t.append(el('div', { className: 'pie-baz' }, ...pie));
-  return t;
-}
-
-export async function pintarBazar() {
-  const c = $('bazar-cuerpo'); if (!c) return;
-  pintarArteBazar();
-  let d; try { d = await api('/api/biblioteca?bazar=1'); } catch (_) { d = null; }
-  c.textContent = '';
-  if (!d || !d.activo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'El Bazar no está disponible ahora.' }))); return; }
-  if (d.nino) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BAZAR' }), el('p', { textContent: 'El Bazar es para cuentas de adulto.' }))); return; }
-  // Filtros.
-  const juegos = [...new Set([...d.ventas.map((v) => v.objeto.juego), ...d.bolsaDeObjetos.map((x) => x.objeto.juego)])];
-  const opcionesJuego = [['', 'Todos los juegos'], ...[...JUEGOS, ...MULTI].map((j) => [j.id, j.nombre]), ...juegos.filter((j) => ![...JUEGOS, ...MULTI].some((x) => x.id === j)).map((j) => [j, nombreJuego(j)])];
-  const select = (clave, opciones, etiqueta) => {
-    const s = el('select', { id: `bazar-${clave}` });
-    for (const [v, t] of opciones) s.append(el('option', { value: v, textContent: t, selected: v === filtrosBazar[clave] }));
-    s.addEventListener('change', () => { filtrosBazar[clave] = s.value; pintarBazar(); });
-    return el('label', {}, etiqueta, s);
-  };
-  const filtros = el('div', { className: 'filtros filtros-cuentas' },
-    select('juego', opcionesJuego, 'Juego'), select('rareza', [['', 'Todas'], ...Object.entries(RAREZA).map(([k, [t]]) => [k, t])], 'Rareza'),
-    select('orden', [['recientes', 'Más nuevos'], ['barato', 'Precio menor'], ['caro', 'Precio mayor'], ['rareza', 'Más raros']], 'Ordenar'));
-  const pasa = (o) => (!filtrosBazar.juego || o.juego === filtrosBazar.juego) && (!filtrosBazar.rareza || o.rareza === filtrosBazar.rareza);
-  const orden = Object.keys(RAREZA);
-  let ventas = d.ventas.filter((v) => pasa(v.objeto));
-  if (filtrosBazar.orden === 'barato') ventas.sort((a, b) => a.precio - b.precio); else if (filtrosBazar.orden === 'caro') ventas.sort((a, b) => b.precio - a.precio);
-  else if (filtrosBazar.orden === 'rareza') ventas.sort((a, b) => orden.indexOf(b.objeto.rareza) - orden.indexOf(a.objeto.rareza));
-  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BAZAR' }), el('p', { className: 'sub', textContent: `Compra y vende objetos y coleccionables en plata. Comisión por venta: ${Math.round(d.comision * 100)} %. En reventas, el autor recibe ${Math.round((d.regalia || 0.05) * 100)} %.` }), filtros);
-  if (d.saldos) t.append(el('p', { className: 'saldos-baz' }, 'Tienes: ', precioDe(d.saldos.comun, 'comun')));
-  const aviso = el('p', { className: 'sub', role: 'status' });
-  if (!ventas.length) t.append(el('p', { className: 'sub', textContent: d.ventas.length ? 'Nada coincide con estos filtros.' : 'Aún no hay objetos a la venta.' }));
-  const lista = el('div', { className: 'lista-baz' });
-  for (const v of ventas) {
-    const boton = v.mia ? botonBazar('Quitar de la venta', { accion: 'bazar-quitar', venta: v.id }, aviso) : d.cuenta ? botonBazar('Comprar', { accion: 'bazar-comprar', venta: v.id }, aviso, 'boton') : null;
-    lista.append(tarjetaObjeto({ objeto: v.objeto, coleccionable: v.coleccionable, pieza: v.pieza,
-      linea: el('p', { className: 'sub', textContent: `${nombreJuego(v.objeto.juego)} · ${v.mia ? 'tu venta' : 'vende '}` }, v.mia ? '' : el('a', { href: `/jugador/?u=${v.vendedorId}`, textContent: v.vendedor })) },
-    [el('div', { className: 'precio-grande-baz' }, el('span', { className: 'sub', textContent: 'Precio' }), precioDe(v.precio, v.moneda)), boton]));
-  }
-  if (!d.cuenta) t.append(el('a', { className: 'boton secundario', href: '#perfil', textContent: 'Entra para comprar y vender' }));
-  t.append(lista, aviso); c.append(t);
-  if ((d.ofertas || []).length) c.append(tarjetaMonedas(d));
-  // Tu bolsa de objetos: lo que tienes y lo que puedes poner a la venta.
-  if (d.cuenta) {
-    const tb = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'TU BOLSA DE OBJETOS' }));
-    const mios = d.bolsaDeObjetos.filter((x) => pasa(x.objeto));
-    if (!mios.length) tb.append(el('p', { className: 'sub', textContent: d.bolsaDeObjetos.length ? 'Nada coincide con estos filtros.' : 'Aún no tienes objetos. Consíguelos jugando o aquí en el Bazar.' }));
-    const av = el('p', { className: 'sub', role: 'status' });
-    for (const x of mios) {
-      const linea = el('p', { className: 'sub', textContent: nombreJuego(x.objeto.juego) });
-      let fila;
-      if (x.venta) fila = tarjetaObjeto({ objeto: x.objeto, coleccionable: x.coleccionable, pieza: x.id, linea }, [el('span', { className: 'estado-baz', textContent: 'En venta' }), botonBazar('Quitar de la venta', { accion: 'bazar-quitar', venta: x.venta }, av)]);
-      else {
-        fila = tarjetaObjeto({ objeto: x.objeto, coleccionable: x.coleccionable, pieza: x.id, linea });
-        const precio = el('input', { type: 'number', min: 0.00000001, step: 'any', placeholder: 'Precio', 'aria-label': `Precio en plata de ${x.objeto.nombre}` });
-        const vender = el('button', { type: 'button', className: 'boton secundario', textContent: 'Vender' });
-        vender.addEventListener('click', () => accionBazar({ accion: 'bazar-vender', objeto: x.id, precio: Number(precio.value) }, av, vender));
-        fila.append(el('div', { className: 'pie-baz vender-baz' }, icoMoneda('comun'), precio, vender));
-      }
-      tb.append(fila);
-    }
-    tb.append(av); c.append(tb);
-  }
-  // Bolsa interna de Génesis: solo la ven los fundadores (el servidor no la manda a nadie más).
-  if (!d.bolsaInterna) return;
-  const bi = d.bolsaInterna;
-  c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'BOLSA DE GÉNESIS · SOLO FUNDADORES' }),
-    el('p', { className: 'saldos-baz' }, ...Object.keys(MONEDA).flatMap((m, i) => [i ? ' · ' : '', precioDe(bi[m] || 0, m)])),
-    el('p', { className: 'sub', textContent: 'Crece con el 2 % de cada venta del Bazar, la plata que se gasta en las máquinas de Génesis y el 5 % de cada libro.' })));
-}
-// La venta de monedas ya no existe: si quedó una oferta tuya de antes, aquí la quitas y recuperas lo apartado.
-function tarjetaMonedas(d) {
-  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'TUS OFERTAS DE MONEDAS' }),
-    el('p', { className: 'sub', textContent: 'El Bazar ahora es solo en plata. Quítalas para recuperar tus monedas.' }));
-  const aviso = el('p', { className: 'sub', role: 'status' });
-  for (const o of d.ofertas) t.append(el('div', { className: 'objeto-baz moneda-baz' }, el('strong', {}, precioDe(o.cantidad, o.moneda)), botonBazar('Quitar', { accion: 'bazar-monedas-quitar', oferta: o.id }, aviso)));
-  t.append(aviso);
-  return t;
-}
-function botonBazar(texto, cuerpo, aviso, clase = 'boton secundario') {
-  const b = el('button', { type: 'button', className: clase, textContent: texto });
-  b.addEventListener('click', () => accionBazar(cuerpo, aviso, b));
-  return b;
-}
-async function accionBazar(cuerpo, aviso, boton) {
-  boton.disabled = true; aviso.textContent = 'Un momento…';
-  try { await api('/api/biblioteca', cuerpo); aviso.textContent = ''; refrescarBarra(); pintarBazar(); }
-  catch (err) { aviso.textContent = err.message; boton.disabled = false; }
 }
 
 // Guarda tu calificación y actualiza el promedio que está a la vista.
