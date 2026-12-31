@@ -6,6 +6,7 @@
 //   POST { accion: 'revisar', id, decision, precio, nota } → solo el equipo: aprobar o rechazar
 // Solo se piden datos públicos de creador: nada de nombre legal, dirección, identificación ni datos bancarios.
 import { hayBaseDeDatos, sb, usuarioDe, enlaceSubida, enlaceLectura } from './_lib/supabase.js';
+import { calificacionesSiHay } from './_lib/estrellas.js';
 import { ahoraMexico, cambiarProgresoDe } from './_lib/progreso.js';
 import { sumarMonedas } from './_lib/monedas.js';
 import { permisosDe, TITULOS, subirElite } from './_lib/permisos.js';
@@ -13,6 +14,8 @@ import { otorgar, PUBLICAR, registrarPremioTemporada, premioDeTemporada, JUEGOS_
 import { unaPorCuenta } from './tabla.js';
 import { filtroJuego } from './_lib/supabase.js';
 import { arte } from './_lib/arte.js';
+import { testers } from './_lib/testers.js';
+import { cartas, cartasNuevas, limpiarCartas } from './_lib/cartas.js';
 
 const TIPOS = ['libros', 'juegos', 'arte'];
 const EDADES = ['Todo público', '6 a 8 años', '9 a 12 años', '13 años o más'];
@@ -66,16 +69,22 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (!hayBaseDeDatos()) return res.status(200).json({ activo: false });
   // Cierre programado vencido: lo corre el cron diario de Vercel y también cualquier visita al panel.
-  if (req.method === 'GET' && req.query && req.query.cron === 'temporadas') return res.status(200).json({ activo: true, cerradas: await cerrarVencidas() });
+  if (req.method === 'GET' && req.query && req.query.cron === 'temporadas') return res.status(200).json({ activo: true, cerradas: await cerrarVencidas(), cartas: await limpiarCartas() });
   const u = await usuarioDe(req);
   // Arte y audio a la venta (Pegaso y Nigromante): GET ?arte=… y POST { accion: 'arte-…' }. La muestra de audio se oye sin cuenta.
   if ((req.method === 'GET' && req.query && req.query.arte) || (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('arte-'))) return arte(req, res, u);
+  // Buzón de cartas: escribir (con cuenta) y la bandeja del equipo.
+  if ((req.method === 'GET' && req.query && req.query.carta) || (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('carta-'))) return cartas(req, res, u);
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
+  // Testers: códigos y reporte de su semana. Solo fundadores.
+  if (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('tester-')) return testers(req, res, u);
   try {
     const [creador] = await sb(`creadores?select=nombre,tipos,descripcion,pais,portafolio,regalias,fama,diamantes,creado&usuario_id=eq.${u.id}`);
     if (req.method === 'GET') {
       const obras = creador ? await sb(`postulaciones?select=id,tipo,titulo,estado,nota,precio_sugerido,creado&creador_id=eq.${u.id}&order=creado.desc&limit=50`) : [];
-      const libros = creador ? await sb(`libros?select=id,titulo,precio,lectores,postulacion_id&autor_id=eq.${u.id}`) : [];
+      const misLibros = creador ? await sb(`libros?select=id,titulo,precio,lectores,postulacion_id&autor_id=eq.${u.id}`) : [];
+      const estrellas = misLibros.length ? (await calificacionesSiHay()).libros : {};
+      const libros = misLibros.map((l) => ({ ...l, promedio: (estrellas[l.id] || {}).promedio || 0, calificaciones: (estrellas[l.id] || {}).total || 0 }));
       const permisos = await permisosDe(u); const equipo = permisos.admin;
       let porRevisar = [];
       if (equipo) {
@@ -94,8 +103,8 @@ export default async function handler(req, res) {
       }
       if (permisos.fundador) await cerrarVencidas();
       const temporada = permisos.fundador ? (await sb('temporadas?select=id,nombre,inicio,cierre_pedido,cierre_oficial,cierre_corte,cierre_nombre&cerrada=eq.false&order=id.desc&limit=1'))[0] || null : null;
-      const codigos = equipo ? await sb('codigos?select=codigo,tipo,descripcion,monedas,xp,doradas,diamantes,usos_max,usos,vence,activo&order=creado.desc&limit=50') : [];
-      return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, permisos, porRevisar, arteRevision, codigos, temporada });
+      const codigos = equipo ? await sb('codigos?select=codigo,tipo,descripcion,monedas,xp,doradas,diamantes,usos_max,usos,vence,activo&tipo=neq.tester&order=creado.desc&limit=50') : [];
+      return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, permisos, porRevisar, arteRevision, codigos, temporada, cartas: equipo ? await cartasNuevas() : 0 });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     const b = req.body || {};
@@ -130,7 +139,7 @@ export default async function handler(req, res) {
       const todos = perfiles.map((x) => {
         const p = prog.find((y) => y.usuario_id === x.id); const s = p ? p.estado || {} : {}; const m = mon.find((y) => y.usuario_id === x.id) || {};
         const t = tit.find((y) => y.usuario_id === x.id) || {};
-        const premiosSemana = sem.filter((y) => y.usuario_id === x.id); const premiosTemp = temp.filter((y) => y.usuario_id === x.id); const canjes = can.filter((y) => y.usuario_id === x.id);
+        const premiosSemana = sem.filter((y) => y.usuario_id === x.id && y.xp > 0); const premiosTemp = temp.filter((y) => y.usuario_id === x.id); const canjes = can.filter((y) => y.usuario_id === x.id);
         const alertas = [];
         if (canjes.length >= 10) alertas.push(`${canjes.length} códigos canjeados`);
         if ((s.partidas || 0) < 5 && (p ? p.xp : 0) > 3000) alertas.push('mucha XP con pocas partidas');
@@ -201,11 +210,11 @@ export default async function handler(req, res) {
     }
     // Códigos promocionales: solo el equipo los crea o los pausa.
     if (b.accion === 'codigo-crear' || b.accion === 'codigo-activo') {
-      if (!(await esEquipo(u))) return res.status(403).json({ error: 'Solo el equipo de Génesis maneja los códigos.' });
+      const yo = await permisosDe(u); if (!yo.admin) return res.status(403).json({ error: 'Solo el equipo de Génesis maneja los códigos.' });
       const codigo = String(b.codigo || '').toUpperCase().replace(/\s+/g, '');
       if (!/^[A-Z0-9-]{4,24}$/.test(codigo)) return res.status(400).json({ error: 'El código va de 4 a 24 letras, números o guiones.' });
       if (b.accion === 'codigo-activo') {
-        await sb(`codigos?codigo=eq.${encodeURIComponent(codigo)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ activo: Boolean(b.activo) }) });
+        await sb(`codigos?codigo=eq.${encodeURIComponent(codigo)}${yo.fundador ? '' : '&tipo=neq.tester'}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ activo: Boolean(b.activo) }) });
         return res.status(200).json({ activo: true, ok: true });
       }
       const tipo = ['bienvenida', 'editorial', 'comunidad', 'premio'].includes(b.tipo) ? b.tipo : null;

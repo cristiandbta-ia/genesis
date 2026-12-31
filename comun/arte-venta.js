@@ -14,9 +14,9 @@ async function api(ruta, cuerpo) {
   if (!r.ok || j.error) throw new Error(j.error || 'No se pudo. Inténtalo de nuevo.');
   return j;
 }
-const MONEDAS = [['comun', 'Plata'], ['dorada', 'Monedas doradas'], ['diamante', 'Diamantes'], ['bq', 'BitQuest (BQ)']];
-const nombreMoneda = (m) => ({ comun: 'de plata', dorada: 'doradas', diamante: 'diamantes', bq: 'BQ' }[m] || m);
-// Plata y dorada se ven como ícono y número; diamantes y BQ siguen con su nombre.
+// Se vende solo en plata. Los otros nombres quedan para leer obras de antes.
+const nombreMoneda = (m) => ({ comun: 'de plata', dorada: 'doradas', diamante: 'diamantes' }[m] || m);
+// Plata y dorada se ven como ícono y número; los diamantes, con su nombre.
 const precioVisible = (n, m) => (m === 'comun' || m === 'dorada'
   ? el('span', { className: 'cifra-moneda' }, el('span', { className: m === 'dorada' ? 'ico-moneda dorada-mini' : 'ico-moneda', 'aria-hidden': 'true' }), el('b', { textContent: String(n) }), el('span', { className: 'solo-lector', textContent: ` ${nombreMoneda(m)}` }))
   : `${n} ${nombreMoneda(m)}`);
@@ -49,7 +49,7 @@ export async function pintarVenderArte(idCaja = 'arte-vender') {
     el('p', { className: 'sub', textContent: 'Vende copias numeradas de tus imágenes y audios. Ganas 5 % de cada reventa.' }));
   c.append(t);
   if (d.nivel < d.nivelMinimo) { t.append(el('p', { textContent: `Se abre en el nivel ${d.nivelMinimo}. Vas en el nivel ${d.nivel}.` })); }
-  else t.append(formularioArte(d.limites, idCaja, d.monedas));
+  else t.append(formularioArte(d.limites, idCaja));
   if (d.obras.length) {
     const lista = el('div', { className: 'arte-lista' });
     for (const o of d.obras) {
@@ -64,20 +64,19 @@ export async function pintarVenderArte(idCaja = 'arte-vender') {
   }
 }
 
-function formularioArte(limites, idCaja, permitidas) {
+function formularioArte(limites, idCaja) {
   const tipo = el('select', {}, el('option', { value: 'imagen', textContent: 'Imagen (JPG, hasta 5 MB)' }), el('option', { value: 'audio', textContent: 'Audio (MP3, hasta 10 MB y 5 min)' }));
   const archivo = el('input', { type: 'file', accept: '.jpg,.jpeg,image/jpeg' });
   const nombre = el('input', { maxLength: 40, required: true, placeholder: 'Nombre de la obra' });
   const desc = el('textarea', { maxLength: 300, rows: 2, placeholder: 'Descripción (opcional)' });
   const copias = el('input', { type: 'number', min: 1, max: 1000, value: 10, required: true });
-  const moneda = el('select', {}, ...MONEDAS.filter(([v]) => !permitidas || permitidas.includes(v)).map(([v, t]) => el('option', { value: v, textContent: t })));
   const precio = el('input', { type: 'number', min: 0.0001, step: 'any', value: 5, required: true });
   const av = el('p', { className: 'sub', role: 'status' });
   tipo.addEventListener('change', () => { archivo.accept = tipo.value === 'imagen' ? '.jpg,.jpeg,image/jpeg' : '.mp3,audio/mpeg'; archivo.value = ''; });
   const medir = (f) => new Promise((ok) => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { ok(Math.round(a.duration)); URL.revokeObjectURL(a.src); }; a.onerror = () => ok(0); a.src = URL.createObjectURL(f); });
   const f = el('form', { className: 'formulario' },
     el('label', {}, '¿Qué vendes?', tipo), el('label', {}, 'Archivo', archivo), el('label', {}, 'Nombre', nombre), el('label', {}, 'Descripción', desc),
-    el('label', {}, 'Cuántas copias (1 = pieza única)', copias), el('label', {}, 'Moneda', moneda), el('label', {}, 'Precio por copia', precio),
+    el('label', {}, 'Cuántas copias (1 = pieza única)', copias), el('label', {}, 'Precio por copia, en plata', precio),
     el('p', { className: 'sub', textContent: 'Sube solo obras tuyas. El equipo las revisa antes de venderlas.' }),
     el('button', { type: 'submit', className: 'boton', textContent: 'Enviar a revisión' }), av);
   f.addEventListener('submit', async (ev) => {
@@ -92,7 +91,7 @@ function formularioArte(limites, idCaja, permitidas) {
     const boton = f.querySelector('button[type=submit]'); boton.disabled = true;
     try {
       av.textContent = 'Preparando…';
-      const r = await api('/api/creadores', { accion: 'arte-subir', tipo: tipo.value, nombre: nombre.value, descripcion: desc.value, copias: Number(copias.value), moneda: moneda.value, precio: Number(precio.value), bytes: a.size, duracion: dur, mime });
+      const r = await api('/api/creadores', { accion: 'arte-subir', tipo: tipo.value, nombre: nombre.value, descripcion: desc.value, copias: Number(copias.value), precio: Number(precio.value), bytes: a.size, duracion: dur, mime });
       av.textContent = 'Subiendo el archivo…';
       const s = await fetch(r.subida, { method: 'PUT', headers: { 'Content-Type': mime, 'x-upsert': 'true' }, body: a });
       if (!s.ok) throw new Error('No se pudo subir el archivo. Inténtalo de nuevo.');

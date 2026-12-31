@@ -5,21 +5,22 @@
 //   GET  ?arte=1                    → obras a la venta (con imagen o muestra)
 //   GET  ?arte=mias                 → tus obras y cuántas vendiste
 //   GET  ?arte=muestra&id=          → los primeros 30 segundos del audio (sin el archivo completo)
+//   GET  ?arte=mini&id=             → miniatura cuadrada de una imagen, para la repisa de quien la compró
 //   GET  ?arte=archivo&id=          → el archivo completo, solo si tienes una copia o eres su autor
-//   POST { accion: 'arte-subir', tipo, nombre, descripcion, copias, moneda, precio, bytes, duracion } → enlace para subir
+//   POST { accion: 'arte-subir', tipo, nombre, descripcion, copias, precio, bytes, duracion } → enlace para subir (se vende solo en plata)
 //   POST { accion: 'arte-listo', id } → el archivo subió: se revisa que sea JPG o MP3 y pasa a revisión del equipo
 //   POST { accion: 'arte-comprar', id } → compras una copia al autor
 //   POST { accion: 'arte-retirar', id } → el autor deja de venderla (las copias vendidas siguen en sus bolsas)
 //   POST { accion: 'arte-revisar', id, decision, nota } → solo el equipo
 import { sb, enlaceSubida, enlaceLectura } from './supabase.js';
 import { permisosDe } from './permisos.js';
-import { monedasPara } from './bazar.js';
+import { miniatura } from './miniatura.js';
+import { MONEDAS_BAZAR, SOLO_PLATA } from './bazar.js';
 import { cambiarProgresoDe, ahoraMexico } from './progreso.js';
 import { nivelDe, registrarObraEnVenta, registrarVentaArte, registrarCompraBazar } from '../../comun/progreso.js';
 
 export const NIVEL_ARTE = 16;
 export const LIMITES = { imagen: { mime: 'image/jpeg', ext: 'jpg', bytes: 5 * 1024 * 1024 }, audio: { mime: 'audio/mpeg', ext: 'mp3', bytes: 10 * 1024 * 1024, segundos: 300 } };
-const MONEDAS = ['comun', 'dorada', 'diamante', 'bq'];
 const MUESTRA = 30;
 const limpio = (x, max) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, max);
 const err = (res, estado, error) => res.status(estado).json({ error });
@@ -50,6 +51,22 @@ async function primerosBytes(ruta, hasta) {
 const esJpg = (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 const esMp3 = (b) => b.length > 3 && ((b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0));
 
+// Las imágenes que compraste, para tu repisa (los audios no van ahí): id «inv-<pieza>», como las calabazas. Al venderla deja de ser tuya y sale sola.
+// Las cuentas de niño no compran obras, así que tampoco las muestran.
+export async function obrasDe(uid) {
+  try {
+    const filas = await sb(`inventario?select=id,objeto,ejemplar&dueno=eq.${uid}&objeto=like.arte-*&order=obtenido.desc&limit=100`);
+    if (!filas.length) return [];
+    const [yo] = await sb(`perfiles?select=tipo&id=eq.${uid}`); if (!yo || yo.tipo === 'nino') return [];
+    const obras = await sb(`arte_obras?select=id,objeto,nombre,tipo,copias,autor&tipo=eq.imagen&objeto=in.(${[...new Set(filas.map((x) => x.objeto))].join(',')})`);
+    const n = await nombres([...new Set(obras.map((o) => o.autor))]);
+    return filas.flatMap((x) => {
+      const o = obras.find((y) => y.objeto === x.objeto); if (!o) return [];
+      return [{ id: `inv-${x.id}`, nombre: o.nombre, icono: '', dibujo: { tipo: 'arte', obra: o.id }, descripcion: `${o.nombre}, de ${n[o.autor] || 'Jugador'}${x.ejemplar ? ` · ${x.ejemplar} de ${o.copias}` : ''}` }];
+    });
+  } catch (_) { return []; }
+}
+
 export async function arte(req, res, u) {
   const q = req.query || {};
   try {
@@ -67,6 +84,14 @@ export async function arte(req, res, u) {
       res.setHeader('Content-Disposition', 'inline'); res.setHeader('X-Content-Type-Options', 'nosniff');
       return res.status(200).send(datos);
     }
+    if (req.method === 'GET' && q.arte === 'mini') {
+      const id = Number(q.id); const [o] = Number.isInteger(id) ? await sb(`arte_obras?select=tipo,archivo,estado&id=eq.${id}`) : [];
+      if (!o || o.tipo !== 'imagen' || !o.archivo || !['aprobada', 'retirada'].includes(o.estado)) return err(res, 404, 'Imagen desconocida.');
+      const r = await fetch(await enlaceLectura('obras', o.archivo, 120)); const mini = r.ok ? miniatura(Buffer.from(await r.arrayBuffer())) : null;
+      if (!mini) return err(res, 404, 'Imagen desconocida.');
+      res.setHeader('Content-Type', 'image/png'); res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400'); res.setHeader('X-Content-Type-Options', 'nosniff');
+      return res.status(200).send(mini);
+    }
     if (req.method === 'GET' && q.arte === 'archivo') {
       if (!u) return err(res, 401, 'Entra a tu cuenta.');
       const id = Number(q.id); const [o] = Number.isInteger(id) ? await sb(`arte_obras?select=id,autor,objeto,archivo&id=eq.${id}`) : [];
@@ -82,10 +107,9 @@ export async function arte(req, res, u) {
         const [prog] = await sb(`progreso?select=xp&usuario_id=eq.${u.id}`);
         const [yo] = await sb(`perfiles?select=tipo&id=eq.${u.id}`);
         const n = await nombres([u.id]);
-        return res.status(200).json({ activo: true, monedas: monedasPara((await permisosDe(u)).fundador), nivel: nivelDe(prog ? prog.xp : 0).nivel, nivelMinimo: NIVEL_ARTE, nino: Boolean(yo && yo.tipo === 'nino'), limites: LIMITES, obras: await Promise.all(mias.map((o) => publica(o, n))) });
+        return res.status(200).json({ activo: true, monedas: MONEDAS_BAZAR, nivel: nivelDe(prog ? prog.xp : 0).nivel, nivelMinimo: NIVEL_ARTE, nino: Boolean(yo && yo.tipo === 'nino'), limites: LIMITES, obras: await Promise.all(mias.map((o) => publica(o, n))) });
       }
-      const permitidas = monedasPara(u ? (await permisosDe(u)).fundador : false);
-      const lista = (await sb('arte_obras?select=*&estado=eq.aprobada&order=aprobado.desc&limit=100')).filter((o) => permitidas.includes(o.moneda));
+      const lista = (await sb('arte_obras?select=*&estado=eq.aprobada&order=aprobado.desc&limit=100')).filter((o) => MONEDAS_BAZAR.includes(o.moneda));
       const n = await nombres([...new Set(lista.map((o) => o.autor))]);
       return res.status(200).json({ activo: true, obras: await Promise.all(lista.map((o) => publica(o, n))) });
     }
@@ -107,8 +131,7 @@ export async function arte(req, res, u) {
       if (tipo === 'audio' && !(duracion >= 1 && duracion <= L.segundos)) return err(res, 400, 'El audio puede durar hasta 5 minutos.');
       const nombre = limpio(b.nombre, 40); if (nombre.length < 2) return err(res, 400, 'Ponle nombre.');
       const copias = Math.round(Number(b.copias)); if (!(copias >= 1 && copias <= 1000)) return err(res, 400, 'Elige de 1 a 1000 copias.');
-      const moneda = MONEDAS.includes(b.moneda) ? b.moneda : null; if (!moneda) return err(res, 400, 'Elige la moneda.');
-      if (!monedasPara((await permisosDe(u)).fundador).includes(moneda)) return err(res, 400, 'BitQuest aún no está abierto.');
+      const moneda = b.moneda === undefined ? 'comun' : String(b.moneda); if (!MONEDAS_BAZAR.includes(moneda)) return err(res, 400, SOLO_PLATA);
       const precio = Math.round(Number(b.precio) * 1e4) / 1e4; if (!(precio > 0 && precio <= 1e6)) return err(res, 400, 'Pon un precio mayor que 0.');
       const pend = await sb(`arte_obras?select=id&autor=eq.${u.id}&estado=in.(subiendo,revision)`);
       if (pend.length >= 10) return err(res, 429, 'Tienes 10 obras esperando revisión. Espera a que el equipo las revise.');
@@ -133,7 +156,7 @@ export async function arte(req, res, u) {
       return res.status(200).json({ activo: true, ok: true, estado: 'revision' });
     }
     if (b.accion === 'arte-comprar') {
-      if (!monedasPara((await permisosDe(u)).fundador).includes(o.moneda)) return err(res, 400, 'BitQuest aún no está abierto.');
+      if (!MONEDAS_BAZAR.includes(o.moneda)) return err(res, 400, SOLO_PLATA);
       let r;
       try { r = await sb('rpc/arte_comprar', { method: 'POST', body: JSON.stringify({ p_obra: id, p_comprador: u.id }) }); }
       catch (e) {

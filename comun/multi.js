@@ -5,7 +5,7 @@
 import { guardado, cuenta, estadisticas } from './genesis.js';
 import { enLinea, mostrarPremios, visitaDelDia } from './progreso-cliente.js';
 import { segundosActivos } from './progreso.js';
-import { actualizarBarra, refrescarBarra, fraccionesDe } from './barra.js';
+import { actualizarBarra, refrescarBarra, nivelDeResultado } from './barra.js';
 import { multiPorId, COLORES } from '../multi/catalogo.js';
 import { conectar } from './tiempo-real.js';
 import { PPS, pasosDe, crearAnfitrion, crearInvitado, crearSuavizador, crearOido, oficiales, prestar } from './prediccion.js';
@@ -304,6 +304,8 @@ function empezar(semillaRecibida) {
   const estado = () => (anfitrion ? sesion.e : sesion.previa); // lo que se dibuja
   estadoActual = estado(); misToques = [];
   enJuego = true; jugando = true; armarMandos();
+  import('./jugadores.js').then((m) => m.jugo(id)).catch(() => {}); // cuenta a quien juega
+  const aviso1 = document.querySelector('.te-gusto'); if (aviso1) aviso1.remove();
   ver(['pantalla']); $('mandos').classList.remove('oculto'); aviso(anfitrion && !canal ? '' : 'Partida en línea.');
   const nombres = jugadores.map((p) => p.nombre);
   const cuadro = (ahora) => {
@@ -373,11 +375,12 @@ function terminar(e) {
   const datos = { juego: id, personas: humanos, anfitrion: anfitrion && humanos >= 2, invitado: !anfitrion, revancha: duelo && partidasSala > 1, logros: logrosDe(e), segundos: segundosActivos(misToques, e.paso) };
   if (canal && humanos >= 2) datos.partida = `${codigo}-${semillaActual.toString(36).padStart(6, '0')}`; // el servidor junta a quienes avisan la misma partida
   if (duelo && humanos === 2) { datos.gane = e.ganador === yo; datos.perfecto = datos.gane && e.marcador[1 - yo] === 0; }
-  enLinea(datos).then((r) => { mostrarPremios($('final'), r); if (r && r.ahora) actualizarBarra({ nivel: r.ahora.nivel }, fraccionesDe(r)); }).catch(() => {});
+  enLinea(datos).then((r) => { mostrarPremios($('final'), r); nivelDeResultado(r); }).catch(() => {});
   $('otra').classList.toggle('oculto', !anfitrion);
   $('otra').textContent = duelo ? 'Revancha' : 'Otra partida';
   $('final-espera').classList.toggle('oculto', anfitrion);
   ver(['pantalla', 'final']);
+  import('./te-gusto.js').then((m) => m.preguntar(id, m.comoTermino(id, e, yo), (caja) => $('final').after(caja), () => !jugando)).catch(() => {});
 }
 
 // ---------- Botones de la página ----------

@@ -6,20 +6,34 @@
 //   POST { accion: 'visita' }           → XP del día (se multiplica por la racha)
 //   POST { accion: 'actividad', que }   → insignias de actividad del salón (ver repeticiones, clips…)
 //   POST { accion: 'enlinea', datos }   → partida en línea terminada
-//   POST { accion: 'hype', juego, dar } → Hype gratis a un juego de «Muy pronto»: te avisa cuando sale completo
+//   POST { accion: 'hype', juego, dar } → Hype gratis a un juego del Salón: 5 XP una vez por juego y entra a tu wishlist
+//                                         ({ cerrar: true } solo cierra el aviso de «ya salió completo»)
+//   GET ?wishlist=1                     → tu wishlist (solo la tuya)
+//   POST { accion: 'wishlist-quitar', juego } → sale de tu wishlist; tu Hype se queda
+//   POST { accion: 'gusto-visto', juego }     → ya viste «¿Te gustó?» de ese juego: no vuelve a salir
+//   POST { accion: 'jugo', juego, equipo }    → alguien empezó una partida, con o sin cuenta (api/_lib/cifras.js)
+//   POST { accion: 'canjear', codigo, acepto } → canjea un código; el de tester responde «aviso» hasta que se acepta
+//   POST { accion: 'rastro' | 'tester-salir' } → semana de prueba de un tester (api/_lib/testers.js)
+//   POST { accion: 'nivel-visto' }      → ya vio su nivel de ahora: no se festeja otra vez en otro dispositivo
 //   POST { accion: 'unir', invitado }   → lo que ganaste sin cuenta en este teléfono pasa a tu cuenta
 import { hayBaseDeDatos, usuarioDe, sb } from './_lib/supabase.js';
 import { semanaDe } from './_lib/juegos.js';
-import { cargar, cambiar, SIN_CAMBIO, respuesta, ahoraMexico, insigniasDeCierreDeMes, cobrarSemana, anotarSemana, cambiarProgresoDe } from './_lib/progreso.js';
+import { cargar, cambiar, SIN_CAMBIO, respuesta, ahoraMexico, insigniasDeCierreDeMes, cobrarSemana, anotarSemana, cobrarMes, anotarMes, cambiarProgresoDe } from './_lib/progreso.js';
 import { sumarMonedas, pagarConDorada, aLaBolsa, cobrarMonedas, leerMonedas } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
 import { socialDe, anotarPartida } from './_lib/amigos.js';
+import { cobrarVistas } from './_lib/vistas.js';
 import { aqui, avisosDe } from './_lib/avisos.js';
 import { grupos } from './_lib/grupos.js';
 import { exportarCalabaza, conColeccion } from './_lib/querencia.js';
 import { coleccionDe } from './_lib/coleccion.js';
+import { anotarJugador, esJuego } from './_lib/cifras.js';
+import { darHype, quitarHype, cerrarAviso, misHypes, wishlistDe, esPronto } from './_lib/hype.js';
+import { yaSalio } from './_lib/comunidad.js';
 import { nube } from './_lib/nube.js';
+import { canjear } from './_lib/codigos.js';
+import { anotarSi, rastro, salir } from './_lib/testers.js';
 import { rutaNeon } from './_lib/rutaneon.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
@@ -28,7 +42,7 @@ import { normalizar as normalizarAvatar } from '../comun/avatar.js';
 import { vitrinaDe, inventarioDe, normalizarVitrina } from '../comun/vitrina.js';
 import { armaSiguiente } from '../comun/armas.js';
 import { normalizarRedes } from '../comun/redes.js';
-import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, JUEGOS_CON_XP_EN_LINEA, INTERESES, PASES, puedeComprarPase, comprarPase, vistaPase, guiaDeRoles, PROTECTOR, comprarProtector } from '../comun/progreso.js';
+import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, JUEGOS_CON_XP_EN_LINEA, INTERESES, PASES, puedeComprarPase, comprarPase, vistaPase, guiaDeRoles, PROTECTOR, comprarProtector, VISTAS } from '../comun/progreso.js';
 
 const esVistaPrevia = (req) => (process.env.VERCEL_ENV ? process.env.VERCEL_ENV === 'preview' : /-git-/.test(String((req.headers && req.headers.host) || '')));
 
@@ -54,6 +68,11 @@ export default async function handler(req, res) {
       const social = await socialDe(req.query.social, u ? u.id : null);
       return social ? res.status(200).json({ activo: true, yo: u ? u.id : null, social }) : res.status(404).json({ error: 'Ese jugador no existe.' });
     } catch (_) { return res.status(200).json({ activo: false, error: 'No se pudieron leer las listas.' }); }
+  }
+  // Jugadores de cada juego: cuenta a quien empieza una partida, también sin cuenta. Solo desde las páginas de Génesis.
+  if (req.method === 'POST' && req.body && req.body.accion === 'jugo') {
+    const sitio = (req.headers && req.headers['sec-fetch-site']) || 'same-origin';
+    return res.status(200).json({ activo: true, ok: sitio === 'same-origin' && await anotarJugador(u, req.body.juego, req.body.equipo) });
   }
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
   // Conexión y avisos de seguidores.
@@ -114,33 +133,29 @@ export default async function handler(req, res) {
     } catch (_) { return res.status(200).json({ activo: false, error: 'No se pudo guardar.' }); }
   }
   try {
+    if (req.method === 'GET' && req.query && req.query.wishlist) return res.status(200).json({ activo: true, wishlist: await wishlistDe(u, await cargar(u)) });
     if (req.method === 'GET') {
       const s = await cargar(u); const n = nivelDe(s.xp);
       // Título: el que dio el equipo. Élite: el nivel que ganó jugando (C, B, A o S).
       const permisos = await permisosDe(u);
       const sv = conColeccion(s, await coleccionDe(u.id)); // tus coleccionables también van en la repisa
-      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), hype: Object.keys(s.cont.hypeSalon || {}), armaSiguiente: armaSiguiente(s), guia: guiaDeRoles(s) });
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, nivelVisto: s.cont.nivelVisto || null, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), ...misHypes(s), armaSiguiente: armaSiguiente(s), guia: guiaDeRoles(s) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     // Lo que cobra, avisa o escribe en otra tabla va fuera de «cambiar»: ese paso puede repetirse si dos guardados llegan a la vez.
-    const b = req.body || {}; const { fecha, hora } = ahoraMexico(); let hecho; // hecho: { s, r, xp0 }
+    const b = req.body || {}; const { fecha, hora } = ahoraMexico(); let hecho; let tester; // hecho: { s, r, xp0 }
     const nada = { xp: 0, insignias: [], detalle: [] };
     if (b.accion === 'visita') {
       const antes = await cargar(u);
       // Mes nuevo: insignias del top histórico según cómo cerró el mes pasado.
       const delMes = await insigniasDeCierreDeMes(u, antes, fecha);
-      // Semana nueva: premios por tu lugar en el top semanal de la semana pasada.
-      const cobro = await cobrarSemana(u, antes, fecha);
-      // Las vistas de tus partidas de semanas pasadas se pagan ahora: 1 XP cada una, a quien las marque primero.
-      let vistas = 0;
-      try {
-        const semana = semanaDe(fecha);
-        const pendientes = await sb(`vistas?select=id&duenio=eq.${u.id}&pagada=eq.false&semana=lt.${semana}&limit=5000`);
-        if (pendientes.length) {
-          const mias = await sb(`vistas?duenio=eq.${u.id}&pagada=eq.false&semana=lt.${semana}&select=id`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ pagada: true }) });
-          if (mias.length) vistas = pendientes.length;
-        }
-      } catch { /* sin vistas */ }
+      // La vista previa usa la misma base que la oficial: ahí no se paga ni se da nada por revisado.
+      const previa = esVistaPrevia(req);
+      // Semana nueva: tu lugar en el top de la semana pasada. Mes nuevo: el premio de tu lugar en el top del mes.
+      const semana = previa ? null : await cobrarSemana(u, antes, fecha);
+      const mes = previa ? null : await cobrarMes(u, antes, fecha);
+      // Las vistas de tus partidas de semanas pasadas se pagan ahora (VISTAS).
+      const { vistas, plata } = previa ? { vistas: 0, plata: 0 } : await cobrarVistas(u, semanaDe(fecha));
       hecho = await cambiar(u, (s) => {
         const r = registrarVisita(s, fecha);
         s.cont.mesRevisado = fecha.slice(0, 7);
@@ -148,9 +163,11 @@ export default async function handler(req, res) {
         if (cierre.insignias.length) { r.xp += cierre.xp; r.insignias.push(...cierre.insignias); }
         // Avisos guardados para ti (por ejemplo, premios de temporada entregados mientras no estabas).
         if ((s.cont.pendientes || []).length) { r.detalle.push(...s.cont.pendientes); s.cont.pendientes = []; }
-        const premios = anotarSemana(s, cobro, fecha);
-        r.xp += premios.xp; r.insignias.push(...premios.insignias); r.detalle.push(...premios.detalle);
-        if (vistas) { s.xp += vistas; r.xp += vistas; r.detalle.push([`${vistas} vistas de tus partidas`, vistas]); }
+        for (const premios of [semana && anotarSemana(s, semana, fecha), mes && anotarMes(s, mes)].filter(Boolean)) { r.xp += premios.xp; r.insignias.push(...premios.insignias); r.detalle.push(...premios.detalle); }
+        if (vistas) {
+          const xp = vistas * VISTAS.xp; s.xp += xp; r.xp += xp; r.detalle.push([`${vistas} ${vistas === 1 ? 'vista' : 'vistas'} de tus partidas`, xp]);
+          if (plata) { s.cont.monedasVistas = (s.cont.monedasVistas || 0) + plata; r.detalle.push([`+${plata} de plata por tus vistas`, 0]); } // el acumulado se ve en TV
+        }
         return r;
       });
     }
@@ -168,16 +185,26 @@ export default async function handler(req, res) {
         return registrarEnLinea(s, { segundos, juego: d.juego, personas: Math.max(1, Math.min(4, Number(d.personas) || 1)), anfitrion: Boolean(d.anfitrion), invitado: Boolean(d.invitado), revancha: Boolean(d.revancha), gane: d.gane === undefined ? undefined : Boolean(d.gane), perfecto: Boolean(d.perfecto), logros: Array.isArray(d.logros) ? d.logros.slice(0, 8) : [], fecha, hora });
       });
       if (hecho.r.monedas) await sumarMonedas(u, { monedas: hecho.r.monedas });
+      if (hecho.r !== SIN_CAMBIO) await anotarSi(u, hecho.s, 'partida', d.juego);
     } else if (b.accion === 'hype') {
-      // Hype del Salón (gratis): a qué juegos de «Muy pronto» quieres que te avisemos cuando salgan completos. No es el Hype de la Incubadora.
+      // Hype del Salón: gratis, para cualquier juego. No es el Hype de la Incubadora, que cuesta 1 de plata y reparte.
       const juego = String(b.juego || ''); const dar = b.dar !== false;
-      if (dar && !MULTI.some((m) => m.id === juego && m.pronto)) return res.status(400).json({ error: 'Ese juego no está en Muy pronto.' });
-      const { s } = await cambiar(u, (x) => {
-        const h = x.cont.hypeSalon || {}; if (Object.hasOwn(h, juego) === dar) return SIN_CAMBIO;
-        if (dar) h[juego] = fecha; else delete h[juego];
-        x.cont.hypeSalon = h; return nada;
+      if (dar && !esJuego(juego)) return res.status(400).json({ error: 'Ese juego no existe.' });
+      const salio = dar && !b.cerrar && esPronto(juego) && await yaSalio(juego);
+      const { s, r, xp0 } = await cambiar(u, (x) => {
+        const xp = b.cerrar ? cerrarAviso(x, juego) : dar ? darHype(x, juego, fecha, salio) : quitarHype(x, juego);
+        return xp === null ? SIN_CAMBIO : { xp, insignias: [], detalle: xp ? [['Hype', xp]] : [] };
       });
-      return res.status(200).json({ activo: true, ok: true, hype: Object.keys(s.cont.hypeSalon || {}) });
+      return res.status(200).json({ activo: true, ok: true, ...misHypes(s), ...respuesta(s, r === SIN_CAMBIO ? nada : r, xp0) });
+    } else if (b.accion === 'wishlist-quitar' || b.accion === 'gusto-visto') {
+      const juego = String(b.juego || ''); if (!esJuego(juego)) return res.status(400).json({ error: 'Ese juego no existe.' });
+      const donde = b.accion === 'gusto-visto' ? 'gusto' : 'sinDeseo';
+      await cambiar(u, (x) => { const t = x.cont[donde] || {}; if (Object.hasOwn(t, juego)) return SIN_CAMBIO; t[juego] = fecha; x.cont[donde] = t; return nada; });
+      return res.status(200).json({ activo: true, ok: true });
+    } else if (b.accion === 'nivel-visto') {
+      // El último nivel que ya se le mostró, para no festejarlo otra vez en otro dispositivo. Siempre es el que tiene en la cuenta.
+      await cambiar(u, (x) => { const { nivel } = nivelDe(x.xp); if (x.cont.nivelVisto === nivel) return SIN_CAMBIO; x.cont.nivelVisto = nivel; return nada; });
+      return res.status(200).json({ activo: true, ok: true });
     } else if (b.accion === 'avatar') {
       // Tu avatar: solo números de las listas de estilos y paletas (se revisan aquí).
       if (!b.avatar || typeof b.avatar !== 'object') return res.status(400).json({ error: 'Avatar no válido.' });
@@ -244,28 +271,16 @@ export default async function handler(req, res) {
       });
       if (conducta) return res.status(200).json({ activo: true, ok: true });
     } else if (b.accion === 'canjear') {
-      // Códigos promocionales: uno por cuenta, con límite de intentos fallidos al día.
-      const codigo = String(b.codigo || '').toUpperCase().replace(/\s+/g, '');
-      const intentos = (s) => (s.cont.codigoFecha === fecha ? s.cont.codigoFallos || 0 : 0);
-      if (intentos(await cargar(u)) >= 15) return res.status(429).json({ error: 'Demasiados intentos hoy. Vuelve a intentar mañana.' });
-      const fallo = async (msg) => { await cambiar(u, (s) => { s.cont.codigoFallos = intentos(s) + 1; s.cont.codigoFecha = fecha; }); return res.status(400).json({ error: msg }); };
-      if (!/^[A-Z0-9-]{4,24}$/.test(codigo)) return fallo('Ese código no existe.');
-      const [c] = await sb(`codigos?select=*&codigo=eq.${encodeURIComponent(codigo)}`);
-      if (!c || !c.activo) return fallo('Ese código no existe.');
-      if (c.vence && new Date(c.vence) < new Date()) return res.status(400).json({ error: 'Ese código ya venció.' });
-      if (c.usos_max != null && c.usos >= c.usos_max) return res.status(400).json({ error: 'Ese código ya se agotó.' });
-      // Los diamantes son de creadores: hay que estar dado de alta para recibirlos.
-      let creador = null;
-      if (c.diamantes) { [creador] = await sb(`creadores?select=diamantes&usuario_id=eq.${u.id}`); if (!creador) return res.status(400).json({ error: 'Este código da diamantes, que son de creadores. Date de alta en Perfil › Creadores y canjéalo de nuevo.' }); }
-      const nuevo = await sb('canjes?on_conflict=codigo,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ codigo, usuario_id: u.id }) });
-      if (!nuevo.length) return res.status(400).json({ error: 'Ya canjeaste este código.' });
-      await sb(`codigos?codigo=eq.${encodeURIComponent(codigo)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ usos: c.usos + 1 }) });
-      if (c.monedas || c.doradas) await sumarMonedas(u, { monedas: c.monedas, doradas: c.doradas });
-      if (c.diamantes) await sb(`creadores?usuario_id=eq.${u.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ diamantes: Number(creador.diamantes || 0) + c.diamantes }) });
-      hecho = await cambiar(u, (s) => { s.xp += c.xp; const r = otorgar(s, ['codigo'], fecha); r.xp += c.xp; return r; });
-      hecho.r.detalle = [[`Código ${codigo}`, c.xp], ...(c.monedas ? [[`+${c.monedas} monedas`, 0]] : []), ...(c.doradas ? [[`+${c.doradas} ${c.doradas === 1 ? 'moneda dorada extra' : 'monedas doradas extra'}`, 0]] : []), ...(c.diamantes ? [[`+${c.diamantes} ${c.diamantes === 1 ? 'diamante' : 'diamantes'} en Creadores`, 0]] : [])];
+      // Códigos (api/_lib/codigos.js). Los de tester piden aceptar el aviso antes de canjearse.
+      const c = await canjear(u, b, fecha);
+      if (!c.hecho) return res.status(c.estado).json(c.cuerpo);
+      hecho = c.hecho; tester = c.tester;
+    } else if (b.accion === 'rastro') {
+      return res.status(200).json({ activo: true, tester: await rastro(u, b.cosas) });
+    } else if (b.accion === 'tester-salir') {
+      await salir(u); return res.status(200).json({ activo: true, ok: true });
     } else return res.status(400).json({ error: 'Acción desconocida.' });
-    return res.status(200).json({ activo: true, ...respuesta(hecho.s, hecho.r === SIN_CAMBIO ? nada : hecho.r, hecho.xp0) });
+    return res.status(200).json({ activo: true, ...(tester ? { tester } : {}), ...respuesta(hecho.s, hecho.r === SIN_CAMBIO ? nada : hecho.r, hecho.xp0) });
   } catch (err) {
     return res.status(200).json({ activo: false, error: 'No se pudo leer tu progreso.' });
   }

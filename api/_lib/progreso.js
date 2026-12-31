@@ -1,7 +1,7 @@
 // Progreso de una cuenta en la base de datos: lo lee, lo cambia con las reglas de comun/progreso.js y lo guarda.
 import { sb, filtroJuego } from './supabase.js';
-import { semanaDe, juegoPorId } from './juegos.js';
-import { estadoVacio, nivelDe, otorgar, porId, corregirHistoricas, JUEGOS_ARCADE, premioDeLugar, registrarPremioSemana } from '../../comun/progreso.js';
+import { semanaDe, juegoPorId, inicioDeMes, claveDeMes } from './juegos.js';
+import { estadoVacio, nivelDe, otorgar, porId, corregirHistoricas, JUEGOS_ARCADE, premioDeLugar, registrarPremioSemana, registrarPremioMes, SEMANAS_SIN_PREMIO, MESES_CON_PREMIO, semanaConPremio, mesConPremio, sumarMes } from '../../comun/progreso.js';
 import { sumarMonedas } from './monedas.js';
 import { subirElite } from './permisos.js';
 const TOP_HISTORICO = 50; // el top de siempre que se ve en la Gran Tabla (Libre)
@@ -108,41 +108,87 @@ export async function cambiarProgresoDe(usuarioId, cambio) {
   return (await cambiar({ id: usuarioId }, (s) => { const xp0 = s.xp; return cambio(s) || { xp: s.xp - xp0, insignias: [], detalle: [] }; })).r;
 }
 
-// Cierre de semana: tu lugar en el top semanal de cada máquina arcade de la semana pasada da monedas, XP y,
-// al 1er lugar, una moneda dorada extra. Se revisa una vez por semana, la primera vez que entras en la semana nueva.
-// Cada premio queda en «premios_semana» (uno por semana, máquina y cuenta), así nunca se paga dos veces.
-// Va en dos pasos: «cobrarSemana» aparta los premios y suma las monedas una sola vez, y «anotarSemana» los pone en el progreso.
+// Tu lugar en una lista de marcas (de mayor a menor), con un solo puntaje por cuenta. 0: no estás.
+function lugarEn(marcas, id) { const vistos = []; for (const f of marcas) if (!vistos.includes(f.usuario_id)) vistos.push(f.usuario_id); return vistos.indexOf(id) + 1; }
+const semanaAntes = (semana) => { const d = new Date(`${semana}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7); return d.toISOString().slice(0, 10); };
+
+// Cierre de semana: tu lugar en el top semanal de cada máquina arcade cuenta para el rol Competitivo, el logro «Del top semanal» y Élite.
+// Solo si esa semana tiene premio (semanaConPremio) da además plata, XP y doradas; la última con premio se paga aunque vuelvas después.
+// Se revisa una vez por semana, la primera vez que entras en la semana nueva.
+// Cada lugar queda en «premios_semana» (uno por semana, máquina y cuenta), así nunca se cuenta ni se paga dos veces.
+// Va en dos pasos: «cobrarSemana» aparta los lugares y suma las monedas una sola vez, y «anotarSemana» los pone en el progreso.
 export async function cobrarSemana(u, s, fecha) {
   const semana = semanaDe(fecha); const cobro = { semana, lugares: [], detalle: [] };
-  if (!s.cont.semanaRevisada || s.cont.semanaRevisada >= semana) return cobro; // empieza a contar desde la semana en que llegaste
-  const d = new Date(`${semana}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7); const pasada = d.toISOString().slice(0, 10);
-  let monedas = 0; let doradas = 0; let enTopSemanal = 0; let enTop10 = 0;
-  for (const juego of JUEGOS_ARCADE) {
-    try {
-      const top = await sb(`marcas?select=usuario_id&${filtroJuego(juego)}&semana=eq.${pasada}&order=puntos.desc,creado.asc&limit=200`);
-      const vistos = []; for (const f of top) if (!vistos.includes(f.usuario_id)) vistos.push(f.usuario_id);
-      const lugar = vistos.indexOf(u.id) + 1; const p = lugar > 0 ? premioDeLugar(lugar) : null;
-      if (!p) continue;
-      enTopSemanal += 1; if (lugar <= 10) enTop10 += 1;
-      const nuevo = await sb('premios_semana?on_conflict=semana,juego,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ semana: pasada, juego, usuario_id: u.id, lugar, xp: p.xp }) });
-      if (!nuevo.length) continue;
-      cobro.lugares.push({ juego, lugar }); monedas += p.monedas; doradas += p.doradas;
-    } catch { /* sin tabla de esta máquina */ }
+  const revisada = s.cont.semanaRevisada || ''; if (revisada >= semana) return cobro;
+  const pasada = semanaAntes(semana); const ultimaConPremio = semanaAntes(SEMANAS_SIN_PREMIO.desde);
+  const pendientes = [...new Set([ultimaConPremio, pasada])].filter((x) => x <= pasada && x >= revisada);
+  let monedas = 0; let doradas = 0;
+  for (const x of pendientes) {
+    const premio = semanaConPremio(x); let enTopSemanal = 0; let enTop10 = 0;
+    for (const juego of JUEGOS_ARCADE) {
+      try {
+        const lugar = lugarEn(await sb(`marcas?select=usuario_id&${filtroJuego(juego)}&semana=eq.${x}&order=puntos.desc,creado.asc&limit=200`), u.id);
+        const p = lugar > 0 ? premioDeLugar(lugar) : null;
+        if (!p) continue;
+        enTopSemanal += 1; if (lugar <= 10) enTop10 += 1;
+        if (!await apartar(u, x, juego, lugar, premio ? p.xp : 0)) continue;
+        cobro.lugares.push({ juego, lugar, premio }); if (premio) { monedas += p.monedas; doradas += p.doradas; }
+      } catch { /* sin tabla de esta máquina */ }
+    }
+    // Élite C: quedaste en el top semanal de alguna máquina. Élite A: top 10 de todas la misma semana.
+    if (enTop10 === JUEGOS_ARCADE.length) await subirElite(u.id, 'A');
+    else if (enTopSemanal) await subirElite(u.id, 'C');
   }
-  // Élite C: quedaste en el top semanal de alguna máquina. Élite A: top 10 de todas la misma semana.
-  if (enTop10 === JUEGOS_ARCADE.length) await subirElite(u.id, 'A');
-  else if (enTopSemanal) await subirElite(u.id, 'C');
   if (monedas || doradas) {
     try { await sumarMonedas(u, { monedas, doradas }); } catch { /* las monedas no se pudieron sumar */ }
-    if (monedas) cobro.detalle.push([`+${monedas} de plata de premio`, 0]);
-    if (doradas) cobro.detalle.push([`+${doradas} moneda dorada extra`, 0]);
+    cobro.detalle.push(...detalleDe(monedas, doradas));
   }
   return cobro;
 }
+// Aparta un premio: true solo la primera vez, aunque lleguen dos aparatos juntos.
+const apartar = async (u, clave, juego, lugar, xp) => (await sb('premios_semana?on_conflict=semana,juego,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ semana: clave, juego, usuario_id: u.id, lugar, xp }) })).length > 0;
+const detalleDe = (monedas, doradas) => [monedas && [`+${monedas} de plata de premio`, 0], doradas && [`+${doradas} ${doradas === 1 ? 'moneda dorada extra' : 'monedas doradas extra'}`, 0]].filter(Boolean);
 export function anotarSemana(s, cobro, fecha) {
   const r = { xp: 0, insignias: [], detalle: [] };
   if (!s.cont.semanaRevisada || s.cont.semanaRevisada < cobro.semana) s.cont.semanaRevisada = cobro.semana;
-  for (const { juego, lugar } of cobro.lugares) { const x = registrarPremioSemana(s, { juego, lugar, fecha }); r.xp += x.xp; r.insignias.push(...x.insignias); r.detalle.push(...x.detalle); }
+  for (const { juego, lugar, premio } of cobro.lugares) { const x = registrarPremioSemana(s, { juego, lugar, fecha, premio }); r.xp += x.xp; r.insignias.push(...x.insignias); r.detalle.push(...x.detalle); }
+  r.detalle.push(...cobro.detalle);
+  return r;
+}
+
+// Las marcas de un mes en una máquina, de mayor a menor (una cuenta puede salir varias veces: una por semana).
+export const marcasDelMes = (juego, mes, campos = 'usuario_id', limite = 1000, leer = sb) => leer(`marcas?select=${campos}&${filtroJuego(juego)}&creado=gte.${inicioDeMes(mes)}&creado=lt.${inicioDeMes(sumarMes(mes, 1))}&order=puntos.desc,creado.asc&limit=${limite}`);
+
+// Cierre de mes: el premio de tu lugar en el top del mes de cada máquina arcade. Se paga una vez por mes, la primera vez que entras
+// en un mes nuevo; si faltaste más de un mes, se pagan todos los que ganaste. Cada premio queda en «premios_semana» con la clave del mes.
+// Si algo falla, el mes no se da por revisado y se intenta en la siguiente entrada: lo ya apartado no se paga de nuevo.
+export async function cobrarMes(u, s, fecha) {
+  const actual = fecha.slice(0, 7); const cobro = { mes: actual, lugares: [], detalle: [] };
+  const revisado = s.cont.premiosMes || '';
+  for (let mes = revisado > MESES_CON_PREMIO.desde ? revisado : MESES_CON_PREMIO.desde; mes < actual && mesConPremio(mes); mes = sumarMes(mes, 1)) {
+    const nuevos = []; let monedas = 0; let doradas = 0;
+    for (const juego of JUEGOS_ARCADE) {
+      try {
+        const lugar = lugarEn(await marcasDelMes(juego, mes), u.id); const p = lugar > 0 ? premioDeLugar(lugar) : null;
+        if (!p || !await apartar(u, claveDeMes(mes), juego, lugar, p.xp)) continue;
+        nuevos.push({ juego, lugar, mes }); monedas += p.monedas; doradas += p.doradas;
+      } catch { cobro.mes = null; }
+    }
+    if (!nuevos.length) continue;
+    let pagado = true; try { pagado = await sumarMonedas(u, { monedas, doradas }); } catch { /* no se sabe si entraron: no se paga otra vez */ }
+    if (!pagado) { // seguro que no entraron: se sueltan los premios para la próxima
+      cobro.mes = null;
+      try { await sb(`premios_semana?usuario_id=eq.${u.id}&semana=eq.${claveDeMes(mes)}&juego=in.(${nuevos.map((x) => x.juego).join(',')})`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); } catch { /* quedan apartados */ }
+      continue;
+    }
+    cobro.lugares.push(...nuevos); cobro.detalle.push(...detalleDe(monedas, doradas));
+  }
+  return cobro;
+}
+export function anotarMes(s, cobro) {
+  const r = { xp: 0, insignias: [], detalle: [] };
+  if (cobro.mes && (!s.cont.premiosMes || s.cont.premiosMes < cobro.mes)) s.cont.premiosMes = cobro.mes;
+  for (const x of cobro.lugares) { const p = registrarPremioMes(s, x); r.xp += p.xp; r.detalle.push(...p.detalle); }
   r.detalle.push(...cobro.detalle);
   return r;
 }

@@ -62,7 +62,7 @@
 <li><a href="#salon-duelos"><strong>1 contra 1</strong><span class="sub" id="mapa-duelos">Rebote y Frente a frente</span></a></li>
 <li><a href="#salon-propios"><strong>A tu ritmo</strong><span class="sub" id="mapa-propios">Querencia</span></a></li>
 <li><a href="#salon"><strong>Moneda dorada</strong><span class="sub">Tu partida del día por la Gran Tabla.</span></a></li>
-<li><a href="#tabla"><strong>Gran Tabla</strong><span class="sub">Tu lugar de la semana y de la temporada.</span></a></li>
+<li><a href="#tabla"><strong>Gran Tabla</strong><span class="sub">Tu lugar del mes y de la temporada.</span></a></li>
 </ul>
 <button class="area" type="button" aria-expanded="false" aria-controls="area-crear"><span class="area-ico" data-icono="crear" aria-hidden="true"></span><span class="area-nombre">Crear</span><span class="area-texto">Juegos, libros, arte y audio.</span></button>
 <ul class="mapa-lista area-panel" id="area-crear" hidden>
@@ -76,15 +76,15 @@
 <li><a href="/jugador/"><strong>Tu perfil</strong><span class="sub">Tu avatar, tus logros y tus fans.</span></a></li>
 <li><a href="#repeticiones"><strong>Génesis TV</strong><span class="sub">Las mejores partidas de hoy.</span></a></li>
 <li><a href="/revista"><strong>Revista Retro Neón</strong><span class="sub">Noticias, reseñas y entrevistas.</span></a></li>
+<li><a href="#buzon"><strong>Buzón de cartas</strong><span class="sub">Escríbele al equipo de Génesis.</span></a></li>
 <li><strong>Foro</strong><span class="estado pronto">Próximo</span></li>
 </ul>
-<button class="area" type="button" aria-expanded="false" aria-controls="area-comercializar"><span class="area-ico" data-icono="comercializar" aria-hidden="true"></span><span class="area-nombre">Comercializar</span><span class="area-texto">Biblioteca, Tienda y Bazar.</span></button>
+<button class="area" type="button" aria-expanded="false" aria-controls="area-comercializar"><span class="area-ico" data-icono="comercializar" aria-hidden="true"></span><span class="area-nombre">Comercializar</span><span class="area-texto">Tienda, Bazar y Biblioteca.</span></button>
 <ul class="mapa-lista area-panel" id="area-comercializar" hidden>
-<li><a href="#mercado"><strong>Biblioteca</strong><span class="sub">Libros de la comunidad.</span></a></li>
 <li><a href="#mercado-tienda"><strong>Tienda</strong><span class="sub">Pase de batalla, doradas y protectores.</span></a></li>
 <li><a href="#mercado-bazar"><strong>Bazar</strong><span class="sub">Objetos, arte y audio de la comunidad.</span></a></li>
+<li><a href="#mercado-biblioteca"><strong>Biblioteca</strong><span class="sub">Libros de la comunidad.</span></a></li>
 <li><a href="/mesa/"><strong>Juegos de mesa</strong><span class="estado obra">En construcción</span></a></li>
-<li class="solo-fundadores oculto"><a href="/bitquest/"><strong>BitQuest</strong><span class="sub">Mina y envía BQ.</span></a></li>
 </ul>
 <button class="area" type="button" aria-expanded="false" aria-controls="area-aprender"><span class="area-ico" data-icono="aprender" aria-hidden="true"></span><span class="area-nombre">Aprender</span><span class="area-texto">Tu rol y una guía para tu primer juego.</span></button>
 <ul class="mapa-lista area-panel" id="area-aprender" hidden>
@@ -100,7 +100,12 @@
 <li><a href="/revista/promociona"><strong>Promociona tu juego</strong><span class="sub">Da a conocer el juego que hiciste.</span></a></li>
 </ul>
 </div>
-<p class="portada-pie"><a href="#reportar">Reportar un error</a></p>
+<p class="portada-pie"><a href="#buzon">Buzón de cartas</a><a href="#reportar">Reportar un error</a></p>
+</section>
+
+<section class="pestana oculto" id="buzon" aria-labelledby="t-buzon">
+<h1 class="titulo-pestana" id="t-buzon">Buzón de cartas</h1>
+<div id="buzon-cuerpo" class="buzon"></div>
 </section>
 
 <section class="pestana oculto" id="reportar" aria-labelledby="t-reportar">
@@ -143,7 +148,10 @@
 <div class="maquinas" id="propios"></div>
 <p class="etiqueta" id="salon-pronto">MUY PRONTO</p>
 <div class="proximos" id="proximos"></div>
-<div class="pronto"><span>Rol</span><span>Juegos de la comunidad</span></div>
+<div class="pronto"><span>Rol</span><span id="pronto-comunidad">Juegos de la comunidad</span></div>
+<div id="salon-comunidad" class="oculto"><p class="etiqueta">JUEGOS DE LA COMUNIDAD</p>
+<div class="maquinas"></div></div>
+<p class="sub" id="salon-cifras"></p>
 <div id="salon-pase" class="oculto"></div>
 </section>
 
@@ -176,7 +184,7 @@
 <div class="chips" id="repes-chips" role="tablist" aria-label="Filtrar por máquina"></div>
 <section class="tarjeta" id="vistas-tarjeta">
 <p class="etiqueta">VISTAS DE TUS PARTIDAS</p>
-<p class="sub">Ganas 1 XP por cada jugador que las ve.</p>
+<p class="sub">Cada jugador que ve una partida dorada tuya te da 1 XP y <span class="ico-moneda" aria-hidden="true"></span> 1<span class="solo-lector"> de plata</span>.</p>
 <div id="vistas-cuerpo"><p class="sub">Cargando…</p></div>
 </section>
 <section class="tarjeta">
@@ -218,6 +226,7 @@
 <button class="boton" type="submit">Canjear</button>
 </form>
 <p id="codigo-aviso" class="sub" role="status"></p>
+<div id="codigo-prueba"></div>
 </section>
 <section class="tarjeta">
 <p class="etiqueta">TUS NÚMEROS</p>
@@ -231,7 +240,7 @@
 <section class="tarjeta">
 <p class="etiqueta">TUS LIBROS</p>
 <div id="mis-libros"><p class="sub">Cargando…</p></div>
-<p class="sub">Encuentra más en la <a href="#mercado">Biblioteca</a>.</p>
+<p class="sub">Encuentra más en la <a href="#mercado-biblioteca">Biblioteca</a>.</p>
 </section>
 </div>
 
@@ -272,6 +281,14 @@
 <div id="arte-vender"></div>
 </div>
 
+<div class="servicio oculto" id="s-wishlist">
+<section class="tarjeta">
+<p class="etiqueta">TU WISHLIST</p>
+<p class="sub">Los juegos que esperas. Solo tú la ves.</p>
+<div id="wishlist-cuerpo"><p class="sub">Cargando…</p></div>
+</section>
+</div>
+
 <div class="servicio oculto" id="s-apoyos">
 <section class="tarjeta">
 <p class="etiqueta">TUS APOYOS</p>
@@ -296,14 +313,14 @@
 <section class="pestana oculto" id="mercado" aria-labelledby="t-mercado">
 <h1 class="titulo-pestana" id="t-mercado">Mercado</h1>
 <div class="chips" id="mercado-subs" role="tablist" aria-label="Partes del Mercado"></div>
-<div class="parte" id="m-biblioteca">
+<div class="parte oculto" id="m-biblioteca">
 <section class="tarjeta">
 <p class="etiqueta">BIBLIOTECA</p>
 <p class="sub">Libros de creadores de Génesis.</p>
 <div id="biblioteca-lista"><p class="sub">Cargando…</p></div>
 </section>
 </div>
-<div class="parte oculto" id="m-tienda">
+<div class="parte" id="m-tienda">
 <div id="tienda-monedas"></div>
 <div id="tienda-pase"></div>
 <section class="tarjeta">
@@ -312,10 +329,10 @@
 </section>
 </div>
 <div class="parte oculto" id="m-bazar">
-<a class="tarjeta bq-enlace solo-fundadores oculto" href="/bitquest/"><img src="/comun/img/bq.png" alt="" width="36" height="36"><span><strong>BitQuest</strong><br><span class="sub">Mina y envía BQ.</span></span></a>
 <div id="arte-bazar"></div>
 <div id="bazar-cuerpo"><p class="sub">Cargando el Bazar…</p></div>
 </div>
+<div class="parte oculto" id="m-pieza"></div>
 <div class="parte oculto" id="m-juegos">
 <section class="tarjeta">
 <p class="etiqueta">JUEGOS DE CREADORES · PRONTO</p>

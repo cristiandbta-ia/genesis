@@ -1,5 +1,6 @@
 // Incubadora: proyectos de juegos por etapas (idea, prototipo, producción, demo, QA, lanzamiento).
 //   GET                    → proyectos por etapa (?etapa=) y, con sesión, tus apoyos (ganancias y participaciones)
+//   GET ?comunidad=1       → juegos ya lanzados, para el Salón
 //   GET ?id=7              → un proyecto con su equipo, comentarios, Hype, participaciones y órdenes de venta
 //   POST { accion, ... }   → crear, editar, etapa, like, comentar, postular, decidir, equipo, hype, acceso,
 //                            vender, cancelar-orden, comprar, reclamar, resolver-reclamo, liberar
@@ -9,7 +10,8 @@ import { hayBaseDeDatos, sb, usuarioDe, enlaceSubida, enlaceLectura } from './_l
 import { cobrarMonedas, sumarMonedas, r4 } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
 import { cambiarProgresoDe } from './_lib/progreso.js';
-import { sumarProyecto } from '../comun/progreso.js';
+import { juegosDeLaComunidad } from './_lib/comunidad.js';
+import { sumarProyecto, HYPE } from '../comun/progreso.js';
 // Suma al avance de un rol sin detener la acción si falla.
 const contar = async (id, f) => { try { await cambiarProgresoDe(id, (x) => { f(x); }); } catch (_) {} };
 import { JUEGOS } from '../juegos/catalogo.js';
@@ -128,6 +130,9 @@ async function detalle(id, u, yo) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (!hayBaseDeDatos()) return res.status(200).json({ activo: false });
+  if (req.method === 'GET' && (req.query || {}).comunidad) {
+    try { return res.status(200).json({ activo: true, juegos: await juegosDeLaComunidad() }); } catch { return res.status(200).json({ activo: false }); }
+  }
   const u = await usuarioDe(req);
   const yo = await permisosDe(u);
   try {
@@ -190,17 +195,14 @@ export default async function handler(req, res) {
       const n = await nombres(lista.map((x) => x.creador_id));
       const proyectos = lista.map((x) => ({ id: x.id, titulo: x.titulo, descripcion: (x.resumen || x.descripcion).slice(0, 160), genero: x.genero, portada: portadas[x.id] || null, wishlist: wish.filter((l) => l.proyecto === x.id).length, enWishlist: Boolean(u && wish.some((l) => l.proyecto === x.id && l.usuario_id === u.id)), etapa: x.etapa, abierto: x.abierto, creador: n[x.creador_id] || 'Jugador', generado: Number(x.generado), likes: likes.filter((l) => l.proyecto === x.id).length, hypes: hype.filter((l) => l.proyecto === x.id).length }));
       // Tus apoyos: cuánto ganaste por cada juego y qué participaciones tienes.
-      let apoyos = null; let deseos = null;
+      let apoyos = null;
       if (u) {
         const [g, p] = await Promise.all([sb(`inc_ganancias?select=proyecto,monto&usuario_id=eq.${u.id}`), sb(`inc_participaciones?select=proyecto,origen,pct&usuario_id=eq.${u.id}&pct=gt.0`)]);
         const pids = [...new Set([...g.map((x) => x.proyecto), ...p.map((x) => x.proyecto)])];
         const titulos = pids.length ? Object.fromEntries((await sb(`inc_proyectos?select=id,titulo,etapa&id=in.(${pids.join(',')})`)).map((x) => [x.id, x])) : {};
-        const w = await sb(`inc_wishlist?select=proyecto&usuario_id=eq.${u.id}`);
-        const wl = w.length ? await sb(`inc_proyectos?select=id,titulo,etapa&id=in.(${w.map((x) => x.proyecto).join(',')})`) : [];
-        deseos = wl.map((x) => ({ id: x.id, titulo: x.titulo, etapa: x.etapa }));
         apoyos = pids.map((id) => ({ id, titulo: (titulos[id] || {}).titulo, etapa: (titulos[id] || {}).etapa, ganado: r4((g.find((x) => x.proyecto === id) || {}).monto || 0), pct: sumaPct(p.filter((x) => x.proyecto === id)) }));
       }
-      return res.status(200).json({ activo: true, proyectos, apoyos, deseos, generos: GENEROS, cuenta: Boolean(u) });
+      return res.status(200).json({ activo: true, proyectos, apoyos, generos: GENEROS, cuenta: Boolean(u) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     if (!u) return res.status(401).json({ error: 'Entra a tu cuenta para participar.' });
@@ -259,6 +261,8 @@ export default async function handler(req, res) {
       if (b.precioJuego !== undefined) { const n = numero(b.precioJuego, 1000); if (n === null) return res.status(400).json({ error: 'El precio del juego va de 0 a 1000 de plata.' }); c.precio_juego = n; }
       if (b.enlaceDemo !== undefined) { c.enlace_demo = b.enlaceDemo ? enlace(b.enlaceDemo) : null; if (b.enlaceDemo && !c.enlace_demo) return res.status(400).json({ error: 'El enlace de la demo debe empezar con https://' }); }
       if (b.enlaceJuego !== undefined) { c.enlace_juego = b.enlaceJuego ? enlace(b.enlaceJuego) : null; if (b.enlaceJuego && !c.enlace_juego) return res.status(400).json({ error: 'El enlace del juego debe empezar con https://' }); }
+      // Ya lanzado, el juego sale en el Salón: solo un fundador cambia a dónde lleva.
+      if (p.etapa === 'lanzamiento' && !yo.fundador && c.enlace_juego !== undefined && c.enlace_juego !== p.enlace_juego) return res.status(403).json({ error: 'Un fundador cambia el enlace de un juego lanzado.' });
       if (!Object.keys(c).length) return ok();
       await sb(`inc_proyectos?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...c, actualizado: new Date().toISOString() }) });
       return ok();
@@ -370,8 +374,10 @@ export default async function handler(req, res) {
       catch (err) { await sumarMonedas(u, { monedas: 1 }); return res.status(400).json({ error: err.estado === 409 ? 'Ya diste Hype a este juego.' : 'No se pudo dar Hype.' }); }
       await repartir(p, 1, 'Hype');
       // Rol de Inversionista: cada Hype dado.
-      try { await cambiarProgresoDe(u.id, (x) => { x.cont.hypes = (x.cont.hypes || 0) + 1; }); } catch (_) {}
-      return ok({ saldo: cobro.saldo });
+      // Su Hype da experiencia (una vez por proyecto: inc_hype no se repite ni se quita) y el proyecto entra a su wishlist.
+      try { await sb('inc_wishlist?on_conflict=proyecto,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id }) }); } catch (_) {}
+      try { await cambiarProgresoDe(u.id, (x) => { x.cont.hypes = (x.cont.hypes || 0) + 1; sumarProyecto(x, 'wishProy', id); x.xp += HYPE.xp; }); } catch (_) {}
+      return ok({ saldo: cobro.saldo, xp: HYPE.xp });
     }
 
     // Acceso a la demo (solo jugadores Beta) o al juego lanzado. Lo que se paga se reparte.

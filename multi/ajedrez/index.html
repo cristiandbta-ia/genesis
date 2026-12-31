@@ -544,6 +544,7 @@ function startGame(m, lvl, h = 'w', ucis = []) {
   if (G.inCheck()) markSq(checkMark, G.kingSq(G.turn));
   buttons.w.position.y = G.turn === 'w' ? 1.2 : 1.1; buttons.b.position.y = G.turn === 'b' ? 1.2 : 1.1;
   over = false; busy = false; drawAsked = -1; inicioPartida = performance.now();
+  dispatchEvent(new CustomEvent('genesis:inicio')); // cuenta a quien juega (comun/juego-propio.js)
   $('nw').textContent = nameOf('w'); $('nb').textContent = nameOf('b');
   updateMoveList();
   faceTo(mode === '2p' ? G.turn : human);
@@ -632,6 +633,7 @@ async function endGame(st) {
   } else await tween(0.6, () => {});
   if (mode === 'net') dialog(title, sub, [['Revancha', pedirRevancha, true], ['Salir', () => { salirSala(); openMenu(); }]], bad);
   else dialog(title, sub, [['Revancha', newMatch, true], ['Menú', openMenu]], bad);
+  if (mode !== '2p') dispatchEvent(new CustomEvent('genesis:fin', { detail: { perdio: !!w && w !== human, completo: w === human } })); // «¿Te gustó?»
 }
 
 /* ---------- Moneda: decide quién empieza ---------- */
