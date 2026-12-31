@@ -44,6 +44,7 @@
 .inicio .estado{margin-left:8px}
 .portada-pie{display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px;margin-top:22px;text-align:center}
 .portada-pie a{display:inline-flex;align-items:center;min-height:44px;color:var(--suave)}
+.portada-pie a.oculto{display:none}
 .inicio :focus-visible{outline:3px solid var(--p-3);outline-offset:3px}
 @keyframes area-abre{from{opacity:0;transform:translateY(-6px)}}
 @media (min-width:760px){.areas{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.area{padding:22px 20px 20px}.area-texto{font-size:15px}.area-panel{columns:2;column-gap:36px;padding:10px 22px}.area-panel li{break-inside:avoid}}

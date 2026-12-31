@@ -557,15 +557,25 @@ async function pintarNumeros() {
 }
 function verForm(id) { $('f-crear').classList.toggle('oculto', id !== 'f-crear'); $('f-entrar').classList.toggle('oculto', id !== 'f-entrar'); }
 function pintarPerfil(p) {
-  pintarSemana();
+  pintarSemana(); verSalidas(Boolean(p));
   const c = $('perfil-cuerpo'); c.textContent = '';
   if (!p) { c.append(el('p', { textContent: 'Juegas como invitado. Crea tu cuenta para guardar tu avance y competir.' })); verForm('f-crear'); return; }
   verForm(null);
   c.append(el('p', { textContent: `¡Hola, ${p.nombre}!` }));
-  const b = el('button', { className: 'boton secundario', type: 'button', textContent: 'Cerrar sesión' });
-  b.addEventListener('click', () => { cuenta.salir(); $('perfil-aviso').textContent = 'Cerraste sesión.'; pintarPerfil(null); pintarSalon(); refrescarBarra(); actualizarEquipo(); });
-  c.append(el('a', { className: 'boton', href: '/jugador/', textContent: 'Ver mi perfil público' }), b);
+  c.append(el('a', { className: 'boton', href: '/jugador/', textContent: 'Ver mi perfil público' }));
 }
+// «Cerrar sesión», a la vista en dos lugares: arriba del Perfil y al pie de la portada. Sin cuenta no sale.
+const salidas = [el('button', { className: 'boton secundario salida', type: 'button' }), el('a', { href: '#perfil', role: 'button' })];
+$('servicios').before(salidas[0]); { const pie = document.querySelector('.portada-pie'); if (pie) pie.append(salidas[1]); }
+const verSalidas = (con) => { for (const x of salidas) { x.textContent = 'Cerrar sesión'; x.classList.toggle('oculto', !con); } };
+let saliendo = false;
+async function cerrarSesion(ev) {
+  ev.preventDefault(); if (saliendo) return; saliendo = true; for (const x of salidas) x.textContent = 'Cerrando…';
+  await Promise.race([sincronizarCuenta(), new Promise((r) => setTimeout(r, 2500))]); // lo de este dispositivo queda guardado en la cuenta
+  cuenta.salir(); saliendo = false; servicio = 'cuenta'; if (location.hash !== '#perfil') location.hash = '#perfil';
+  pintarPerfil(null); abrirServicio(); pintarSalon(); refrescarBarra(); actualizarEquipo(); $('perfil-aviso').textContent = 'Cerraste sesión.'; window.scrollTo(0, 0);
+}
+for (const x of salidas) x.addEventListener('click', cerrarSesion);
 document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { $('perfil-aviso').textContent = ''; verForm(b.dataset.ir); }));
 for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.get('correo'), d.get('clave'))], ['f-entrar', (d) => cuenta.entrar(d.get('correo'), d.get('clave'))]]) {
   $(id).addEventListener('submit', async (ev) => {
