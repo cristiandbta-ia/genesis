@@ -17,6 +17,7 @@ await import('../comun/salon.js'); await espera(150);
 const { MULTI } = await import('../multi/catalogo.js');
 for (const j of MULTI.filter((x) => !x.prueba)) assert.equal(D.querySelectorAll(`#salon .con-like>[data-like="${j.id}"], #salon .proximo [data-like="${j.id}"]`).length >= 1, true, `${j.id} lleva su corazón`);
 assert.equal(D.querySelectorAll('#maquinas .like, #maquinas .corazon').length, 0, 'los arcade no'); assert.ok(!/9/.test(D.querySelector('#maquinas [data-juego=salto] .cifras-juego').textContent), 'ni su número');
+assert.ok(D.querySelector('#maquinas [data-juego=salto] .renglon>.precio+.cifras-juego'), 'la plata y «ya jugaron», en el mismo renglón');
 assert.equal(D.querySelectorAll('a button').length, 0, 'el botón no va dentro del enlace'); assert.equal(total('galactica'), '4'); assert.equal(total('mazmorras'), '58'); assert.equal(total('vitral'), '', 'sin Hype, solo el corazón');
 assert.equal(like('galactica').disabled, false); like('galactica').click(); await espera();
 assert.equal(like('galactica').getAttribute('aria-pressed'), 'true'); assert.equal(total('galactica'), '5'); assert.match(like('galactica').getAttribute('aria-label'), /^Diste Hype a Galactica, lleva 5$/);
