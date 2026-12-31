@@ -70,7 +70,7 @@ export async function abreClub(raiz, fuente, paneles) {
     if (!edificio) { edificio = hall({ guilds: fuente.guilds().map((g) => g && { nivel: g.nivel, nombre: g.nombre, colores: coloresDe(g) }) }); await respira(); for (let k = 0; k < LOTES.length; k++) await casaDe(k); pantallas(edificio.G, CALLE_MAQUINAS.map((l) => fuente.miniatura(l.juego)), CALLE_MAQUINAS); }
     lugar = { ...edificio, m: HALL, lugares: [...HALL.lugares, ...LOTES.map((l, k) => ({ id: `casa-${k}`, casa: k, x: l.x + l.fx * 1.6, z: l.z + l.fz * 1.6, px: l.px, pz: l.pz, alto: 4.7 }))] }; E.add(lugar.G); luz(lugar.A, 38);
     const e = frente === null ? HALL.entrada : { x: LOTES[frente].px, z: LOTES[frente].pz, ry: LOTES[frente].ry }; pon(e); rotulaLugares(lugar.lugares);
-    if (primera && !CALMA) vuelo = { t: 0, dura: 3.6, de: [0, 11.5, 33], a: [0, 6, 4] };
+    if (primera && !CALMA) vuelo = { t: 0, dura: 3.6, de: [0, 14, 35], a: [0, 9.5, -12] };
     await levantaTelon(); await traigo(van); paneles.enLugar('hall', null); if (fuente.mesa()) sientaMesa(fuente.mesa());
     puebla(fuente.personas.filter((p) => (p.mascota || p.nivel % 3 === 0) && !van.some((q) => q.id === p.id)).slice(0, TACTIL ? 6 : 8), HALL.paseo.slice(2), true);
   }

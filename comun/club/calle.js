@@ -48,6 +48,7 @@ function palacio(b, w, pisos, tono, pizarra, { torre = 0, sinBajo = false } = {}
   // Mansarda con buhardillas y crestería
   const M = 2.5; b.superficie(1, 1, (u, v) => [lerp(-w / 2, w / 2, u), alto + .2 + v * M, .3 - v * 1], pizarra); for (const s of [-1, 1]) b.superficie(1, 1, (u, v) => [s * w / 2, alto + .2 + v * M, s > 0 ? lerp(.3 - v, -1.4, u) : lerp(-1.4, .3 - v, u)], mz(pizarra, '#170A2C', .2)); b.caja(w, .16, .3, 0, alto + M + .24, -.75, ORO, { r: 0, m: 2 }); for (let k = 0; k < n * 2; k++) b.cono(.07, .38, -w / 2 + (k + .5) * w / n / 2, alto + M + .5, -.75, ORO, { seg: 5, m: 2 });
   for (let k = 0; k < n; k++) { if (n > 3 && k % 2) continue; const x = -w / 2 + W * (k + .5); b.caja(1.1, 1.2, 1, x, alto + .95, -.1, cl, { r: 0 }); b.placa(arco(.32, .5, 7), .08, x, alto + .6, .42, VENT[k % 3], { m: 3 }); b.placa(arco(.62, .02, 7), 1, x, alto + 1.54, -.1, pizarra); }
+  const nm = Math.round(w / 1.15); for (let k = 0; k < nm; k++) b.caja(w / nm * .56, .62, .34, -w / 2 + (k + .5) * w / nm, alto + .52, .28, cl, { r: 0 });
   if (torre) for (const s of torre === 2 ? [-1, 1] : [torre === 3 ? 0 : torre]) { const x = s * (w / 2 - 1.3); const Y = alto + .1; b.torno([[1.5, 0], [1.5, 1.9], [1.68, 2], [1.68, 2.2], [0, 2.2]], x, Y, -.4, tono, { seg: 12 }); for (let k = -1; k <= 1; k++) { b.entra(x, Y, -.4, 0, k * .7, 0); b.placa(arco(.3, .7, 7), .1, 0, .55, 1.46, '#FFD79A', { m: 3 }); b.sale(); } cupula(b, x, Y + 2.2, -.4, 1.42, s > 0); }
 }
 export function edificios(b, lado) { // 0 fondo, 1 izquierda, 2 derecha, 3 entrada
@@ -56,6 +57,28 @@ export function edificios(b, lado) { // 0 fondo, 1 izquierda, 2 derecha, 3 entra
   if (lado === 3) { for (const s of [-1, 1]) { b.entra(s * 14.4, 0, LARGO + 5.4, 0, Math.PI, 0); palacio(b, 19, 3, T[s > 0 ? 0 : 1], Q[s > 0 ? 3 : 1], { torre: s }); b.sale(); } b.entra(0, 0, LARGO + 5.6, 0, Math.PI, 0); b.placa([[-4.9, 0], [-4.9, 9], [4.9, 9], [4.9, 0], [3, 0], ...arco(3, 4, 14).slice(1, -1).reverse(), [-3, 0]], .7, 0, 0, -.2, T[3]); b.tubo(arco(3, 4, 16).map(([x, y]) => [x, y, .3]), .16, ORO, { seg: 6, m: 2 }); b.placa(arco(3, 4, 12), .1, 0, 0, -.9, '#FFB98A', { m: 3 }); b.caja(10.4, .5, 1.2, 0, 9.1, -.1, CREMA, { r: .04 }); for (const s of [-1, 1]) cupula(b, s * 3.9, 9.3, -.2, .8, false); b.placa(estrella(8, 1, .5), .2, 0, 8, .2, ORO, { m: 2, jit: 0 }); b.sale(); return; }
   const s = lado === 1 ? -1 : 1; const S = [[-27.5, 11, 3, 1], [-17, 10, 4, 0], [-8.35, 7.3, 3, 2], [8.35, 7.3, 3, 2], [17, 10, 3, 0], [30.2, 16.4, 4, 1]];
   S.forEach(([z, w, p, t], k) => { b.entra(s * ANCHO, 0, z, 0, -s * Math.PI / 2, 0); palacio(b, w - .1, p, T[(k * 2 + lado) % 6], Q[(k + lado) % 4], { torre: t === 1 ? 1 : 0 }); b.sale(); });
+}
+
+/* ---------- El Castillo: torreones, puerta con rastrillo y pendones ---------- */
+const pendon = (b, x, y, z, w, h, c, c2, ry = 0) => { b.entra(x, y, z, 0, ry, 0); b.barra(-w / 2 - .14, 0, 0, w / 2 + .14, 0, 0, .05, ORO, { seg: 5, m: 2 }); b.placa([[-w / 2, 0], [w / 2, 0], [w / 2, -h], [0, -h + w * .42], [-w / 2, -h]], .05, 0, 0, .02, c, { m: 5 }); b.placa([[-w * .36, -.12], [w * .36, -.12], [w * .36, -h + .16], [0, -h + w * .5], [-w * .36, -h + .16]], .03, 0, 0, .06, c2, { m: 5 }); b.placa(estrella(8, w * .24, w * .12), .04, 0, -h * .42, .09, ORO, { m: 2, jit: 0 }); b.sale(); };
+function torreon(b, x, z, r, h, c, techo, bandera, mira = 0) {
+  const cl = mz(c, '#FFF6E4', .5); const os = mz(c, '#4A2F7A', .3); b.entra(x, 0, z, 0, mira, 0);
+  b.torno([[r * 1.14, 0], [r * 1.1, 1.2], [r, 1.6], [r, h * .5], [r * 1.05, h * .5 + .12], [r * 1.05, h * .5 + .4], [r, h * .5 + .52], [r, h - 1.1], [r * 1.24, h], [r * 1.24, h + .4], [r * 1.1, h + .4]], 0, 0, 0, (q, k) => (k === 0 ? os : k === 4 || k === 5 ? cl : k > 7 ? cl : c), { seg: 18 });
+  for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; b.caja(r * .34, .72, .34, Math.sin(a) * r * 1.16, h + .72, Math.cos(a) * r * 1.16, cl, { r: 0, ry: a }); b.caja(r * .16, .5, .36, Math.sin(a) * r * 1.08, h - .7, Math.cos(a) * r * 1.08, os, { r: 0, ry: a }); }
+  const T = r * 2.1; b.torno([[r * 1.1, h + .3], [r * .98, h + .3 + T * .3], [r * .5, h + .3 + T * .72], [.06, h + .3 + T]], 0, 0, 0, (q, k) => (q % 2 ? techo : mz(techo, '#170A2C', .16)), { seg: 16 }); const Y = h + .3 + T; b.barra(0, Y - .1, 0, 0, Y + 1.5, 0, .05, ORO, { seg: 5, m: 2 }); b.bola(.13, 0, Y + 1.5, 0, ORO, { m: 2, seg: 7, tapa: 5 }); b.placa([[0, .42], [1.3, .16], [0, -.12]], .04, .04, Y + 1.02, 0, bandera, { m: 5 });
+  for (const [a, y] of [[0, h * .28], [.9, h * .4], [-.9, h * .4], [0, h * .72], [1.1, h * .74], [-1.1, h * .74]]) { b.entra(0, 0, 0, 0, a, 0); b.placa(arco(.44, .9, 7), .12, 0, y, r * 1.0, cl); b.placa(arco(.32, .88, 7), .1, 0, y + .04, r * 1.0 + .08, '#FFD79A', { m: 3 }); b.sale(); } b.sale();
+}
+export function castillo(b) {
+  semilla(41); const V = ['#5B4A9C', '#3E6E8E', '#7A4A86', '#2F7F78'];
+  // La torre mayor, detrás del tablero, y dos hermanas
+  torreon(b, 0, -LARGO - 8.4, 4.4, 23, '#E3D0EE', V[0], CORAL); torreon(b, -8.6, -LARGO - 5.4, 2.5, 18, '#F2DDB4', V[2], OROL); torreon(b, 8.6, -LARGO - 5.4, 2.5, 18, '#F2DDB4', V[3], JADE);
+  // Las cuatro esquinas
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([s, t], k) => torreon(b, s * (ANCHO + .4), t < 0 ? -LARGO + .4 : LARGO + 4.6, 2.9, k < 2 ? 17.5 : 16, ['#D6C8EA', '#CFE2D6', '#EBC7B4', '#C5D5EC'][k], V[(k + 1) % 4], [OROL, CORAL, JADE, '#F07AB0'][k], Math.atan2(-s, -t)));
+  // La puerta: dos torres, rastrillo levantado y pendones
+  for (const s of [-1, 1]) { torreon(b, s * 5.7, LARGO + 5, 1.7, 11.4, '#F2DDB4', V[s > 0 ? 0 : 2], s > 0 ? CORAL : JADE, Math.PI); pendon(b, s * 5.7, 9.2, LARGO + 3.1, 1.3, 3.9, s > 0 ? '#C94B5B' : '#2B7A66', CREMA, Math.PI); }
+  for (let k = -5; k <= 5; k++) { b.barra(k * .54, 5.2, LARGO + 5.2, k * .54, 7.1 - Math.abs(k) * .1, LARGO + 5.2, .06, NOCHE, { seg: 4, m: 0 }); b.cono(.1, .34, k * .54, 5.06, LARGO + 5.2, NOCHE, { seg: 5, rx: Math.PI }); } b.barra(-2.8, 5.7, LARGO + 5.2, 2.8, 5.7, LARGO + 5.2, .05, NOCHE, { seg: 4, m: 0 });
+  // Pendones a los lados del tablero de renombre
+  for (const s of [-1, 1]) { pendon(b, s * 14.2, 8.2, -LARGO + .55, 1.5, 4.4, s > 0 ? '#3E6E8E' : '#7A4A86', CREMA); pendon(b, s * 22.4, 8.2, -LARGO + .55, 1.5, 4.4, s > 0 ? '#C94B5B' : '#2B7A66', CREMA); }
 }
 
 /* ---------- Portales ---------- */

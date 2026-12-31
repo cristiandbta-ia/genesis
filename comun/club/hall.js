@@ -1,11 +1,11 @@
-// El hall: una calle de barrio latino con edificios elegantes, portales a otros mundos y rincones para juntarse.
+// El Castillo (el hall): una calle de barrio latino con edificios elegantes, portales a otros mundos y rincones para juntarse.
 // Aquí se arma y se mueve; los dibujos están en calle.js y las casas de las guilds en casas.js.
 import { THREE, B, semilla, lerp, estrella, TAU } from '../perfil3d/formas.js';
 import { ambiente, toon, contorno, pieza, C3 } from '../perfil3d/toon.js';
 import { LARGO, LOTES, FAROLES, BARRA } from './mapa.js';
 import { cielo, LUCES } from './sala.js';
 import { casa, tienda, LETRERO_EN, lote, cupula, arco, EMBLEMA_EN, ORO, OROL, JADE, CORAL, CREMA, NOCHE, TALA, LUZ } from './casas.js';
-import { calles, edificios, portal, mundoPortal, sodas, taller, mesitas, maquinasCalle, bancas, jacarandas, farol, papel, isla, globos, petalos } from './calle.js';
+import { calles, edificios, castillo, portal, mundoPortal, sodas, taller, mesitas, maquinasCalle, bancas, jacarandas, farol, papel, isla, globos, petalos } from './calle.js';
 
 const PIEDRA = '#B9A9D3'; const PIEDRAO = '#9384B8';
 function fondo(b) { // tablero de renombre bajo una portada de cantera, y los ascensores
@@ -38,7 +38,7 @@ export { EMBLEMA_EN };
 export function hall({ linea = true, guilds = [] } = {}) {
   semilla(2027); const G = new THREE.Group(); const A = ambiente({ ...LUCES, sol: [.35, .86, .42], nie: '#A86A9C', nd: [46, 130] }); const mat = toon(A); const lin = contorno(A, { g: .022, min: 1 });
   const pon = (f, { con = linea, sombra = true, en = G } = {}) => { const b = new B({ jit: .012 }); f(b); const p = pieza(b.geo(), mat, con ? lin : null, { sombra }); en.add(p); return p; };
-  pon(calles, { con: false, sombra: false }); for (let k = 0; k < 4; k++) pon((b) => edificios(b, k), { con: false, sombra: false }); pon(fondo); pon(registro); pon((b) => { FAROLES.forEach(([x, z]) => farol(b, x, z)); bancas(b); });
+  pon(calles, { con: false, sombra: false }); for (let k = 0; k < 4; k++) pon((b) => edificios(b, k), { con: false, sombra: false }); pon(castillo, { con: false, sombra: false }); pon(fondo); pon(registro); pon((b) => { FAROLES.forEach(([x, z]) => farol(b, x, z)); bancas(b); });
   pon((b) => { sodas(b); taller(b); }); pon((b) => { mesitas(b); maquinasCalle(b); }); pon(jacarandas, { con: false });
   const L = letrero('Fuente de sodas', 3.1, .48); L.position.set(BARRA.x, 3.82, BARRA.z + 1.29); G.add(L);
   const telas = new B({ jit: 0, ao: false }); pon((b) => papel(b, telas), { sombra: false, con: false }); G.add(pieza(telas.geo(), toon(A, { lado: THREE.DoubleSide }), null, { sombra: false }));
