@@ -568,7 +568,7 @@ function pintarPerfil(p) {
   c.append(el('a', { className: 'boton', href: '/jugador/', textContent: 'Ver mi perfil público' }), b);
 }
 document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { $('perfil-aviso').textContent = ''; verForm(b.dataset.ir); }));
-for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.get('correo'), d.get('clave'))], ['f-entrar', (d) => cuenta.entrar(d.get('correo'), d.get('clave'))]]) {
+for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.get('correo'), d.get('clave'))], ['f-entrar', (d) => cuenta.entrar(d.get('nombre'), d.get('clave'))]]) {
   $(id).addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const boton = ev.target.querySelector('button[type=submit]'); boton.disabled = true; $('perfil-aviso').textContent = 'Un momento…';

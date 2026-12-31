@@ -24,7 +24,7 @@ export function ofrecerCorreos(caja) {
     const si = el('button', { type: 'button', className: 'boton', textContent: 'Recibir comunicaciones oficiales' });
     const no = el('button', { type: 'button', className: 'boton secundario', textContent: 'Ahora no' });
     const panel = el('div', { className: 'correos-panel', role: 'group', 'aria-label': 'Comunicaciones oficiales' },
-      el('p', {}, el('strong', { textContent: 'Tu cuenta está lista.' })),
+      el('p', {}, el('strong', { textContent: 'Tu cuenta está lista.' }), ` Entras con tu nombre de jugador: ${((cuenta.actual() || {}).perfil || {}).nombre || ''}`),
       el('p', { textContent: '¿Quieres recibir novedades y avisos oficiales en tu correo?' }), el('div', { className: 'acciones' }, si, no), aviso,
       el('p', { className: 'sub' }, enlace()));
     si.addEventListener('click', async () => {

@@ -1,15 +1,17 @@
 // Cuentas de jugador (adultos). Una sola función con ?accion=crear|entrar|renovar|yo|correos.
 // El servidor crea la cuenta y su perfil; el teléfono solo guarda la sesión.
+//   POST ?accion=entrar { nombre, clave } → se entra con el nombre de jugador; el correo nunca sale de aquí
 //   GET  ?accion=correos            → si esta cuenta recibe las comunicaciones oficiales por correo
 //   POST ?accion=correos { quiero } → las pide (true) o las quita (false); queda la fecha y la versión del texto
 import { hayCuentas, sb, authAdmin, authPublico, usuarioDe } from './_lib/supabase.js';
-import { altaLibre, crearPerfil, cabe, correosDe, elegirCorreos } from './_lib/altas.js';
+import { altaLibre, crearPerfil, correoDe, nombreLimpio, cabe, correosDe, elegirCorreos } from './_lib/altas.js';
 import { VERSION } from '../comun/terminos.js';
 
 const NOMBRE = /^[\p{L}\p{N}][\p{L}\p{N} _.-]{1,14}[\p{L}\p{N}]$/u;
 const CORREO = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 const NO = { correo: 'Ese correo ya tiene cuenta. Prueba con «Iniciar sesión».', nombre: 'Ese nombre ya lo usa otro jugador. Elige otro.' };
+const MAL = 'Nombre de jugador o contraseña incorrectos.';
 const MUCHOS = 'Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.';
 // Por qué no se pudo crear la cuenta, según lo que respondió el servicio de cuentas. null: fue otra cosa.
 export function motivoDeAlta(e) {
@@ -51,7 +53,7 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa POST' });
 
     if (accion === 'crear') {
-      const nombre = String(b.nombre || '').replace(/\s+/g, ' ').trim(); const correo = String(b.correo || '').trim().toLowerCase(); const clave = String(b.clave || '');
+      const nombre = nombreLimpio(b.nombre); const correo = String(b.correo || '').trim().toLowerCase(); const clave = String(b.clave || '');
       if (!NOMBRE.test(nombre)) return res.status(400).json({ error: 'El nombre debe tener de 3 a 16 letras o números.' });
       if (!CORREO.test(correo)) return res.status(400).json({ error: 'Revisa el correo.' });
       if (clave.length < 8 || clave.length > 72) return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres.' });
@@ -75,11 +77,14 @@ export default async function handler(req, res) {
     }
 
     if (accion === 'entrar') {
-      const correo = String(b.correo || '').trim().toLowerCase(); const clave = String(b.clave || '');
-      if (!(await cabe(req, 'entrar', correo))) return res.status(429).json({ error: MUCHOS });
+      const nombre = nombreLimpio(b.nombre || b.correo); const clave = String(b.clave || '');
+      if (nombre.includes('@')) return res.status(400).json({ error: 'Entra con tu nombre de jugador, no con tu correo.' });
+      if (!(await cabe(req, 'entrar', nombre))) return res.status(429).json({ error: MUCHOS });
+      const correo = NOMBRE.test(nombre) ? await correoDe(nombre) : null; // el mismo aviso si el nombre no existe o si la contraseña no es
+      if (!correo) return res.status(401).json({ error: MAL });
       let s;
       try { s = await authPublico('token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: correo, password: clave }) }); }
-      catch (e) { if (e.estado === 400 || e.estado === 401) return res.status(401).json({ error: 'Correo o contraseña incorrectos.' }); if (e.estado === 429) return res.status(429).json({ error: MUCHOS }); throw e; }
+      catch (e) { if (e.estado === 400 || e.estado === 401) return res.status(401).json({ error: MAL }); if (e.estado === 429) return res.status(429).json({ error: MUCHOS }); throw e; }
       return res.status(200).json({ sesion: sesion(s), perfil: await perfilDe(s.user.id) });
     }
 

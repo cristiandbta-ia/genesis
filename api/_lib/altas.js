@@ -15,6 +15,16 @@ export function buzonDe(correo) {
 // En una búsqueda por nombre, «_», «%» y «*» valen por cualquier letra: se marcan para que cuenten como lo que son.
 export const literal = (x) => encodeURIComponent(String(x).replace(/[\\%_]/g, '\\$&').replace(/\*/g, ''));
 
+// El nombre como se guarda: sin espacios de más y con los acentos en una sola forma (cada teclado los manda distinto).
+export const nombreLimpio = (x) => String(x || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+// El correo de la cuenta con ese nombre de jugador, sin importar mayúsculas. Solo para entrar: no se le devuelve a nadie.
+export async function correoDe(nombre) {
+  const [p] = await sb(`perfiles?select=id&nombre_visible=ilike.${literal(nombre)}&limit=1`);
+  if (!p) return null;
+  const u = await authAdmin(`admin/users/${p.id}`, { method: 'GET' });
+  return (u && u.email) || null;
+}
+
 const PAGINA = 1000;
 async function correoTomado(correo) {
   const mio = buzonDe(correo);
@@ -42,17 +52,22 @@ export async function crearPerfil(id, correo, nombre, terminos) {
 }
 
 // ---------- Freno a los intentos seguidos ----------
-// Se cuentan por conexión y, al entrar, también por correo desde esa conexión: así nadie puede dejar a otra persona fuera de su cuenta.
-export const TOPES = { crear: [10, 3600], entrar: [60, 900], entrarCorreo: [10, 900] }; // [veces, segundos]
+// Se cuentan por conexión y, al entrar, también por nombre desde esa conexión. Los nombres son públicos: si a uno le llegan muchos
+// intentos de todas partes, cada conexión tiene menos oportunidades con él, pero nunca cero. Así nadie deja a otra persona fuera de su cuenta.
+export const TOPES = { crear: [10, 3600], entrar: [60, 900], entrarNombre: [10, 900], entrarPocas: [3, 900], nombreTotal: [40, 900] }; // [veces, segundos]
 const ipDe = (req) => { const h = (req && req.headers) || {}; return String(h['x-real-ip'] || h['x-forwarded-for'] || '').split(',')[0].trim(); };
-export async function cabe(req, accion, correo = '') {
+export async function cabe(req, accion, nombre = '') {
   const ip = ipDe(req); if (!ip) return true;
   const uno = async (cual, dato) => {
     const [tope, segundos] = TOPES[cual];
     try { return (await sb('rpc/frenar', { method: 'POST', body: JSON.stringify({ p_clave: `${cual}:${huella(`freno:${dato}`)}`, p_tope: tope, p_segundos: segundos }) })) !== false; }
     catch { return true; } // sin la tabla o sin base, no se frena a nadie
   };
-  return (await uno(accion, ip)) && (accion !== 'entrar' || await uno('entrarCorreo', `${ip}|${buzonDe(correo)}`));
+  if (!(await uno(accion, ip))) return false;
+  if (accion !== 'entrar') return true;
+  const quien = nombre.toLowerCase();
+  const [aqui, tranquilo] = [await uno('entrarNombre', `${ip}|${quien}`), await uno('nombreTotal', quien)];
+  return aqui && (tranquilo || uno('entrarPocas', `${ip}|${quien}`));
 }
 
 // ---------- Comunicaciones oficiales por correo ----------

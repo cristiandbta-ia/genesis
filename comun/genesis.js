@@ -96,7 +96,7 @@ export const cuenta = {
     return j.perfil;
   },
   crear(nombre, correo, clave) { return this.pedir('crear', { nombre, correo, clave }); },
-  entrar(correo, clave) { return this.pedir('entrar', { correo, clave }); },
+  entrar(nombre, clave) { return this.pedir('entrar', { nombre, clave }); },
   // Cabeceras para el servidor; renueva la sesión si ya venció. Sin sesión, va como invitado.
   async cabeceras() {
     const h = { 'Content-Type': 'application/json' };
