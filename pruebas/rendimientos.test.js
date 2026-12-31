@@ -44,17 +44,16 @@ const llamar = async (quien, query = { rendimientos: '1' }) => { const r = { sta
 // La comisión que de verdad se cobró: 20 % antes del cambio, 5 % después.
 assert.deepEqual([parteDelAutor(2, antes), parteDelAutor(2, despues)], [1.6, 1.9]);
 const a = await llamar(ANA);
-assert.deepEqual(a.libros, [{ id: 1, titulo: 'Libro de Ana', precio: 3, lectores: 3, terminaron: 1, promedio: 5, calificaciones: 1, ganado: 5.1 }]);
-assert.deepEqual(a.juegos, [{ id: 7, titulo: 'Nave de Ana', etapa: 'lanzamiento', imagen: null, accesos: 1, hype: 2, wishlist: 1, ganado: 10.8 }], 'una idea todavía no es un juego publicado');
-assert.deepEqual(a.totales.libros, { ventas: 3, vendido: 6, comision: 0.9, reparto: 0, regalias: 0, neto: 5.1 });
+assert.deepEqual(a.libros, [{ id: 1, titulo: 'Libro de Ana', retirado: false, precio: 3, lectores: 3, terminaron: 1, promedio: 5, calificaciones: 1, vendido: 6, comision: 0.9, ganado: 5.1 }], 'tres ventas, un solo renglón');
+assert.deepEqual(a.juegos, [{ id: 7, titulo: 'Nave de Ana', etapa: 'lanzamiento', imagen: null, accesos: 1, hype: 2, wishlist: 1, generado: 12, reparto: 1.2, ganado: 10.8 }], 'una idea todavía no es un juego publicado');
+assert.deepEqual([...new Set(a.ventas.map((v) => v.tipo))].sort(), ['arte', 'objetos', 'participaciones'], 'libros y juegos no salen como ventas');
 assert.deepEqual(a.totales.objetos, { ventas: 1, vendido: 5, comision: 0.1, reparto: 0, regalias: 0.5, neto: 5.4 });
 assert.deepEqual(a.totales.arte, { ventas: 1, vendido: 100, comision: 2, reparto: 0, regalias: 10, neto: 108 });
-assert.deepEqual(a.totales.juegos, { ventas: 3, vendido: 12, comision: 0, reparto: 1.2, regalias: 0, neto: 10.8 });
 for (const t of Object.values(a.totales)) assert.ok(Math.abs(t.vendido - t.comision - t.reparto + t.regalias - t.neto) < 1e-6, 'las cuentas cuadran');
-assert.equal(a.totales.todas.ventas, 9); assert.equal(a.casa[0].id, 'salto'); assert.equal(a.casa.find((x) => x.id === 'carrera').vistas, 1, 'Fichas cuenta en Carrera'); assert.ok(!a.casa.some((x) => ['nave', 'tripulacion2'].includes(x.id)));
+assert.equal(a.totales.todas.ventas, 3); assert.equal(a.casa[0].id, 'salto'); assert.equal(a.casa.find((x) => x.id === 'carrera').vistas, 1, 'Fichas cuenta en Carrera'); assert.ok(!a.casa.some((x) => ['nave', 'tripulacion2'].includes(x.id)));
 // Cada quien lo suyo, y nunca quién compró.
 const b = await llamar(BETO); assert.equal(b.casa, null, 'los juegos de Génesis, solo un fundador'); assert.deepEqual(b.libros.map((l) => l.titulo), ['Libro de Beto']);
-assert.deepEqual(b.totales.arte, { ventas: 1, vendido: 200, comision: 4, reparto: 10, regalias: 0, neto: 186 }); assert.equal(b.totales.juegos, undefined, 'la venta del juego es de quien lo creó'); assert.equal(b.juegos[0].ganado, 1);
+assert.deepEqual(b.totales.arte, { ventas: 1, vendido: 200, comision: 4, reparto: 10, regalias: 0, neto: 186 }); assert.equal(b.juegos[0].ganado, 1);
 const c = await llamar(CARO); assert.deepEqual([c.juegos, c.libros, c.ventas, c.totales], [[], [], [], {}]);
 assert.deepEqual(await llamar(null), { activo: true, sinCuenta: true });
 for (const [r, otros] of [[a, [BETO, CARO]], [b, [ANA, CARO]]]) for (const o of otros) assert.ok(!JSON.stringify(r).includes(o));
@@ -78,7 +77,8 @@ const abrir = async () => { await pintarCreadores(); await new Promise((r) => se
 let p = await abrir(); const [panel, ventas] = p.querySelectorAll('.tarjeta');
 assert.match(texto(panel), /CREADOR · LUNA/); assert.match(texto(panel), /Tus videojuegos.*Nave de Ana.*Videojuegos de Génesis.*Salto.*Tus libros.*Libro de Ana/); assert.equal(ventas.id, 'creador-ventas');
 assert.equal([...panel.querySelectorAll('.rinde-lista')][1].children.length, 5); [...panel.querySelectorAll('button')].find((x) => /^Ver los/.test(x.textContent)).click(); assert.equal([...panel.querySelectorAll('.rinde-lista')][1].children.length, a.casa.length);
-assert.equal(ventas.querySelectorAll('.venta-fila').length, a.ventas.length); [...ventas.querySelectorAll('.chip')].find((x) => x.textContent === 'Libros').click(); assert.equal(ventas.querySelectorAll('.venta-fila').length, 3); assert.match(texto(ventas.querySelector('.rinde-cuadros')), /comisión0\.9 de plata/);
+assert.equal(ventas.querySelectorAll('.venta-fila').length, a.ventas.length); [...ventas.querySelectorAll('.chip')].find((x) => x.textContent === 'Objetos').click(); assert.equal(ventas.querySelectorAll('.venta-fila').length, 2); assert.match(texto(ventas.querySelector('.rinde-cuadros')), /comisión0\.1 de plata/); assert.ok(!/Libro de Ana|Libros/.test(texto(ventas)));
+assert.equal(texto(panel).split('Libro de Ana').length, 2, 'un renglón por título'); assert.match(texto(panel), /vendido6 de plata/);
 assert.ok(!/bitquest|otra|999/i.test(texto(p))); assert.ok(!/undefined|NaN|null/.test(texto(p)));
 quien = CARO; p = await abrir(); assert.ok(!p.querySelector('#creador-ventas') && !p.querySelector('.rinde-fila'), 'sin nada publicado, solo el alta'); assert.match(texto(p), /SÉ CREADOR/);
 quien = BETO; p = await abrir(); assert.ok(p.querySelector('#creador-ventas'), 'quien vendió algo ve sus ventas aunque no sea creador');

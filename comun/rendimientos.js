@@ -21,20 +21,22 @@ export const cuadros = (datos) => el('dl', { className: 'rinde-cuadros' }, ...da
 const datosDe = (datos) => (datos.length ? el('dl', { className: 'rinde-datos' }, ...datos.map(([n, nombre, enPlata]) => el('div', {}, el('dt', { textContent: nombre }), el('dd', {}, enPlata ? plata(n) : cifra(n))))) : el('p', { className: 'sub', textContent: 'Aún sin datos' }));
 const uno = (n, singular, plural) => (n === 1 ? singular : plural);
 
-function fila({ imagen, clase = '', titulo, enlace, nota, extra, datos }) {
+function fila({ imagen, clase = '', titulo, enlace, nota, extra, datos, dinero }) {
   const cara = el('span', { className: `rinde-cara ${imagen ? '' : clase}`.trim(), 'aria-hidden': 'true' }); if (imagen) cara.style.backgroundImage = `url("${imagen}")`;
   return el('li', { className: 'rinde-fila' }, cara, el('div', {},
-    el('p', { className: 'rinde-titulo' }, enlace ? el('a', { href: enlace, textContent: titulo }) : el('strong', { textContent: titulo }), nota ? el('span', { className: 'rinde-nota', textContent: nota }) : null), extra, datosDe(datos)));
+    el('p', { className: 'rinde-titulo' }, enlace ? el('a', { href: enlace, textContent: titulo }) : el('strong', { textContent: titulo }), nota ? el('span', { className: 'rinde-nota', textContent: nota }) : null), extra, datosDe(datos), dinero ? datosDe(dinero) : null));
 }
 const filaJuego = (p) => fila({ imagen: p.imagen, clase: 'rinde-juego', titulo: p.titulo, enlace: `/#incubadora-${p.id}`, nota: ETAPA[p.etapa],
-  datos: [[p.accesos, uno(p.accesos, 'jugador con acceso', 'jugadores con acceso')], [p.hype, 'Hype'], [p.wishlist, 'en wishlist'], [p.ganado, 'ganado', true]] });
+  datos: [[p.accesos, uno(p.accesos, 'jugador con acceso', 'jugadores con acceso')], [p.hype, 'Hype'], [p.wishlist, 'en wishlist']],
+  dinero: [[p.generado, 'generado', true], [p.reparto, 'reparto', true], [p.ganado, 'ganado', true]] });
 const filaCasa = (g) => {
   const j = juegoPorId(g.id) || multiPorId(g.id); if (!j) return null;
   return fila({ imagen: miniaturaDe(j), titulo: j.nombre, enlace: `/${juegoPorId(g.id) ? 'juegos' : 'multi'}/${g.id}/`, nota: g.pronto ? 'Muy pronto' : '',
     datos: [[g.jugadores, uno(g.jugadores, 'jugador', 'jugadores')], [g.hype, 'Hype'], [g.vistas, uno(g.vistas, 'vista', 'vistas')]].filter(([n]) => n > 0) });
 };
-const filaLibro = (l) => fila({ clase: 'rinde-libro', titulo: l.titulo, extra: promedio(l),
-  datos: [[l.lectores, uno(l.lectores, 'lector', 'lectores')], [l.terminaron, uno(l.terminaron, 'lo terminó', 'lo terminaron')], [l.precio, 'precio', true], [l.ganado, 'ganado', true]] });
+const filaLibro = (l) => fila({ clase: 'rinde-libro', titulo: l.titulo, nota: l.retirado ? 'Retirado' : '', extra: promedio(l),
+  datos: [[l.lectores, uno(l.lectores, 'lector', 'lectores')], [l.terminaron, uno(l.terminaron, 'lo terminó', 'lo terminaron')], [l.precio, 'precio', true]],
+  dinero: [[l.vendido, 'vendido', true], [l.comision, 'comisión', true], [l.ganado, 'ganado', true]] });
 
 const PRIMEROS = 5;
 // Una lista con sus primeros renglones y un botón para ver los demás.
@@ -53,15 +55,15 @@ export function partesDeRendimiento(r) {
   return partes;
 }
 
-// ---------- Ventas ----------
-const TIPO = { libros: ['Libros', 'Libro'], juegos: ['Videojuegos', 'Videojuego'], arte: ['Arte y audio', 'Arte'], objetos: ['Objetos', 'Objeto'], participaciones: ['Participaciones', 'Participación'] };
+// ---------- Ventas: arte, objetos y participaciones. Los libros y los juegos van por título, arriba. ----------
+const TIPO = { arte: ['Arte y audio', 'Arte'], objetos: ['Objetos', 'Objeto'], participaciones: ['Participaciones', 'Participación'] };
 const PASO = 10;
 const fecha = (f) => new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Mexico_City' });
 function filaVenta(v) {
-  const que = [v.regalia ? 'Regalía por reventa' : v.reventa ? 'Reventa de arte' : TIPO[v.tipo][1], v.pct ? `${cifra(v.pct)} %` : '', v.cuantas ? `${cifra(v.cuantas)} ${uno(v.cuantas, 'pago', 'pagos')}` : '', v.fecha ? fecha(v.fecha) : ''].filter(Boolean).join(' · ');
+  const que = [v.regalia ? 'Regalía por reventa' : v.reventa ? 'Reventa de arte' : TIPO[v.tipo][1], v.pct ? `${cifra(v.pct)} %` : '', fecha(v.fecha)].filter(Boolean).join(' · ');
   const linea = (texto, n, clase = '') => el('span', { className: clase }, `${texto} `, plata(n));
   return el('li', { className: 'venta-fila' }, el('div', {}, el('strong', { textContent: v.nombre }), el('span', { className: 'sub', textContent: que })),
-    el('div', { className: 'venta-cuenta' }, v.regalia ? null : linea(v.tipo === 'juegos' ? 'Generado' : 'Precio', v.precio), v.comision ? linea('Comisión', v.comision) : null, v.reparto ? linea(v.tipo === 'juegos' ? 'Reparto' : 'Al autor', v.reparto) : null, linea('Te quedó', v.neto, 'venta-neto')));
+    el('div', { className: 'venta-cuenta' }, v.regalia ? null : linea('Precio', v.precio), v.comision ? linea('Comisión', v.comision) : null, v.reparto ? linea('Al autor', v.reparto) : null, linea('Te quedó', v.neto, 'venta-neto')));
 }
 export function tarjetaVentas(r) {
   const t = el('section', { className: 'tarjeta', id: 'creador-ventas' }, el('p', { className: 'etiqueta', textContent: 'VENTAS' }));
@@ -76,7 +78,7 @@ export function tarjetaVentas(r) {
     }
     const s = r.totales[elegido]; const l = r.ventas.filter((v) => elegido === 'todas' || v.tipo === elegido);
     cuerpo.append(cuadros([[s.ventas, uno(s.ventas, 'venta', 'ventas')], [s.vendido, 'vendido', true], [s.comision, 'comisión', true],
-      ...(s.reparto ? [[s.reparto, 'reparto y autores', true]] : []), ...(s.regalias ? [[s.regalias, 'regalías', true]] : []), [s.neto, 'te quedó', true]]),
+      ...(s.reparto ? [[s.reparto, 'a los autores', true]] : []), ...(s.regalias ? [[s.regalias, 'regalías', true]] : []), [s.neto, 'te quedó', true]]),
     el('ul', { className: 'rinde-lista' }, ...l.slice(0, cuantas).map(filaVenta)));
     if (l.length > cuantas) cuerpo.append(boton('Ver más', () => { cuantas += PASO; pintar(); }));
   };
