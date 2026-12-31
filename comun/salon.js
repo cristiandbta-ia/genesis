@@ -23,6 +23,7 @@ import { iconoPerfil } from './iconos-perfil.js';
 import { botonLike, ponerTotales, leerMios } from './me-gusta.js';
 import { cifras, nodoCifras, notaCifras, juntarConCuenta, contarDeAntes } from './jugadores.js';
 import { pintarWishlist } from './wishlist.js';
+import { pintarComunidad, yaSalieron } from './comunidad.js';
 import { tomarVuelta } from './volver.js';
 
 const $ = (x) => document.getElementById(x);
@@ -38,7 +39,7 @@ function mostrar() {
   if (sub) servicio = sub === 'equipo' || SERVICIOS.some(([x]) => x === sub) ? sub : 'cuenta';
   const proy = /^incubadora-(\d+)$/.exec(h); if (proy) irAProyecto(proy[1]);
   const merc = /^mercado-(biblioteca|tienda|bazar|juegos|pieza-\d+)$/.exec(h);
-  const parte = /^salon-(arcade|equipo|duelos|propios|pronto)$/.test(h) ? $(h) : null; // la G lleva directo a esa parte del Salón
+  const parte = /^salon-(arcade|equipo|duelos|propios|pronto|comunidad)$/.test(h) ? $(h) : null; // la G lleva directo a esa parte del Salón
   const p = sub ? 'perfil' : proy ? 'incubadora' : merc ? 'mercado' : PESTANAS.includes(h) ? h : 'salon';
   for (const x of PESTANAS) $(x).classList.toggle('oculto', x !== p);
   document.documentElement.classList.toggle('en-portada', p === 'genesis'); // la portada usa más ancho en escritorio
@@ -103,13 +104,19 @@ async function pintarSalon() {
   for (const j of MULTI.filter((x) => !x.prueba && !x.pronto)) { const caja = $(j.tipo === 'duelo' ? 'duelos' : j.tipo === 'solo' ? 'propios' : 'equipo'); if (caja) caja.append(maquina(j, true)); }
   pintarUltimos();
   pintarProximos();
+  pintarComunidad($('salon-comunidad')).then(() => {
+    pintarCifras();
+    // El juego regresa a #salon-pronto; si ya se lanzó, su tarjeta está en la comunidad.
+    const c = $('salon-comunidad'); if (location.hash === '#salon-pronto' && !$('proximos').children.length && !c.classList.contains('oculto') && c.scrollIntoView) c.scrollIntoView();
+  });
   pintarPaseComprado('salon-pase');
   pintarCifras();
 }
 // Muy pronto: juegos con demo abierta. El Hype es gratis; cuando el juego sale completo, el aviso espera arriba del Salón hasta que lo cierras.
 async function pintarProximos() {
   const caja = $('proximos'); const avisos = $('hype-avisos'); if (!caja || !avisos) return;
-  const tarjetas = MULTI.filter((m) => m.pronto && !m.prueba).map((j) => {
+  const salidos = await yaSalieron(); caja.textContent = ''; // los que ya se lanzaron por la Incubadora están en «Juegos de la comunidad»
+  const tarjetas = MULTI.filter((m) => m.pronto && !m.prueba && !salidos.includes(m.id)).map((j) => {
     const nota = el('p', { className: 'sub' }); nota.setAttribute('role', 'status');
     const pinta = (dado) => { nota.textContent = dado ? 'Listo. Te avisamos aquí, en el Salón, cuando salga completo.' : 'Dale Hype: es gratis, entra a tu wishlist y te avisamos cuando salga completo.'; };
     pinta(false);
@@ -118,10 +125,11 @@ async function pintarProximos() {
     const art = el('article', { className: 'proximo' }, marco, el('div', { className: 'proximo-texto' }, el('h2', { className: 'nombre', textContent: j.nombre }), el('p', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: enlace, textContent: 'Jugar demo' }), hype), nota)); art.dataset.juego = j.id; caja.append(art);
     return { j, pinta };
   });
+  pintarCifras();
   const { salon: dados, todos } = await leerMios();
   for (const t of tarjetas) { t.pinta(todos.includes(t.j.id)); }
   avisos.textContent = '';
-  for (const j of MULTI.filter((m) => !m.pronto && !m.prueba && dados.includes(m.id))) {
+  for (const j of MULTI.filter((m) => (!m.pronto || salidos.includes(m.id)) && !m.prueba && dados.includes(m.id))) {
     const cerrar = el('button', { className: 'boton secundario', type: 'button', textContent: 'Cerrar' });
     const a = el('section', { className: 'tarjeta hype-aviso' }, el('p', { className: 'etiqueta', textContent: 'LE DISTE HYPE' }), el('p', { textContent: `${j.nombre} ya salió completo.` }), el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: `/multi/${j.id}/`, textContent: 'Jugar' }), cerrar));
     cerrar.addEventListener('click', async () => { cerrar.disabled = true; if (await cerrarAvisoHype(j.id)) a.remove(); else cerrar.disabled = false; });
