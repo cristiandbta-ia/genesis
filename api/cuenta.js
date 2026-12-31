@@ -9,7 +9,7 @@ import { VERSION } from '../comun/terminos.js';
 const NOMBRE = /^[\p{L}\p{N}][\p{L}\p{N} _.-]{1,14}[\p{L}\p{N}]$/u;
 const CORREO = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
-const NO = { correo: 'Ese correo ya tiene cuenta. Prueba con «Entrar».', nombre: 'Ese nombre ya lo usa otro jugador. Elige otro.' };
+const NO = { correo: 'Ese correo ya tiene cuenta. Prueba con «Iniciar sesión».', nombre: 'Ese nombre ya lo usa otro jugador. Elige otro.' };
 const MUCHOS = 'Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.';
 // Por qué no se pudo crear la cuenta, según lo que respondió el servicio de cuentas. null: fue otra cosa.
 export function motivoDeAlta(e) {

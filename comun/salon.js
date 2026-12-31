@@ -560,7 +560,7 @@ function verForm(id) { $('f-crear').classList.toggle('oculto', id !== 'f-crear')
 function pintarPerfil(p) {
   pintarSemana();
   const c = $('perfil-cuerpo'); c.textContent = '';
-  if (!p) { c.append(el('p', { textContent: 'Juegas como invitado. Crea tu cuenta para guardar tu avance y competir.' })); verForm('f-crear'); pintarCorreos($('perfil-correos')); return; }
+  if (!p) { c.append(el('p', { textContent: 'Juegas como invitado. Inicia sesión para guardar tu avance y competir.' })); verForm('f-entrar'); pintarCorreos($('perfil-correos')); return; }
   verForm(null);
   c.append(el('p', { textContent: `¡Hola, ${p.nombre}!` }));
   const b = el('button', { className: 'boton secundario', type: 'button', textContent: 'Cerrar sesión' });

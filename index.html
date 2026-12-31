@@ -201,6 +201,12 @@
 <section class="tarjeta">
 <p class="etiqueta">TU CUENTA</p>
 <div id="perfil-cuerpo"><p>Juegas como invitado.</p></div>
+<form id="f-entrar" class="formulario oculto" autocomplete="on">
+<label>Correo<input name="correo" type="email" required autocomplete="email"></label>
+<label>Contraseña<input name="clave" type="password" required autocomplete="current-password"></label>
+<button class="boton" type="submit">Iniciar sesión</button>
+<button class="boton secundario" type="button" data-ir="f-crear">Crear cuenta</button>
+</form>
 <form id="f-crear" class="formulario oculto" autocomplete="on">
 <p class="sub">Guarda tu avance y compite en la Gran Tabla.</p>
 <label>Nombre de jugador<input name="nombre" required minlength="3" maxlength="16" autocomplete="nickname"></label>
@@ -209,12 +215,6 @@
 <p class="sub">Al crear tu cuenta aceptas los <a href="/terminos/">Términos de uso</a>. Ahí también dice <a href="/terminos/#datos">qué datos guardamos</a>.</p>
 <button class="boton" type="submit">Crear cuenta</button>
 <button class="boton secundario" type="button" data-ir="f-entrar">Ya tengo cuenta</button>
-</form>
-<form id="f-entrar" class="formulario oculto" autocomplete="on">
-<label>Correo<input name="correo" type="email" required autocomplete="email"></label>
-<label>Contraseña<input name="clave" type="password" required autocomplete="current-password"></label>
-<button class="boton" type="submit">Entrar</button>
-<button class="boton secundario" type="button" data-ir="f-crear">Crear cuenta nueva</button>
 </form>
 <p id="perfil-aviso" class="sub" role="status"></p>
 <div id="perfil-correos" class="oculto"></div>
