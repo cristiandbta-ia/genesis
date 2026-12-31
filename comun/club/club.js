@@ -49,7 +49,7 @@ export async function abreClub(raiz, fuente, paneles) {
     L.sort((a, b) => a[0] - b[0]);
     for (const [, r, x, y] of L) { if (!r.w) { r.w = r.el.offsetWidth || 60; r.h = r.el.offsetHeight || 22; } const X = clamp(x, r.w / 2 + 6, W - r.w / 2 - 6); const Y = Math.max(y, r.h + 58); const c = [X - r.w / 2, Y - r.h, X + r.w / 2, Y]; const choca = ocupado.some((o) => c[0] < o[2] && c[2] > o[0] && c[1] < o[3] && c[3] > o[1]); if (choca && !r.fijo) { if (r.ve) { r.ve = false; r.el.style.visibility = 'hidden'; } continue; } ocupado.push(c); r.el.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-100%)`; if (!r.ve) { r.ve = true; r.el.style.visibility = 'visible'; } }
   }
-  function rotulaPersona(p) { const e = nodo('button', 'club-persona'); e.type = 'button'; e.tabIndex = -1; const n = nodo('span', 'club-nombre', p.datos.yo ? 'Tú' : p.datos.nombre); e.append(n); if (p.datos.yo) { e.disabled = true; } else e.onclick = () => tocaPersona(p); rotulo(p, e, () => [p.x, p.y + (p.silla ? 1.9 : 2.02), p.z], 11); }
+  function rotulaPersona(p) { const e = nodo('button', 'club-persona'); e.type = 'button'; e.tabIndex = -1; const n = nodo('span', 'club-nombre', p.datos.yo ? 'Tú' : p.datos.nombre); e.append(n); if (p.datos.yo) { e.disabled = true; } else e.onclick = () => tocaPersona(p); rotulo(p, e, () => [p.x, p.y + (p.silla ? 1.66 : 1.78), p.z], 11); }
   function dice(p, texto) { const r = rotulos.get(p); if (!r) return; let b = r.el.querySelector('.club-globo'); if (!b) { b = nodo('span', 'club-globo'); r.el.prepend(b); } b.textContent = texto; r.w = 0; r.fijo = true; clearTimeout(r.reloj); r.reloj = setTimeout(() => { b.remove(); r.w = 0; r.fijo = false; }, 3400); }
 
   /* ---------- Entrar a un lugar ---------- */
@@ -83,9 +83,9 @@ export async function abreClub(raiz, fuente, paneles) {
   async function llega(d, [x, z], ry = Math.random() * 6) { const donde = lugar; const p = new Persona(d); await p.arma(); if (donde !== lugar) { p.suelta(); return null; } p.par = gente.length % 2; p.entra(lugar.m, E, lugar.A, x, z, ry); gente.push(p); rotulaPersona(p); return p; }
 
   /* ---------- Cámara ---------- */
-  let giroCam = 0; let alza = .3; let cerca = 9; let ultimoGiro = -9; let vuelo = null; const foco = new THREE.Vector3();
+  let giroCam = 0; let alza = innerWidth < innerHeight ? .4 : .3; let cerca = 9; let ultimoGiro = -9; let vuelo = null; const foco = new THREE.Vector3();
   function ojo(k = .2) {
-    const m = lugar.m; const retrato = clamp(1.25 - cam.aspect, 0, .6); const dist = m.camara.dist * (1 + retrato * .2); const dx = Math.sin(giroCam) * Math.cos(alza); const dz = Math.cos(giroCam) * Math.cos(alza); const meta = alcance(m, yo.x, yo.z, dx, dz, dist); cerca = k > 1 ? meta : lerp(cerca, meta, meta < cerca ? Math.min(1, k * 2) : k * .5);
+    const m = lugar.m; const retrato = clamp(1.25 - cam.aspect, 0, .6); const dist = m.camara.dist * (1 + retrato * .5); const dx = Math.sin(giroCam) * Math.cos(alza); const dz = Math.cos(giroCam) * Math.cos(alza); const meta = alcance(m, yo.x, yo.z, dx, dz, dist); cerca = k > 1 ? meta : lerp(cerca, meta, meta < cerca ? Math.min(1, k * 2) : k * .5);
     foco.set(yo.x, yo.y + 1.35, yo.z); return [yo.x + dx * cerca, Math.min(m.camara.techo, yo.y + 1.35 + Math.sin(alza) * cerca + .35), yo.z + dz * cerca];
   }
   const aim = new THREE.Vector3();
