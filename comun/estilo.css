@@ -772,5 +772,5 @@ a.nombre-baz:focus-visible{outline:none}
 .carta-de a{color:var(--p-2,var(--a2));font-weight:700}
 .carta-imagenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .carta-mini{padding:0;border:2px solid var(--linea);border-radius:8px;overflow:hidden;background:var(--fondo);cursor:zoom-in}.carta-mini img{display:block;width:100%;height:130px;object-fit:cover;image-rendering:auto}
-.carta-grande{max-width:none;max-height:none;width:100vw;height:100dvh;padding:12px;border:0;background:rgba(10,5,20,.94);flex-direction:column;align-items:center;justify-content:center;gap:12px}.carta-grande[open]{display:flex}
+.carta-grande{max-width:none;max-height:none;width:100%;height:100%;padding:12px;border:0;background:rgba(10,5,20,.94);flex-direction:column;align-items:center;justify-content:center;gap:12px}.carta-grande[open]{display:flex}
 .carta-grande img{min-height:0;max-width:100%;flex:0 1 auto;object-fit:contain;image-rendering:auto}.carta-grande::backdrop{background:#000}

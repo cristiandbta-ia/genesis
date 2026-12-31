@@ -131,7 +131,7 @@ export async function pintarBuzon(caja, api = servidor, s = cuenta.actual()) {
   if (armado === `${quien}` && caja.childElementCount && caja.dataset.listo) return;
   armado = quien; caja.textContent = ''; delete caja.dataset.listo;
   if (!s) {
-    caja.append(el('section', { className: 'tarjeta' }, el('p', { textContent: 'Para escribirnos necesitas tu cuenta. Es gratis.' }), el('a', { className: 'boton', href: '#perfil-cuenta', textContent: 'Entrar o crear cuenta' })));
+    caja.append(el('section', { className: 'tarjeta' }, el('p', { textContent: 'Para escribirnos necesitas tu cuenta. Es gratis.' }), el('a', { className: 'boton', href: '/#perfil-cuenta', textContent: 'Entrar o crear cuenta' })));
     return;
   }
   caja.append(el('section', { className: 'tarjeta' }, sub('Cargando…')));
@@ -142,7 +142,7 @@ export async function pintarBuzon(caja, api = servidor, s = cuenta.actual()) {
   const pintar = (cartas) => { mias.hidden = !cartas.length; lista.textContent = ''; for (const c of cartas) lista.append(el('article', { className: 'obra carta' }, sub(cuando(c.creado)), texto(c), imagenesDe(c, api))); };
   caja.append(el('section', { className: 'tarjeta' }, el('p', { textContent: 'Cuéntanos cómo te ha ido en Génesis: qué te gustó, qué cambiarías y qué te gustaría ver.' }),
     formulario(api, r.nino, async () => { try { pintar((await api.mias()).cartas); } catch (_) { /* la carta sí salió */ } }),
-    sub('Solo la leen el equipo de Génesis y tú. No pongas contraseñas.'), el('p', { className: 'sub' }, '¿Falló un juego? ', el('a', { href: '#reportar', textContent: 'Reporta el error' }), '.')), mias);
+    sub('Solo la leen el equipo de Génesis y tú. No pongas contraseñas.'), el('p', { className: 'sub' }, '¿Falló un juego? ', el('a', { href: '/#reportar', textContent: 'Reporta el error' }), '.')), mias);
   pintar(r.cartas); caja.dataset.listo = '1';
 }
 

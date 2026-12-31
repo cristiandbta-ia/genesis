@@ -22,13 +22,13 @@ globalThis.window = w; globalThis.addEventListener = w.addEventListener.bind(w);
 const espera = async () => { for (let i = 0; i < 6; i += 1) await new Promise((r) => setTimeout(r, 3)); };
 const { pintarBuzon, panelBuzon, prepararImagen } = await import('../comun/buzon.js'); const caja = d.getElementById('buzon-cuerpo'); const boton = (n, t) => [...n.querySelectorAll('button')].find((b) => b.textContent === t);
 assert.ok(d.querySelector('.portada-pie a[href="#buzon"]') && d.querySelector('#area-compartir a[href="#buzon"]'));
-await pintarBuzon(caja, {}, null); assert.ok(!caja.querySelector('form')); assert.equal(caja.querySelector('a').getAttribute('href'), '#perfil-cuenta');
+await pintarBuzon(caja, {}, null); assert.ok(!caja.querySelector('form')); assert.equal(caja.querySelector('a').getAttribute('href'), '/#perfil-cuenta');
 const ana = { perfil: { id: 'ana' } }; await pintarBuzon(caja, { mias: async () => ({ pendiente: true }) }, ana); assert.match(caja.textContent, /todavía no abre/); assert.ok(!caja.querySelector('form'));
 
 const mandadas = []; let responde = () => { throw new Error('Sin internet.'); }; const malo = '<img src=x onerror="alert(1)">\nsegundo renglón'; const guardadas = [];
 const api = { mias: async () => ({ nino: false, cartas: guardadas }), enviar: async (x) => { mandadas.push(x); const r = responde(); guardadas.unshift({ id: '1', texto: x.texto, creado: new Date().toISOString(), imagenes: [] }); return r; } };
 await pintarBuzon(caja, api, ana); const f = caja.querySelector('form'); const enviar = async (t) => { if (t !== undefined) f.elements.texto.value = t; f.dispatchEvent(new w.Event('submit', { cancelable: true })); await espera(); };
-const entrada = caja.querySelector('input[type=file]'); assert.equal(entrada.accept, 'image/png,image/jpeg,.png,.jpg,.jpeg'); assert.match(caja.textContent, /Solo la leen el equipo de Génesis y tú/); assert.ok(caja.querySelector('a[href="#reportar"]'));
+const entrada = caja.querySelector('input[type=file]'); assert.equal(entrada.accept, 'image/png,image/jpeg,.png,.jpg,.jpeg'); assert.match(caja.textContent, /Solo la leen el equipo de Génesis y tú/); assert.ok(caja.querySelector('a[href="/#reportar"]'));
 await enviar('corto'); assert.equal(mandadas.length, 0);
 await enviar(malo); assert.match(caja.textContent, /Sin internet/); assert.equal(f.elements.texto.value, malo, 'si falla no se pierde lo escrito');
 await pintarBuzon(caja, api, ana); assert.equal(caja.querySelector('form'), f, 'salir y volver no borra la carta');
