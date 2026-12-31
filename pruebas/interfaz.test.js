@@ -328,10 +328,13 @@ for (const m of MULTI.filter((x) => !x.propia)) {
     tocar('Ver hasta el 100'); if (cuenta() !== '0+100') throw new Error('hasta el 100: ' + cuenta());
     tocar('Ver menos'); if (cuenta() !== '3+7') throw new Error('ver menos: ' + cuenta());
     api['/api/tabla'] = real; d.querySelectorAll('#tabla-modos .chip')[0].click(); await espera(); }
-  // Mercado: 4 partes y la Biblioteca pide cuenta para comprar.
+  // Mercado: 4 partes, en su orden; cada una abre con su enlace.
   w.location.hash = '#mercado'; await new Promise((r) => setTimeout(r, 5)); await espera(); await espera();
-  if ([...d.querySelectorAll('#mercado-subs .chip')].map((b) => b.textContent).join() !== 'Biblioteca,Tienda,Bazar,Juegos') throw new Error('mercado sin sus 4 partes');
-  d.querySelectorAll('#mercado-subs .chip')[1].click(); await espera();
+  if ([...d.querySelectorAll('#mercado-subs .chip')].map((b) => b.textContent).join() !== 'Tienda,Bazar,Juegos,Biblioteca') throw new Error('mercado sin sus 4 partes');
+  if (d.querySelector('#area-comercializar').textContent.match(/Tienda|Bazar|Biblioteca/g).join() !== 'Tienda,Bazar,Biblioteca') throw new Error('la G no lista el Mercado en el mismo orden');
+  const abierta = () => ['tienda', 'bazar', 'juegos', 'biblioteca'].filter((x) => !d.getElementById(`m-${x}`).classList.contains('oculto')).join();
+  if (abierta() !== 'tienda') throw new Error('el Mercado abre en la Tienda, no en: ' + abierta());
+  for (const x of ['biblioteca', 'bazar', 'juegos', 'tienda']) { w.location.hash = `#mercado-${x}`; await new Promise((r) => setTimeout(r, 5)); await espera(); if (abierta() !== x) throw new Error(`#mercado-${x} abrió ${abierta()}`); }
   if (d.getElementById('m-tienda').classList.contains('oculto') || !d.getElementById('m-biblioteca').classList.contains('oculto')) throw new Error('la Tienda no se abrió sola');
   await espera(); await espera();
   { const prods = [...d.querySelectorAll('#tienda-monedas .tienda-producto')];

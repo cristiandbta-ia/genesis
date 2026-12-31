@@ -1,4 +1,4 @@
-// Mercado (Biblioteca, Tienda, Bazar, Juegos), tus libros en Perfil y el espacio de Creadores.
+// Mercado (Tienda, Bazar, Juegos, Biblioteca), tus libros en Perfil y el espacio de Creadores.
 import { pintarVenderArte, panelArteRevision } from './arte-venta.js';
 import { pintarBazar, pintarPieza, volverAlBazar } from './bazar.js';
 import { cuenta } from './genesis.js';
@@ -36,8 +36,8 @@ const portada = (titulo) => {
 };
 
 // ---------- Mercado ----------
-const PARTES = [['biblioteca', 'Biblioteca'], ['tienda', 'Tienda'], ['bazar', 'Bazar'], ['juegos', 'Juegos']];
-let parte = 'biblioteca';
+const PARTES = [['tienda', 'Tienda'], ['bazar', 'Bazar'], ['juegos', 'Juegos'], ['biblioteca', 'Biblioteca']];
+let parte = 'tienda';
 export { pintarBazar };
 // Con una pieza se abre la página de ese producto del Bazar (#mercado-pieza-55) en lugar de las partes del Mercado.
 export function abrirMercado(chips, p = parte, pieza = null) {
