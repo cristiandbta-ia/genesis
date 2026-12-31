@@ -77,10 +77,18 @@ for (const j of JUEGOS) {
   const vestibulo = typeof (await import(`../juegos/${j.id}/dibujo.js`)).vestibulo === 'function', enter = () => d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
   if (vestibulo) { if (visible(w, 'inicio')) throw new Error(`${j.id}: con vestíbulo no debe salir la pantalla de inicio`); for (let v = 0; v < 12 && !fotos.juego.length; v += 1) { await bombear(8); enter(); await espera(); await espera(); await bombear(3); } if (!fotos.juego.length) throw new Error(`${j.id}: el vestíbulo no llevó a la partida`); }
   else if (!visible(w, 'inicio')) throw new Error(`${j.id}: no mostró la pantalla de inicio`);
-  if (j.rankeable && !/modo=reto/.test((d.getElementById('usar-dorada') || {}).href || '')) throw new Error(`${j.id}: no ofrece usar la moneda dorada aquí`);
+  // Dentro del arcade se elige con qué moneda, y las otras máquinas están a la mano (menos mientras se juega).
+  const otraMoneda = d.getElementById('otra-moneda'); const club = d.querySelector('.club-maquinas');
+  if (j.rankeable) {
+    if (!/modo=reto/.test((otraMoneda || {}).href || '') || !otraMoneda.querySelector('.dorada-mini') || otraMoneda.textContent !== 'Competir · 1 dorada') throw new Error(`${j.id}: no ofrece usar la moneda dorada aquí`);
+    if (!/^Jugar · 1/.test(d.getElementById('empezar').textContent) || !d.querySelector('#empezar .ico-moneda')) throw new Error(`${j.id}: no dice cuánta plata cuesta`);
+    if ([...club.querySelectorAll('a')].map((a) => a.getAttribute('href')).join() !== RANKEABLES.map((x) => `/juegos/${x.id}/`).join() || club.querySelectorAll('[aria-current="page"]').length !== 1 || club.querySelector('[aria-current]').dataset.maquina !== j.id) throw new Error(`${j.id}: no deja cambiar de arcade`);
+    if ([...club.querySelectorAll('a')].some((a) => !(parseFloat(a.style.getPropertyValue('--w')) > 5))) throw new Error(`${j.id}: falta decir dónde está una máquina en la foto del club`);
+  } else if (otraMoneda || club) throw new Error(`${j.id}: no es de la Gran Tabla`);
   if (!vestibulo) d.getElementById('empezar').click();
   await espera(); await espera();
   const botones = [...d.querySelectorAll('#mandos button')];
+  if (club && (!d.body.classList.contains('en-partida') || !club.inert)) throw new Error(`${j.id}: al jugar se puede cambiar de arcade sin querer`);
   if (botones.length !== j.controles.length || d.querySelectorAll('.palanca-boton').length !== j.controles.filter((c) => c.palanca).length) throw new Error(`${j.id}: faltan botones`);
   let k = 0;
   await bombear(vestibulo ? 4000 : 2000, () => {
@@ -94,6 +102,7 @@ for (const j of JUEGOS) {
   }
   if (!visible(w, 'final')) throw new Error(`${j.id}: la partida no terminó`);
   if (!visible(w, 'otra')) throw new Error(`${j.id}: al terminar no deja jugar otra vez`);
+  if (club && (d.body.classList.contains('en-partida') || club.inert)) throw new Error(`${j.id}: al terminar no deja cambiar de arcade`);
   const guardadas = JSON.parse(w.localStorage.getItem('genesis.repes'));
   const g = guardadas[0];
   if (!g || g.j !== j.id || !g.e.length) throw new Error(`${j.id}: no guardó la repetición con movimientos`);
@@ -243,6 +252,20 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   console.log(`${m.id}: práctica · ${d.getElementById('final-titulo').textContent} · ${d.getElementById('final-texto').textContent} (${fotos.anfitrion.length} pasos)`);
 }
 
+// Con qué se puede entrar a un arcade: sin dorada, solo plata; sin plata, solo la dorada; con la dorada elegida, se puede volver a la plata.
+{
+  const html = readFileSync(new URL('juegos/torre/index.html', raiz), 'utf8'); const f = new Date(); const hoy = [f.getFullYear(), String(f.getMonth() + 1).padStart(2, '0'), String(f.getDate()).padStart(2, '0')].join('-');
+  const abre = async (ruta, guarda) => { const w = pagina(ruta, html); w.localStorage.clear(); for (const [k, v] of Object.entries(guarda)) w.localStorage.setItem(k, JSON.stringify(v)); await import(`${new URL('comun/maquina.js', raiz)}?c=${carga += 1}`); await espera(); await espera(); return w; };
+  let w = await abre('/juegos/torre/', { 'genesis.dorada': hoy });
+  if (!visible(w, 'empezar') || w.document.getElementById('otra-moneda')) throw new Error('con la dorada usada debe quedar solo la plata');
+  w = await abre('/juegos/torre/', { 'genesis.bolsa': { saldo: 0, dia: hoy } });
+  if (!visible(w, 'inicio') || visible(w, 'empezar') || !/modo=reto/.test((w.document.getElementById('otra-moneda') || {}).href || '')) throw new Error('sin plata debe quedar la dorada');
+  w = await abre('/juegos/torre/', { 'genesis.dorada': hoy, 'genesis.bolsa': { saldo: 0, dia: hoy } });
+  if (visible(w, 'inicio') || !visible(w, 'final') || w.document.querySelectorAll('.club-maquinas a').length !== RANKEABLES.length) throw new Error('sin monedas no avisó');
+  w = await abre('/juegos/torre/?modo=reto', {});
+  if (!/^Competir · 1 dorada$/.test(w.document.getElementById('empezar').textContent) || !/^Jugar · 1 de plata$/.test(w.document.getElementById('otra-moneda').textContent) || w.document.getElementById('otra-moneda').getAttribute('href') !== './') throw new Error('la dorada no deja volver a la plata');
+}
+
 // Salón: pestañas reales.
 {
   const html = readFileSync(new URL('index.html', raiz), 'utf8');
@@ -257,8 +280,9 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   if (!d.querySelector('header .marca-g') || !/^\d+$/.test(d.getElementById('hud-monedas').textContent) || !/^[01]$/.test(d.getElementById('hud-doradas').textContent) || !/^Nv \d+$/.test(d.getElementById('hud-nivel').textContent) || d.getElementById('hud-nombre').textContent !== 'Invitado') throw new Error('barra de arriba incompleta: ' + d.querySelector('header').textContent);
   if (d.querySelectorAll('#maquinas a.maquina').length !== JUEGOS.length) throw new Error('faltan máquinas en el salón');
   { const r = [...d.querySelectorAll('#reto-maquinas input[type=radio]')]; const boton = d.getElementById('reto-jugar'); const ultimo = r[r.length - 1];
-    if (r.length !== RANKEABLES.length || r.filter((x) => x.checked).length !== 1 || boton.classList.contains('oculto')) throw new Error('la moneda dorada no deja elegir máquina');
-    ultimo.checked = true; ultimo.dispatchEvent(new w.Event('change')); if (boton.getAttribute('href') !== `/juegos/${ultimo.value}/?modo=reto` || !/^Competir en /.test(boton.textContent)) throw new Error('el botón de la moneda dorada no lleva a la máquina elegida'); }
+    if (r.length !== RANKEABLES.length || r.filter((x) => x.checked).length !== 1 || boton.classList.contains('oculto') || boton.textContent !== 'Competir') throw new Error('el recuadro no deja elegir arcade');
+    if (/dorada/i.test(d.querySelector('.tarjeta.reto').textContent)) throw new Error('el recuadro no debe hablar de la moneda dorada');
+    ultimo.checked = true; ultimo.dispatchEvent(new w.Event('change')); if (boton.getAttribute('href') !== `/juegos/${ultimo.value}/`) throw new Error('«Competir» no abre el arcade elegido'); }
   const enSalon = (tipo) => MULTI.filter((x) => x.tipo === tipo && !x.prueba && !x.pronto).length; // los juegos en pausa o de prueba no salen
   if (d.querySelectorAll('#equipo a.maquina').length !== enSalon('equipo') || d.querySelectorAll('#duelos a.maquina').length !== enSalon('duelo')) throw new Error('faltan juegos en línea en el salón');
   for (const p of ['genesis', 'tabla', 'repeticiones', 'mercado', 'perfil', 'salon']) {
