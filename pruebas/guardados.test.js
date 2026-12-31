@@ -77,3 +77,5 @@ T.progreso[0].actualizado = '2099-01-01T00:00:00+00:00'; bien([await pedir('avat
 const real = globalThis.fetch; globalThis.fetch = async (u, op = {}) => (String(u).includes('/progreso?') && op.method === 'PATCH' ? { ok: true, status: 200, text: async () => '[]' } : real(u, op)); demora = 0;
 const no = await pedir('avatar', { avatar: { piel: 6 } }); assert.ok(!no.body.activo && no.body.error); assert.equal(de().avatar.piel, 5);
 console.log(`Guardados a la vez: ${rondas} rondas, ${choques} choques resueltos sin perder nada, bien.`);
+// Los premios del arcade (semana y mes) usan otro reloj y otra base falsa: van en su propio proceso.
+process.exitCode = (await import('node:child_process')).spawnSync(process.execPath, [new URL('./premios.test.js', import.meta.url).pathname], { stdio: 'inherit' }).status;

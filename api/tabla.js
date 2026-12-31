@@ -1,11 +1,11 @@
 import { premioDeLugar, premioDeTemporada, semanaConPremio, mesConPremio, sumarMes } from '../comun/progreso.js';
 import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from './_lib/supabase.js';
 import { titulosDe } from './_lib/permisos.js';
+import { marcasDelMes } from './_lib/progreso.js';
 import { hoy } from './_lib/firma.js';
 import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
 import { cifrasDeJuegos } from './_lib/cifras.js';
 import { conVistas } from './_lib/vistas.js';
-import { marcasDelMes } from './_lib/progreso.js';
 
 // Gran Tabla. Las marcas y las monedas doradas se guardan para siempre en la base de datos.
 //   Un puntaje por cuenta en cada lista: el mejor de cada quien.
@@ -22,7 +22,7 @@ import { marcasDelMes } from './_lib/progreso.js';
 //   ?tipo=hoy                       → la mejor partida de moneda dorada de hoy en cada máquina
 //   ?tipo=tv                        → partidas con moneda dorada de los últimos 7 días de quienes están en Competitivo
 //   ?tipo=tv&de=amigos              → las de tus amigos en esos 7 días (pide sesión)
-export const LIMITES = { competitivo: 100, libre: 50, semana: 50, mes: 50, reto: 10, tv: 100 };
+export const LIMITES = { competitivo: 100, libre: 50, semana: 50, reto: 10, tv: 100 };
 export const DIAS_TV = 7;
 export const DIAS_CAMBIO = 7;
 const TOPE_FILAS = 1000; // lo más que entrega la base en una consulta
@@ -172,7 +172,7 @@ export default async function handler(req, res) {
     else if (tipo === 'mes') {
       // Las marcas hechas en el mes. El actual se compara contra el lunes; el pasado ya no se mueve.
       const todas = await marcasDelMes(juego, base.mes, `${campos},semana,usuario_id`, TOPE_FILAS, sbConVersion);
-      filas = unaPorCuenta(todas, LIMITES.mes);
+      filas = unaPorCuenta(todas, LIMITES.semana);
       if (base.cual === 'actual') { const lunes = semanaDe(fecha); filas = conCambio(filas, todas.filter((f) => f.semana < lunes), todas); desde = 'lunes'; }
       filas = sinRepeticion(filas).map(({ semana: _s, ...f }) => f);
     }
