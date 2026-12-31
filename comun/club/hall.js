@@ -4,7 +4,7 @@ import { THREE, B, semilla, lerp, estrella, TAU } from '../perfil3d/formas.js';
 import { ambiente, toon, contorno, pieza, C3 } from '../perfil3d/toon.js';
 import { LARGO, LOTES, FAROLES, BARRA } from './mapa.js';
 import { cielo, LUCES } from './sala.js';
-import { casa, lote, cupula, arco, EMBLEMA_EN, ORO, OROL, JADE, CORAL, CREMA, NOCHE, TALA, LUZ } from './casas.js';
+import { casa, tienda, LETRERO_EN, lote, cupula, arco, EMBLEMA_EN, ORO, OROL, JADE, CORAL, CREMA, NOCHE, TALA, LUZ } from './casas.js';
 import { calles, edificios, portal, mundoPortal, sodas, taller, mesitas, maquinasCalle, bancas, jacarandas, farol, papel, isla, globos, petalos } from './calle.js';
 
 const PIEDRA = '#B9A9D3'; const PIEDRAO = '#9384B8';
@@ -32,7 +32,7 @@ function saturno() {
 }
 
 /** Un letrero pintado. */
-function letrero(texto, w, h) { const l = document.createElement('canvas'); l.width = 512; l.height = Math.round(512 * h / w); const x = l.getContext('2d'); x.fillStyle = TALA; x.fillRect(0, 0, l.width, l.height); x.fillStyle = '#FFE9C4'; x.font = `700 ${Math.round(l.height * .62)}px Rubik,system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(texto, 256, l.height * .54, 480); const T = new THREE.CanvasTexture(l); T.colorSpace = THREE.NoColorSpace; T.anisotropy = 4; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: T, toneMapped: false })); }
+function letrero(texto, w, h, fondo = TALA) { const l = document.createElement('canvas'); l.width = 512; l.height = Math.round(512 * h / w); const x = l.getContext('2d'); x.fillStyle = fondo; x.fillRect(0, 0, l.width, l.height); x.fillStyle = '#FFE9C4'; x.font = `700 ${Math.round(l.height * .62)}px Rubik,system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(texto, 256, l.height * .54, 480); const T = new THREE.CanvasTexture(l); T.colorSpace = THREE.NoColorSpace; T.anisotropy = 4; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: T, toneMapped: false })); }
 export { EMBLEMA_EN };
 /** Arma el hall. guilds: hasta 12, en orden de lote: { nivel, colores: { fondo, tinta } } o null si está libre. */
 export function hall({ linea = true, guilds = [] } = {}) {
@@ -46,14 +46,16 @@ export function hall({ linea = true, guilds = [] } = {}) {
   const S = pieza(saturno(), mat, linea ? lin : null, { sombra: false }); S.position.set(0, 4.75, 0); S.rotation.z = .38; const giro = new THREE.Group(); giro.add(S); G.add(giro);
   const luna = pieza((() => { const b = new B({ jit: 0, ao: false }); b.bola(.2, 0, 0, 0, '#F3EAFF', { seg: 12, tapa: 9 }); return b.geo(); })(), mat, linea ? lin : null, { sombra: false }); G.add(luna);
   const flota = [0, 1].map((k) => pon((b) => globos(b, k), { con: false, sombra: false })); semilla(88); const islas = [[-15, 17, -48], [17, 20, -52], [-42, 19, -14], [41, 18, 4], [-40, 21, 20], [6, 27, -60]].map(([x, y, z], k) => { const p = pon((b) => isla(b, k), { sombra: false, con: false }); p.position.set(x, y, z); return p; }); G.add(petalos());
+  // Adentro de las tiendas la luz es cálida y no entra la sombra de la calle.
+  const I = ambiente({ ...LUCES, sol: [.1, .5, .86], luz: '#FFF2D2', som: '#8A4632', hon: '#5C2A3A', bri: '#FFF0C8', nie: '#A86A9C', nd: [46, 130], ks: .3, kr: 0 }); const calida = toon(I);
   const casas = LOTES.map((l, k) => { const H = new THREE.Group(); H.position.set(l.x, 0, l.z); H.rotation.y = l.ry; G.add(H); return { H, l, k }; });
   /** Dibuja (o vuelve a dibujar) un lote. */
-  const levanta = (k, guild) => { const c = casas[k]; for (const o of [...c.H.children]) { c.H.remove(o); o.traverse((m) => m.geometry && m.geometry.dispose()); } semilla(500 + k); pon((b) => (guild ? casa(b, guild.nivel, guild.colores) : lote(b)), { en: c.H }); c.guild = guild; return c; };
+  const levanta = (k, guild) => { const c = casas[k]; for (const o of [...c.H.children]) { c.H.remove(o); o.traverse((m) => m.geometry && m.geometry.dispose()); } semilla(500 + k); pon((b) => (guild ? casa(b, guild.nivel, guild.colores) : lote(b)), { en: c.H }); if (guild) { const b = new B({ jit: .012, ao: false }); semilla(700 + k); tienda(b, guild.nivel, guild.colores); const p = pieza(b.geo(), calida, null, { sombra: false, recibe: false }); c.H.add(p); c.dentro = p; if (guild.nombre) { const [x, y, z, w, h] = LETRERO_EN; const l = letrero(guild.nombre, w, h, '#2A1A4E'); l.position.set(x, y, z); c.H.add(l); } } c.guild = guild; return c; };
   casas.forEach((c, k) => levanta(k, guilds[k] || null)); G.add(cielo());
   // Una taza o vaso sobre la barra, frente a quien pidió.
   const vasos = new Map(); const sirve = (x, y, z, c) => { const k = x.toFixed(1); if (vasos.has(k)) G.remove(vasos.get(k)); const v = pon((b) => { b.torno([[.055, 0], [.08, .2], [.085, .2]], 0, 0, 0, c, { seg: 10 }); b.torno([[.087, .2], [.087, .225], [0, .225]], 0, 0, 0, CREMA, { seg: 10 }); b.barra(.02, .2, 0, .06, .36, 0, .011, CORAL, { seg: 5, m: 0 }); }, { sombra: false }); v.position.set(x, y, z); vasos.set(k, v); };
   /** De lejos, las casas van sin contorno. */
-  const detalla = (x, z, con, lejos = 21) => { for (const c of casas) { const cerca = con && Math.hypot(c.l.x - x, c.l.z - z) < lejos; for (const o of c.H.children) if (o.lin) o.lin.visible = cerca; } };
+  const detalla = (x, z, con, lejos = 21) => { for (const c of casas) { const cerca = con && Math.hypot(c.l.x - x, c.l.z - z) < lejos; for (const o of c.H.children) if (o.lin) o.lin.visible = cerca; if (c.dentro) c.dentro.visible = Math.hypot(c.l.x - x, c.l.z - z) < 34; } };
   const F = [[0, 3.4, 2.2, 7, '#FFB870'], [0, 3.4, 15, 8, '#FFB870'], [0, 3.4, -15, 8, '#FFB870'], [-10.6, 2.4, -3.8, 6.5, '#FFB870'], [10.6, 2.4, -3.8, 6.5, '#FFB870'], [0, 3, -27, 7, '#FFC98A']]; F.forEach(([x, y, z, r, c], k) => { A.uFP.value[k].set(x, y, z, r); A.uFC.value[k].copy(C3(c)).multiplyScalar(.5); });
   return { G, A, mat, lin, casas, levanta, sirve, detalla, vive(t) { S.rotation.y = t * .35; luna.position.set(Math.sin(t * .5) * 1.9, 4.95 + Math.sin(t * .5) * .4, Math.cos(t * .5) * 1.9); flota.forEach((o, k) => o.position.set(Math.sin(t * .17 + k * 2) * .8, Math.sin(t * .3 + k * 3) * .5, Math.cos(t * .13 + k) * .8)); islas.forEach((o, k) => { o.position.y += Math.sin(t * .4 + k) * .004; o.rotation.y = Math.sin(t * .1 + k) * .2; }); } };
 }

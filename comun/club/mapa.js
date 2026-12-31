@@ -4,30 +4,30 @@ import { JUEGOS } from '../../juegos/catalogo.js';
 const g = Math.PI / 180;
 export const polar = (grados, r) => [Math.sin(grados * g) * r, -Math.cos(grados * g) * r];
 
-/* ---------- El club de una guild: media rotonda ---------- */
-export const RADIO = 12; export const PISTA = 3.7; const ANDA = 10.9;
-const lugar = (id, nombre, texto, grados, r, rPie) => { const [x, z] = polar(grados, r); const [px, pz] = polar(grados, rPie); return { id, nombre, texto, grados, x, z, px, pz, alto: 2.7 }; };
-export const MESA = { ...lugar('mesa', 'Mesa de juego', 'Elige un juego y espera a los demás', 80, 8.2, 5.2), alto: 2.3 };
-export const CACERIAS = { ...lugar('cacerias', 'Tablero de cacerías', 'Misiones de la guild', 42, 10.3, 8.8), alto: 3 };
+/* ---------- El club de una guild: una tienda en miniatura, abierta al frente ---------- */
+export const SALA = { x: 9, fondo: -7, frente: 7.4, alto: 5.5, tapanco: 3.2 }; // medio ancho, pared del fondo, boca, alto y piso del tapanco
+const lugar = (id, nombre, texto, x, z, px, pz, alto = 2.7) => ({ id, nombre, texto, x, z, px, pz, alto });
+export const MESA = lugar('mesa', 'Mesa de juego', 'Elige un juego y espera a los demás', 4.7, -1.3, 2.5, .2, 2.3);
+export const CACERIAS = lugar('cacerias', 'Tablero de cacerías', 'Misiones de la guild', 4, -6.1, 4, -4.4, 3);
+export const MOSTRADOR = { x: -5.4, z: -4, w: 1.95, h: .42 };
 export const SILLAS = [0, 1, 2, 3].map((k) => { const a = (45 + k * 90) * g; return { x: MESA.x + Math.sin(a) * 1.5, z: MESA.z + Math.cos(a) * 1.5, ry: a + Math.PI }; });
-// Las máquinas del Salón: tres de cada lado, viendo a la pista.
-export const MAQUINAS = JUEGOS.slice(0, 6).map((j, k) => { const a = [-110, 110, -121, 121, -132, 132][k]; const [x, z] = polar(a, 10.3); const [px, pz] = polar(a, 9.05); return { id: `maquina-${j.id}`, juego: j.id, nombre: j.nombre, texto: j.genero, a, x, z, px, pz, alto: 2.5, maquina: true }; });
-const [rx, rz] = polar(-80, 9.4);
+// Las máquinas del Salón: tres en cada costado, viendo al centro.
+export const MAQUINAS = JUEGOS.slice(0, 6).map((j, k) => { const s = k % 2 ? 1 : -1; const z = 1.3 + (k >> 1) * 1.75; return { id: `maquina-${j.id}`, juego: j.id, nombre: j.nombre, texto: j.genero, x: s * 8.05, z, ry: -s * Math.PI / 2, px: s * 6.75, pz: z, alto: 2.5, maquina: true }; });
 export const CLUB = {
-  id: 'club', piso: (x, z) => { const d = Math.hypot(x, z); if (d < PISTA + .4) return .1; if (Math.hypot(x, z + RADIO + .6) < 4.4) return Math.hypot(x, z + RADIO + .6) < 4.1 ? .26 : .14; if (Math.hypot(x - MESA.x, z - MESA.z) < 2.7) return .08; return .02; }, entrada: { x: 0, z: 9.2, ry: Math.PI }, camara: { dist: 7.4, alto: 3.5, techo: 6.4 },
+  id: 'club', piso: (x, z) => (Math.abs(x) > 7.3 && z > .3 ? .1 : Math.hypot(x, z + 6.6) < 2.3 ? .14 : .02), entrada: { x: 0, z: 6, ry: Math.PI }, camara: { dist: 7.2, alto: 3.5, techo: 6.6, alza: .24, sube: .35 },
   lugares: [
-    lugar('recepcion', 'Recepción', 'Personas, equipos e invitaciones', -80, 9.2, 6.9),
-    { ...lugar('muro', 'Muro de la guild', 'Su renombre y sus distinciones', 0, 11, 7.7), alto: 4.7 },
+    lugar('recepcion', 'Recepción', 'Personas, equipos e invitaciones', MOSTRADOR.x, MOSTRADOR.z, -5.4, -2.7),
+    lugar('muro', 'Muro de la guild', 'Su renombre y sus distinciones', 0, -6.6, 0, -4, 4.6),
     MESA, CACERIAS, ...MAQUINAS,
-    { id: 'salida', nombre: 'Volver al hall', texto: '', x: 0, z: 11.6, px: 0, pz: 10.4, alto: 1.9 },
+    lugar('salida', 'Volver al hall', '', 0, 8.6, 0, 7.4, 1.9),
   ],
-  bultos: [[rx, rz, 1.75], [...polar(-94, 9.7), 1.3], [...polar(-66, 9.7), 1.3], [MESA.x, MESA.z, 1.02], ...SILLAS.map((s) => [s.x, s.z, .5]),
-    ...MAQUINAS.map((q) => [q.x, q.z, .82]), [...polar(-147, 9.9), 1.05], [...polar(147, 9.9), 1.05], [...polar(-41, 10.6), .75], [...polar(41, 10.6), .75]],
-  cajas: [],
-  dentro(x, z) { const d = Math.hypot(x, z); return d > ANDA ? [x * ANDA / d, z * ANDA / d] : [x, z]; },
-  // Hasta dónde puede alejarse la cámara sin atravesar la pared del fondo. Hacia la entrada está abierto.
-  cabe(x, z) { const d = Math.hypot(x, z); return z > 5 || d < RADIO - .7; },
-  paseo: [[-2.2, -1.6], [2, -1.8], [.4, 2.4], [-1.8, 1.4], [2.6, 1.2], [-5.4, 4], [5.6, 5.4], [-4.6, -5.6], [4.6, -6.2], [-6.6, 6.6], [7, 7]],
+  bultos: [[MESA.x, MESA.z, 1.02], ...SILLAS.map((s) => [s.x, s.z, .5])],
+  cajas: [[MOSTRADOR.x, MOSTRADOR.z, MOSTRADOR.w, MOSTRADOR.h], [-5.4, -6.75, 3.6, .3], [-8.4, -2.1, .6, 1.75], [0, -6.7, 1.5, .45], [5.7, -6.7, 3.3, .35], ...[-1, 1].map((s) => [s * 8.35, 3.05, .75, 2.6])],
+  dentro(x, z) { return [Math.max(-8.5, Math.min(8.5, x)), Math.max(-6.3, Math.min(8.2, z))]; },
+  cruces: [[0, 5], [0, 1], [0, -3.4], [-3.4, -2.4], [-6.2, -2.4], [-5, 1], [-5, 4.4], [2, -3.8], [6.9, -4.2], [7, -.1], [4.6, 2.2], [5, 4.6], [2, 2], [1.8, 6.6], [-2.4, 6.6]],
+  // La cámara no atraviesa las paredes. Hacia la calle está abierto.
+  cabe(x, z) { return z > SALA.fondo + .5 && (Math.abs(x) < SALA.x - .4 || z > 9) && z < 17; },
+  paseo: [[-2.2, -1.6], [1, -2.4], [.4, 2.4], [-1.8, 1.4], [2.6, 3.2], [-4.4, 3], [4.6, 4.4], [-3.6, 5.2], [-1, 5], [1.6, 5.6], [-3.4, -.4]],
 };
 
 /* ---------- El hall: un edificio alto con calles y doce lotes por piso ---------- */
@@ -90,10 +90,10 @@ const corta = (m, x0, z0, x1, z1) => roza(m, x0, z0, x1, z1) || m.cajas.some(([c
   return b - a > .02;
 });
 // Cruces de las calles del hall, para no intentar atravesar casas.
-const CRUCES = [[0, 24], [0, 14.7], [0, 5.2], [0, -5.2], [0, -14.7], [0, -24], [-5.2, 0], [5.2, 0], [-13, 0], [13, 0], [-20, 0], [20, 0], [-2.4, 6.4], [2.4, 6.4], [-2.4, -6.4], [2.4, -6.4], [-6.5, 2.1], [6.5, 2.1], [-6.5, -2.1], [6.5, -2.1], [-7.8, 3.4], [-7.8, 6.1], [-13.1, 3.4], [-13.1, 6.1], [6.8, 3.4], [6.8, 6.1], [10.5, 3.3], [10.5, 6.1], [14.3, 3.4], [14.3, 6.1]];
+HALL.cruces = [[0, 24], [0, 14.7], [0, 5.2], [0, -5.2], [0, -14.7], [0, -24], [-5.2, 0], [5.2, 0], [-13, 0], [13, 0], [-20, 0], [20, 0], [-2.4, 6.4], [2.4, 6.4], [-2.4, -6.4], [2.4, -6.4], [-6.5, 2.1], [6.5, 2.1], [-6.5, -2.1], [6.5, -2.1], [-7.8, 3.4], [-7.8, 6.1], [-13.1, 3.4], [-13.1, 6.1], [6.8, 3.4], [6.8, 6.1], [10.5, 3.3], [10.5, 6.1], [14.3, 3.4], [14.3, 6.1]];
 /** El camino a un punto: lista de paradas. En línea recta si se puede; si no, por los cruces. */
 export function camino(m, x, z, tx, tz) {
-  if (!m.cajas.length || !corta(m, x, z, tx, tz)) return [[tx, tz]];
+  const CRUCES = m.cruces; if (!corta(m, x, z, tx, tz)) return [[tx, tz]];
   const N = [[x, z], ...CRUCES, [tx, tz]]; const n = N.length; const d = Array(n).fill(Infinity); const de = Array(n).fill(-1); const ya = Array(n).fill(false); d[0] = 0;
   for (let v = 0; v < n; v++) { let i = -1; for (let k = 0; k < n; k++) if (!ya[k] && (i < 0 || d[k] < d[i])) i = k; if (i < 0 || d[i] === Infinity) break; ya[i] = true; for (let k = 0; k < n; k++) { if (ya[k] || corta(m, ...N[i], ...N[k])) continue; const c = d[i] + Math.hypot(N[i][0] - N[k][0], N[i][1] - N[k][1]); if (c < d[k]) { d[k] = c; de[k] = i; } } }
   if (d[n - 1] === Infinity) return [[tx, tz]];

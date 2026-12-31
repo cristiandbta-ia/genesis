@@ -3,7 +3,7 @@
 import { THREE, clamp, lerp } from '../perfil3d/formas.js';
 import { U } from '../perfil3d/toon.js';
 import { hall, EMBLEMA_EN } from './hall.js';
-import { sala, pantallas, estandarte, aro, PUESTOS } from './sala.js';
+import { sala, pantallas, estandarte, aro, PUESTOS, ALTAR } from './sala.js';
 import { CLUB, HALL, LOTES, MESA, SILLAS, MESITAS, BARRA, CALLE_MAQUINAS, asientosDe, orilla, alcance, libre } from './mapa.js';
 import { Persona, vida, aSentarse, tomado } from './gente.js';
 import { emblemaSVG, COLORES_CLAN } from './emblema.js';
@@ -21,7 +21,7 @@ async function lienzoEmblema(e) {
   try { c.getContext('2d').drawImage(i, 0, 0, 256, 256); } catch (_) { /* sin dibujo: queda liso */ } return c;
 }
 const calcomania = (lienzo, lado) => { const T = new THREE.CanvasTexture(lienzo); T.colorSpace = THREE.NoColorSpace; T.anisotropy = 4; return new THREE.Mesh(new THREE.PlaneGeometry(lado, lado), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, uniforms: { uE: { value: T } }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform sampler2D uE; varying vec2 u; void main(){ gl_FragColor=texture2D(uE,u); if(gl_FragColor.a<.02) discard; }' })); };
-export const coloresDe = (g) => ({ fondo: COLORES_CLAN[g.emblema.fondo], tinta: COLORES_CLAN[g.emblema.tinta] });
+export const coloresDe = (g) => ({ fondo: COLORES_CLAN[g.emblema.fondo], tinta: COLORES_CLAN[g.emblema.tinta], tema: g.tema });
 
 export const BEBIDAS = [{ nombre: 'Horchata', color: '#F6EAD8' }, { nombre: 'Agua de jamaica', color: '#C2305A' }, { nombre: 'Malteada', color: '#F2A1C0' }, { nombre: 'Refresco de limón', color: '#9BD36A' }];
 
@@ -61,13 +61,13 @@ export async function abreClub(raiz, fuente, paneles) {
   function pintaLugar(e, l) { e.textContent = ''; if (l.casa === undefined) { e.textContent = l.nombre; return; } const g = fuente.guilds()[l.casa]; if (!g) { e.textContent = 'Lote libre'; e.classList.add('libre'); return; } e.classList.remove('libre'); const d = nodo('span', 'club-emblema'); d.innerHTML = emblemaSVG(g.emblema, { lado: 26 }); const s = nodo('span', 'club-estrellas', '★'.repeat(g.nivel)); s.setAttribute('aria-label', `Nivel ${g.nivel} de 5`); e.append(d, nodo('span', '', g.nombre), s); }
   async function baja(texto) { telonTexto.textContent = texto; telon.classList.add('ve'); await new Promise((ok) => setTimeout(ok, CALMA ? 0 : 260)); }
   let edificio = null;
-  async function casaDe(k) { const g = fuente.guilds()[k]; const c = edificio.levanta(k, g ? { nivel: g.nivel, colores: coloresDe(g) } : null); if (g) { const [x, y, z, l] = EMBLEMA_EN(g.nivel); const e = calcomania(await lienzoEmblema(g.emblema), l); e.position.set(x, y, z); c.H.add(e); } return c; }
+  async function casaDe(k) { const g = fuente.guilds()[k]; const c = edificio.levanta(k, g ? { nivel: g.nivel, nombre: g.nombre, colores: coloresDe(g) } : null); if (g) { const [x, y, z, l] = EMBLEMA_EN(g.nivel); const e = calcomania(await lienzoEmblema(g.emblema), l); e.position.set(x, y, z); c.H.add(e); } return c; }
   /** Quienes vienen contigo, y la mesa que dejas al cambiar de lugar. */
   function despide(id) { const van = gente.filter((p) => p.sigue).map((p) => p.datos); const m = fuente.mesa(); if (m && m.lugar !== id && m.sentados.some((s) => s.yo)) fuente.dejarMesa(); return van; }
   async function traigo(van) { for (const d of van) { const p = await llega(d, [yo.x + .9, yo.z + .9]); if (p) p.sigue = true; } }
   async function alHall({ frente = null, primera = false } = {}) {
-    cambiando = true; await baja('Abriendo el hall…'); const van = despide('hall'); limpia(); dentroDe = null;
-    if (!edificio) { edificio = hall({ guilds: fuente.guilds().map((g) => g && { nivel: g.nivel, colores: coloresDe(g) }) }); await respira(); for (let k = 0; k < LOTES.length; k++) await casaDe(k); pantallas(edificio.G, CALLE_MAQUINAS.map((l) => fuente.miniatura(l.juego)), CALLE_MAQUINAS); }
+    cambiando = true; vuelo = null; await baja('Abriendo el hall…'); const van = despide('hall'); limpia(); dentroDe = null;
+    if (!edificio) { edificio = hall({ guilds: fuente.guilds().map((g) => g && { nivel: g.nivel, nombre: g.nombre, colores: coloresDe(g) }) }); await respira(); for (let k = 0; k < LOTES.length; k++) await casaDe(k); pantallas(edificio.G, CALLE_MAQUINAS.map((l) => fuente.miniatura(l.juego)), CALLE_MAQUINAS); }
     lugar = { ...edificio, m: HALL, lugares: [...HALL.lugares, ...LOTES.map((l, k) => ({ id: `casa-${k}`, casa: k, x: l.x + l.fx * 1.6, z: l.z + l.fz * 1.6, px: l.px, pz: l.pz, alto: 4.7 }))] }; E.add(lugar.G); luz(lugar.A, 38);
     const e = frente === null ? HALL.entrada : { x: LOTES[frente].px, z: LOTES[frente].pz, ry: LOTES[frente].ry }; pon(e); rotulaLugares(lugar.lugares);
     if (primera && !CALMA) vuelo = { t: 0, dura: 3.6, de: [0, 11.5, 33], a: [0, 6, 4] };
@@ -75,11 +75,12 @@ export async function abreClub(raiz, fuente, paneles) {
     puebla(fuente.personas.filter((p) => (p.mascota || p.nivel % 3 === 0) && !van.some((q) => q.id === p.id)).slice(0, TACTIL ? 6 : 8), HALL.paseo.slice(2), true);
   }
   async function alClub(id) {
-    const g = fuente.guild(id); if (!g) return; cambiando = true; await baja(`Entrando a ${g.nombre}…`); const van = despide(id); limpia(); dentroDe = id; await respira(); const C = coloresDe(g);
-    lugar = { ...sala({ color: C.fondo }), m: CLUB, lugares: CLUB.lugares }; E.add(lugar.G); luz(lugar.A, 15);
+    const g = fuente.guild(id); if (!g) return; cambiando = true; vuelo = null; await baja(`Entrando a ${g.nombre}…`); const van = despide(id); limpia(); dentroDe = id; await respira(); const C = coloresDe(g);
+    lugar = { ...sala({ colores: C }), m: CLUB, lugares: CLUB.lugares }; E.add(lugar.G); luz(lugar.A, 13);
     const L = await lienzoEmblema(g.emblema); const n = g.nivel >= 5 ? 6 : g.nivel >= 3 ? 4 : 2; for (const k of [2, 3, 1, 4, 0, 5].slice(0, n)) { const q = PUESTOS[k]; const s = estandarte(lugar.A, L, { color: C.fondo, tinta: C.tinta }); s.position.set(q.x, q.y, q.z); s.rotation.y = q.ry; lugar.G.add(s); }
+    const em = calcomania(L, ALTAR[3]); em.position.set(ALTAR[0], ALTAR[1], ALTAR[2]); lugar.G.add(em);
     pantallas(lugar.G, CLUB.lugares.filter((l) => l.maquina).map((l) => fuente.miniatura(l.juego)));
-    pon(CLUB.entrada); rotulaLugares(lugar.lugares); await levantaTelon(); await traigo(van); puebla(g.miembros.filter((m) => m.id !== fuente.yo.id && m.linea.enLinea && !van.some((q) => q.id === m.id)).slice(0, 7), CLUB.paseo); paneles.enLugar('club', g); if (fuente.mesa()) sientaMesa(fuente.mesa());
+    pon(CLUB.entrada); rotulaLugares(lugar.lugares); if (!CALMA) vuelo = { t: 0, dura: 2.6, de: [0, 4.6, cam.aspect < 1 ? 30 : 19], a: [0, 2.6, 0] }; await levantaTelon(); await traigo(van); puebla(g.miembros.filter((m) => m.id !== fuente.yo.id && m.linea.enLinea && !van.some((q) => q.id === m.id)).slice(0, 7), CLUB.paseo); paneles.enLugar('club', g); if (fuente.mesa()) sientaMesa(fuente.mesa());
   }
   function pon(e) { alza = (lugar.m.camara.alza || .3) + (innerWidth < innerHeight ? .1 : 0); yo.entra(lugar.m, E, lugar.A, e.x, e.z, e.ry); rotulaPersona(yo); giroCam = e.ry + Math.PI; const [x, y, z] = ojo(9); cam.position.set(x, y, z); }
   async function levantaTelon() { R.compile(E, cam); pinta(0); await respira(); cambiando = false; suma = cuantos = 0; telon.classList.remove('ve'); }

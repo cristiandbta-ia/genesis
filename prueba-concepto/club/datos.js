@@ -27,6 +27,7 @@ const G = [
   null,
   ['Medianoche', 'MED', 'Café y otra partida', [3, 8, 7, 1], 7, 'abierta', { activas: 6, partidas: 24, dias: 4, entraron: 2, siguen: 2 }],
 ];
+const TEMA = ['faroles', 'libros', 'abarrotes', 'flores', '', 'cafe', 'peces', '', 'relojes', 'dulces', '', 'botica'];
 const JUEGOS_MESA = MULTI.filter((j) => j.max > 1 && !j.prueba && !j.pronto);
 const malo = (t) => { throw new Error(t); };
 const limpia = (x) => String(x || '').replace(/\s+/g, ' ').trim();
@@ -34,7 +35,7 @@ const limpia = (x) => String(x || '').replace(/\s+/g, ' ').trim();
 export function fuenteDemo(yo) {
   let folio = 100; const oye = new Set(); const avisa = (que, datos) => { for (const f of oye) f(que, datos); };
   yo = { ...yo, linea: { enLinea: true }, yo: true, mascota: true };
-  const guilds = G.map((x, k) => { if (!x) return null; const [nombre, etiqueta, lema, [escudo, dibujo, fondo, tinta], total, entrada, semana] = x; const m = []; for (let i = 0; i < Math.min(total, 9); i++) m.push({ ...personas[(k * 7 + i * 3) % personas.length], rol: i ? 'miembro' : 'lider' }); return { id: `g-${k}`, lote: k, nombre, etiqueta, lema, emblema: { escudo, dibujo, fondo, tinta }, total, cupo: 50, entrada, semana, ...renombreDe(semana), miembros: m, equipos: total > 4 ? [{ id: `e-${k}`, nombre: ['Turno nocturno', 'Los cuatro', 'La cuadra', 'Doble salto'][k % 4], miembros: m.slice(0, k % 2 ? 4 : 3) }] : [], pedidos: [] }; });
+  const guilds = G.map((x, k) => { if (!x) return null; const [nombre, etiqueta, lema, [escudo, dibujo, fondo, tinta], total, entrada, semana] = x; const m = []; for (let i = 0; i < Math.min(total, 9); i++) m.push({ ...personas[(k * 7 + i * 3) % personas.length], rol: i ? 'miembro' : 'lider' }); return { id: `g-${k}`, lote: k, nombre, etiqueta, lema, emblema: { escudo, dibujo, fondo, tinta }, tema: TEMA[k], total, cupo: 50, entrada, semana, ...renombreDe(semana), miembros: m, equipos: total > 4 ? [{ id: `e-${k}`, nombre: ['Turno nocturno', 'Los cuatro', 'La cuadra', 'Doble salto'][k % 4], miembros: m.slice(0, k % 2 ? 4 : 3) }] : [], pedidos: [] }; });
   let mia = null; let motor = null; const invitaciones = [{ id: 'i-1', guild: 'g-3', de: guilds[3].miembros[0].nombre }]; const pedidas = new Set(); let mesa = null;
   const una = (id) => guilds.find((g) => g && g.id === id) || null; const mi = () => una(mia); const soyLider = () => { const g = mi(); return Boolean(g && g.miembros.find((m) => m.id === yo.id && m.rol === 'lider')); };
   const cuenta = (g, d) => { g.total += d; };
@@ -44,10 +45,10 @@ export function fuenteDemo(yo) {
   const f = {
     demo: true, une(m) { motor = m; }, yo, personas, juegos: JUEGOS_MESA, oye: (fn) => { oye.add(fn); return () => oye.delete(fn); },
     guilds: () => guilds, guild: una, mia: mi, soyLider, invitaciones: () => invitaciones, pedidas: () => pedidas, mesa: () => mesa,
-    async crear({ nombre, etiqueta, lema, emblema, entrada }) {
+    async crear({ nombre, etiqueta, lema, emblema, entrada, tema }) {
       nombre = limpia(nombre); etiqueta = limpia(etiqueta).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (mia) malo('Ya estás en una guild.'); if (nombre.length < 3 || nombre.length > 24) malo('El nombre lleva de 3 a 24 letras.'); if (guilds.some((g) => g && g.nombre.toLowerCase() === nombre.toLowerCase())) malo('Ese nombre ya lo tiene otra guild.'); if (etiqueta && (etiqueta.length < 2 || etiqueta.length > 5)) malo('Las siglas llevan de 2 a 5 letras.');
       const lote = guilds.findIndex((g) => !g); if (lote < 0) malo('Este piso está lleno.'); const semana = { activas: 1 };
-      const g = { id: `g-${lote}`, lote, nombre, etiqueta, lema: limpia(lema).slice(0, 60), emblema: normalizarEmblema(emblema, nombre), total: 0, cupo: 50, entrada: entrada || 'solicitud', semana, ...renombreDe(semana), miembros: [], equipos: [], pedidos: [], nueva: true }; guilds[lote] = g; entro(g, 'lider');
+      const g = { id: `g-${lote}`, lote, nombre, etiqueta, lema: limpia(lema).slice(0, 60), emblema: normalizarEmblema(emblema, nombre), tema: tema || 'abarrotes', total: 0, cupo: 50, entrada: entrada || 'solicitud', semana, ...renombreDe(semana), miembros: [], equipos: [], pedidos: [], nueva: true }; guilds[lote] = g; entro(g, 'lider');
       // Para poder verlo: al rato, dos personas inventadas piden entrar.
       setTimeout(() => { if (una(g.id) !== g || mia !== g.id) return; for (const p of [personas[4], personas[8]]) g.pedidos.push(p); avisa('pedido', { guild: g, persona: personas[4], cuantas: 2 }); }, 9000); return g;
     },
