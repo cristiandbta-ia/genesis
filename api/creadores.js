@@ -1,5 +1,6 @@
 // Creadores de Génesis: alta, obras postuladas (libros, juegos, arte) y revisión del equipo.
 //   GET                                  → tu perfil de creador, tus obras y (si eres del equipo) lo que falta revisar
+//   GET  ?rendimientos=1                 → cómo rinden tus juegos y libros, y tus ventas (api/_lib/rendimientos.js)
 //   POST { accion: 'alta', ... }         → te das de alta o cambias tu perfil de creador
 //   POST { accion: 'postular', ... }     → mandas una obra; si lleva archivo, responde un enlace para subirlo
 //   POST { accion: 'listo', id }         → el archivo ya subió: la obra pasa a revisión
@@ -15,6 +16,7 @@ import { unaPorCuenta } from './tabla.js';
 import { filtroJuego } from './_lib/supabase.js';
 import { literal } from './_lib/altas.js';
 import { arte } from './_lib/arte.js';
+import { rendimientos } from './_lib/rendimientos.js';
 import { testers } from './_lib/testers.js';
 import { cartas, cartasNuevas, limpiarCartas } from './_lib/cartas.js';
 
@@ -77,6 +79,7 @@ export default async function handler(req, res) {
   // Buzón de cartas: escribir (con cuenta) y la bandeja del equipo.
   if ((req.method === 'GET' && req.query && req.query.carta) || (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('carta-'))) return cartas(req, res, u);
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
+  if (req.method === 'GET' && req.query && req.query.rendimientos) return rendimientos(req, res, u);
   // Testers: códigos y reporte de su semana. Solo fundadores.
   if (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('tester-')) return testers(req, res, u);
   try {
