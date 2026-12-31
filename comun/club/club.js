@@ -71,8 +71,10 @@ export async function abreClub(raiz, fuente, paneles) {
   /** Quienes vienen contigo, y la mesa que dejas al cambiar de lugar. */
   function despide(id) { const van = gente.filter((p) => p.sigue).map((p) => p.datos); const m = fuente.mesa(); if (m && m.lugar !== id && m.sentados.some((s) => s.yo)) fuente.dejarMesa(); return van; }
   async function traigo(van) { for (const d of van) { const p = await llega(d, [yo.x + .9, yo.z + .9]); if (p) p.sigue = true; } }
+  /** Antes de cambiar de lugar se cierra lo que estuviera abierto: la decoración, un juego o una hoja. */
+  const libera = () => { paneles.termina(); if (deco.activo()) dejaDecorar(); };
   async function alHall({ frente = null, primera = false } = {}) {
-    cambiando = true; vuelo = null; await baja('Abriendo el Castillo…'); const van = despide('hall'); limpia(); dentroDe = null;
+    if (!primera) { if (cambiando) return; libera(); } cambiando = true; vuelo = null; await baja('Abriendo el Castillo…'); const van = despide('hall'); limpia(); dentroDe = null;
     if (!edificio) { edificio = hall({ guilds: fuente.guilds().map((g) => g && { nivel: g.nivel, nombre: g.nombre, colores: coloresDe(g) }) }); await respira(); for (let k = 0; k < LOTES.length; k++) await casaDe(k); pantallas(edificio.G, CALLE_MAQUINAS.map((l) => fuente.miniatura(l.juego)), CALLE_MAQUINAS); }
     lugar = { ...edificio, m: HALL, lugares: [...HALL.lugares, ...LOTES.map((l, k) => ({ id: `casa-${k}`, casa: k, x: l.x + l.fx * 1.6, z: l.z + l.fz * 1.6, px: l.px, pz: l.pz, alto: 4.7 }))] }; E.add(lugar.G); luz(lugar.A, 38);
     const e = frente === null ? HALL.entrada : { x: LOTES[frente].px, z: LOTES[frente].pz, ry: LOTES[frente].ry }; pon(e); rotulaLugares(lugar.lugares);
@@ -81,7 +83,7 @@ export async function abreClub(raiz, fuente, paneles) {
     puebla(fuente.personas.filter((p) => (p.mascota || p.nivel % 3 === 0) && !van.some((q) => q.id === p.id)).slice(0, TACTIL ? 6 : 8), HALL.paseo.slice(2), true);
   }
   async function alClub(id) {
-    const g = fuente.guild(id); if (!g) return; cambiando = true; vuelo = null; await baja(`Entrando a ${g.nombre}…`); const van = despide(id); limpia(); dentroDe = id; await respira(); const C = coloresDe(g);
+    const g = fuente.guild(id); if (!g || cambiando) return; libera(); cambiando = true; vuelo = null; await baja(`Entrando a ${g.nombre}…`); const van = despide(id); limpia(); dentroDe = id; await respira(); const C = coloresDe(g);
     lugar = { ...sala({ colores: C }), m: CLUB, lugares: CLUB.lugares }; E.add(lugar.G); luz(lugar.A, 13);
     const L = await lienzoEmblema(g.emblema); const n = g.nivel >= 5 ? 6 : g.nivel >= 3 ? 4 : 2; for (const k of [2, 3, 1, 4, 0, 5].slice(0, n)) { const q = PUESTOS[k]; const s = estandarte(lugar.A, L, { color: C.fondo, tinta: C.tinta }); s.position.set(q.x, q.y, q.z); s.rotation.y = q.ry; lugar.G.add(s); }
     const em = calcomania(L, ALTAR[3]); em.position.set(ALTAR[0], ALTAR[1], ALTAR[2]); lugar.G.add(em); puestas.delete(`club:${g.id}`); ponDeco(g, 'club', lugar.G, lugar);

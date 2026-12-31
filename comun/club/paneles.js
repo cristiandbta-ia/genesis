@@ -22,18 +22,21 @@ export function creaPaneles(raiz, fuente) {
   const avisos = el('div', { className: 'club-avisos', role: 'status', 'aria-live': 'polite' }); const pista = el('p', { className: 'club-pista' }); raiz.append(arriba, abajo, avisos, hoja);
 
   /* ---------- Avisos ---------- */
-  function aviso(texto, { boton = '', hace = null, dura = 5200 } = {}) { const n = el('div', { className: 'club-aviso' }, el('span', { textContent: texto })); const quita = () => n.remove(); if (boton) n.append(el('button', { type: 'button', className: 'boton chico', textContent: boton, onclick: () => { quita(); hace(); } }), el('button', { type: 'button', className: 'club-x', 'aria-label': 'Cerrar aviso', textContent: '×', onclick: quita })); avisos.append(n); while (avisos.children.length > 2) avisos.firstChild.remove(); setTimeout(quita, boton ? 14000 : dura); return n; }
+  const enEspera = []; const ocupado = () => abierto === 'decorar' || cabina.abierta();
+  /** Mientras decoras o juegas, los avisos que te llevan a otra parte esperan a que termines. */
+  const aparta = () => { for (const n of [...avisos.children]) if (n.pide) { n.remove(); enEspera.push(n.pide); } }; const devuelve = () => { if (!ocupado()) for (const [t, o] of enEspera.splice(0).slice(-2)) aviso(t, o); };
+  function aviso(texto, { boton = '', hace = null, dura = 5200 } = {}) { if (boton && ocupado()) { enEspera.push([texto, { boton, hace, dura }]); return null; } const n = el('div', { className: 'club-aviso' }, el('span', { textContent: texto })); const quita = () => n.remove(); if (boton) n.append(el('button', { type: 'button', className: 'boton chico', textContent: boton, onclick: async () => { quita(); try { await hace(); } catch (e) { aviso(e.message); } } }), el('button', { type: 'button', className: 'club-x', 'aria-label': 'Cerrar aviso', textContent: '×', onclick: quita })); if (boton) n.pide = [texto, { boton, hace, dura }]; avisos.append(n); while (avisos.children.length > 2) avisos.firstChild.remove(); setTimeout(quita, boton ? 14000 : dura); return n; }
   /** Hace algo que puede fallar y muestra el motivo ahí mismo. */
   const hacer = (boton, f, nota) => async (ev) => { if (ev) ev.preventDefault(); boton.disabled = true; if (nota) nota.textContent = ''; try { await f(); } catch (e) { if (nota) nota.textContent = e.message; else aviso(e.message); } finally { boton.disabled = false; } };
   const boton = (texto, f, { sec = false, chico = false, nota = null } = {}) => { const b = el('button', { type: 'button', className: `boton${sec ? ' secundario' : ''}${chico ? ' chico' : ''}`, textContent: texto }); b.onclick = hacer(b, f, nota); return b; };
 
   /* ---------- La hoja ---------- */
   function muestra(titulo, cuerpo, { sobre = '', id = null, pie = null } = {}) {
-    if (hoja.hidden) antes = document.activeElement; hoja.textContent = ''; const x = el('button', { type: 'button', className: 'club-x', 'aria-label': 'Cerrar', textContent: '×', onclick: cierra });
+    if (abierto === 'decorar' && id !== 'decorar') cierra(); if (hoja.hidden) antes = document.activeElement; hoja.textContent = ''; const x = el('button', { type: 'button', className: 'club-x', 'aria-label': 'Cerrar', textContent: '×', onclick: cierra });
     hoja.append(el('header', { className: 'club-cabeza' }, el('div', {}, sobre && el('span', { className: 'club-sobre', textContent: sobre }), el('h2', { id: 'club-panel-titulo', textContent: titulo, tabIndex: -1 })), x), el('div', { className: 'club-cuerpo' }, cuerpo)); if (pie) hoja.append(el('footer', { className: 'club-pie' }, pie));
     hoja.hidden = false; raiz.classList.add('con-panel'); abierto = id; if (motor) motor.conPanel(true); hoja.querySelector('h2').focus({ preventScroll: true });
   }
-  function cierra() { if (hoja.hidden) return; if (abierto === 'decorar') { abierto = null; hoja.classList.remove('deco'); motor.dejaDecorar(); } hoja.hidden = true; abierto = null; raiz.classList.remove('con-panel'); if (motor) motor.conPanel(false); if (antes && antes.isConnected && antes.focus) antes.focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
+  function cierra() { if (hoja.hidden) return; if (abierto === 'decorar') { abierto = null; hoja.classList.remove('deco'); motor.dejaDecorar(); } hoja.hidden = true; abierto = null; raiz.classList.remove('con-panel'); if (motor) motor.conPanel(false); if (antes && antes.isConnected && antes.focus) antes.focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); devuelve(); }
   raiz.addEventListener('keydown', (e) => { if (e.key === 'Escape') cierra(); });
   const pestanas = (lista, activa, elige) => el('div', { className: 'segmentos club-tabs', role: 'group' }, lista.map(([id, t]) => el('button', { type: 'button', className: `chip${id === activa ? ' activo' : ''}`, 'aria-pressed': String(id === activa), textContent: t, onclick: () => elige(id) })));
 
@@ -105,7 +108,7 @@ export function creaPaneles(raiz, fuente) {
   let deco = null;
   function decorar(zona) {
     cierra(); if (!motor.decorar(zona)) return; const bolsa = el('span', { className: 'club-bolsa' }); const lista = el('div', { className: 'club-estante' }); const cuenta = p(''); const pie = el('div', { className: 'club-pie-int' }); const tabs = el('div', { className: 'club-lados', role: 'tablist', 'aria-label': 'Objetos' });
-    deco = { zona, ver: 'tienda', bolsa, lista, cuenta, pie, tabs, nota: '' }; muestra(zona === 'club' ? 'Decorar el club' : 'Decorar la fachada', [el('div', { className: 'club-reng club-deco-fila' }, tabs, bolsa), lista], { id: 'decorar', pie: [pie] }); hoja.classList.add('deco'); pintaDeco(); acomodaHoja();
+    deco = { zona, ver: 'tienda', bolsa, lista, cuenta, pie, tabs, nota: '' }; muestra(zona === 'club' ? 'Decorar el club' : 'Decorar la fachada', [el('div', { className: 'club-reng club-deco-fila' }, tabs, bolsa), lista], { id: 'decorar', pie: [pie] }); hoja.classList.add('deco'); aparta(); pintaDeco(); acomodaHoja();
     // Los retratos se dibujan de uno en uno, para no trabar la entrada.
     const faltan = OBJETOS.filter((o) => o.donde === zona || o.donde === 'ambos'); const sigue = () => { const o = faltan.shift(); if (!o || abierto !== 'decorar') return; const u = motor.foto(o.id); for (const i of lista.querySelectorAll(`[data-objeto="${o.id}"] img`)) i.src = u; setTimeout(sigue, 0); }; sigue();
   }
@@ -129,8 +132,8 @@ export function creaPaneles(raiz, fuente) {
 
   /* ---------- Jugar sin salir de aquí ---------- */
   let enMesa = false; let donde3d = null;
-  const cabina = creaCabina(raiz, { nombre: fuente.yo.nombre, alMedir: (m) => { if (motor) motor.juega({ lugar: donde3d, ...m }); }, alCerrar: () => { motor.deja(); if (enMesa) { enMesa = false; if (fuente.mesa()) fuente.dejarMesa(); } } });
-  function jugar(id, { lugar: l = null, sala = false } = {}) { const j = fuente.miniatura(id); cierra(); donde3d = l; enMesa = sala; cabina.abre({ id, nombre: j.nombre, ruta: j.ruta, tipo: sala ? 'sala' : 'maquina', duelo: j.duelo, ancho: j.ancho, volver: motor.dentroDe() ? 'Volver al club' : 'Volver al Castillo' }); }
+  const cabina = creaCabina(raiz, { nombre: fuente.yo.nombre, alMedir: (m) => { if (motor) motor.juega({ lugar: donde3d, ...m }); }, alCerrar: () => { motor.deja(); if (enMesa) { enMesa = false; if (fuente.mesa()) fuente.dejarMesa(); } devuelve(); } });
+  function jugar(id, { lugar: l = null, sala = false } = {}) { const j = fuente.miniatura(id); cierra(); donde3d = l; enMesa = sala; cabina.abre({ id, nombre: j.nombre, ruta: j.ruta, tipo: sala ? 'sala' : 'maquina', duelo: j.duelo, ancho: j.ancho, volver: motor.dentroDe() ? 'Volver al club' : 'Volver al Castillo' }); aparta(); }
 
   /* ---------- Mesa de juego ---------- */
   function mesa() {
@@ -168,12 +171,12 @@ export function creaPaneles(raiz, fuente) {
   fuente.oye((que, d) => {
     if (que === 'guild') bd.hidden = !(motor && motor.dentroDe() && fuente.mia() && fuente.mia().id === motor.dentroDe());
     if (que === 'mesa') { if (d && motor && d.lugar !== (motor.dentroDe() || 'hall')) return; if (motor) motor.sientaMesa(d); if (abierto === 'mesa') { if (d) mesa(); }  }
-    if (que === 'pedido') aviso(`${d.persona.nombre} y ${d.cuantas - 1} más piden entrar.`, { boton: 'Ver', hace: () => (motor.dentroDe() === d.guild.id ? recepcion() : motor.alClub(d.guild.id).then(() => recepcion())) });
+    if (que === 'pedido') aviso(`${d.persona.nombre} y ${d.cuantas - 1} más piden entrar.`, { boton: 'Ver', hace: () => (motor.dentroDe() === d.guild.id ? recepcion() : motor.alClub(d.guild.id).then(() => { if (motor.dentroDe() === d.guild.id) recepcion(); })) });
     if (que === 'entro') { aviso(`${d.persona.nombre} ya es de ${d.guild.nombre}.`); if (motor.dentroDe() === d.guild.id) motor.entraPersona({ ...d.persona, linea: { enLinea: true } }); if (abierto === 'recepcion-gente') recepcion(); }
     if (que === 'aceptada') aviso(`${d.nombre} te aceptó.`, { boton: 'Entrar', hace: () => motor.alClub(d.id) });
   });
   const api = {
-    une(m) { motor = m; if (fuente.une) fuente.une(m); }, hablar, cierra, aviso, registro, jugar, decorar, pieza: () => pintaPie(), foco: () => cabina.foco(), mesa, abre(l) { if (l.casa !== undefined) return guild(fuente.guilds()[l.casa]); if (l.maquina) return maquina(l); if (l.portal) return portal(l); if (l.id === 'salida') return motor.alHall({ frente: deEsta() ? deEsta().lote : null }); return { registro: () => registro(), renombre, ascensor, recepcion: () => recepcion(), muro, mesa, juego: mesa, sodas, platica, taller, cacerias }[l.id](); }, persona,
+    une(m) { motor = m; if (fuente.une) fuente.une(m); }, hablar, cierra, termina() { cierra(); cabina.cierra(); }, aviso, registro, jugar, decorar, pieza: () => pintaPie(), foco: () => cabina.foco(), mesa, abre(l) { if (l.casa !== undefined) return guild(fuente.guilds()[l.casa]); if (l.maquina) return maquina(l); if (l.portal) return portal(l); if (l.id === 'salida') return motor.alHall({ frente: deEsta() ? deEsta().lote : null }); return { registro: () => registro(), renombre, ascensor, recepcion: () => recepcion(), muro, mesa, juego: mesa, sodas, platica, taller, cacerias }[l.id](); }, persona,
     cerca(q) { accion.hidden = !q; if (!q) return; if (q.asiento || q.levanta || q.mesa) { accion.textContent = q.asiento ? 'Sentarme' : q.mesa ? 'Ver la mesa' : 'Levantarme'; return; } const g = q.casa !== undefined ? fuente.guilds()[q.casa] : null; accion.textContent = q.persona ? `Saludar a ${q.persona.nombre}` : q.casa !== undefined ? (g ? g.nombre : 'Lote libre') : q.nombre; },
     enLugar(id, g) { bd.hidden = !(g && fuente.mia() === g); donde.textContent = ''; if (g) donde.append(emblema(g, 30), el('strong', { textContent: g.nombre }), estrellas(g.nivel)); else donde.append(el('strong', { textContent: 'El Castillo' })); if (id === 'hall' && !guia) { guia = 'ya'; pista.textContent = matchMedia('(pointer: coarse)').matches ? 'Camina con el control. Toca una casa o a una persona.' : 'Camina con las flechas o WASD. También puedes tocar a dónde ir.'; raiz.append(pista); setTimeout(() => pista.remove(), 9000); } },
   };
