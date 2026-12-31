@@ -10,6 +10,7 @@ import { MULTI } from '../multi/catalogo.js';
 import { ROLES, PERSONAJES } from './progreso.js';
 import { pintarTiendaMonedas } from './tienda.js';
 import { panelTesters } from './testers-equipo.js';
+import { panelBuzon } from './buzon.js';
 import { promedio, calificador, preguntarAlTerminar } from './estrellas.js';
 
 const $ = (id) => document.getElementById(id);
@@ -145,6 +146,7 @@ export async function pintarEquipo() {
   // Una sección a la vez: así cada tarea del equipo tiene su propia vista.
   const partes = [
     ['obras', `Obras${d.porRevisar.length + (d.arteRevision || []).length ? ` (${d.porRevisar.length + (d.arteRevision || []).length})` : ''}`, () => el('div', {}, panelRevision(d.porRevisar), panelArteRevision(d.arteRevision, () => setTimeout(pintarEquipo, 900)))],
+    ['buzon', `Buzón${d.cartas ? ` (${d.cartas > 99 ? '99+' : d.cartas})` : ''}`, () => panelBuzon()],
     ['errores', 'Errores', () => panelReportes()],
     ['cuentas', permisos.fundador ? 'Cuentas y títulos' : 'Cuentas', () => panelUsuarios(permisos)],
     ['codigos', 'Códigos', () => panelCodigos(d.codigos)],
