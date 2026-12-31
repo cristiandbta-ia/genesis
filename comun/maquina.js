@@ -7,6 +7,7 @@ import { avisarProgreso } from './avisos.js';
 import { juegoPorId } from '../juegos/catalogo.js';
 import { simular } from '../juegos/motor.js';
 import { ponerClub } from './club-arcade.js';
+import { mapaDeTeclas, letra, menuDeTeclas, MENU } from './teclas.js';
 
 const $ = (x) => document.getElementById(x);
 const info = juegoPorId(document.body.dataset.juego);
@@ -64,7 +65,7 @@ function alGirar(cambio) {
 }
 
 // ---------- Controles ----------
-let cola = []; let jugando = false;
+let cola = []; let jugando = false; let termino = -1e9; // cuándo acabó la última partida
 // Menús que se tocan (opcional): si dibujo.js exporta zonas(e) y devuelve una lista de { x, y, w, h, accion }, el juego está en un menú:
 // tocar una zona manda su acción y la palanca se esconde. Mientras se juega devuelve null y los toques van como siempre.
 let enCurso = null;
@@ -106,20 +107,19 @@ lienzo.addEventListener('pointerdown', (ev) => {
   if (lado?.soltar) sostenidos.set(ev.pointerId, lado.soltar);
 });
 for (const t of ['pointerup', 'pointercancel']) lienzo.addEventListener(t, (ev) => { const a = sostenidos.get(ev.pointerId); if (a) { sostenidos.delete(ev.pointerId); accion(a); } });
-const TECLAS = {
-  mitades: { ArrowLeft: -1, ArrowRight: 1, a: -1, d: 1, ...(info.controles.some((c) => c.accion === 2) ? { ' ': 2, ArrowUp: 2, w: 2 } : {}), ...Object.fromEntries(info.controles.flatMap((c) => (c.teclas || []).map((t) => [t, c.accion]))) },
-  uno: { ' ': 1, ArrowUp: 1, Enter: 1, w: 1 },
-  tablero: Object.fromEntries(info.controles.flatMap((c, k) => [[['ArrowLeft', 'ArrowDown', 'ArrowRight'][k], c.accion], [['a', 's', 'd'][k], c.accion], [['j', 'k', 'l'][k], c.accion]])),
-};
+const TECLAS = mapaDeTeclas(info); const recienAcabo = () => performance.now() - termino < CALMA;
 const TECLAS_MENU = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Enter: 2, ' ': 2 };
 document.addEventListener('keydown', (ev) => {
   if (enVestibulo) { encenderSonido(); if (vestibulo.tecla(ev.key)) ev.preventDefault(); return; }
   if (pantalla.pausa && jugando && (ev.key === 'Escape' || ev.key === 'p')) { ev.preventDefault(); if (pausa) seguirPausa(); else pausar(); return; }
+  if (club && (ev.ctrlKey || ev.metaKey || ev.altKey)) return; // atajos del navegador
   const zonas = menuAbierto();
-  const a = zonas ? zonas.find((z) => z.tecla === ev.key)?.accion ?? TECLAS_MENU[ev.key] : (acostado?.activo() ? acostado.teclas : TECLAS[info.toque])[ev.key];
-  if (a !== undefined && jugando) { ev.preventDefault(); if (!ev.repeat && !pausa) accion(a); } // en pausa nada se guarda para después
+  const a = zonas ? zonas.find((z) => z.tecla === ev.key)?.accion ?? TECLAS_MENU[ev.key] : (acostado?.activo() ? acostado.teclas : TECLAS)[letra(ev.key)];
+  if (a !== undefined && jugando) { ev.preventDefault(); if (!ev.repeat && !pausa) accion(a); return; } // en pausa nada se guarda para después
+  // Fuera de la partida, la barra espaciadora no baja la página; y recién terminada, las teclas con que venías jugando no la mueven ni aprietan lo que acaba de salir.
+  if (club && ((a !== undefined && recienAcabo()) || (ev.target === document.body && (ev.key === ' ' || (a !== undefined && ev.repeat))))) ev.preventDefault();
 });
-document.addEventListener('keyup', (ev) => { const a = TECLAS[info.toque][ev.key]; const c = info.controles.find((x) => x.accion === a); if (c?.soltar && jugando) accion(c.soltar, true); });
+document.addEventListener('keyup', (ev) => { const a = TECLAS[letra(ev.key)]; if (a !== undefined && (jugando || (club && recienAcabo()))) ev.preventDefault(); const c = info.controles.find((x) => x.accion === a); if (c?.soltar && jugando) accion(c.soltar, true); });
 
 // ---------- Palanca sobre la pantalla (opcional: «palanca» en el catálogo) ----------
 // Thumbstick translúcido abajo al centro de la pantalla. Dos maneras:
@@ -237,7 +237,7 @@ function jugar(semilla, preparacion = []) {
   const e = sim.crear(semilla); const entradas = []; cola = [...preparacion]; jugando = true; enCurso = e; pausa = null; dejada = false; datosSobre = null; cerrarSobre();
   for (const x of document.querySelectorAll('.te-gusto,.seguir-fin')) x.remove();
   import('./jugadores.js').then((m) => m.jugo(id)).catch(() => {}); // cuenta a quien juega
-  const pasos = reloj(); let enMenu = false; club?.jugando(true);
+  const pasos = reloj(); let enMenu = false; club?.jugando(true); if (club) document.activeElement?.blur?.(); // que Espacio no apriete un botón con foco
   $('mandos').classList.remove('oculto'); if (palanca) palanca.classList.remove('oculto'); acostado?.mandos(true);
   return animar((ahora) => {
     if (dejada) return false;
@@ -257,7 +257,7 @@ function jugar(semilla, preparacion = []) {
     if (palanca && pantalla.rotulos) palanca.rotular(pantalla.rotulos(e));
     pintar(e, e.fin ? 0 : pasos.resto());
     return !e.fin;
-  }).then(() => { jugando = false; club?.jugando(false); enCurso = null; pausa = null; $('mandos').classList.add('oculto'); if (palanca) { palanca.classList.add('oculto'); palanca.rotular(null); } acostado?.mandos(false); return { e, entradas, dejada }; });
+  }).then(() => { jugando = false; termino = performance.now(); club?.jugando(false); enCurso = null; pausa = null; $('mandos').classList.add('oculto'); if (palanca) { palanca.classList.add('oculto'); palanca.rotular(null); } acostado?.mandos(false); return { e, entradas, dejada }; });
 }
 
 // ---------- Repetición (vertical, con marca de agua) ----------
@@ -339,6 +339,7 @@ function esperarToque(titulo, texto, boton, otro = null) {
   if (acostado?.activo()) pintar(sim.crear(1)); // detrás del botón, el cielo limpio y no la partida anterior
   return new Promise((listo) => {
     $('inicio-titulo').textContent = titulo; $('inicio-texto').textContent = texto;
+    conTeclas(boton && texto);
     $('empezar').classList.toggle('oculto', !boton);
     if (Array.isArray(boton)) conPrecio($('empezar'), ...boton); else if (boton) $('empezar').textContent = boton;
     $('inicio').classList.remove('oculto'); $('final').classList.add('oculto'); $('clip').classList.add('oculto');
@@ -347,6 +348,13 @@ function esperarToque(titulo, texto, boton, otro = null) {
     if (pantalla.portada) { $('inicio').classList.add('con-portada'); $('inicio-titulo').classList.toggle('solo-lector', titulo === info.nombre.toUpperCase()); animar((ahora) => { pantalla.portada(g, C, fuente, ahora); return true; }).catch(() => {}); }
     $('otra-moneda')?.remove(); if (otro) $('empezar').after(enlaceMoneda(otro));
   });
+}
+// En computadora, en lugar de «toca…» salen las teclas del juego (maquina.css decide cuál se ve).
+function conTeclas(texto) {
+  $('inicio').querySelector('.menu-teclas')?.remove(); $('inicio-teclas')?.remove(); const menu = club && texto && texto.endsWith(info.ayuda) ? menuDeTeclas(id) : null;
+  $('inicio').classList.toggle('con-teclas', Boolean(menu)); if (!menu) return;
+  const p = document.createElement('p'); p.id = 'inicio-teclas'; p.textContent = texto.slice(0, -info.ayuda.length).trim() || MENU[id].texto; /* con la dorada, lo que hay que saber de ella: las reglas ya se leyeron al entrar */ $('inicio-texto').after(menu, p);
+  const m = MENU[id].escena; if (m && window.matchMedia?.('(hover:hover) and (pointer:fine)').matches) { const e = simular(sim, m[0], m[1], m[2]); e.puntos = 0; pintar(e); }
 }
 function enlaceMoneda({ texto, oro = false, href }) {
   const a = document.createElement('a'); a.id = 'otra-moneda'; a.className = `boton secundario${oro ? ' dorada-boton' : ''}`; a.href = href; conPrecio(a, texto, 1, oro); return a;

@@ -110,3 +110,26 @@ body.club:not(.acostado) .club-maquina[aria-current]::after{top:-32px;margin-lef
 body.club.en-partida .club-maquina::before,body.club.en-partida .club-maquina::after{display:none}
 }
 @media (prefers-reduced-motion:reduce){body.club::before{transition:none!important}}
+
+/* ---------- Teclas del juego antes de empezar (teclas.js): solo donde hay ratón y teclado; en teléfono se queda la ayuda de siempre ---------- */
+.menu-teclas,#inicio-teclas{display:none}
+@media (hover:hover) and (pointer:fine){
+.con-teclas #inicio-texto{display:none}
+.con-teclas #inicio-teclas{display:block;font-size:clamp(12px,1.9vh,15px);line-height:1.35}
+.inicio.con-teclas{gap:clamp(8px,1.5vh,14px);padding:clamp(8px,2vh,20px) 8px}
+.inicio.con-teclas:not(.con-portada){background:rgba(20,11,42,.62)}
+.inicio.con-teclas p{text-shadow:0 1px 3px #0d0620,0 0 8px #0d0620}
+.inicio.con-teclas.con-portada{background:linear-gradient(rgba(18,10,38,0) 34%,rgba(18,10,38,.8) 56%)}
+.inicio.con-teclas .boton{min-height:42px;padding:6px 14px;font-size:clamp(13px,1.9vh,16px)}
+.inicio.con-teclas .boton.secundario{background:rgba(20,11,42,.8)}
+.menu-teclas{display:flex;justify-content:center;align-items:flex-end;padding:clamp(6px,1.2vh,12px) clamp(8px,1.6vh,14px);background:rgba(20,11,42,.55);border:2px solid rgba(255,255,255,.28);border-radius:10px}
+.tecla-accion{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--tinta);font-size:clamp(12px,1.8vh,14px);font-weight:700}
+.tecla-accion+.tecla-accion{margin-left:clamp(10px,2vh,18px)}.tres .tecla-accion+.tecla-accion{margin-left:clamp(6px,1.4vh,12px)}
+.una .tecla-accion{flex-direction:row;gap:0}.una .tecla-hace{margin-left:10px}
+.teclas{display:block;white-space:nowrap;line-height:1}.teclas>*{vertical-align:middle}.teclas>*+*{margin-left:5px}
+.tecla-o{font-weight:400;font-size:12px;color:var(--suave)}
+.tres .tecla-o{display:none}.menu-teclas.tres{padding-left:8px;padding-right:8px}.tres .tecla{padding:0 2px}.tres .tecla.ancha{min-width:clamp(56px,9vh,72px)}
+.tecla{display:inline-block;box-sizing:border-box;text-align:center;min-width:clamp(24px,4vh,32px);height:clamp(24px,4vh,32px);padding:0 5px;background:#F4EFE6;color:#241538;border-radius:6px;box-shadow:0 3px 0 #A99BBF;font:700 clamp(12px,1.9vh,15px)/clamp(24px,4vh,32px) var(--texto)}
+.tecla.ancha{min-width:clamp(62px,11vh,88px)}
+.tecla svg{width:18px;height:18px;vertical-align:middle;margin-top:-3px}
+}

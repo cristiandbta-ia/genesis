@@ -1,6 +1,6 @@
 # La casa del club arcade
 
-`comun/img/club-arcade-1600.webp` y `club-arcade-2560.webp` son una foto fija de una casa de guild, armada con el motor 3D de las guilds (`comun/club/`, rama `zona-de-guild`) y sus muebles.
+`comun/img/club-arcade-1600.webp` y `club-arcade-2560.webp` son una foto fija de una casa de guild, armada con el motor 3D de las guilds (`comun/club/`) y sus muebles.
 
 - Medidas de la sala: las de `SALA` en `comun/club/mapa.js`. Tema de las repisas: dulces.
 - Cámara: 37°, en (0, 4, 14.4), mirando a (0, 1.66, 0), en 16:9.
