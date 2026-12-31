@@ -18,7 +18,7 @@ export function local() {
   return { ...estadoVacio(), ...s };
 }
 const guardarLocal = (s) => guardado.escribir(CLAVE, s);
-const resumen = (s, r, xp0) => ({ xp: r.xp, detalle: r.detalle, insignias: r.insignias, antes: nivelDe(xp0), ahora: nivelDe(s.xp), total: s.xp });
+const resumen = (s, r, xp0) => ({ xp: r.xp, detalle: r.detalle, insignias: r.insignias, antes: nivelDe(xp0), ahora: nivelDe(s.xp), total: s.xp, delTelefono: true });
 
 async function servidor(cuerpo) {
   const r = await fetch('/api/progreso', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify(cuerpo) });
@@ -52,7 +52,16 @@ async function visitaSola() {
 }
 export async function visitaDelDia() { const r = await visitaSola(); avisarProgreso(r); return r; }
 // Al entrar a la cuenta: lo ganado sin cuenta pasa a la cuenta (una vez).
-export async function unirAlEntrar() { let r = null; try { r = await servidor({ accion: 'unir', invitado: local() }); } catch (_) {} avisarProgreso(r); return r; }
+// Los niveles que ya tenía aquí sin cuenta ya los vio: solo se festeja lo que suba de ahí.
+export async function unirAlEntrar() {
+  let r = null; try { r = await servidor({ accion: 'unir', invitado: local() }); } catch (_) {}
+  if (r && r.antes && r.xp > 0) { const n = nivelDe(local().xp); r.yaVisto = true; if (n.nivel > r.antes.nivel) r.antes = n; }
+  avisarProgreso(r); return r;
+}
+// Avisa a la cuenta que ya vio su nivel de ahora, para no festejarlo otra vez en otro dispositivo.
+export async function guardarNivelVisto() {
+  try { await fetch('/api/progreso', { method: 'POST', keepalive: true, headers: await cuenta.cabeceras(), body: JSON.stringify({ accion: 'nivel-visto' }) }); } catch (_) {}
+}
 export async function leer() {
   if (conCuenta()) {
     try { const r = await fetch('/api/progreso', { headers: await cuenta.cabeceras() }); const j = await r.json(); if (j.activo && !j.sinCuenta) return { ...j, deCuenta: true }; } catch (_) {}

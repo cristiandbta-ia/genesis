@@ -20,7 +20,7 @@ import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 import { prepararPortada } from './portada.js';
 import { iconoPerfil } from './iconos-perfil.js';
-import { cifras, nodoCifras, notaCifras, juntarConCuenta } from './jugadores.js';
+import { cifras, nodoCifras, NOTA_CIFRAS, juntarConCuenta, contarDeAntes } from './jugadores.js';
 import { pintarWishlist } from './wishlist.js';
 import { tomarVuelta } from './volver.js';
 
@@ -69,7 +69,7 @@ async function pintarCifras() {
     const viejo = t.querySelector('.cifras-juego'); if (viejo) viejo.remove();
     const n = nodoCifras(d.juegos[t.dataset.juego]); if (n) t.querySelector('.maquina-texto,.proximo-texto .lema').append(n);
   }
-  $('salon-cifras').textContent = notaCifras(d);
+  $('salon-cifras').textContent = NOTA_CIFRAS;
 }
 async function pintarSalon() {
   const srv = await monedasDeCuenta();
@@ -581,6 +581,7 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
 }
 
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
+contarDeAntes().catch(() => {});
 // Repeticiones, nombre y ajustes siguen a la cuenta (iguales en cualquier dispositivo).
 const seguirCuenta = () => sincronizarCuenta().then((r) => { if (r.cambio && location.hash === '#repeticiones') pintarRepeticiones(); });
 seguirCuenta();

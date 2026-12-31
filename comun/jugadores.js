@@ -22,22 +22,35 @@ export async function juntarConCuenta() {
   const l = guardado.leer(CLAVE, {}); for (const k of Object.keys(l)) l[k].c = 1; guardado.escribir(CLAVE, l);
 }
 
+// Descerebrados y Mazmorras Maker empezaron a avisar el 30 dic 2026, pero guardan en el teléfono las partidas que ya se jugaron ahí.
+// Si dicen que hubo alguna, esa persona se cuenta la próxima vez que abre Génesis. Sin esa prueba no se suma a nadie.
+const YA_JUGO = {
+  descerebrados: ['descerebrados.v1', (h) => h.batallas > 0],
+  mazmorras: ['mazmorras-maker-1', (h) => h.descensos > 0 || h.bajas > 0],
+};
+export async function contarDeAntes() {
+  let nuevos = false;
+  for (const [juego, [clave, jugoAntes]] of Object.entries(YA_JUGO)) {
+    const g = guardado.leer(clave, null); const h = g && g.hoja;
+    if (h && jugoAntes(h) && !guardado.leer(CLAVE, {})[juego]) { await jugo(juego); nuevos = true; }
+  }
+  return nuevos;
+}
+
 // ---------- Cifras del Salón ----------
 let pedidas = null;
 export const cifras = () => pedidas || (pedidas = fetch('/api/tabla?tipo=juegos').then((r) => r.json()).then((j) => (j && j.activa ? j : null)).catch(() => null));
 const n = (x) => Number(x).toLocaleString('es-MX');
-export const textoJugadores = (x) => `${n(x)} ${x === 1 ? 'jugador' : 'jugadores'}`;
-const PERSONA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.500" r="4.200"/><path d="M4 20.500c0-4.300 3.400-7 8-7s8 2.700 8 7"/></svg>';
+// Con palabras y en pasado: el ícono de una persona se leía como «gente conectada ahora», y «jugadores» ya dice en la tarjeta cuántos caben.
+const yaJugaron = (x) => (x === 1 ? 'ya jugó' : 'ya jugaron');
 const RAYO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 2.500 5 13.500h6l-1 8 9-11.500h-6.200Z"/></svg>';
-// «👤 12  ⚡ 3»: jugadores de 12 meses y Hype. Sin datos, no sale nada.
+// «12 ya jugaron  ⚡ 3»: personas de 12 meses y Hype. Sin datos, no sale nada.
 export function nodoCifras(c) {
   if (!c || (!c.jugadores && !c.hype)) return null;
   const caja = document.createElement('span'); caja.className = 'cifras-juego'; caja.setAttribute('role', 'text');
-  const partes = [];
-  for (const [v, icono, t] of [[c.jugadores, PERSONA, textoJugadores(c.jugadores)], [c.hype, RAYO, `${n(c.hype)} Hype`]]) if (v) { const s = document.createElement('span'); s.innerHTML = icono; const b = document.createElement('b'); b.textContent = n(v); s.append(b); s.title = t; caja.append(s); partes.push(t); }
+  const partes = []; const dato = (v, texto) => { const s = document.createElement('span'); const b = document.createElement('b'); b.textContent = n(v); s.append(b); s.title = texto; caja.append(s); partes.push(texto); return s; };
+  if (c.jugadores) dato(c.jugadores, `${n(c.jugadores)} ${yaJugaron(c.jugadores)}`).append(yaJugaron(c.jugadores));
+  if (c.hype) dato(c.hype, `${n(c.hype)} Hype`).insertAdjacentHTML('afterbegin', RAYO);
   caja.setAttribute('aria-label', partes.join(', ')); return caja;
 }
-export const notaCifras = (d) => {
-  const desde = d && d.invitadosDesde ? new Date(d.invitadosDesde).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
-  return `Jugadores distintos en los últimos 12 meses. ${desde ? `Quienes juegan sin cuenta se suman desde el ${desde}.` : 'Por ahora solo cuentan quienes tienen cuenta.'}`;
-};
+export const NOTA_CIFRAS = 'Personas que ya jugaron cada juego en los últimos 12 meses.';
