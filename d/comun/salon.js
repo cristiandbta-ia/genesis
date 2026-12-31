@@ -581,7 +581,7 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
 }
 
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
-contarDeAntes().then((si) => { if (si) return pintarCifras(); }).catch(() => {});
+contarDeAntes().catch(() => {});
 // Repeticiones, nombre y ajustes siguen a la cuenta (iguales en cualquier dispositivo).
 const seguirCuenta = () => sincronizarCuenta().then((r) => { if (r.cambio && location.hash === '#repeticiones') pintarRepeticiones(); });
 seguirCuenta();

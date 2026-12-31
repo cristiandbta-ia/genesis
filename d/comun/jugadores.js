@@ -28,18 +28,17 @@ const YA_JUGO = {
   descerebrados: ['descerebrados.v1', (h) => h.batallas > 0],
   mazmorras: ['mazmorras-maker-1', (h) => h.descensos > 0 || h.bajas > 0],
 };
-let pedidas = null;
 export async function contarDeAntes() {
   let nuevos = false;
   for (const [juego, [clave, jugoAntes]] of Object.entries(YA_JUGO)) {
     const g = guardado.leer(clave, null); const h = g && g.hoja;
     if (h && jugoAntes(h) && !guardado.leer(CLAVE, {})[juego]) { await jugo(juego); nuevos = true; }
   }
-  if (nuevos) pedidas = null; // la tarjeta vuelve a pedir su cifra
   return nuevos;
 }
 
 // ---------- Cifras del Salón ----------
+let pedidas = null;
 export const cifras = () => pedidas || (pedidas = fetch('/api/tabla?tipo=juegos').then((r) => r.json()).then((j) => (j && j.activa ? j : null)).catch(() => null));
 const n = (x) => Number(x).toLocaleString('es-MX');
 // Con palabras y en pasado: el ícono de una persona se leía como «gente conectada ahora», y «jugadores» ya dice en la tarjeta cuántos caben.

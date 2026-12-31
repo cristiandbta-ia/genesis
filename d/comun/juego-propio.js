@@ -5,7 +5,7 @@ import { cuenta } from './genesis.js';
 import { jugo, contarDeAntes } from './jugadores.js';
 import { preguntar } from './te-gusto.js';
 
-const juego = (location.pathname.match(/^\/multi\/([a-z0-9-]+)/) || [])[1];
+const juego = (location.pathname.match(/\/multi\/([a-z0-9-]+)/) || [])[1];
 // Título de su pantalla de fin → cómo terminó. En Descerebrados, completar es ganar el campeonato letal.
 export const TITULOS = {
   descerebrados: [[/más letal/i, { completo: true }], [/^¡?ganaste/i, {}], [/^(perdi|gan[oó])/i, { perdio: true }]],
