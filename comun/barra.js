@@ -1,11 +1,10 @@
 // Barra de arriba, igual en todo Génesis: la G, tus monedas, tu moneda dorada, tu nivel y tu nombre.
 // Se dibuja al instante con lo último que se vio y luego se pone al día con la cuenta.
 import { bolsa, dorada, cuenta, guardado, esNinos, monedasDeCuenta } from './genesis.js';
-import { leer } from './progreso-cliente.js';
+import { leer, guardarNivelVisto } from './progreso-cliente.js';
 import { etiquetaDe } from './progreso.js';
 import { pantallaNivel, fraccionesDe } from './avisos.js';
 import { ponerCampana } from './campana.js';
-export { fraccionesDe };
 
 const CLAVE = 'genesis.barra';
 const $ = (id) => document.getElementById(id);
@@ -25,31 +24,58 @@ function pintar(d) {
 }
 const nombreActual = () => ((cuenta.actual() || {}).perfil || {}).nombre || 'Invitado';
 
-// xp (opcional): cuánto llevabas del nivel antes y cuánto llevas del nuevo, para llenar la barra al subir.
-export function actualizarBarra(cambios, xp = null) {
+export function actualizarBarra(cambios) {
   const antes = guardado.leer(CLAVE, null);
-  const d = { ...(antes || { monedas: bolsa().saldo, doradas: dorada.disponible() ? 1 : 0, nivel: 0, nombre: nombreActual() }), ...cambios };
+  const d = { ...(antes || { monedas: bolsa().saldo, doradas: dorada.disponible() ? 1 : 0, nivel: 0, nombre: nombreActual(), quien: quien() }), ...cambios };
   guardado.escribir(CLAVE, d); pintar(d);
-  // Solo avisa si es la misma persona y su nivel subió (no al entrar a otra cuenta).
-  if (antes && antes.nombre === d.nombre && antes.nivel && d.nivel > antes.nivel) {
-    pantallaNivel(antes.nivel, d.nivel, xp);
-    const n = $('hud-nivel'); if (n) { n.classList.remove('subio'); void n.offsetWidth; n.classList.add('subio'); }
-  }
+}
+
+// ---------- Subir de nivel ----------
+// Se festeja una vez. El último nivel que cada persona ya vio se guarda en su cuenta (igual en todos sus dispositivos) y en este teléfono.
+// Sin ese dato (dispositivo nuevo, primera vez) el nivel sale directo, sin festejo.
+const VISTOS = 'genesis.nivel-visto'; // { <cuenta o «invitado»>: nivel }
+const quien = () => (cuenta.actual() ? (cuenta.actual().perfil || {}).id || 'cuenta' : 'invitado');
+const vistoAqui = () => Number(guardado.leer(VISTOS, {})[quien()]) || 0;
+const anotarVisto = (nivel) => { if (vistoAqui() !== nivel) guardado.escribir(VISTOS, { ...guardado.leer(VISTOS, {}), [quien()]: nivel }); };
+function festejar(desde, hasta, xp) {
+  pantallaNivel(desde, hasta, xp);
+  const n = $('hud-nivel'); if (n) { n.classList.remove('subio'); void n.offsetWidth; n.classList.add('subio'); }
+}
+let resultados = 0;
+// Lo que acaba de pasar en este teléfono (una partida, la visita del día, un logro): r = { antes, ahora, … } dice desde qué nivel subiste.
+export function nivelDeResultado(r) {
+  if (!r || !r.ahora || (r.delTelefono && cuenta.actual())) return; // con cuenta, lo que contó el teléfono por su lado no es tu nivel
+  resultados += 1;
+  const hasta = r.ahora.nivel; const antes = r.antes ? r.antes.nivel : hasta; const desde = Math.max(antes, vistoAqui());
+  actualizarBarra({ nivel: hasta });
+  if (hasta > desde) { const xp = fraccionesDe(r); festejar(desde, hasta, xp && desde > antes ? { ...xp, inicio: 0 } : xp); }
+  if (hasta > desde || r.yaVisto) { anotarVisto(hasta); if (cuenta.actual()) guardarNivelVisto(); }
 }
 
 export async function refrescarBarra() {
   ponerCampana();
-  const nombre = nombreActual();
-  if ((guardado.leer(CLAVE, {}) || {}).nombre !== nombre) { const v = guardado.leer(CLAVE, {}); guardado.escribir(CLAVE, { ...v, nombre, nivel: 0, titulo: null, elite: null }); }
+  const yo = quien(); const nombre = nombreActual(); const v = guardado.leer(CLAVE, null) || {};
+  if (v.nombre !== nombre || (v.quien && v.quien !== yo)) guardado.escribir(CLAVE, { ...v, nombre, quien: yo, nivel: 0, titulo: null, elite: null });
+  const deAntes = resultados;
   const [m, p] = await Promise.all([monedasDeCuenta(), leer().catch(() => null)]);
+  if (quien() !== yo) return; // entró o salió de su cuenta mientras tanto: esta lectura es de otra persona
+  const vale = p && p.deCuenta === Boolean(cuenta.actual()); // con cuenta y sin conexión, el nivel de este teléfono no es el suyo
   actualizarBarra({
+    nombre, quien: yo,
     monedas: m ? m.saldo : bolsa().saldo,
     doradas: esNinos() ? 0 : (m ? m.dorada : dorada.disponible()) ? 1 : 0,
-    ...(p ? { nivel: p.nivel, titulo: p.deCuenta ? p.titulo || null : null, elite: p.deCuenta ? p.elite || null : null } : {}),
+    ...(vale ? { titulo: p.titulo || null, elite: p.elite || null } : {}),
+    ...(vale && resultados === deAntes ? { nivel: p.nivel } : {}),
   });
+  if (!vale || resultados !== deAntes) return; // si mientras tanto terminó algo, ese resultado es más nuevo
+  // Subió en otro momento: se festeja desde el último nivel que vio, en este dispositivo o en otro.
+  const visto = Math.max(Number(p.nivelVisto) || 0, vistoAqui());
+  anotarVisto(p.nivel);
+  if (p.deCuenta && p.nivelVisto !== p.nivel) guardarNivelVisto();
+  if (visto && p.nivel > visto) festejar(visto, p.nivel, p.paraSubir ? { inicio: 0, fin: p.dentro / p.paraSubir } : null);
 }
 
-if (typeof window !== 'undefined') window.addEventListener('genesis:nivel', (ev) => { const x = ev.detail || {}; actualizarBarra({ nivel: typeof x === 'number' ? x : x.nivel }, x.xp || null); });
+if (typeof window !== 'undefined') window.addEventListener('genesis:nivel', (ev) => nivelDeResultado(ev.detail));
 actualizarBarra({});
 ponerCampana();
 refrescarBarra();

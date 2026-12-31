@@ -57,7 +57,7 @@ export async function perfilPublico(id, yo = null, admin = false) {
   // Lo que vende: libros en la Biblioteca, demos o juegos de sus proyectos y participaciones en venta.
   const nombresProy = ordenes.length ? await sb(`inc_proyectos?select=id,titulo&id=in.(${[...new Set(ordenes.map((o) => o.proyecto))].join(',')})`) : [];
   const productos = [
-    ...libros.map((l) => ({ tipo: 'libro', nombre: l.titulo, precio: l.precio, enlace: '/#mercado' })),
+    ...libros.map((l) => ({ tipo: 'libro', nombre: l.titulo, precio: l.precio, enlace: '/#mercado-biblioteca' })),
     ...proyectos.filter((x) => x.etapa === 'lanzamiento' && Number(x.precio_juego) > 0).map((x) => ({ tipo: 'juego', nombre: x.titulo, precio: Math.ceil(Number(x.precio_juego)), enlace: `/#incubadora-${x.id}` })),
     ...proyectos.filter((x) => x.etapa === 'demo' && Number(x.precio_demo) > 0).map((x) => ({ tipo: 'demo', nombre: x.titulo, precio: Math.ceil(Number(x.precio_demo)), enlace: `/#incubadora-${x.id}` })),
     ...ordenes.map((o) => ({ tipo: 'participacion', nombre: `${Number(o.restante)}% de ${(nombresProy.find((x) => x.id === o.proyecto) || { titulo: 'un proyecto' }).titulo}`, precio: Math.ceil(Number(o.precio)), enlace: `/#incubadora-${o.proyecto}` })),

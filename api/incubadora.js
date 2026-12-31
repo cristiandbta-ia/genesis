@@ -1,5 +1,6 @@
 // Incubadora: proyectos de juegos por etapas (idea, prototipo, producción, demo, QA, lanzamiento).
 //   GET                    → proyectos por etapa (?etapa=) y, con sesión, tus apoyos (ganancias y participaciones)
+//   GET ?comunidad=1       → juegos ya lanzados, para el Salón
 //   GET ?id=7              → un proyecto con su equipo, comentarios, Hype, participaciones y órdenes de venta
 //   POST { accion, ... }   → crear, editar, etapa, like, comentar, postular, decidir, equipo, hype, acceso,
 //                            vender, cancelar-orden, comprar, reclamar, resolver-reclamo, liberar
@@ -9,6 +10,7 @@ import { hayBaseDeDatos, sb, usuarioDe, enlaceSubida, enlaceLectura } from './_l
 import { cobrarMonedas, sumarMonedas, r4 } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
 import { cambiarProgresoDe } from './_lib/progreso.js';
+import { juegosDeLaComunidad } from './_lib/comunidad.js';
 import { sumarProyecto, HYPE } from '../comun/progreso.js';
 // Suma al avance de un rol sin detener la acción si falla.
 const contar = async (id, f) => { try { await cambiarProgresoDe(id, (x) => { f(x); }); } catch (_) {} };
@@ -128,6 +130,9 @@ async function detalle(id, u, yo) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (!hayBaseDeDatos()) return res.status(200).json({ activo: false });
+  if (req.method === 'GET' && (req.query || {}).comunidad) {
+    try { return res.status(200).json({ activo: true, juegos: await juegosDeLaComunidad() }); } catch { return res.status(200).json({ activo: false }); }
+  }
   const u = await usuarioDe(req);
   const yo = await permisosDe(u);
   try {
@@ -256,6 +261,8 @@ export default async function handler(req, res) {
       if (b.precioJuego !== undefined) { const n = numero(b.precioJuego, 1000); if (n === null) return res.status(400).json({ error: 'El precio del juego va de 0 a 1000 de plata.' }); c.precio_juego = n; }
       if (b.enlaceDemo !== undefined) { c.enlace_demo = b.enlaceDemo ? enlace(b.enlaceDemo) : null; if (b.enlaceDemo && !c.enlace_demo) return res.status(400).json({ error: 'El enlace de la demo debe empezar con https://' }); }
       if (b.enlaceJuego !== undefined) { c.enlace_juego = b.enlaceJuego ? enlace(b.enlaceJuego) : null; if (b.enlaceJuego && !c.enlace_juego) return res.status(400).json({ error: 'El enlace del juego debe empezar con https://' }); }
+      // Ya lanzado, el juego sale en el Salón: solo un fundador cambia a dónde lleva.
+      if (p.etapa === 'lanzamiento' && !yo.fundador && c.enlace_juego !== undefined && c.enlace_juego !== p.enlace_juego) return res.status(403).json({ error: 'Un fundador cambia el enlace de un juego lanzado.' });
       if (!Object.keys(c).length) return ok();
       await sb(`inc_proyectos?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...c, actualizado: new Date().toISOString() }) });
       return ok();

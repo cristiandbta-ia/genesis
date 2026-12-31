@@ -95,13 +95,13 @@ const vitrina = (p, editable = false, prueba = null) => {
     guardar.disabled = true; aviso.textContent = 'Guardando…';
     try { listo(await guardarAvatar(puesto.cfg)); aviso.textContent = 'Listo, ya es tu avatar.'; } catch (err) { aviso.textContent = err.message; guardar.disabled = false; }
   });
-  // Arma: la que llevas o, si no tienes, cómo ganar la siguiente. Mascota: con 3D, comun/perfil3d/escena.js pone ahí la muestra.
+  // Arma: la que llevas o, si no tienes, cómo ganar la siguiente. Mascota: con 3D, comun/perfil3d/escena.js pone ahí el alebrije prestado.
   const sigue = p.armaSiguiente, sinArma = p.armas ? 'Elige una en «Mis armas»' : sigue ? `${sigue.nombre}: ${sigue.como} Llevas ${sigue.llevas}.` : 'Todavía no tienes';
   arma.classList.add('equipo-ico');
   const parte = (id, titulo, ico, nombre, nota, lleno, ...mas) => { const c = el('div', { className: 'equipo-parte' }, el('h3', { textContent: titulo }), el('div', { className: `equipo-base${lleno ? ' lleno' : ''}` }, ico, el('div', {}, el('strong', { textContent: nombre }), el('span', { className: 'sub', textContent: nota }))), ...mas); c.dataset.parte = id; return c; };
   const equipo = el('div', { className: 'gamer-equipo marco-g' }, el('div', { className: 'equipo-dos' },
     parte('arma', 'ARMA EQUIPADA', arma, p.arma ? p.arma.nombre || 'Tu arma' : 'Sin arma', datosArma.length ? datosArma.join(' · ') : p.arma ? p.arma.descripcion || '' : sinArma, Boolean(p.arma), boton(ESPADA_ICONO, 'Mis armas', editar('arma'), 'chico')),
-    parte('mascota', 'MASCOTA ACTIVA', svg(HUELLA, 'equipo-ico vacia'), 'Sin mascota', 'Muy pronto', false)));
+    parte('mascota', 'MASCOTA ACTIVA', svg(HUELLA, 'equipo-ico vacia'), ALEBRIJE_PRESTADO ? 'Alebrije' : 'Sin mascota', ALEBRIJE_PRESTADO ? 'Prestado por ahora' : 'Muy pronto', false)));
   repisa.classList.add('fila');
   const caja = el('div', { className: 'gamer-vitrina' },
     seccion('PERSONAJE'), el('div', { className: 'gamer-cuarto propio' }, puesto.caja, figura), pies, aviso,
@@ -118,6 +118,8 @@ const colecciones = () => el('div', { className: 'gamer-colecciones' },
   el('ul', { className: 'gamer-cole' }, ...COLECCIONES.map(([nombre, dibujo]) => el('li', {}, svg(dibujo, 'cole-ico'), el('span', { textContent: nombre })))));
 const fechaCorta = (f) => new Date(`${f}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 
+// Por un tiempo, todos llevan un alebrije prestado. No es de su propiedad: no se guarda en ninguna cuenta. Para quitarlo a todos, false.
+const ALEBRIJE_PRESTADO = true;
 // Tu avatar en 3D (comun/perfil3d): llega después, encima del dibujo plano. Sin WebGL 2 o con ahorro de datos se queda el dibujo.
 let viva = null;
 function poner3D(caja, p, mia, puesto = () => p.avatar) {
@@ -125,7 +127,7 @@ function poner3D(caja, p, mia, puesto = () => p.avatar) {
   const ojo = new IntersectionObserver((v) => {
     if (!v.some((x) => x.isIntersecting)) return;
     ojo.disconnect();
-    import('./perfil3d/escena.js').then(async (m) => { const antes = puesto(); const x = await m.montar(caja, { avatar: antes, id: p.id, propio: mia, arma: p.arma }); viva = x; if (x && puesto() !== antes) x.viste(puesto(), p.id); }).catch(() => {});
+    import('./perfil3d/escena.js').then(async (m) => { const antes = puesto(); const x = await m.montar(caja, { avatar: antes, id: p.id, propio: mia, arma: p.arma, mascota: ALEBRIJE_PRESTADO }); viva = x; if (x && puesto() !== antes) x.viste(puesto(), p.id); }).catch(() => {});
   });
   ojo.observe(caja);
 }

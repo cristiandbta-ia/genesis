@@ -61,7 +61,7 @@
 <li><a href="#salon-duelos"><strong>1 contra 1</strong><span class="sub" id="mapa-duelos">Rebote y Frente a frente</span></a></li>
 <li><a href="#salon-propios"><strong>A tu ritmo</strong><span class="sub" id="mapa-propios">Querencia</span></a></li>
 <li><a href="#salon"><strong>Moneda dorada</strong><span class="sub">Tu partida del día por la Gran Tabla.</span></a></li>
-<li><a href="#tabla"><strong>Gran Tabla</strong><span class="sub">Tu lugar de la semana y de la temporada.</span></a></li>
+<li><a href="#tabla"><strong>Gran Tabla</strong><span class="sub">Tu lugar del mes y de la temporada.</span></a></li>
 </ul>
 <button class="area" type="button" aria-expanded="false" aria-controls="area-crear"><span class="area-ico" data-icono="crear" aria-hidden="true"></span><span class="area-nombre">Crear</span><span class="area-texto">Juegos, libros, arte y audio.</span></button>
 <ul class="mapa-lista area-panel" id="area-crear" hidden>
@@ -78,11 +78,11 @@
 <li><a href="#buzon"><strong>Buzón de cartas</strong><span class="sub">Escríbele al equipo de Génesis.</span></a></li>
 <li><strong>Foro</strong><span class="estado pronto">Próximo</span></li>
 </ul>
-<button class="area" type="button" aria-expanded="false" aria-controls="area-comercializar"><span class="area-ico" data-icono="comercializar" aria-hidden="true"></span><span class="area-nombre">Comercializar</span><span class="area-texto">Biblioteca, Tienda y Bazar.</span></button>
+<button class="area" type="button" aria-expanded="false" aria-controls="area-comercializar"><span class="area-ico" data-icono="comercializar" aria-hidden="true"></span><span class="area-nombre">Comercializar</span><span class="area-texto">Tienda, Bazar y Biblioteca.</span></button>
 <ul class="mapa-lista area-panel" id="area-comercializar" hidden>
-<li><a href="#mercado"><strong>Biblioteca</strong><span class="sub">Libros de la comunidad.</span></a></li>
 <li><a href="#mercado-tienda"><strong>Tienda</strong><span class="sub">Pase de batalla, doradas y protectores.</span></a></li>
 <li><a href="#mercado-bazar"><strong>Bazar</strong><span class="sub">Objetos, arte y audio de la comunidad.</span></a></li>
+<li><a href="#mercado-biblioteca"><strong>Biblioteca</strong><span class="sub">Libros de la comunidad.</span></a></li>
 <li><a href="/mesa/"><strong>Juegos de mesa</strong><span class="estado obra">En construcción</span></a></li>
 </ul>
 <button class="area" type="button" aria-expanded="false" aria-controls="area-aprender"><span class="area-ico" data-icono="aprender" aria-hidden="true"></span><span class="area-nombre">Aprender</span><span class="area-texto">Tu rol y una guía para tu primer juego.</span></button>
@@ -147,7 +147,9 @@
 <div class="maquinas" id="propios"></div>
 <p class="etiqueta" id="salon-pronto">MUY PRONTO</p>
 <div class="proximos" id="proximos"></div>
-<div class="pronto"><span>Rol</span><span>Juegos de la comunidad</span></div>
+<div class="pronto"><span>Rol</span><span id="pronto-comunidad">Juegos de la comunidad</span></div>
+<div id="salon-comunidad" class="oculto"><p class="etiqueta">JUEGOS DE LA COMUNIDAD</p>
+<div class="maquinas"></div></div>
 <p class="sub" id="salon-cifras"></p>
 <div id="salon-pase" class="oculto"></div>
 </section>
@@ -238,7 +240,7 @@
 <section class="tarjeta">
 <p class="etiqueta">TUS LIBROS</p>
 <div id="mis-libros"><p class="sub">Cargando…</p></div>
-<p class="sub">Encuentra más en la <a href="#mercado">Biblioteca</a>.</p>
+<p class="sub">Encuentra más en la <a href="#mercado-biblioteca">Biblioteca</a>.</p>
 </section>
 </div>
 
@@ -311,14 +313,14 @@
 <section class="pestana oculto" id="mercado" aria-labelledby="t-mercado">
 <h1 class="titulo-pestana" id="t-mercado">Mercado</h1>
 <div class="chips" id="mercado-subs" role="tablist" aria-label="Partes del Mercado"></div>
-<div class="parte" id="m-biblioteca">
+<div class="parte oculto" id="m-biblioteca">
 <section class="tarjeta">
 <p class="etiqueta">BIBLIOTECA</p>
 <p class="sub">Libros de creadores de Génesis.</p>
 <div id="biblioteca-lista"><p class="sub">Cargando…</p></div>
 </section>
 </div>
-<div class="parte oculto" id="m-tienda">
+<div class="parte" id="m-tienda">
 <div id="tienda-monedas"></div>
 <div id="tienda-pase"></div>
 <section class="tarjeta">
