@@ -15,6 +15,7 @@ import { unaPorCuenta } from './tabla.js';
 import { filtroJuego } from './_lib/supabase.js';
 import { arte } from './_lib/arte.js';
 import { testers } from './_lib/testers.js';
+import { cartas, cartasNuevas, limpiarCartas } from './_lib/cartas.js';
 
 const TIPOS = ['libros', 'juegos', 'arte'];
 const EDADES = ['Todo público', '6 a 8 años', '9 a 12 años', '13 años o más'];
@@ -68,10 +69,12 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (!hayBaseDeDatos()) return res.status(200).json({ activo: false });
   // Cierre programado vencido: lo corre el cron diario de Vercel y también cualquier visita al panel.
-  if (req.method === 'GET' && req.query && req.query.cron === 'temporadas') return res.status(200).json({ activo: true, cerradas: await cerrarVencidas() });
+  if (req.method === 'GET' && req.query && req.query.cron === 'temporadas') return res.status(200).json({ activo: true, cerradas: await cerrarVencidas(), cartas: await limpiarCartas() });
   const u = await usuarioDe(req);
   // Arte y audio a la venta (Pegaso y Nigromante): GET ?arte=… y POST { accion: 'arte-…' }. La muestra de audio se oye sin cuenta.
   if ((req.method === 'GET' && req.query && req.query.arte) || (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('arte-'))) return arte(req, res, u);
+  // Buzón de cartas: escribir (con cuenta) y la bandeja del equipo.
+  if ((req.method === 'GET' && req.query && req.query.carta) || (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('carta-'))) return cartas(req, res, u);
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
   // Testers: códigos y reporte de su semana. Solo fundadores.
   if (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('tester-')) return testers(req, res, u);
@@ -101,7 +104,7 @@ export default async function handler(req, res) {
       if (permisos.fundador) await cerrarVencidas();
       const temporada = permisos.fundador ? (await sb('temporadas?select=id,nombre,inicio,cierre_pedido,cierre_oficial,cierre_corte,cierre_nombre&cerrada=eq.false&order=id.desc&limit=1'))[0] || null : null;
       const codigos = equipo ? await sb('codigos?select=codigo,tipo,descripcion,monedas,xp,doradas,diamantes,usos_max,usos,vence,activo&tipo=neq.tester&order=creado.desc&limit=50') : [];
-      return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, permisos, porRevisar, arteRevision, codigos, temporada });
+      return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, permisos, porRevisar, arteRevision, codigos, temporada, cartas: equipo ? await cartasNuevas() : 0 });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     const b = req.body || {};
