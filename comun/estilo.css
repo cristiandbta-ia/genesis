@@ -241,7 +241,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .estado.listo{color:#5BE37D}.estado.obra{color:var(--a3)}.estado.pronto{color:var(--suave)}.estado.prueba{color:var(--a2)}.estado.equipo{color:var(--a1)}
 /* Secciones del Perfil: todas a la vista en el teléfono (cuadrícula, sin deslizar) */
 /* Menú del Perfil: un ícono y su nombre por sección. Cuatro por renglón en teléfonos angostos, uno solo desde 480 px. */
-.salida{display:block;width:auto;min-height:40px;margin:0 0 10px auto;padding:6px 14px;font-size:14px}
+.salida{display:block;width:100%;margin:18px 0 0}
 .chips.servicios{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--linea);border-radius:12px;background:var(--hondo,#160c29);overflow:visible}
 .servicios .chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:50px;padding:5px 0 4px;border:2px solid transparent;border-radius:9px;font-size:11.5px;line-height:1.1;color:var(--suave)}
 .servicio-ico svg{display:block;height:20px;width:auto}
@@ -745,6 +745,19 @@ a.nombre-baz:focus-visible{outline:none}
 .cifras-juego svg{width:16px;height:16px;fill:none;stroke:var(--a2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cifras-juego svg.ahora,.nota-ahora svg{stroke:var(--p-2)}.cifras-juego svg .vivo,.nota-ahora svg .vivo{fill:var(--p-2);stroke:none}
 .nota-ahora{display:inline-flex;align-items:center;gap:4px}.nota-ahora svg{width:16px;height:16px;fill:none;stroke-width:2;stroke-linecap:round}
+/* Hype como «me gusta»: corazón y total sobre la portada. */
+.con-like{position:relative;display:grid;min-width:0}
+.like{position:absolute;z-index:2;right:7px;top:7px;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:36px;min-height:34px;padding:0 9px;border:0;border-radius:17px;background:rgba(14,7,32,.8);color:#fff;font:700 14px/1 var(--texto);cursor:pointer}
+.like::before{content:'';position:absolute;inset:-7px}
+.corazon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linejoin:round}
+.dado>.corazon,.likes>.corazon{fill:var(--p-1);stroke:var(--p-1)}
+.like:active{transform:scale(.94)}.like:disabled{opacity:1;cursor:default}
+.like-boton{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}.likes{display:inline-flex;align-items:center;gap:4px}
+.maquinas .con-like:last-child:nth-child(odd){grid-column:1/-1}
+.con-like:last-child:nth-child(odd)>.maquina{flex-direction:row}
+.con-like:last-child:nth-child(odd) .marco{flex:0 0 46%}
+.con-like:last-child:nth-child(odd) .maquina-texto{justify-content:center;padding:12px 14px}
+.con-like:last-child:nth-child(odd)>.like{right:calc(54% + 7px)}
 .proximo .lema .cifras-juego{display:flex;margin-top:6px}
 #salon-cifras:empty{display:none}
 /* Wishlist: privada, en tu Perfil */

@@ -15,11 +15,12 @@ import { abrirIncubadora, pintarApoyos, irAProyecto } from './incubadora.js';
 import { avisarProgreso } from './avisos.js';
 import { sincronizarCuenta } from './nube.js';
 import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, PERSONAJES, etiquetaDe, VISTAS } from './progreso.js';
-import { leer as leerProgreso, hypes, darHype, cerrarAvisoHype, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
+import { leer as leerProgreso, cerrarAvisoHype, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 import { prepararPortada } from './portada.js';
 import { iconoPerfil } from './iconos-perfil.js';
+import { botonLike, ponerTotales, leerMios } from './me-gusta.js';
 import { cifras, nodoCifras, notaCifras, juntarConCuenta, contarDeAntes } from './jugadores.js';
 import { pintarWishlist } from './wishlist.js';
 import { tomarVuelta } from './volver.js';
@@ -54,7 +55,7 @@ function maquina(j, enLinea = false) {
   const jugadores = j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores`;
   a.append(el('span', { className: 'marco' }, portadaJuego(j)),
     el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : precio(j.costo || 1)));
-  return a;
+  return enLinea ? el('div', { className: 'con-like' }, a, botonLike(j.id, j.nombre)) : a; // los arcade no llevan Hype
 }
 // Costo de una máquina: la moneda plateada y cuántas cuesta.
 function precio(n) {
@@ -62,9 +63,9 @@ function precio(n) {
   c.setAttribute('aria-label', `${n} ${n === 1 ? 'moneda' : 'monedas'}`); c.querySelector('.ico-moneda').setAttribute('aria-hidden', 'true');
   return c;
 }
-// Cuántas personas jugaron cada juego en 12 meses y cuántas le dieron Hype. Solo totales; si no se pueden leer, la tarjeta sale igual.
+// Cuántas personas jugaron cada juego en 12 meses, cuántas lo juegan ahora y cuántas le dieron Hype. Solo totales; si no se pueden leer, la tarjeta sale igual.
 async function pintarCifras(deNuevo = false) {
-  const d = await cifras(deNuevo); if (!d) return;
+  const d = await cifras(deNuevo); if (!d) return; ponerTotales(d.juegos);
   for (const t of document.querySelectorAll('#salon [data-juego]')) {
     const viejo = t.querySelector('.cifras-juego'); if (viejo) viejo.remove();
     const n = nodoCifras(d.juegos[t.dataset.juego]); if (n) t.querySelector('.maquina-texto,.proximo-texto .lema').append(n);
@@ -110,20 +111,15 @@ async function pintarProximos() {
   const caja = $('proximos'); const avisos = $('hype-avisos'); if (!caja || !avisos) return;
   const tarjetas = MULTI.filter((m) => m.pronto && !m.prueba).map((j) => {
     const nota = el('p', { className: 'sub' }); nota.setAttribute('role', 'status');
-    const hype = el('button', { className: 'boton secundario', type: 'button', disabled: true, textContent: 'Dar Hype' });
-    const pinta = (dado) => { hype.textContent = dado ? 'Hype dado' : 'Dar Hype'; hype.classList.toggle('dado', dado); hype.setAttribute('aria-pressed', String(dado)); nota.textContent = dado ? 'Listo. Te avisamos aquí, en el Salón, cuando salga completo.' : 'Dale Hype: es gratis, entra a tu wishlist y te avisamos cuando salga completo.'; };
+    const pinta = (dado) => { nota.textContent = dado ? 'Listo. Te avisamos aquí, en el Salón, cuando salga completo.' : 'Dale Hype: es gratis, entra a tu wishlist y te avisamos cuando salga completo.'; };
     pinta(false);
-    hype.addEventListener('click', async () => {
-      const dar = hype.getAttribute('aria-pressed') !== 'true'; hype.disabled = true;
-      if (await darHype(j.id, dar)) pinta(dar); else nota.textContent = 'No se pudo guardar. Inténtalo otra vez.';
-      hype.disabled = false;
-    });
+    const hype = botonLike(j.id, j.nombre, { clase: 'boton secundario like-boton', alPintar: (dado) => (dado ? 'Hype dado' : 'Dar Hype'), alCambiar: (dado, listo) => { if (listo) pinta(dado); else nota.textContent = 'No se pudo guardar. Inténtalo otra vez.'; } });
     const enlace = `/multi/${j.id}/`; const marco = el('a', { className: 'marco', href: enlace }, portadaJuego(j), el('span', { className: 'proximo-demo', textContent: 'DEMO' })); marco.setAttribute('aria-label', `Jugar la demo de ${j.nombre}`);
     const art = el('article', { className: 'proximo' }, marco, el('div', { className: 'proximo-texto' }, el('h2', { className: 'nombre', textContent: j.nombre }), el('p', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: enlace, textContent: 'Jugar demo' }), hype), nota)); art.dataset.juego = j.id; caja.append(art);
-    return { j, hype, pinta };
+    return { j, pinta };
   });
-  const { salon: dados, todos } = await hypes();
-  for (const t of tarjetas) { t.pinta(todos.includes(t.j.id)); t.hype.disabled = false; }
+  const { salon: dados, todos } = await leerMios();
+  for (const t of tarjetas) { t.pinta(todos.includes(t.j.id)); }
   avisos.textContent = '';
   for (const j of MULTI.filter((m) => !m.pronto && !m.prueba && dados.includes(m.id))) {
     const cerrar = el('button', { className: 'boton secundario', type: 'button', textContent: 'Cerrar' });
@@ -567,9 +563,9 @@ function pintarPerfil(p) {
   c.append(el('p', { textContent: `¡Hola, ${p.nombre}!` }));
   c.append(el('a', { className: 'boton', href: '/jugador/', textContent: 'Ver mi perfil público' }));
 }
-// «Cerrar sesión», a la vista en dos lugares: arriba del Perfil y al pie de la portada. Sin cuenta no sale.
+// «Cerrar sesión», en dos lugares: hasta abajo del Perfil y al pie de la portada. Sin cuenta no sale.
 const salidas = [el('button', { className: 'boton secundario salida', type: 'button' }), el('a', { href: '#perfil', role: 'button' })];
-$('servicios').before(salidas[0]); { const pie = document.querySelector('.portada-pie'); if (pie) pie.append(salidas[1]); }
+$('perfil').append(salidas[0]); { const pie = document.querySelector('.portada-pie'); if (pie) pie.append(salidas[1]); }
 const verSalidas = (con) => { for (const x of salidas) { x.textContent = 'Cerrar sesión'; x.classList.toggle('oculto', !con); } };
 let saliendo = false;
 async function cerrarSesion(ev) {
@@ -586,7 +582,7 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
     const boton = ev.target.querySelector('button[type=submit]'); boton.disabled = true; $('perfil-aviso').textContent = 'Un momento…';
     try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); seguirCuenta(); unirAlEntrar().catch(() => {}).finally(async () => {
       const junta = juntarConCuenta(); const vuelta = tomarVuelta(); // venías de un juego o de una repetición: guarda tu Hype y vuelve ahí
-      if (vuelta) { await Promise.all([junta, hypes()]).catch(() => {}); location.href = vuelta; return; }
+      if (vuelta) { await Promise.all([junta, leerMios()]).catch(() => {}); location.href = vuelta; return; }
       pintarNumeros(); pintarSalon(); refrescarBarra(); actualizarEquipo(); }); }
     catch (err) { $('perfil-aviso').textContent = err.message; }
     finally { boton.disabled = false; }

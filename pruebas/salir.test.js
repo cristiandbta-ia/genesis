@@ -1,4 +1,4 @@
-// «Cerrar sesión»: a la vista arriba del Perfil y al pie de la portada, solo con cuenta; guarda antes de salir y deja todo como invitado.
+// «Cerrar sesión»: hasta abajo del Perfil y al pie de la portada, solo con cuenta; guarda antes de salir y deja todo como invitado.
 import assert from 'node:assert/strict'; import { createRequire } from 'node:module'; import { readFileSync } from 'node:fs';
 const { JSDOM } = createRequire(import.meta.url)(process.env.JSDOM_DIR || 'jsdom');
 const w = new JSDOM(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), { url: 'https://genesis.test/' }).window; w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = () => {};
@@ -10,7 +10,7 @@ w.localStorage.setItem('genesis.sesion', JSON.stringify({ access_token: 't', ref
 await import('../comun/salon.js'); await espera(60);
 const botones = () => [...w.document.querySelectorAll('button,a')].filter((x) => /^Cerrar sesión$/.test(x.textContent)); const aLaVista = () => botones().filter((x) => !x.classList.contains('oculto'));
 assert.equal(botones().length, 2, 'uno por lugar'); assert.equal(aLaVista().length, 2);
-assert.ok($('servicios').previousElementSibling.matches('button.salida'), 'arriba del Perfil'); const pie = w.document.querySelector('.portada-pie'); assert.ok(pie.contains(botones().find((x) => x.tagName === 'A')));
+assert.ok($('perfil').lastElementChild.matches('button.salida'), 'hasta abajo del Perfil'); const pie = w.document.querySelector('.portada-pie'); assert.ok(pie.contains(botones().find((x) => x.tagName === 'A')));
 w.location.hash = '#genesis'; await espera(10); const antes = pedidos.length; pie.lastElementChild.click(); pie.lastElementChild.click(); await espera(120);
 assert.equal(w.localStorage.getItem('genesis.sesion'), null); assert.equal(w.location.hash, '#perfil'); assert.equal($('perfil-aviso').textContent, 'Cerraste sesión.'); assert.equal(aLaVista().length, 0, 'sin cuenta no sale'); assert.match($('perfil-cuerpo').textContent, /invitado/); assert.ok($('perfil-gamer').classList.contains('oculto'));
 assert.ok(pedidos.slice(antes).some(([, b], k) => b && String(b.accion).startsWith('nube-') && conToken[antes + k]), 'guarda en la cuenta antes de salir');

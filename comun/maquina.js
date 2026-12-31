@@ -398,8 +398,6 @@ function otraPartida() {
   partidaLibre(true).catch(() => { cobrando = false; $('aviso').textContent = 'No se pudo empezar. Inténtalo otra vez.'; $('final').classList.remove('oculto'); });
 }
 const puntosDe = (n) => `${Number(n).toLocaleString('es-MX')} ${n === 1 ? 'punto' : 'puntos'}`;
-// «¿Te gustó?» tras perder 3 veces o completar el juego: en su propio cuadro, sin tapar el resultado.
-const teGusto = (e, flota = false) => { if (!ninos) import('./te-gusto.js').then((m) => m.preguntar(id, m.comoTermino(id, e), flota ? null : (caja) => $('final').before(caja), () => !jugando)).catch(() => {}); };
 const premios = (r) => { try { mostrarPremios($('final'), r); nivelDeResultado(r); } catch (_) {} };
 function guardarPartida(semilla, entradas, e, reto) {
   ultima = { s: semilla, e: entradas, puntos: e.puntos, v: VERSION };
@@ -473,7 +471,7 @@ async function partidaConVestibulo() {
   const visto = vestibulo.terminar({ e, semilla: p.semilla, conCuenta, envio }); mostrarVestibulo();
   mostrarFinal('FIN DE LA PARTIDA', `${resumen(e)}${e.puntos} puntos.${n.mejor === e.puntos && n.partidas > 1 ? ' ¡Tu mejor puntaje!' : ''}`, true); $('otra').textContent = 'Volver al menú';
   for (const x of ['final', 'clip']) $(x).classList.add('oculto'); // quedan listos para cuando el jugador los pida desde el menú
-  await visto; enVestibulo = false; teGusto(e, true);
+  await visto; enVestibulo = false;
   const premiar = (r) => { premios(r); try { avisarProgreso(r); } catch (_) {} };
   if (conCuenta) envio.then((v) => { if (v) premiar(v.progreso); }); else premiar(partidaLocal(id, e, 'libre', sinMonedas, entradas));
   const k = visita.sumar();
@@ -508,7 +506,7 @@ async function partidaLibre(directa = false) {
   const { e, entradas } = await jugar(p.semilla);
   const n = guardarPartida(p.semilla, entradas, e, false);
   mostrarFinal('FIN DE LA PARTIDA', `${resumen(e)}${e.puntos} puntos.${n.mejor === e.puntos && n.partidas > 1 ? ' ¡Tu mejor puntaje!' : ''}`, true);
-  abrirSobre({ titulo: 'FIN DE LA PARTIDA', texto: puntosDe(e.puntos), plata: quedan }); teGusto(e);
+  abrirSobre({ titulo: 'FIN DE LA PARTIDA', texto: puntosDe(e.puntos), plata: quedan });
   if (!srv) prepararSiguiente();
   const sinMonedas = quedan === 0;
   if (p.token && cuenta.actual()) {
@@ -547,7 +545,7 @@ async function partidaReto() {
     mostrarFinal(v.valido ? '¡PARTIDA REGISTRADA!' : 'PARTIDA NO REGISTRADA', v.valido ? `${v.puntos} puntos. ${extra}` : (v.motivo || 'No se pudo registrar.'), true);
     if (v.progreso) premios(v.progreso); else if (v.valido && v.aviso === 'invitado') premios(partidaLocal(id, e, 'reto', false, entradas));
   } catch (_) { mostrarFinal('SIN CONEXIÓN', `Hiciste ${e.puntos} puntos, pero no se pudieron guardar.`, true); }
-  $('aviso').textContent = ''; teGusto(e);
+  $('aviso').textContent = '';
   abrirSobre({ titulo: $('final-titulo').textContent, texto: puntosDe(e.puntos), plata: await miPlata() });
 }
 
