@@ -1,6 +1,7 @@
 // Génesis · el salón: pestañas Salón, Gran Tabla, Repeticiones y Perfil (con su menú de servicios).
 import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, monedasDeCuenta, guardado } from './genesis.js';
 import { refrescarBarra } from './barra.js';
+import { pintarBuzon } from './buzon.js';
 import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, esDelEquipo, pintarEquipo } from './mercado.js';
 import { prepararCanje, pintarSemana } from './canje.js';
 import { portadaJuego, miniaturaDe } from './arte.js';
@@ -29,8 +30,8 @@ const el = (tag, props = {}, ...hijos) => { const n = document.createElement(tag
 const nombreDe = (id) => (juegoPorId(id) || MULTI.find((m) => m.id === id) || { nombre: id }).nombre;
 
 // ---------- Pestañas ----------
-const PESTANAS = ['genesis', 'reportar', 'incubadora', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'];
-const alAbrir = { tabla: () => { abrirTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarVideos($('tv-videos')); pintarRepeticiones(); pintarDoradas(); pintarVistas(); }, mercado: () => { const m = /^#mercado-(\w+)(?:-(\d+))?$/.exec(location.hash); abrirMercado(chips, ...(!m ? [] : m[2] ? ['bazar', Number(m[2])] : [m[1]])); }, perfil: () => abrirServicio(), incubadora: () => abrirIncubadora(chips) };
+const PESTANAS = ['genesis', 'buzon', 'reportar', 'incubadora', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'];
+const alAbrir = { buzon: () => pintarBuzon($('buzon-cuerpo')), tabla: () => { abrirTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarVideos($('tv-videos')); pintarRepeticiones(); pintarDoradas(); pintarVistas(); }, mercado: () => { const m = /^#mercado-(\w+)(?:-(\d+))?$/.exec(location.hash); abrirMercado(chips, ...(!m ? [] : m[2] ? ['bazar', Number(m[2])] : [m[1]])); }, perfil: () => abrirServicio(), incubadora: () => abrirIncubadora(chips) };
 // #perfil-libros abre el Perfil en ese servicio (los enlaces del mapa de la G).
 function mostrar() {
   const h = location.hash.slice(1); const sub = h.startsWith('perfil-') ? h.slice(7) : null;
