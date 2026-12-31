@@ -9,6 +9,7 @@ import { MULTI } from '../multi/catalogo.js';
 import { calabazaSVG } from '../multi/querencia/calabaza-svg.js';
 import { ROLES, PERSONAJES, rarezaActual } from './progreso.js';
 import { pintarTiendaMonedas } from './tienda.js';
+import { panelTesters } from './testers-equipo.js';
 import { promedio, calificador, preguntarAlTerminar } from './estrellas.js';
 
 const $ = (id) => document.getElementById(id);
@@ -287,7 +288,7 @@ export async function pintarEquipo() {
     ['errores', 'Errores', () => panelReportes()],
     ['cuentas', permisos.fundador ? 'Cuentas y títulos' : 'Cuentas', () => panelUsuarios(permisos)],
     ['codigos', 'Códigos', () => panelCodigos(d.codigos)],
-    ...(permisos.fundador ? [['temporada', 'Temporada', () => panelTemporada(d.temporada)]] : []),
+    ...(permisos.fundador ? [['testers', 'Testers', () => panelTesters(api)], ['temporada', 'Temporada', () => panelTemporada(d.temporada)]] : []),
   ];
   if (!partes.some(([k]) => k === parteEquipo)) parteEquipo = 'obras';
   const fila = el('div', { className: 'chips', role: 'tablist', 'aria-label': 'Secciones del equipo' });
@@ -547,24 +548,6 @@ function panelRevision(lista) {
 }
 
 // ---------- Códigos promocionales ----------
-export function prepararCanje() {
-  const f = $('f-codigo'); if (!f) return;
-  f.addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const aviso = $('codigo-aviso');
-    if (!cuenta.actual()) { aviso.textContent = 'Entra a tu cuenta para canjear códigos.'; return; }
-    const boton = f.querySelector('button'); boton.disabled = true; aviso.textContent = 'Canjeando…';
-    try {
-      const r = await api('/api/progreso', { accion: 'canjear', codigo: new FormData(f).get('codigo') });
-      if (r.activo === false) throw new Error('Los códigos no están disponibles ahora.');
-      const partes = (r.detalle || []).map(([t]) => t).filter((t) => !t.startsWith('Código'));
-      aviso.textContent = `¡Listo! ${r.xp ? `+${r.xp} XP` : ''}${partes.length ? `${r.xp ? ' · ' : ''}${partes.join(' · ')}` : ''}`;
-      avisarProgreso(r); refrescarBarra(); f.reset();
-    } catch (err) { aviso.textContent = err.message; }
-    boton.disabled = false;
-  });
-}
-
 const TIPOS_CODIGO = [['bienvenida', 'Bienvenida'], ['editorial', 'Editorial'], ['comunidad', 'Comunidad (redes)'], ['premio', 'Premio canjeable']];
 function panelCodigos(lista) {
   const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'EQUIPO · CÓDIGOS PROMOCIONALES' }));
@@ -573,7 +556,7 @@ function panelCodigos(lista) {
   const tipo = el('select', { name: 'tipo' }); for (const [v, x] of TIPOS_CODIGO) tipo.append(el('option', { value: v, textContent: x }));
   f.append(campo('Tipo', tipo));
   f.append(campo('Para qué es (opcional)', el('input', { name: 'descripcion', maxLength: 120 })));
-  f.append(campo('Monedas', el('input', { name: 'monedas', type: 'number', min: 0, max: 500, value: 0 })));
+  f.append(campo('Plata', el('input', { name: 'monedas', type: 'number', min: 0, max: 500, value: 0 })));
   f.append(campo('XP', el('input', { name: 'xp', type: 'number', min: 0, max: 2000, value: 0 })));
   f.append(campo('Monedas doradas extra', el('input', { name: 'doradas', type: 'number', min: 0, max: 5, value: 0 })));
   f.append(campo('Diamantes (solo creadores)', el('input', { name: 'diamantes', type: 'number', min: 0, max: 10, value: 0 })));

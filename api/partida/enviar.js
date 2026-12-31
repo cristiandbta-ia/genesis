@@ -7,6 +7,7 @@ import { sumarMonedas } from '../_lib/monedas.js';
 import { pagarRuta } from '../_lib/rutaneon.js';
 import { armasDe } from '../../comun/armas.js';
 import { registrarPartida, otorgar } from '../../comun/progreso.js';
+import { anotarSi } from '../_lib/testers.js';
 
 // Progreso de la cuenta con esta partida: XP de la moneda, insignias del juego y de la Gran Tabla.
 async function progresoDe(u, t, e, sinMonedas, entradas) {
@@ -24,6 +25,7 @@ async function progresoDe(u, t, e, sinMonedas, entradas) {
       return g;
     });
     if (r === SIN_CAMBIO) return null;
+    await anotarSi(u, s, 'partida', t.j);
     if (r.monedas) { try { await sumarMonedas(u, { monedas: r.monedas }); } catch {} } // misiones del pase
     return respuesta(s, r, xp0);
   } catch { return null; }

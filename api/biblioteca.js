@@ -13,6 +13,7 @@ import { catalogo } from './_lib/catalogo.js';
 import { registrarLibro, LIBROS } from '../comun/progreso.js';
 import { permisosDe } from './_lib/permisos.js';
 import { calificaciones, calificacionesSiHay, esCalificacion } from './_lib/estrellas.js';
+import { anotarSi } from './_lib/testers.js';
 import { revista, esDeRevista } from './_lib/revista/index.js';
 
 const esEquipo = async (u) => (await permisosDe(u)).admin;
@@ -81,10 +82,11 @@ export default async function handler(req, res) {
       if (esAutor) return res.status(403).json({ error: 'No puedes calificar tu propio libro.' });
       if (!compra || !compra.leido) return res.status(403).json({ error: 'Para calificarlo, primero cómpralo y ábrelo.' });
       if (!esCalificacion(b.estrellas)) return res.status(400).json({ error: 'Elige de 1 a 5 estrellas.' });
-      await cambiar(u, (s) => {
+      const { s: yo, r: cambio } = await cambiar(u, (s) => {
         if ((s.cont.estrellas || {})[id] === b.estrellas) return SIN_CAMBIO;
         s.cont.estrellas = { ...(s.cont.estrellas || {}), [id]: b.estrellas }; return null;
       });
+      if (cambio !== SIN_CAMBIO) await anotarSi(u, yo, 'accion', 'estrellas');
       let ahora = null; try { ahora = (await calificaciones()).libros[id]; } catch { /* ya quedó guardada; el promedio se ve al volver a entrar */ }
       return res.status(200).json({ activo: true, miCalificacion: b.estrellas, ...(ahora ? { promedio: ahora.promedio, calificaciones: ahora.total } : {}) });
     }

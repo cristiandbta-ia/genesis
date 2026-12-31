@@ -12,6 +12,8 @@
 //   POST { accion: 'wishlist-quitar', juego } → sale de tu wishlist; tu Hype se queda
 //   POST { accion: 'gusto-visto', juego }     → ya viste «¿Te gustó?» de ese juego: no vuelve a salir
 //   POST { accion: 'jugo', juego, equipo }    → alguien empezó una partida, con o sin cuenta (api/_lib/cifras.js)
+//   POST { accion: 'canjear', codigo, acepto } → canjea un código; el de tester responde «aviso» hasta que se acepta
+//   POST { accion: 'rastro' | 'tester-salir' } → semana de prueba de un tester (api/_lib/testers.js)
 //   POST { accion: 'unir', invitado }   → lo que ganaste sin cuenta en este teléfono pasa a tu cuenta
 import { hayBaseDeDatos, usuarioDe, sb } from './_lib/supabase.js';
 import { semanaDe } from './_lib/juegos.js';
@@ -28,6 +30,8 @@ import { coleccionDe } from './_lib/coleccion.js';
 import { anotarJugador, esJuego } from './_lib/cifras.js';
 import { darHype, quitarHype, cerrarAviso, misHypes, wishlistDe } from './_lib/hype.js';
 import { nube } from './_lib/nube.js';
+import { canjear } from './_lib/codigos.js';
+import { anotarSi, rastro, salir } from './_lib/testers.js';
 import { rutaNeon } from './_lib/rutaneon.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
@@ -137,7 +141,7 @@ export default async function handler(req, res) {
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     // Lo que cobra, avisa o escribe en otra tabla va fuera de «cambiar»: ese paso puede repetirse si dos guardados llegan a la vez.
-    const b = req.body || {}; const { fecha, hora } = ahoraMexico(); let hecho; // hecho: { s, r, xp0 }
+    const b = req.body || {}; const { fecha, hora } = ahoraMexico(); let hecho; let tester; // hecho: { s, r, xp0 }
     const nada = { xp: 0, insignias: [], detalle: [] };
     if (b.accion === 'visita') {
       const antes = await cargar(u);
@@ -177,6 +181,7 @@ export default async function handler(req, res) {
         return registrarEnLinea(s, { segundos, juego: d.juego, personas: Math.max(1, Math.min(4, Number(d.personas) || 1)), anfitrion: Boolean(d.anfitrion), invitado: Boolean(d.invitado), revancha: Boolean(d.revancha), gane: d.gane === undefined ? undefined : Boolean(d.gane), perfecto: Boolean(d.perfecto), logros: Array.isArray(d.logros) ? d.logros.slice(0, 8) : [], fecha, hora });
       });
       if (hecho.r.monedas) await sumarMonedas(u, { monedas: hecho.r.monedas });
+      if (hecho.r !== SIN_CAMBIO) await anotarSi(u, hecho.s, 'partida', d.juego);
     } else if (b.accion === 'hype') {
       // Hype del Salón: gratis, para cualquier juego. No es el Hype de la Incubadora, que cuesta 1 de plata y reparte.
       const juego = String(b.juego || ''); const dar = b.dar !== false;
@@ -257,28 +262,16 @@ export default async function handler(req, res) {
       });
       if (conducta) return res.status(200).json({ activo: true, ok: true });
     } else if (b.accion === 'canjear') {
-      // Códigos promocionales: uno por cuenta, con límite de intentos fallidos al día.
-      const codigo = String(b.codigo || '').toUpperCase().replace(/\s+/g, '');
-      const intentos = (s) => (s.cont.codigoFecha === fecha ? s.cont.codigoFallos || 0 : 0);
-      if (intentos(await cargar(u)) >= 15) return res.status(429).json({ error: 'Demasiados intentos hoy. Vuelve a intentar mañana.' });
-      const fallo = async (msg) => { await cambiar(u, (s) => { s.cont.codigoFallos = intentos(s) + 1; s.cont.codigoFecha = fecha; }); return res.status(400).json({ error: msg }); };
-      if (!/^[A-Z0-9-]{4,24}$/.test(codigo)) return fallo('Ese código no existe.');
-      const [c] = await sb(`codigos?select=*&codigo=eq.${encodeURIComponent(codigo)}`);
-      if (!c || !c.activo) return fallo('Ese código no existe.');
-      if (c.vence && new Date(c.vence) < new Date()) return res.status(400).json({ error: 'Ese código ya venció.' });
-      if (c.usos_max != null && c.usos >= c.usos_max) return res.status(400).json({ error: 'Ese código ya se agotó.' });
-      // Los diamantes son de creadores: hay que estar dado de alta para recibirlos.
-      let creador = null;
-      if (c.diamantes) { [creador] = await sb(`creadores?select=diamantes&usuario_id=eq.${u.id}`); if (!creador) return res.status(400).json({ error: 'Este código da diamantes, que son de creadores. Date de alta en Perfil › Creadores y canjéalo de nuevo.' }); }
-      const nuevo = await sb('canjes?on_conflict=codigo,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ codigo, usuario_id: u.id }) });
-      if (!nuevo.length) return res.status(400).json({ error: 'Ya canjeaste este código.' });
-      await sb(`codigos?codigo=eq.${encodeURIComponent(codigo)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ usos: c.usos + 1 }) });
-      if (c.monedas || c.doradas) await sumarMonedas(u, { monedas: c.monedas, doradas: c.doradas });
-      if (c.diamantes) await sb(`creadores?usuario_id=eq.${u.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ diamantes: Number(creador.diamantes || 0) + c.diamantes }) });
-      hecho = await cambiar(u, (s) => { s.xp += c.xp; const r = otorgar(s, ['codigo'], fecha); r.xp += c.xp; return r; });
-      hecho.r.detalle = [[`Código ${codigo}`, c.xp], ...(c.monedas ? [[`+${c.monedas} monedas`, 0]] : []), ...(c.doradas ? [[`+${c.doradas} ${c.doradas === 1 ? 'moneda dorada extra' : 'monedas doradas extra'}`, 0]] : []), ...(c.diamantes ? [[`+${c.diamantes} ${c.diamantes === 1 ? 'diamante' : 'diamantes'} en Creadores`, 0]] : [])];
+      // Códigos (api/_lib/codigos.js). Los de tester piden aceptar el aviso antes de canjearse.
+      const c = await canjear(u, b, fecha);
+      if (!c.hecho) return res.status(c.estado).json(c.cuerpo);
+      hecho = c.hecho; tester = c.tester;
+    } else if (b.accion === 'rastro') {
+      return res.status(200).json({ activo: true, tester: await rastro(u, b.cosas) });
+    } else if (b.accion === 'tester-salir') {
+      await salir(u); return res.status(200).json({ activo: true, ok: true });
     } else return res.status(400).json({ error: 'Acción desconocida.' });
-    return res.status(200).json({ activo: true, ...respuesta(hecho.s, hecho.r === SIN_CAMBIO ? nada : hecho.r, hecho.xp0) });
+    return res.status(200).json({ activo: true, ...(tester ? { tester } : {}), ...respuesta(hecho.s, hecho.r === SIN_CAMBIO ? nada : hecho.r, hecho.xp0) });
   } catch (err) {
     return res.status(200).json({ activo: false, error: 'No se pudo leer tu progreso.' });
   }
