@@ -1,6 +1,6 @@
 import { leerPartida } from '../_lib/firma.js';
 import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from '../_lib/supabase.js';
-import { simDe, idActual, semanaDe } from '../_lib/juegos.js';
+import { simDe, idActual, semanaDe, cruceDeMes, mesDeMomento } from '../_lib/juegos.js';
 import { simular, entradasValidas } from '../../juegos/motor.js';
 import { cambiar, SIN_CAMBIO, respuesta, insigniasDeTabla, ahoraMexico } from '../_lib/progreso.js';
 import { sumarMonedas } from '../_lib/monedas.js';
@@ -31,16 +31,35 @@ async function progresoDe(u, t, e, sinMonedas, entradas) {
   } catch { return null; }
 }
 
+// Cuándo se jugó: ahora, o el último segundo del día en que empezó si terminó después de la medianoche (hora de Ciudad de México).
+// Así la semana y el mes de una marca siempre son los del día en que se jugó.
+const cuandoSeJugo = (fecha) => new Date(Math.min(Date.now(), Date.parse(`${fecha}T23:59:59-06:00`))).toISOString();
+
+// Una semana que cruza de un mes a otro guarda hasta dos marcas: la mejor de la semana (en su lunes) y la mejor del otro mes
+// (en el día 1), para que la de un mes no tape la del otro en la tabla mensual. «antes»: la mejor de la semana hasta ahora.
+async function guardarDelOtroMes(u, dia1, antes, nueva) {
+  const mes = mesDeMomento(nueva.creado); if (!antes || mesDeMomento(antes.creado) === mes) return;
+  let otra = nueva;
+  if (nueva.puntos > antes.puntos) { [otra] = await sb(`marcas?select=*&id=eq.${antes.id}`); if (!otra) return; const { id: _id, ...x } = otra; otra = { ...x, juego: nueva.juego }; }
+  else {
+    const [hay] = await sb(`marcas?select=puntos,creado&usuario_id=eq.${u.id}&${filtroJuego(nueva.juego)}&semana=eq.${dia1}`);
+    if (hay && mesDeMomento(hay.creado) === mes && hay.puntos >= nueva.puntos) return;
+  }
+  await sbConVersion('marcas?on_conflict=usuario_id,juego,semana', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ ...otra, semana: dia1 }) });
+}
+
 // Guarda la mejor marca de la semana de una cuenta en una máquina, si la nueva es mayor.
-async function guardarMarca(u, nombre, t, e, entradas) {
+export async function guardarMarca(u, nombre, t, e, entradas) {
   const semana = semanaDe(t.f);
-  const [antes] = await sb(`marcas?select=id,puntos,juego&usuario_id=eq.${u.id}&${filtroJuego(t.j)}&semana=eq.${semana}`);
+  const [antes] = await sb(`marcas?select=id,puntos,juego,creado&usuario_id=eq.${u.id}&${filtroJuego(t.j)}&semana=eq.${semana}`);
+  const nueva = { usuario_id: u.id, nombre_visible: nombre, juego: t.j, version: t.v, semana, semilla: t.s, puntos: e.puntos, pasos: e.paso, entradas, creado: cuandoSeJugo(t.f) };
+  const dia1 = cruceDeMes(t.f); if (dia1) { try { await guardarDelOtroMes(u, dia1, antes, nueva); } catch { /* la marca de la semana se guarda igual */ } }
   if (antes && antes.puntos >= e.puntos) return { mejora: false, anterior: antes.puntos };
   if (antes && antes.juego !== t.j) await sb(`marcas?id=eq.${antes.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
   await sbConVersion('marcas?on_conflict=usuario_id,juego,semana', {
     method: 'POST',
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify({ usuario_id: u.id, nombre_visible: nombre, juego: t.j, version: t.v, semana, semilla: t.s, puntos: e.puntos, pasos: e.paso, entradas, creado: new Date().toISOString() }),
+    body: JSON.stringify(nueva),
   });
   return { mejora: true, anterior: antes ? antes.puntos : null };
 }

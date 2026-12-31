@@ -45,7 +45,7 @@ Una máquina son unos archivos en `juegos/<id>/` más su registro. Lo demás lo 
 | Moneda por partida | 1 moneda básica por partida libre; cada día que el jugador entra recibe 50, que se acumulan. |
 | Moneda dorada | Una al día, en la máquina rankeable que elija el jugador; esa partida va a Competitivo con repetición. |
 | Repetición | Se guardan la semilla y los toques, no un video. El servidor vuelve a jugar la partida y el puntaje es el suyo. |
-| Gran Tabla | Competitivo (40), Libre (50), Semanal (30) y Personal; un puntaje por cuenta y máquina. |
+| Gran Tabla | Competitivo (40), Libre (50), Mensual (30) y Personal; un puntaje por cuenta y máquina. |
 | XP, niveles e insignias | Al terminar cada partida (`comun/progreso.js`). |
 | Clip para reels | Últimos 30 s en vertical. Con `clips` (abajo), los tramos que diga el juego y con su sonido. |
 
