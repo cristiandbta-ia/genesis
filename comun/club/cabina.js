@@ -95,10 +95,10 @@ export function creaCabina(raiz, { nombre = 'Jugador', alMedir = () => {}, alCer
     };
     clearInterval(vigila); vigila = setInterval(repasa, 350); repasa();
     if (d.body.dataset.juego) puesto.enPartida = () => Boolean($('mandos') && ve('mandos') && !ve('final'));
-    else { let va = false; w.addEventListener('genesis:inicio', () => { va = true; }); w.addEventListener('genesis:fin', () => { va = false; vibra([28, 50, 60]); }); puesto.enPartida = () => va || Boolean(d.querySelector('.hud') && ve(d.querySelector('.hud'))); }
+    else { let va = false; w.addEventListener('genesis:inicio', () => { va = true; }); w.addEventListener('genesis:fin', () => { va = false; vibra([28, 50, 60]); }); const menus = $('menus'); puesto.enPartida = () => va || Boolean(menus && d.querySelector('canvas') && !menus.querySelector('.pant')); }
     if (puesto.tipo !== 'sala') { listo(); return; }
     const abrio = await (d.body.dataset.juego ? salaDeSiempre(d, $, mio) : puesto.id === 'ajedrez' ? salaAjedrez(d, $, mio) : salaDescerebrados(d, mio)).catch(() => false);
-    if (mio !== turno) return; if (abrio) { repasa(); listo(); } else dice('No se pudo abrir la mesa.', el('button', { type: 'button', className: 'boton', textContent: 'Intentar otra vez', onclick: () => { dice('Abriendo la mesa…'); marco.contentWindow.location.reload(); } }));
+    if (mio !== turno) return; if (abrio) { repasa(); listo(); } else dice('No se pudo abrir la mesa.', el('span', { className: 'club-botones' }, el('button', { type: 'button', className: 'boton', textContent: 'Intentar otra vez', onclick: () => { dice('Abriendo la mesa…'); marco.contentWindow.location.reload(); } }), !d.body.dataset.juego && el('button', { type: 'button', className: 'boton secundario', textContent: 'Ver el juego', onclick: listo })));
   }
   /** Repite algo hasta que se cumpla, sin pasarse de tiempo. */
   async function hasta(f, mio, ms = 15000) { const t = Date.now(); while (Date.now() - t < ms) { if (mio !== turno) return false; if (f()) return true; await espera(120); } return false; }
@@ -118,7 +118,7 @@ export function creaCabina(raiz, { nombre = 'Jugador', alMedir = () => {}, alCer
     const v = $('lVolver'); const suyo = v.onclick; v.textContent = 'Cancelar'; v.onclick = () => { suyo(); cierra(); }; $('lEspera').append(Object.assign(contra(d, 'Contra la máquina', () => { suyo(); $('mBot').click(); }), { className: '' })); return true;
   }
   async function salaDescerebrados(d, mio) {
-    const con = (sel, re) => [...d.querySelectorAll(sel)].find((b) => re.test(b.textContent)); if (!await hasta(() => con('.portada .ficha', /EN LÍNEA/), mio, 25000)) return false; con('.portada .ficha', /EN LÍNEA/).click();
+    const con = (sel, re) => [...d.querySelectorAll(sel)].find((b) => re.test(b.textContent)); if (!await hasta(() => { const t = d.querySelector('.pant.carga.lista'); if (t) t.click(); return con('.portada .ficha', /EN LÍNEA/); }, mio, 40000)) return false; con('.portada .ficha', /EN LÍNEA/).click();
     if (!await hasta(() => { const n = d.querySelector('.linea input.campo:not(.cod)'); const b = con('.linea button', /Una batalla/); if (!n || !b || b.disabled) return false; n.value = nombre.slice(0, 12); n.dispatchEvent(new (marco.contentWindow.Event)('input', { bubbles: true })); b.click(); return true; }, mio)) return false;
     return hasta(() => d.querySelector('.sala .codigo'), mio);
   }
