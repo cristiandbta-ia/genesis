@@ -20,7 +20,7 @@ import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 import { prepararPortada } from './portada.js';
 import { iconoPerfil } from './iconos-perfil.js';
-import { cifras, nodoCifras, NOTA_CIFRAS, juntarConCuenta, contarDeAntes } from './jugadores.js';
+import { cifras, nodoCifras, notaCifras, juntarConCuenta, contarDeAntes } from './jugadores.js';
 import { pintarWishlist } from './wishlist.js';
 import { tomarVuelta } from './volver.js';
 
@@ -63,14 +63,17 @@ function precio(n) {
   return c;
 }
 // Cuántas personas jugaron cada juego en 12 meses y cuántas le dieron Hype. Solo totales; si no se pueden leer, la tarjeta sale igual.
-async function pintarCifras() {
-  const d = await cifras(); if (!d) return;
+async function pintarCifras(deNuevo = false) {
+  const d = await cifras(deNuevo); if (!d) return;
   for (const t of document.querySelectorAll('#salon [data-juego]')) {
     const viejo = t.querySelector('.cifras-juego'); if (viejo) viejo.remove();
     const n = nodoCifras(d.juegos[t.dataset.juego]); if (n) t.querySelector('.maquina-texto,.proximo-texto .lema').append(n);
   }
-  $('salon-cifras').textContent = NOTA_CIFRAS;
+  notaCifras($('salon-cifras'));
 }
+// Con el Salón a la vista, las cifras se ponen al día cada minuto y al volver a la página.
+const alDia = () => { if (!document.hidden && !$('salon').classList.contains('oculto')) pintarCifras(true); };
+{ const x = setInterval(alDia, 60e3); if (x.unref) x.unref(); document.addEventListener('visibilitychange', alDia); }
 async function pintarSalon() {
   const srv = await monedasDeCuenta();
   const doradaLibre = srv ? srv.dorada : dorada.disponible();
