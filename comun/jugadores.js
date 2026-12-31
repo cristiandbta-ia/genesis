@@ -57,15 +57,13 @@ const n = (x) => Number(x).toLocaleString('es-MX');
 // Los que ya jugaron van con palabras; el ícono de persona es solo para quien juega ahora. No dice «jugadores»: en la tarjeta esa palabra ya dice cuántos caben.
 const yaJugaron = (x) => (x === 1 ? 'ya jugó' : 'ya jugaron');
 const PERSONA = '<svg class="ahora" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="7.500" r="4.200"/><path d="M2.500 20.500c0-4.300 3.200-7 7.500-7s7.500 2.700 7.500 7"/><circle class="vivo" cx="19.500" cy="5" r="3.500"/></svg>';
-const RAYO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 2.500 5 13.500h6l-1 8 9-11.500h-6.200Z"/></svg>';
-// «12 ya jugaron  (persona) 2  ⚡ 3»: personas de 12 meses, cuántas juegan ahora y Hype. Sin datos, no sale nada.
+// «12 ya jugaron  (persona) 2»: personas de 12 meses y cuántas juegan ahora. El Hype va aparte, como «me gusta» (me-gusta.js), y no sale en los arcade. Sin datos, no sale nada.
 export function nodoCifras(c) {
-  if (!c || (!c.jugadores && !c.hype && !c.ahora)) return null;
+  if (!c || (!c.jugadores && !c.ahora)) return null;
   const caja = document.createElement('span'); caja.className = 'cifras-juego'; caja.setAttribute('role', 'text');
   const partes = []; const dato = (v, texto) => { const s = document.createElement('span'); const b = document.createElement('b'); b.textContent = n(v); s.append(b); s.title = texto; caja.append(s); partes.push(texto); return s; };
   if (c.jugadores) dato(c.jugadores, `${n(c.jugadores)} ${yaJugaron(c.jugadores)}`).append(yaJugaron(c.jugadores));
   if (c.ahora) dato(c.ahora, `${n(c.ahora)} jugando ahora`).insertAdjacentHTML('afterbegin', PERSONA);
-  if (c.hype) dato(c.hype, `${n(c.hype)} Hype`).insertAdjacentHTML('afterbegin', RAYO);
   caja.setAttribute('aria-label', partes.join(', ')); return caja;
 }
 // Al pie del Salón: qué cuenta cada cifra.

@@ -14,12 +14,13 @@ import { banner } from './anuncios.js';
 import { abrirIncubadora, pintarApoyos, irAProyecto } from './incubadora.js';
 import { avisarProgreso } from './avisos.js';
 import { sincronizarCuenta } from './nube.js';
-import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, PERSONAJES, etiquetaDe, VISTAS } from './progreso.js';
-import { leer as leerProgreso, hypes, darHype, cerrarAvisoHype, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
+import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, PERSONAJES, etiquetaDe, VISTAS, nombreDeMes, sumarMes, mesConPremio } from './progreso.js';
+import { leer as leerProgreso, cerrarAvisoHype, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 import { prepararPortada } from './portada.js';
 import { iconoPerfil } from './iconos-perfil.js';
+import { botonLike, ponerTotales, leerMios } from './me-gusta.js';
 import { cifras, nodoCifras, notaCifras, juntarConCuenta, contarDeAntes } from './jugadores.js';
 import { pintarWishlist } from './wishlist.js';
 import { tomarVuelta } from './volver.js';
@@ -53,8 +54,8 @@ function maquina(j, enLinea = false) {
   const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/juegos/${j.id}/` }); a.dataset.juego = j.id;
   const jugadores = j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores`;
   a.append(el('span', { className: 'marco' }, portadaJuego(j)),
-    el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : precio(j.costo || 1)));
-  return a;
+    el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : el('span', { className: 'renglon' }, precio(j.costo || 1))));
+  return enLinea ? el('div', { className: 'con-like' }, a, botonLike(j.id, j.nombre)) : a; // los arcade no llevan Hype
 }
 // Costo de una máquina: la moneda plateada y cuántas cuesta.
 function precio(n) {
@@ -62,12 +63,12 @@ function precio(n) {
   c.setAttribute('aria-label', `${n} ${n === 1 ? 'moneda' : 'monedas'}`); c.querySelector('.ico-moneda').setAttribute('aria-hidden', 'true');
   return c;
 }
-// Cuántas personas jugaron cada juego en 12 meses y cuántas le dieron Hype. Solo totales; si no se pueden leer, la tarjeta sale igual.
+// Cuántas personas jugaron cada juego en 12 meses, cuántas lo juegan ahora y cuántas le dieron Hype. Solo totales; si no se pueden leer, la tarjeta sale igual.
 async function pintarCifras(deNuevo = false) {
-  const d = await cifras(deNuevo); if (!d) return;
+  const d = await cifras(deNuevo); if (!d) return; ponerTotales(d.juegos);
   for (const t of document.querySelectorAll('#salon [data-juego]')) {
     const viejo = t.querySelector('.cifras-juego'); if (viejo) viejo.remove();
-    const n = nodoCifras(d.juegos[t.dataset.juego]); if (n) t.querySelector('.maquina-texto,.proximo-texto .lema').append(n);
+    const n = nodoCifras(d.juegos[t.dataset.juego]); if (n) (t.querySelector('.renglon') || t.querySelector('.maquina-texto,.proximo-texto .lema')).append(n);
   }
   notaCifras($('salon-cifras'));
 }
@@ -110,20 +111,15 @@ async function pintarProximos() {
   const caja = $('proximos'); const avisos = $('hype-avisos'); if (!caja || !avisos) return;
   const tarjetas = MULTI.filter((m) => m.pronto && !m.prueba).map((j) => {
     const nota = el('p', { className: 'sub' }); nota.setAttribute('role', 'status');
-    const hype = el('button', { className: 'boton secundario', type: 'button', disabled: true, textContent: 'Dar Hype' });
-    const pinta = (dado) => { hype.textContent = dado ? 'Hype dado' : 'Dar Hype'; hype.classList.toggle('dado', dado); hype.setAttribute('aria-pressed', String(dado)); nota.textContent = dado ? 'Listo. Te avisamos aquí, en el Salón, cuando salga completo.' : 'Dale Hype: es gratis, entra a tu wishlist y te avisamos cuando salga completo.'; };
+    const pinta = (dado) => { nota.textContent = dado ? 'Listo. Te avisamos aquí, en el Salón, cuando salga completo.' : 'Dale Hype: es gratis, entra a tu wishlist y te avisamos cuando salga completo.'; };
     pinta(false);
-    hype.addEventListener('click', async () => {
-      const dar = hype.getAttribute('aria-pressed') !== 'true'; hype.disabled = true;
-      if (await darHype(j.id, dar)) pinta(dar); else nota.textContent = 'No se pudo guardar. Inténtalo otra vez.';
-      hype.disabled = false;
-    });
+    const hype = botonLike(j.id, j.nombre, { clase: 'boton secundario like-boton', alPintar: (dado) => (dado ? 'Hype dado' : 'Dar Hype'), alCambiar: (dado, listo) => { if (listo) pinta(dado); else nota.textContent = 'No se pudo guardar. Inténtalo otra vez.'; } });
     const enlace = `/multi/${j.id}/`; const marco = el('a', { className: 'marco', href: enlace }, portadaJuego(j), el('span', { className: 'proximo-demo', textContent: 'DEMO' })); marco.setAttribute('aria-label', `Jugar la demo de ${j.nombre}`);
     const art = el('article', { className: 'proximo' }, marco, el('div', { className: 'proximo-texto' }, el('h2', { className: 'nombre', textContent: j.nombre }), el('p', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: enlace, textContent: 'Jugar demo' }), hype), nota)); art.dataset.juego = j.id; caja.append(art);
-    return { j, hype, pinta };
+    return { j, pinta };
   });
-  const { salon: dados, todos } = await hypes();
-  for (const t of tarjetas) { t.pinta(todos.includes(t.j.id)); t.hype.disabled = false; }
+  const { salon: dados, todos } = await leerMios();
+  for (const t of tarjetas) { t.pinta(todos.includes(t.j.id)); }
   avisos.textContent = '';
   for (const j of MULTI.filter((m) => !m.pronto && !m.prueba && dados.includes(m.id))) {
     const cerrar = el('button', { className: 'boton secundario', type: 'button', textContent: 'Cerrar' });
@@ -150,7 +146,7 @@ async function leerTabla(consulta) {
   if (!cache.has(consulta)) cache.set(consulta, fetch(`/api/tabla?${consulta}`).then((r) => r.json()).catch(() => null));
   return cache.get(consulta);
 }
-// Un selector compacto (temporada, semana) en lugar de otra fila de botones.
+// Un selector compacto (temporada, periodo) en lugar de otra fila de botones.
 function selector(contenedor, etiqueta, opciones, activo, alElegir) {
   contenedor.textContent = '';
   const sel = el('select', { className: 'selector', 'aria-label': etiqueta }, ...opciones.map(([v, t]) => el('option', { value: v, textContent: t })));
@@ -170,11 +166,27 @@ function chips(contenedor, opciones, activo, alElegir) {
 const MODOS_TABLA = [
   ['competitivo', 'Competitivo', 'COMPETITIVO', 'Top 100 de la temporada.'],
   ['libre', 'Libre', 'MODO LIBRE', 'Top 50 de siempre.'],
-  ['semana', 'Semanal', 'ESTA SEMANA', 'Top 50 de la semana. Premios hasta el 30.'],
+  ['mes', 'Mensual', 'ESTE MES', ''],
   ['personal', 'Personal', 'TU MEJOR PUNTAJE', 'Tu mejor partida en cada juego.'],
 ];
 let modoTabla = 'competitivo';
-let cualSemana = 'actual';
+// Mensual también deja ver la semana. [opción, texto, tipo y cuál que pide a /api/tabla, si nadie jugó]
+const PERIODOS = [
+  ['mes', 'Este mes', 'tipo=mes&cual=actual', 'Nadie ha jugado aquí este mes. ¡Estrénala!'],
+  ['mes-pasado', 'Mes pasado', 'tipo=mes&cual=pasado', 'Nadie jugó aquí el mes pasado.'],
+  ['semana', 'Esta semana', 'tipo=semana&cual=actual', 'Nadie ha jugado aquí esta semana. ¡Estrénala!'],
+  ['semana-pasada', 'Semana pasada', 'tipo=semana&cual=pasada', 'Nadie jugó aquí la semana pasada.'],
+];
+let cualPeriodo = 'mes';
+const periodo = () => PERIODOS.find((p) => p[0] === cualPeriodo);
+// Lo que se lee bajo el título: qué lista es y si da premio.
+function textoDePeriodo(t) {
+  const premios = t.premios ? ' Premios para los 30 primeros.' : '';
+  if (t.tipo === 'semana') return t.cual === 'pasada' ? 'Así cerró la semana pasada.' : `Top 50 de la semana.${premios}`;
+  const mes = nombreDeMes(t.mes); const sigue = sumarMes(t.mes, 1);
+  if (t.cual === 'pasado') return `Así cerró ${mes}.`;
+  return `Top 50 de ${mes}.${premios ? `${premios} Se entregan en ${nombreDeMes(sigue)}.` : mesConPremio(sigue) ? ` Los premios empiezan el 1 de ${nombreDeMes(sigue)}.` : ''}`;
+}
 let temporadaElegida = '';
 // Resumen: podio y hasta el 10. Lista completa: los 50 mejores (en Competitivo, luego hasta el 100).
 const EN_RESUMEN = 10; const EN_COMPLETA = 50;
@@ -216,7 +228,7 @@ function verPartida(t, f, juego) {
 function quienEs(f, clase, ...hijos) {
   if (!f.u) return el('span', { className: clase }, ...hijos);
   const a = el('a', { className: `${clase} abre-perfil`, href: `/jugador/?u=${f.u}` }, ...hijos);
-  a.addEventListener('click', () => { try { sessionStorage.setItem(VOLVER, JSON.stringify({ juego: tablaElegida, modo: modoTabla, cual: cualSemana, temporada: temporadaElegida, completa: listaCompleta, y: window.scrollY || 0 })); } catch (_) { /* sin memoria */ } });
+  a.addEventListener('click', () => { try { sessionStorage.setItem(VOLVER, JSON.stringify({ juego: tablaElegida, modo: modoTabla, cual: cualPeriodo, temporada: temporadaElegida, completa: listaCompleta, y: window.scrollY || 0 })); } catch (_) { /* sin memoria */ } });
   return a;
 }
 // Al volver de un perfil, la Gran Tabla se abre donde la dejaste.
@@ -224,7 +236,7 @@ const VOLVER = 'genesis.tabla';
 function dondeEstabas() {
   let v = null; try { v = JSON.parse(sessionStorage.getItem(VOLVER)); sessionStorage.removeItem(VOLVER); } catch (_) { v = null; }
   if (!v || !RANKEABLES.some((j) => j.id === v.juego) || !MODOS_TABLA.some((m) => m[0] === v.modo)) return 0;
-  tablaElegida = v.juego; modoTabla = v.modo; cualSemana = v.cual === 'pasada' ? 'pasada' : 'actual'; temporadaElegida = String(v.temporada || ''); listaCompleta = Boolean(v.completa);
+  tablaElegida = v.juego; modoTabla = v.modo; cualPeriodo = PERIODOS.some((p) => p[0] === v.cual) ? v.cual : 'mes'; temporadaElegida = String(v.temporada || ''); listaCompleta = Boolean(v.completa);
   const n = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   return n && n.type === 'back_forward' ? Number(v.y) || 0 : 0;
 }
@@ -347,15 +359,16 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
     filasTabla($('tabla-lista'), t, 'Aún no tienes puntajes. ¡Juega una partida!');
     return;
   }
-  // Semanal: la semana actual o la pasada, con el premio de cada lugar al cerrar.
-  $('tabla-semanas').classList.toggle('oculto', modo !== 'semana');
-  if (modo === 'semana') {
-    selector($('tabla-semanas'), 'Semana', [['actual', 'Esta semana'], ['pasada', 'Semana pasada']], cualSemana, (v) => { cualSemana = v; cargarTabla(tablaElegida, 'semana'); });
-    $('tabla-titulo').textContent = `${cualSemana === 'pasada' ? 'SEMANA PASADA' : 'ESTA SEMANA'} · ${nombreDe(juego).toUpperCase()}`;
-    $('tabla-sub').textContent = cualSemana === 'pasada' ? 'Así cerró la semana pasada.' : 'Top 50 de la semana. Premios hasta el 30.';
+  // Mensual: este mes, el pasado o la semana.
+  const [cual, nombrePeriodo, pide, sinNadie] = periodo();
+  $('tabla-semanas').classList.toggle('oculto', modo !== 'mes');
+  if (modo === 'mes') {
+    selector($('tabla-semanas'), 'Periodo', PERIODOS, cual, (v) => { cualPeriodo = v; cargarTabla(tablaElegida, 'mes'); });
+    $('tabla-titulo').textContent = `${nombrePeriodo.toUpperCase()} · ${nombreDe(juego).toUpperCase()}`;
   }
-  const t = await leerTabla(`juego=${juego}&tipo=${modo}${modo === 'semana' ? `&cual=${cualSemana}` : ''}${modo === 'competitivo' && temporadaElegida ? `&temporada=${temporadaElegida}` : ''}`);
-  if (tablaElegida !== juego || modoTabla !== modo) return;
+  const t = await leerTabla(`juego=${juego}&${modo === 'mes' ? pide : `tipo=${modo}`}${modo === 'competitivo' && temporadaElegida ? `&temporada=${temporadaElegida}` : ''}`);
+  if (tablaElegida !== juego || modoTabla !== modo || (modo === 'mes' && cualPeriodo !== cual)) return;
+  if (modo === 'mes' && t && t.activa) $('tabla-sub').textContent = textoDePeriodo(t);
   // Competitivo: elegir temporada (la actual o una pasada).
   $('tabla-temporadas').classList.toggle('oculto', modo !== 'competitivo' || !t || !(t.temporadas || []).length);
   if (modo === 'competitivo' && t && t.temporada) {
@@ -363,7 +376,7 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
     $('tabla-titulo').textContent = `${t.temporada.nombre.toUpperCase()} · ${nombreDe(juego).toUpperCase()}`;
     $('tabla-sub').textContent = t.temporada.cerrada ? `Cerró el ${fechaLarga(t.temporada.fin)}.` : t.temporada.cierre_oficial ? `Top 100 del ${fechaLarga(t.temporada.inicio)} al ${fechaLarga(t.temporada.cierre_corte)}. Premios el ${new Date(t.temporada.cierre_oficial).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}.` : `Top 100 desde el ${fechaLarga(t.temporada.inicio)}.`;
   }
-  const vacio = { competitivo: 'Esta tabla está vacía. ¡Estrénala!', libre: 'Esta tabla está vacía. ¡Estrénala!', semana: cualSemana === 'pasada' ? 'Nadie jugó aquí la semana pasada.' : 'Nadie ha jugado aquí esta semana. ¡Estrénala!' }[modo];
+  const vacio = { competitivo: 'Esta tabla está vacía. ¡Estrénala!', libre: 'Esta tabla está vacía. ¡Estrénala!', mes: sinNadie }[modo];
   filasTabla($('tabla-lista'), t, vacio);
 }
 
@@ -586,7 +599,7 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
     const boton = ev.target.querySelector('button[type=submit]'); boton.disabled = true; $('perfil-aviso').textContent = 'Un momento…';
     try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); seguirCuenta(); unirAlEntrar().catch(() => {}).finally(async () => {
       const junta = juntarConCuenta(); const vuelta = tomarVuelta(); // venías de un juego o de una repetición: guarda tu Hype y vuelve ahí
-      if (vuelta) { await Promise.all([junta, hypes()]).catch(() => {}); location.href = vuelta; return; }
+      if (vuelta) { await Promise.all([junta, leerMios()]).catch(() => {}); location.href = vuelta; return; }
       pintarNumeros(); pintarSalon(); refrescarBarra(); actualizarEquipo(); }); }
     catch (err) { $('perfil-aviso').textContent = err.message; }
     finally { boton.disabled = false; }

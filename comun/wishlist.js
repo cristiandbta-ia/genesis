@@ -2,6 +2,7 @@
 import { cuenta } from './genesis.js';
 import { portadaJuego } from './arte.js';
 import { hypes, darHype } from './progreso-cliente.js';
+import { CORAZON } from './me-gusta.js';
 import { cifras, nodoCifras } from './jugadores.js';
 import { juegoPorId } from '../juegos/catalogo.js';
 import { multiPorId } from '../multi/catalogo.js';
@@ -14,6 +15,7 @@ async function pedir(cuerpo, ruta = '/api/progreso') {
   const r = await fetch(ruta, cuerpo ? { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify(cuerpo) } : { headers: await cuenta.cabeceras() });
   const j = await r.json().catch(() => ({})); if (!r.ok || j.error || j.activo === false) throw new Error(j.error || 'No se pudo. Inténtalo de nuevo.'); return j;
 }
+const likes = (n) => { const s = el('span', { className: 'likes', innerHTML: CORAZON }); s.append(el('b', { textContent: n.toLocaleString('es-MX') }), el('span', { className: 'solo-lector', textContent: ' Hype' })); return s; };
 function tarjeta(x, total, alQuitar) {
   const j = x.tipo === 'juego' ? juegoPorId(x.id) || multiPorId(x.id) : null; if (x.tipo === 'juego' && !j) return null;
   const nombre = j ? j.nombre : x.titulo; const arcade = Boolean(j && juegoPorId(x.id));
@@ -27,7 +29,7 @@ function tarjeta(x, total, alQuitar) {
   const nota = el('p', { className: 'sub' }); nota.setAttribute('role', 'status');
   const art = el('article', { className: 'deseo' }, marco, el('div', { className: 'deseo-texto' },
     el('h3', { textContent: nombre }),
-    el('p', { className: 'deseo-datos' }, el('span', { className: 'deseo-etapa', textContent: etapa }), x.hype ? el('span', { textContent: 'Diste Hype' }) : null, j && total ? nodoCifras(total.juegos[j.id]) : null),
+    el('p', { className: 'deseo-datos' }, el('span', { className: 'deseo-etapa', textContent: etapa }), x.hype ? el('span', { textContent: 'Diste Hype' }) : null, j && !arcade && total && total.juegos[j.id].hype ? likes(total.juegos[j.id].hype) : null, j && total ? nodoCifras(total.juegos[j.id]) : null),
     novedad ? el('p', { className: 'deseo-novedad', textContent: novedad }) : null),
     el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: enlace, textContent: j ? (j.pronto ? 'Jugar demo' : 'Jugar') : 'Ver proyecto' }), quitar), nota);
   quitar.addEventListener('click', async () => { quitar.disabled = true; try { await alQuitar(x); art.remove(); } catch (err) { nota.textContent = err.message; quitar.disabled = false; } });

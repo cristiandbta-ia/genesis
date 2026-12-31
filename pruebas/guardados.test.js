@@ -29,7 +29,7 @@ globalThis.fetch = async (url, op = {}) => {
   await rato(); return { ok: true, status: 200, json: async () => x, text: async () => (x === null ? '' : JSON.stringify(x)) };
 };
 const { default: progreso } = await import('../api/progreso.js'), { default: biblioteca } = await import('../api/biblioteca.js'), { cambiarProgresoDe, ahoraMexico } = await import('../api/_lib/progreso.js');
-const { estadoVacio, premioDeLugar, PROTECTOR, PASES } = await import('../comun/progreso.js'), { semanaDe } = await import('../api/_lib/juegos.js'), { hoy } = await import('../api/_lib/firma.js');
+const { estadoVacio, premioDeLugar, semanaConPremio, PROTECTOR, PASES } = await import('../comun/progreso.js'), { semanaDe } = await import('../api/_lib/juegos.js'), { hoy } = await import('../api/_lib/firma.js');
 const A = '11111111-1111-4111-8111-111111111111', { fecha } = ahoraMexico();
 const llamar = async (fn, body, id = A) => { const r = { code: 0, status(c) { this.code = c; return this; }, json(b) { this.body = copia(b); return this; }, setHeader() {} }; await fn({ method: 'POST', headers: { authorization: `Bearer tok-${id}` }, query: {}, body }, r); return r; };
 const pedir = (accion, datos = {}) => llamar(progreso, { accion, ...datos }), de = () => T.progreso[0].estado;
@@ -51,7 +51,7 @@ for (let k = 0; k < 12; k += 1) {
   // 3. La visita del día y los premios de la semana se cobran una sola vez aunque abras dos teléfonos a la vez.
   empieza({}, { semanaRevisada: '2026-01-05', pendientes: [['Aviso', 0]] }); const d = new Date(`${semanaDe(fecha)}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7); const pasada = d.toISOString().slice(0, 10);
   T.marcas = [{ usuario_id: A, juego: 'salto', semana: pasada, puntos: 90 }]; T.vistas = [1, 2, 3].map((id) => ({ id, duenio: A, pagada: false, semana: pasada })); T.titulos = [];
-  const v = await Promise.all([pedir('visita'), pedir('visita'), pedir('visita')]); bien(v); const p = premioDeLugar(1);
+  const v = await Promise.all([pedir('visita'), pedir('visita'), pedir('visita')]); bien(v); const p = semanaConPremio(pasada) ? premioDeLugar(1) : { monedas: 0, doradas: 0 };
   assert.equal(de().cont.premiosSemana, 1, 'un premio'); assert.equal(T.monedas[0].banco, p.monedas); assert.equal(T.monedas[0].doradas_extra, 5 + p.doradas); assert.equal(de().rachaVisita, 1); assert.equal(v.flatMap((r) => r.body.detalle).filter(([x]) => x === 'Aviso').length, 1, 'el aviso sale una vez'); assert.equal(v.flatMap((r) => r.body.detalle).filter(([x]) => x.includes('vistas de')).length, 1, 'las vistas se pagan una vez');
   assert.equal(v.reduce((t, r) => t + r.body.xp, 0), de().xp, 'cada punto se avisó una sola vez');
 
@@ -77,3 +77,5 @@ T.progreso[0].actualizado = '2099-01-01T00:00:00+00:00'; bien([await pedir('avat
 const real = globalThis.fetch; globalThis.fetch = async (u, op = {}) => (String(u).includes('/progreso?') && op.method === 'PATCH' ? { ok: true, status: 200, text: async () => '[]' } : real(u, op)); demora = 0;
 const no = await pedir('avatar', { avatar: { piel: 6 } }); assert.ok(!no.body.activo && no.body.error); assert.equal(de().avatar.piel, 5);
 console.log(`Guardados a la vez: ${rondas} rondas, ${choques} choques resueltos sin perder nada, bien.`);
+// Los premios del arcade (semana y mes) usan otro reloj y otra base falsa: van en su propio proceso.
+process.exitCode = (await import('node:child_process')).spawnSync(process.execPath, [new URL('./premios.test.js', import.meta.url).pathname], { stdio: 'inherit' }).status;
