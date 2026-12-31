@@ -7,11 +7,17 @@ export const DIAS = 7; // la semana la cuenta la base desde el canje (testers.fi
 // Bonificación que aparece puesta al crear códigos; el fundador la cambia ahí mismo.
 export const BONO = { monedas: 150, xp: 0, doradas: 1 };
 export const MAX_CODIGOS = 50; // por tanda
-// Lo que el tester lee antes de canjear. Si cambia lo que se registra, cambia aquí también.
-export const AVISO = [
-  `Durante ${DIAS} días registraremos tu actividad en Génesis: cuándo entras, cuánto tiempo, qué secciones y juegos abres, tus partidas, tu Hype, tus calificaciones y los errores que reportes.`,
-  'Solo la ven los fundadores. No se registran tus publicaciones, tu ubicación ni otros sitios. Puedes salir cuando quieras y conservas tu bono.',
-];
+// Lo que el tester lee al poner su código. AVISO dice qué se guarda: va siempre antes de canjear, y si cambia lo que se registra, cambia aquí también.
+export const BIENVENIDA = {
+  titulo: '¡Te damos la bienvenida a Génesis!',
+  texto: 'Nos complace que seas de los primeros en probar nuestros juegos.',
+  monedas: 'Tienes monedas adicionales para que explores más de todo lo que Génesis te puede ofrecer:',
+  escucha: 'Estaremos atentos a escuchar cómo te ha parecido la experiencia.',
+};
+export const AVISO = {
+  corto: `Durante tus primeros ${DIAS} días guardamos tu actividad en Génesis para mejorarla.`,
+  detalle: 'Guardamos con tu cuenta cuándo entras, cuánto tiempo, qué secciones y juegos abres, tus partidas, tu Hype, tus calificaciones y los errores que reportes. Solo lo ven los fundadores. No guardamos tus publicaciones, tu ubicación ni otros sitios. Puedes salir cuando quieras y conservas tus monedas.',
+};
 
 const LUGARES = {
   portada: 'Portada', salon: 'Salón', tabla: 'Gran Tabla', tv: 'TV', reportar: 'Reportar un error', incubadora: 'Incubadora',

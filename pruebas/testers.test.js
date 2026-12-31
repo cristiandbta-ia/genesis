@@ -11,7 +11,7 @@ const YO = 'cccccccc-1111-4111-8111-111111111111'; const sesion = (id) => w.loca
 const D = 864e5; const FIN = new Date(Date.now() + 7 * D).toISOString(); const mandados = []; let responde = () => ({ activo: true });
 globalThis.fetch = async (url, op = {}) => { const b = op.body ? JSON.parse(op.body) : null; if (b) mandados.push([String(url), b, op]); const x = (b && responde(b)) || { activo: false }; return { ok: !x.error, status: x.error ? 400 : 200, json: async () => x, text: async () => JSON.stringify(x) }; };
 
-const { resumen, grupo, duracion, nombreDe, cuentaPartidas, AVISO } = await import('../comun/testers.js');
+const { resumen, grupo, duracion, nombreDe, cuentaPartidas, AVISO, BIENVENIDA } = await import('../comun/testers.js');
 const { EJEMPLO } = await import('./datos-testers.js');
 // ---------- Cuentas
 const ahora = Date.now(); const [a, b, c] = EJEMPLO(ahora).map((x) => resumen(x, ahora));
@@ -40,9 +40,9 @@ R.tic(); await R.mandar(); assert.equal(deRastro().length, 3);
 const C = await import('../comun/canje.js'); C.prepararCanje(); mandados.length = 0; const f = d.getElementById('f-codigo'); const caja = d.getElementById('codigo-prueba'); const boton = (t, n = d) => [...n.querySelectorAll('button')].find((x) => x.textContent === t);
 responde = (x) => (x.accion !== 'canjear' ? { activo: true, ok: true } : x.acepto ? { activo: true, tester: FIN, xp: 0, insignias: [], detalle: [['Código TEST-AAAA-BBBB', 0], ['+150 de plata', 0]] } : { activo: true, aviso: true, dias: 7, monedas: 150, doradas: 1, xp: 0 });
 const enviar = async () => { f.elements.codigo.value = 'test-aaaa-bbbb'; f.dispatchEvent(new w.Event('submit', { cancelable: true })); await espera(); };
-await enviar(); assert.ok(caja.textContent.includes(AVISO[0]) && caja.textContent.includes('150')); assert.match(AVISO[0], /7 días registraremos tu actividad en Génesis/);
+await enviar(); assert.ok(caja.textContent.includes(AVISO.corto) && caja.textContent.includes(AVISO.detalle) && caja.textContent.includes('150')); assert.ok(caja.textContent.includes(BIENVENIDA.titulo) && caja.textContent.includes(BIENVENIDA.escucha)); assert.match(AVISO.corto, /7 días guardamos tu actividad en Génesis/, 'lo que se guarda se dice antes de canjear');
 boton('Ahora no').click(); assert.equal(caja.textContent, ''); assert.ok(!mandados.some(([, x]) => x.acepto), 'sin aceptar no se canjea');
-await enviar(); boton('Acepto y canjeo').click(); await espera(); assert.ok(mandados.some(([, x]) => x.accion === 'canjear' && x.acepto === true)); assert.match(d.getElementById('codigo-aviso').textContent, /¡Listo! \+150 de plata/); assert.match(caja.textContent, /Te quedan 7 días/); assert.equal(R.semana(), FIN);
+await enviar(); boton('Aceptar y recibir mis monedas').click(); await espera(); assert.ok(mandados.some(([, x]) => x.accion === 'canjear' && x.acepto === true)); assert.match(d.getElementById('codigo-aviso').textContent, /¡Listo! \+150 de plata/); assert.match(caja.textContent, /Te quedan 7 días/); assert.equal(R.semana(), FIN);
 boton('Salir de la prueba').click(); await espera(); assert.ok(mandados.some(([, x]) => x.accion === 'tester-salir')); assert.equal(R.semana(), null); assert.equal(caja.textContent, '');
 
 // ---------- Equipo › Testers
