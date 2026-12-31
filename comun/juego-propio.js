@@ -2,7 +2,7 @@
 // Los que avisan solos lo hacen con window: «genesis:inicio» y «genesis:fin» { perdio, completo }. En los que vienen armados de su propio repositorio
 // se lee su pantalla de fin (.pant.fin y su .titulo), sin tocar su código.
 import { cuenta } from './genesis.js';
-import { jugo } from './jugadores.js';
+import { jugo, contarDeAntes } from './jugadores.js';
 import { preguntar } from './te-gusto.js';
 
 const juego = (location.pathname.match(/^\/multi\/([a-z0-9-]+)/) || [])[1];
@@ -21,6 +21,7 @@ window.addEventListener('genesis:inicio', inicio);
 window.addEventListener('genesis:fin', (ev) => fin(ev.detail));
 
 if (TITULOS[juego] || juego === 'querencia') {
+  contarDeAntes().catch(() => {});
   // Cuenta como jugador a los 20 segundos a la vista y con al menos 3 toques: abrir y salir no suma.
   let seg = 0; let toques = 0;
   for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { toques += 1; }, true);

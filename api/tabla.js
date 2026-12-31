@@ -96,7 +96,7 @@ export default async function handler(req, res) {
   const fecha = hoy();
   if (q.tipo === 'juegos') {
     if (!hayBaseDeDatos()) return res.status(200).json({ tipo: 'juegos', activa: false, juegos: {} });
-    try { const c = await cifrasDeJuegos(); res.setHeader('Cache-Control', 's-maxage=120, stale-while-revalidate=600'); return res.status(200).json({ tipo: 'juegos', activa: true, ...c }); }
+    try { const c = await cifrasDeJuegos(); res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=30'); return res.status(200).json({ tipo: 'juegos', activa: true, ...c }); }
     catch { return res.status(200).json({ tipo: 'juegos', activa: false, juegos: {} }); }
   }
   if (q.tipo === 'hoy') {

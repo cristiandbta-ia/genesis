@@ -14,6 +14,7 @@
 //   POST { accion: 'jugo', juego, equipo }    → alguien empezó una partida, con o sin cuenta (api/_lib/cifras.js)
 //   POST { accion: 'canjear', codigo, acepto } → canjea un código; el de tester responde «aviso» hasta que se acepta
 //   POST { accion: 'rastro' | 'tester-salir' } → semana de prueba de un tester (api/_lib/testers.js)
+//   POST { accion: 'nivel-visto' }      → ya vio su nivel de ahora: no se festeja otra vez en otro dispositivo
 //   POST { accion: 'unir', invitado }   → lo que ganaste sin cuenta en este teléfono pasa a tu cuenta
 import { hayBaseDeDatos, usuarioDe, sb } from './_lib/supabase.js';
 import { semanaDe } from './_lib/juegos.js';
@@ -137,7 +138,7 @@ export default async function handler(req, res) {
       // Título: el que dio el equipo. Élite: el nivel que ganó jugando (C, B, A o S).
       const permisos = await permisosDe(u);
       const sv = conColeccion(s, await coleccionDe(u.id)); // tus coleccionables también van en la repisa
-      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), ...misHypes(s), armaSiguiente: armaSiguiente(s), guia: guiaDeRoles(s) });
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, nivelVisto: s.cont.nivelVisto || null, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), ...misHypes(s), armaSiguiente: armaSiguiente(s), guia: guiaDeRoles(s) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     // Lo que cobra, avisa o escribe en otra tabla va fuera de «cambiar»: ese paso puede repetirse si dos guardados llegan a la vez.
@@ -197,6 +198,10 @@ export default async function handler(req, res) {
       const juego = String(b.juego || ''); if (!esJuego(juego)) return res.status(400).json({ error: 'Ese juego no existe.' });
       const donde = b.accion === 'gusto-visto' ? 'gusto' : 'sinDeseo';
       await cambiar(u, (x) => { const t = x.cont[donde] || {}; if (Object.hasOwn(t, juego)) return SIN_CAMBIO; t[juego] = fecha; x.cont[donde] = t; return nada; });
+      return res.status(200).json({ activo: true, ok: true });
+    } else if (b.accion === 'nivel-visto') {
+      // El último nivel que ya se le mostró, para no festejarlo otra vez en otro dispositivo. Siempre es el que tiene en la cuenta.
+      await cambiar(u, (x) => { const { nivel } = nivelDe(x.xp); if (x.cont.nivelVisto === nivel) return SIN_CAMBIO; x.cont.nivelVisto = nivel; return nada; });
       return res.status(200).json({ activo: true, ok: true });
     } else if (b.accion === 'avatar') {
       // Tu avatar: solo números de las listas de estilos y paletas (se revisan aquí).
