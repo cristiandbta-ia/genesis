@@ -95,6 +95,10 @@ Motor sin espera (`comun/prediccion.js`): cada invitado lleva dos copias de la p
 
 Se puede practicar sin red (solo, o contra la máquina en 1 vs 1). Los botones van en filas para que quepan en el celular, y tocar la pantalla también mueve (mitad izquierda ◀, mitad derecha ▶).
 
+## Zona de guild (prueba de concepto)
+
+`/prueba-concepto/club/`: el hall con una casa por guild y el club por dentro, en 3D. Todo vive en `comun/club/`: `mapa.js` (medidas y caminos), `hall.js` y `sala.js` (escenarios), `gente.js` (avatares y mascotas), `club.js` (cámara y controles), `paneles.js` (lo que se abre en cada lugar), `renombre.js` (montos propuestos), `sin3d.js` (lista para teléfonos sin 3D) y `puerta.js` (sin cuenta no se entra; responde el servidor). Las guilds son inventadas y viven en `prueba-concepto/club/datos.js`.
+
 ## Pruebas
 - `npm run probar`: simulaciones de todas las máquinas (repetición idéntica cuadro a cuadro), servidor y trampas.
 - `JSDOM_DIR=… node pruebas/interfaz.test.js`: navegador simulado; juega cada máquina tocando sus botones, compara la repetición, usa la moneda dorada, practica los juegos en línea y recorre las pestañas y el menú de Perfil.

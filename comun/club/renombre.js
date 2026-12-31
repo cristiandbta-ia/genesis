@@ -1,10 +1,10 @@
 // Renombre de una guild: qué tan bien juega junta, sin importar su tamaño. PROPUESTA, sin aprobar: los montos se cambian aquí.
 // Se mide cada semana y siempre por persona activa, así que una guild de 4 puede tener mejor casa que una de 50.
 export const PARTES = [
-  { id: 'juntos', nombre: 'Jugar juntos', texto: 'Partidas en grupo por persona, hasta 10', tope: 40 },
+  { id: 'juntos', nombre: 'Jugar juntos', texto: '10 partidas en grupo por persona', tope: 40 },
   { id: 'constancia', nombre: 'Constancia', texto: 'Días de la semana con 3 personas o más', tope: 35 },
-  { id: 'bienvenida', nombre: 'Buena bienvenida', texto: 'Cuántas de las que entraron siguen aquí', tope: 15 },
-  { id: 'caceria', nombre: 'Cacería', texto: 'La cacería de la semana, cumplida', tope: 10 },
+  { id: 'bienvenida', nombre: 'Buena bienvenida', texto: 'Que quienes entran se queden', tope: 15 },
+  { id: 'caceria', nombre: 'Cacería', texto: 'Completa la cacería de la semana', tope: 10 },
 ];
 export const NIVELES = [
   { nivel: 1, desde: 0, casa: 'Casa con jardín' },

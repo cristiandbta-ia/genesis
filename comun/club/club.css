@@ -2,6 +2,7 @@
 .club-pagina{max-width:none;height:100dvh;min-height:0;padding:0;overflow:hidden;overscroll-behavior:none}
 .club{position:relative;display:block;flex:1;min-height:0;height:100dvh;padding:0;overflow:hidden;background:#2C1556;user-select:none;-webkit-user-select:none;--s-ar:max(10px,env(safe-area-inset-top));--s-ab:max(14px,env(safe-area-inset-bottom));--s-iz:max(12px,env(safe-area-inset-left));--s-de:max(12px,env(safe-area-inset-right))}
 .club canvas,.club img{image-rendering:auto}
+.club *{scrollbar-width:thin;scrollbar-color:var(--linea) transparent}
 .club-lienzo{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
 .club-lienzo:active{cursor:grabbing}
 .club-rotulos{position:absolute;inset:0;overflow:hidden;pointer-events:none}
