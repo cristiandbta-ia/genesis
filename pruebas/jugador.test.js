@@ -93,7 +93,7 @@ globalThis.fetch = async (url, op = {}) => {
   await import(`../comun/jugador.js?a=2`); await espera(); await espera();
   const d = w.document;
   ok(!/Reportar conducta/.test(d.getElementById('jugador').textContent), 'no te puedes reportar a ti');
-  ok(/AMIGOS Y SEGUIDORES/.test(d.querySelector('.amigos').textContent) && d.querySelectorAll('.amigos-listas button').length === 4, 'en tu perfil van las cuatro listas');
+  ok(/^SEGUIDORES/.test(d.querySelector('.amigos').textContent) && d.querySelectorAll('.amigos-listas button').length === 4, 'en tu perfil van las cuatro listas');
   d.querySelector('#jugador textarea').value = 'Nuevo nivel de Luna Run';
   d.querySelector('#jugador form').dispatchEvent(new w.Event('submit', { cancelable: true })); await espera(); await espera();
   ok(llamadas.some(([, b]) => b && b.accion === 'publicar' && b.texto === 'Nuevo nivel de Luna Run'), 'publicar no llamó a la API');

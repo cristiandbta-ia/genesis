@@ -75,7 +75,7 @@ export function tarjetaAmigos(d, { propio = false, conCuenta = false, yo = null,
     if (mas > 0) cuerpo.append(el('p', { className: 'sub', textContent: `y ${mas} más` }));
   };
   pintar();
-  const t = el('section', { className: 'tarjeta amigos', id: 'amigos' }, el('p', { className: 'etiqueta', textContent: propio ? 'AMIGOS Y SEGUIDORES' : 'SEGUIDORES' }), fichas, cuerpo, aviso);
+  const t = el('section', { className: 'tarjeta amigos', id: 'amigos' }, el('p', { className: 'etiqueta', textContent: 'SEGUIDORES' }), fichas, cuerpo, aviso);
   t.lista = () => cual;
   t.abrir = (k) => { if (!listas.some(([x]) => x === k)) return; cual = k; pintar(); if (t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   return t;
