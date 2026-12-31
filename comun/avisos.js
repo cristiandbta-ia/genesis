@@ -75,14 +75,15 @@ export function pantallaNivel(desde, hasta, xp = null) {
   const quieto = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pasos = hasta - desde;
   if (quieto) { numero.textContent = String(hasta); ancho(fin); pie.textContent = `Nivel ${hasta}`; return fondo; }
-  // Si sube muchos de golpe, los primeros pasan más rápido para no hacer esperar.
-  const ritmo = pasos > 4 ? 0.45 : 1;
+  // Muchos niveles de golpe: una sola barra y el número corre hasta el nuevo, para no hacer esperar.
+  const corto = pasos > 3; const vueltas = corto ? 1 : pasos;
   ancho(inicio);
   let t = 250;
-  for (let k = 0; k < pasos; k += 1) {
-    const nivel = desde + k + 1;
-    luego(t, () => { barra.classList.remove('llena'); ancho(1, TIEMPOS.llenar * ritmo); pie.textContent = `Nivel ${nivel - 1} → ${nivel}`; sonar('llena', k); });
-    t += TIEMPOS.llenar * ritmo;
+  if (corto) for (let k = 1; k < 12; k += 1) luego(t + (TIEMPOS.llenar * k) / 12, () => { numero.textContent = String(desde + Math.floor((pasos * k) / 12)); });
+  for (let k = 0; k < vueltas; k += 1) {
+    const nivel = corto ? hasta : desde + k + 1;
+    luego(t, () => { barra.classList.remove('llena'); ancho(1, TIEMPOS.llenar); pie.textContent = `Nivel ${corto ? desde : nivel - 1} → ${nivel}`; sonar('llena', k); });
+    t += TIEMPOS.llenar;
     luego(t, () => {
       barra.classList.add('llena'); numero.textContent = String(nivel);
       a.classList.remove('pop'); void a.offsetWidth; a.classList.add('pop');
@@ -90,7 +91,7 @@ export function pantallaNivel(desde, hasta, xp = null) {
       sonar('sube', k);
     });
     t += TIEMPOS.festejo;
-    if (k < pasos - 1) luego(t, () => ancho(0));
+    if (k < vueltas - 1) luego(t, () => ancho(0));
   }
   luego(t, () => { ancho(0); luego(40, () => { ancho(fin, TIEMPOS.final); pie.textContent = `Nivel ${hasta}`; }); });
   return fondo;
@@ -105,5 +106,5 @@ export function avisarProgreso(r) {
   if (r.xp > 0) aviso(`+${r.xp} XP`, { tipo: 'xp', detalle: otros.length ? otros.map(([t]) => t).join(' · ') : insignias.length ? 'por tus logros' : '' });
   for (const [t, x] of r.detalle || []) if (!x) aviso(t, { tipo: 'insignia', icono: '●' });
   for (const b of insignias) aviso(`Logro: ${b.nombre}`, { tipo: 'insignia', detalle: `+${b.xp} XP`, icono: '★' });
-  if (r.ahora && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('genesis:nivel', { detail: { nivel: r.ahora.nivel, xp: fraccionesDe(r) } }));
+  if (r.ahora && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('genesis:nivel', { detail: r }));
 }
