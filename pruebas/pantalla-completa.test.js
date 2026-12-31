@@ -1,7 +1,7 @@
 // Pantalla completa: todo juego avanzado (de página propia) carga el módulo compartido y se puede abrir desde el ícono de Inicio del iPhone.
 import assert from 'node:assert/strict'; import { existsSync, readFileSync } from 'node:fs';
 const lee = (r) => readFileSync(new URL(`../${r}`, import.meta.url), 'utf8');
-const AVANZADOS = ['juegos/ruta-neon', 'multi/querencia', 'multi/ajedrez', 'multi/descerebrados'];
+const AVANZADOS = ['juegos/ruta-neon', 'multi/querencia', 'multi/ajedrez', 'multi/descerebrados', 'multi/mazmorras'];
 for (const j of AVANZADOS) assert.match(lee(`${j}/index.html`), /<script type="module" src="\/comun\/pantalla-completa\.js"><\/script>/, `${j} no carga la pantalla completa`);
 for (const p of ['', 'mesa/', 'juegos/carrera/', 'multi/vitral/', ...AVANZADOS.map((j) => `${j}/`)]) {
   const h = lee(`${p}index.html`);
