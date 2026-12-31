@@ -563,9 +563,9 @@ function pintarPerfil(p) {
   c.append(el('p', { textContent: `¡Hola, ${p.nombre}!` }));
   c.append(el('a', { className: 'boton', href: '/jugador/', textContent: 'Ver mi perfil público' }));
 }
-// «Cerrar sesión», a la vista en dos lugares: arriba del Perfil y al pie de la portada. Sin cuenta no sale.
+// «Cerrar sesión», en dos lugares: hasta abajo del Perfil y al pie de la portada. Sin cuenta no sale.
 const salidas = [el('button', { className: 'boton secundario salida', type: 'button' }), el('a', { href: '#perfil', role: 'button' })];
-$('servicios').before(salidas[0]); { const pie = document.querySelector('.portada-pie'); if (pie) pie.append(salidas[1]); }
+$('perfil').append(salidas[0]); { const pie = document.querySelector('.portada-pie'); if (pie) pie.append(salidas[1]); }
 const verSalidas = (con) => { for (const x of salidas) { x.textContent = 'Cerrar sesión'; x.classList.toggle('oculto', !con); } };
 let saliendo = false;
 async function cerrarSesion(ev) {
