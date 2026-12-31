@@ -1,5 +1,5 @@
--- Génesis recibe 5 % en todo, y reparto 80 / 15 / 5 de la Incubadora (30 dic 2026). SIN APLICAR: espera el sí de Cris.
--- Aplicar justo al publicar: los textos del sitio ya dicen 5 %.
+-- Génesis recibe 5 % en todo, y reparto 80 / 15 / 5 de la Incubadora (30 dic 2026). APLICADA el 30 dic 2026, con el sí de Cris; correrla otra vez no cambia nada.
+-- En una base nueva no hace falta: `esquema.sql` ya trae estos valores.
 --   · Bazar (reventas, obras de arte y ofertas de monedas): de 2 a 5 %.
 --   · Venta de participaciones de la Incubadora: de 0 a 5 %, a la bolsa interna. Quien compra paga lo mismo.
 --   · Hype: a los jugadores Beta les toca 15 % en vez de 10 %.
