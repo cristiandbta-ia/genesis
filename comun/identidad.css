@@ -68,9 +68,9 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 
 /* Salón: títulos en jade, la moneda dorada con su máquina elegida y un solo botón con brillo. */
 #salon{gap:16px}
-#salon>.etiqueta,#ultimos-caja>.etiqueta,.reto .etiqueta{font-size:17px;letter-spacing:.06em;color:var(--p-2);text-shadow:none}
+#salon>.etiqueta,#ultimos-caja>.etiqueta,#salon-comunidad>.etiqueta,.reto .etiqueta{font-size:17px;letter-spacing:.06em;color:var(--p-2);text-shadow:none}
 #salon>.etiqueta{margin-top:8px}
-#ultimos-caja>.etiqueta{margin-bottom:12px}
+#ultimos-caja>.etiqueta,#salon-comunidad>.etiqueta{margin-bottom:12px}#salon-comunidad{margin-top:8px}
 .tarjeta.reto{gap:10px;padding:18px 16px}
 #reto-texto{color:var(--suave)}
 .elegir-dorada{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
@@ -223,8 +223,6 @@ main.hogar-3d,main:has(.hogar-3d){overflow-x:clip}
 .efecto-3d{z-index:4;font:400 15px/1 Silkscreen,monospace;color:#D9C8F5}
 .efecto-3d svg,.estrella-3d svg{display:block}
 .muestra-pet{display:grid;gap:8px;align-content:start}
-.muestra-nota{margin:6px 0 0;font-size:13px;line-height:1.35}
-.muestra-nota b{color:var(--p-3)}
 .muestra-actos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;scroll-margin:76px 0 84px}
 /* El patio: el lugar donde la mascota se para y hace lo que le pides. Mide lo que ella, con aire para sus saltos. */
 .muestra-patio{grid-column:1/-1;height:clamp(122px,34vw,190px);border:2px solid var(--linea);border-radius:10px;background:linear-gradient(transparent calc(100% - 26px),color-mix(in srgb,var(--linea) 42%,transparent) 0),radial-gradient(closest-side at 50% 78%,color-mix(in srgb,var(--linea) 38%,transparent),transparent),var(--hondo)}

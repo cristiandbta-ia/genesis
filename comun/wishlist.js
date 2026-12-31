@@ -4,6 +4,7 @@ import { portadaJuego } from './arte.js';
 import { hypes, darHype } from './progreso-cliente.js';
 import { CORAZON } from './me-gusta.js';
 import { cifras, nodoCifras } from './jugadores.js';
+import { yaSalieron } from './comunidad.js';
 import { juegoPorId } from '../juegos/catalogo.js';
 import { multiPorId } from '../multi/catalogo.js';
 
@@ -16,13 +17,14 @@ async function pedir(cuerpo, ruta = '/api/progreso') {
   const j = await r.json().catch(() => ({})); if (!r.ok || j.error || j.activo === false) throw new Error(j.error || 'No se pudo. Inténtalo de nuevo.'); return j;
 }
 const likes = (n) => { const s = el('span', { className: 'likes', innerHTML: CORAZON }); s.append(el('b', { textContent: n.toLocaleString('es-MX') }), el('span', { className: 'solo-lector', textContent: ' Hype' })); return s; };
-function tarjeta(x, total, alQuitar) {
+function tarjeta(x, total, alQuitar, salidos = []) {
   const j = x.tipo === 'juego' ? juegoPorId(x.id) || multiPorId(x.id) : null; if (x.tipo === 'juego' && !j) return null;
+  const pronto = Boolean(j && j.pronto && !salidos.includes(j.id));
   const nombre = j ? j.nombre : x.titulo; const arcade = Boolean(j && juegoPorId(x.id));
   const enlace = j ? `/${arcade ? 'juegos' : 'multi'}/${j.id}/` : `/#incubadora-${x.id}`;
-  const etapa = j ? (j.pronto ? 'Demo abierta' : 'En el Salón') : ETAPA[x.etapa] || x.etapa;
+  const etapa = j ? (pronto ? 'Demo abierta' : 'En el Salón') : ETAPA[x.etapa] || x.etapa;
   // La novedad: lo último que publicó su equipo o, si no hay, la fecha que sigue.
-  const novedad = x.novedad ? `${dia(x.novedad.fecha)}: ${x.novedad.texto}` : x.etapa !== 'lanzamiento' && x.lanzamiento ? `Sale el ${dia(x.lanzamiento)}.` : x.etapa !== 'demo' && x.etapa !== 'lanzamiento' && x.demo ? `Demo el ${dia(x.demo)}.` : j && j.pronto ? 'Te avisamos en el Salón cuando salga completo.' : '';
+  const novedad = x.novedad ? `${dia(x.novedad.fecha)}: ${x.novedad.texto}` : x.etapa !== 'lanzamiento' && x.lanzamiento ? `Sale el ${dia(x.lanzamiento)}.` : x.etapa !== 'demo' && x.etapa !== 'lanzamiento' && x.demo ? `Demo el ${dia(x.demo)}.` : pronto ? 'Te avisamos en el Salón cuando salga completo.' : '';
   const marco = el('a', { className: 'deseo-marco', href: enlace }, j ? portadaJuego(j) : x.portada ? el('img', { className: 'portada', src: x.portada, alt: '', loading: 'lazy' }) : el('span', { className: 'deseo-letra', textContent: nombre.slice(0, 1).toUpperCase() }));
   marco.setAttribute('aria-label', nombre); marco.tabIndex = -1;
   const quitar = el('button', { type: 'button', className: 'boton secundario', textContent: 'Quitar' }); quitar.setAttribute('aria-label', `Quitar ${nombre} de tu wishlist`);
@@ -31,7 +33,7 @@ function tarjeta(x, total, alQuitar) {
     el('h3', { textContent: nombre }),
     el('p', { className: 'deseo-datos' }, el('span', { className: 'deseo-etapa', textContent: etapa }), x.hype ? el('span', { textContent: 'Diste Hype' }) : null, j && !arcade && total && total.juegos[j.id].hype ? likes(total.juegos[j.id].hype) : null, j && total ? nodoCifras(total.juegos[j.id]) : null),
     novedad ? el('p', { className: 'deseo-novedad', textContent: novedad }) : null),
-    el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: enlace, textContent: j ? (j.pronto ? 'Jugar demo' : 'Jugar') : 'Ver proyecto' }), quitar), nota);
+    el('div', { className: 'proximo-botones' }, el('a', { className: 'boton', href: enlace, textContent: j ? (pronto ? 'Jugar demo' : 'Jugar') : 'Ver proyecto' }), quitar), nota);
   quitar.addEventListener('click', async () => { quitar.disabled = true; try { await alQuitar(x); art.remove(); } catch (err) { nota.textContent = err.message; quitar.disabled = false; } });
   return art;
 }
@@ -50,7 +52,7 @@ export async function pintarWishlist(c) {
     else await pedir({ accion: 'wishlist', id: x.id, quitar: true }, '/api/incubadora');
     setTimeout(vacio, 0);
   };
-  c.textContent = '';
+  const salidos = await yaSalieron(); c.textContent = '';
   if (!conCuenta && lista.length) c.append(el('p', { className: 'sub', textContent: 'Está guardada en este teléfono. Entra en Cuenta para tenerla en todos.' }));
-  c.append(el('div', { className: 'deseos' }, ...lista.map((x) => tarjeta(x, total, quitar)))); vacio();
+  c.append(el('div', { className: 'deseos' }, ...lista.map((x) => tarjeta(x, total, quitar, salidos)))); vacio();
 }

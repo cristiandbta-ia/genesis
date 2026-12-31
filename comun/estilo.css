@@ -43,6 +43,10 @@ p{margin:0;line-height:1.45}
 .maquina .nombre{font-family:var(--pixel);font-size:15px;line-height:1.2;overflow-wrap:anywhere}
 .marco .costo{position:absolute;z-index:1;right:6px;bottom:6px;padding:3px 7px;border-radius:6px;background:rgba(14,7,32,.86);font-size:11px;font-weight:700;color:var(--tinta)}
 .maquina.apagada{opacity:.55}
+/* Juegos de la comunidad: quién lo hizo, portadas sin píxeles y una letra si no hay portada. */
+.portada.nitida{image-rendering:auto}
+.maquina .de-quien{font-size:12px;color:var(--suave)}.maquina .de-quien b{color:var(--a2);overflow-wrap:anywhere}
+.marco-letra{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font:700 48px var(--pixel);color:var(--a2)}
 .tabla{width:100%;border-collapse:collapse;font-size:14px}
 .tabla td{padding:6px 4px;border-bottom:1px solid var(--linea)}
 .tabla td:last-child{text-align:right;font-weight:700;color:var(--a1)}
@@ -682,6 +686,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 /* Coleccionables con dibujo (calabazas de Querencia con su medalla) */
 .vitrina-hueco svg,.vitrina-dibujo svg,.vitrina-hueco img,.vitrina-dibujo img{display:block;margin:auto}
 .vitrina-dibujo{display:inline-block;vertical-align:middle}
+.gamer-hueco.con-dibujo .mini-obra,.mini-obra{border-radius:5px;object-fit:cover}
 
 /* Bazar: tarjeta compacta de la lista (imagen, nombre, rareza, quién vende, precio y botón). No crece: lo demás va en la página del producto. */
 .lista-baz{display:flex;flex-direction:column;gap:10px}
