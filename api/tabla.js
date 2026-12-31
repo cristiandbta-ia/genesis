@@ -1,5 +1,6 @@
 import { premioDeLugar, premioDeTemporada, semanaConPremio, mesConPremio, sumarMes } from '../comun/progreso.js';
 import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from './_lib/supabase.js';
+import { quienAnda } from './_lib/vivo.js';
 import { titulosDe } from './_lib/permisos.js';
 import { marcasDelMes } from './_lib/progreso.js';
 import { hoy } from './_lib/firma.js';
@@ -22,6 +23,7 @@ import { conVistas } from './_lib/vistas.js';
 //   ?tipo=hoy                       → la mejor partida de moneda dorada de hoy en cada máquina
 //   ?tipo=tv                        → las mejores partidas arcade de los últimos DIAS_TV días, doradas y libres (con repetición)
 //   ?tipo=tv&de=siguiendo           → las de las cuentas que sigues en esos días (pide sesión)
+//   ?tipo=vivo                      → quién está en línea y quién se conectó en los últimos 7 días
 export const LIMITES = { competitivo: 100, libre: 50, semana: 50, reto: 10, tv: 100 };
 export const DIAS_TV = 10; // en pantalla se dice «última semana»
 export const DIAS_CAMBIO = 7;
@@ -126,6 +128,10 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=20');
   const q = req.query || {};
   const fecha = hoy();
+  if (q.tipo === 'vivo') {
+    if (!hayBaseDeDatos()) return res.status(200).json({ tipo: 'vivo', activa: false, enLinea: 0, personas: [] });
+    try { return res.status(200).json({ tipo: 'vivo', activa: true, ...(await quienAnda()) }); } catch { return res.status(200).json({ tipo: 'vivo', activa: false, enLinea: 0, personas: [] }); }
+  }
   if (q.tipo === 'juegos') {
     if (!hayBaseDeDatos()) return res.status(200).json({ tipo: 'juegos', activa: false, juegos: {} });
     try { const c = await cifrasDeJuegos(); res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=30'); return res.status(200).json({ tipo: 'juegos', activa: true, ...c }); }
