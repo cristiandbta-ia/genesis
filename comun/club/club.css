@@ -123,3 +123,31 @@ button.club-fila{cursor:pointer} button.club-fila:hover,button.club-fila:focus-v
 @keyframes club-lado{from{transform:translateX(26px);opacity:0}}
 @media (max-height:480px) and (max-width:900px){.club-panel{left:auto;right:0;width:min(420px,60%);max-height:100%;height:100%;border-radius:18px 0 0 18px}.club-palanca{width:100px;height:100px}}
 @media (prefers-reduced-motion:reduce){.club-panel,.club-gira{animation:none}.club-telon{transition:none}}
+
+/* La cabina: el juego a un lado del mundo en computadora, y a pantalla completa en teléfono. */
+.club{--cabina:0px}
+.club-cabina{position:absolute;z-index:7;inset:0;display:flex;flex-direction:column;background:#170A2C;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.club-cabina[hidden]{display:none}
+.club-cabina-arriba{display:flex;align-items:center;gap:8px;min-height:50px;padding:3px 8px}
+.club-cabina-arriba strong{flex:1;min-width:0;font:400 20px/1 var(--titular);letter-spacing:.03em;color:var(--p-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.club-vuelve{display:flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 12px 0 8px;border:0;border-radius:10px;background:var(--hondo);color:var(--tinta);font:600 14px var(--texto);cursor:pointer}
+.club-vuelve i{font:600 24px/1 var(--texto);font-style:normal;margin-top:-3px}
+.club-codigo{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border:1px solid var(--p-3);border-radius:10px;background:none;color:var(--tinta);font:600 13px var(--texto);cursor:pointer}
+.club-codigo b{font:400 22px/1 var(--titular);letter-spacing:.12em;color:var(--p-3)}
+.club-codigo[hidden],.club-agranda[hidden]{display:none}
+.club-codigo.copiado span{font-size:0} .club-codigo.copiado span::after{content:"Copiado";font-size:13px;color:var(--p-2)}
+.club-vidrio{position:relative;flex:1;min-height:0;overflow:hidden}
+.club-vidrio iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#241645}
+.club-carga,.club-duda{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#241645;color:var(--tinta);font:600 16px var(--texto);text-align:center}
+.club-carga[hidden],.club-duda[hidden],.club-carga [hidden]{display:none}
+.club-duda{background:rgba(23,10,44,.86)} .club-duda p{margin:0;font-size:20px} .club-duda .boton{width:min(280px,100%)}
+.club-cabina.lado{inset:14px 14px 14px auto;border:3px solid #7A452A;border-radius:20px;padding:6px;box-shadow:0 0 0 3px #E9B04A inset,0 0 0 2px #170A2C,0 18px 50px rgba(15,6,34,.5);transition:box-shadow .16s;animation:club-lado .26s ease-out}
+.club-cabina.lado .club-vidrio{border-radius:12px}
+.club-cabina.late{box-shadow:0 0 0 3px #FFE28A inset,0 0 0 2px #170A2C,0 0 26px rgba(255,226,138,.42)}
+.club.jugando .club-abajo,.club.jugando .club-palanca,.club.jugando .club-pista,.club.jugando .club-voz,.club.jugando .club-panel{display:none}
+.club.jugando-lado .club-arriba{max-width:calc(100% - var(--cabina) - 24px)}
+.club.jugando-lado .club-avisos{left:calc((100% - var(--cabina))/2);width:min(340px,calc(100% - var(--cabina) - 24px))}
+.club.jugando-lado .club-sello{left:calc((100% - var(--cabina))/2)}
+@media (max-width:520px){.club-cabina-arriba strong{display:none}.club-codigo{margin-left:auto}}
+@media (max-height:480px){.club-cabina:not(.lado) .club-cabina-arriba{position:absolute;z-index:2;left:env(safe-area-inset-left);top:env(safe-area-inset-top);min-height:0;padding:6px}.club-cabina:not(.lado) .club-cabina-arriba strong{display:none}.club-cabina:not(.lado) .club-vuelve span{display:none}.club-cabina:not(.lado) .club-vuelve{width:44px;justify-content:center;padding:0;opacity:.8}}
+@media (prefers-reduced-motion:reduce){.club-cabina.lado{animation:none;transition:none}}

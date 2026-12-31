@@ -19,7 +19,7 @@ export const CLUB = {
     lugar('recepcion', 'Recepción', 'Personas, equipos e invitaciones', MOSTRADOR.x, MOSTRADOR.z, -5.4, -2.7),
     lugar('muro', 'Muro de la guild', 'Su renombre y sus distinciones', 0, -6.6, 0, -4, 4.6),
     MESA, CACERIAS, ...MAQUINAS,
-    lugar('salida', 'Volver al hall', '', 0, 8.6, 0, 7.4, 1.9),
+    lugar('salida', 'Volver al Castillo', '', 0, 8.6, 0, 7.4, 1.9),
   ],
   bultos: [[MESA.x, MESA.z, 1.02], ...SILLAS.map((s) => [s.x, s.z, .5])],
   cajas: [[MOSTRADOR.x, MOSTRADOR.z, MOSTRADOR.w, MOSTRADOR.h], [-5.4, -6.75, 3.6, .3], [-8.4, -2.1, .6, 1.75], [0, -6.7, 1.5, .45], [5.7, -6.7, 3.3, .35], ...[-1, 1].map((s) => [s * 8.35, 3.05, .75, 2.6])],
