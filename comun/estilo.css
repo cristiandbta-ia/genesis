@@ -743,6 +743,8 @@ a.nombre-baz:focus-visible{outline:none}
 .cifras-juego{display:inline-flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--suave)}
 .cifras-juego span{display:inline-flex;align-items:center;gap:4px}.cifras-juego b{color:var(--tinta)}
 .cifras-juego svg{width:16px;height:16px;fill:none;stroke:var(--a2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cifras-juego svg.ahora,.nota-ahora svg{stroke:var(--p-2)}.cifras-juego svg .vivo,.nota-ahora svg .vivo{fill:var(--p-2);stroke:none}
+.nota-ahora{display:inline-flex;align-items:center;gap:4px}.nota-ahora svg{width:16px;height:16px;fill:none;stroke-width:2;stroke-linecap:round}
 .proximo .lema .cifras-juego{display:flex;margin-top:6px}
 #salon-cifras:empty{display:none}
 /* Wishlist: privada, en tu Perfil */
