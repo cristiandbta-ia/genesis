@@ -29,7 +29,8 @@ import { grupos } from './_lib/grupos.js';
 import { exportarCalabaza, conColeccion } from './_lib/querencia.js';
 import { coleccionDe } from './_lib/coleccion.js';
 import { anotarJugador, esJuego } from './_lib/cifras.js';
-import { darHype, quitarHype, cerrarAviso, misHypes, wishlistDe } from './_lib/hype.js';
+import { darHype, quitarHype, cerrarAviso, misHypes, wishlistDe, esPronto } from './_lib/hype.js';
+import { yaSalio } from './_lib/comunidad.js';
 import { nube } from './_lib/nube.js';
 import { canjear } from './_lib/codigos.js';
 import { anotarSi, rastro, salir } from './_lib/testers.js';
@@ -189,8 +190,9 @@ export default async function handler(req, res) {
       // Hype del Salón: gratis, para cualquier juego. No es el Hype de la Incubadora, que cuesta 1 de plata y reparte.
       const juego = String(b.juego || ''); const dar = b.dar !== false;
       if (dar && !esJuego(juego)) return res.status(400).json({ error: 'Ese juego no existe.' });
+      const salio = dar && !b.cerrar && esPronto(juego) && await yaSalio(juego);
       const { s, r, xp0 } = await cambiar(u, (x) => {
-        const xp = b.cerrar ? cerrarAviso(x, juego) : dar ? darHype(x, juego, fecha) : quitarHype(x, juego);
+        const xp = b.cerrar ? cerrarAviso(x, juego) : dar ? darHype(x, juego, fecha, salio) : quitarHype(x, juego);
         return xp === null ? SIN_CAMBIO : { xp, insignias: [], detalle: xp ? [['Hype', xp]] : [] };
       });
       return res.status(200).json({ activo: true, ok: true, ...misHypes(s), ...respuesta(s, r === SIN_CAMBIO ? nada : r, xp0) });

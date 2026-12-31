@@ -27,8 +27,9 @@ export const MULTI = [
     ayuda: 'Siembra, cría animales, hornea y vende. Cumple pedidos y concursa con tus calabazas.' },
   // Juego propio para una persona, con el taller para armar mazmorras. Un solo archivo, armado en su repositorio privado: no se edita aquí.
   // sinRegistro: el avance se guarda en el teléfono; no cobra ni da puntaje o experiencia.
-  // pronto: sale en «Muy pronto» con «Jugar demo» y «Dar Hype». Al quitarlo pasa a «A tu ritmo» y se avisa a quienes dieron Hype.
-  { id: 'mazmorras', nombre: 'Mazmorras Maker', tipo: 'solo', min: 1, max: 1, genero: 'Mazmorras', lema: 'Baja, junta espadas y vence a El Carnicero', color: '--a1', propia: true, sinRegistro: true, pronto: true, miniatura: '/comun/img/juegos/mazmorras.jpg',
+  // pronto: sale en «Muy pronto» con «Jugar demo» y «Dar Hype».
+  // comunidad: se publica por la Incubadora. Al lanzarse ahí pasa solo a «Juegos de la comunidad» y se avisa a quienes dieron Hype.
+  { id: 'mazmorras', nombre: 'Mazmorras Maker', tipo: 'solo', min: 1, max: 1, genero: 'Mazmorras', lema: 'Baja, junta espadas y vence a El Carnicero', color: '--a1', propia: true, sinRegistro: true, pronto: true, comunidad: true, miniatura: '/comun/img/juegos/mazmorras.jpg',
     ayuda: 'Pelea contra cientos de esbirros con tu espada y tu lobo. También puedes armar tus propias mazmorras.' },
   { id: 'rebote', nombre: 'Rebote', tipo: 'duelo', min: 2, max: 2, genero: 'Reflejos', lema: 'Que no se te pase la pelota', color: '--a1',
     ayuda: 'Mantén ◀ o ▶ para mover tu paleta. Muévela al pegarle y sale con efecto. Gana quien llegue a 5.' },
@@ -36,5 +37,12 @@ export const MULTI = [
     ayuda: 'Cúbrete tras los asteroides y dispara. Gana quien acierte 5 veces.' },
 ];
 export const multiPorId = (id) => MULTI.find((j) => j.id === id) || null;
+// El juego del catálogo que abre un enlace de la Incubadora (https://…/multi/mazmorras/), o null si vive en otro lado.
+const SITIO = 'genesis-ebon-nine.vercel.app';
+export function juegoDeEnlace(enlace) {
+  let u; try { u = new URL(enlace); } catch { return null; }
+  const m = u.protocol === 'https:' && u.hostname === SITIO && /^\/multi\/([a-z0-9-]+)\/?$/.exec(u.pathname);
+  return (m && MULTI.find((j) => j.id === m[1] && j.comunidad)) || null;
+}
 // Colores de los jugadores (variables de la paleta).
 export const COLORES = ['--a1', '--a2', '--acento', '--a3'];

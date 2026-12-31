@@ -68,9 +68,9 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 
 /* Salón: títulos en jade, la moneda dorada con su máquina elegida y un solo botón con brillo. */
 #salon{gap:16px}
-#salon>.etiqueta,#ultimos-caja>.etiqueta,.reto .etiqueta{font-size:17px;letter-spacing:.06em;color:var(--p-2);text-shadow:none}
+#salon>.etiqueta,#ultimos-caja>.etiqueta,#salon-comunidad>.etiqueta,.reto .etiqueta{font-size:17px;letter-spacing:.06em;color:var(--p-2);text-shadow:none}
 #salon>.etiqueta{margin-top:8px}
-#ultimos-caja>.etiqueta{margin-bottom:12px}
+#ultimos-caja>.etiqueta,#salon-comunidad>.etiqueta{margin-bottom:12px}#salon-comunidad{margin-top:8px}
 .tarjeta.reto{gap:10px;padding:18px 16px}
 #reto-texto{color:var(--suave)}
 .elegir-dorada{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}

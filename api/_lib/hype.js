@@ -14,9 +14,10 @@ const de = (s, k) => (s.cont[k] && typeof s.cont[k] === 'object' ? s.cont[k] : (
 export const esPronto = (id) => MULTI.some((m) => m.id === id && m.pronto);
 export const misHypes = (s) => ({ hype: Object.keys((s.cont || {}).hypeSalon || {}), hypeJuegos: Object.keys((s.cont || {}).hypeJuegos || {}), gusto: Object.keys((s.cont || {}).gusto || {}) });
 
+// salio: el juego ya se lanzó por la Incubadora, aunque el catálogo lo tenga en «Muy pronto».
 // Cambia el estado y devuelve la experiencia ganada, o null si no hubo cambio.
-export function darHype(s, juego, fecha) {
-  const donde = de(s, esPronto(juego) ? 'hypeSalon' : 'hypeJuegos');
+export function darHype(s, juego, fecha, salio = false) {
+  const donde = de(s, esPronto(juego) && !salio ? 'hypeSalon' : 'hypeJuegos');
   if (Object.hasOwn(de(s, 'hypeSalon'), juego) || Object.hasOwn(de(s, 'hypeJuegos'), juego)) {
     if (!Object.hasOwn(de(s, 'sinDeseo'), juego)) return null;
     delete s.cont.sinDeseo[juego]; return 0; // ya tenía su Hype: vuelve a la wishlist
