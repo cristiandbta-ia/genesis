@@ -40,9 +40,10 @@ R.tic(); await R.mandar(); assert.equal(deRastro().length, 3);
 const C = await import('../comun/canje.js'); C.prepararCanje(); mandados.length = 0; const f = d.getElementById('f-codigo'); const caja = d.getElementById('codigo-prueba'); const boton = (t, n = d) => [...n.querySelectorAll('button')].find((x) => x.textContent === t);
 responde = (x) => (x.accion !== 'canjear' ? { activo: true, ok: true } : x.acepto ? { activo: true, tester: FIN, xp: 0, insignias: [], detalle: [['Código TEST-AAAA-BBBB', 0], ['+150 de plata', 0]] } : { activo: true, aviso: true, dias: 7, monedas: 150, doradas: 1, xp: 0 });
 const enviar = async () => { f.elements.codigo.value = 'test-aaaa-bbbb'; f.dispatchEvent(new w.Event('submit', { cancelable: true })); await espera(); };
-await enviar(); assert.ok(caja.textContent.includes(AVISO.corto) && caja.textContent.includes(AVISO.detalle) && caja.textContent.includes('150')); assert.ok(caja.textContent.includes(BIENVENIDA.titulo) && caja.textContent.includes(BIENVENIDA.escucha)); assert.match(AVISO.corto, /7 días guardamos tu actividad en Génesis/, 'lo que se guarda se dice antes de canjear');
+await enviar(); assert.ok(caja.textContent.includes(AVISO.corto) && caja.textContent.includes(AVISO.detalle) && caja.textContent.includes('150')); assert.ok(caja.textContent.includes(BIENVENIDA.titulo) && caja.textContent.includes(BIENVENIDA.escucha)); { const e = caja.querySelector('a'); assert.equal(e.textContent, 'Escríbenos en Buzón principal'); assert.equal(e.getAttribute('href'), '#buzon'); } assert.match(AVISO.corto, /7 días guardamos tu actividad en Génesis/, 'lo que se guarda se dice antes de canjear');
 boton('Ahora no').click(); assert.equal(caja.textContent, ''); assert.ok(!mandados.some(([, x]) => x.acepto), 'sin aceptar no se canjea');
 await enviar(); boton('Aceptar y recibir mis monedas').click(); await espera(); assert.ok(mandados.some(([, x]) => x.accion === 'canjear' && x.acepto === true)); assert.match(d.getElementById('codigo-aviso').textContent, /¡Listo! \+150 de plata/); assert.match(caja.textContent, /Te quedan 7 días/); assert.equal(R.semana(), FIN);
+const alBuzon = caja.querySelector('a[href="#buzon"]').cloneNode(true);
 boton('Salir de la prueba').click(); await espera(); assert.ok(mandados.some(([, x]) => x.accion === 'tester-salir')); assert.equal(R.semana(), null); assert.equal(caja.textContent, '');
 
 // ---------- Equipo › Testers
@@ -54,4 +55,9 @@ const nf = p.querySelector('form'); nf.elements.grupo.value = 'Dos'; nf.elements
 dato = { activo: true, pendiente: true }; const p2 = E.panelTesters(async () => dato); await espera(); assert.match(p2.textContent, /Falta crear las tablas/); assert.ok(!p2.querySelector('form'));
 assert.match(E.reporte([]).textContent, /Nadie ha canjeado/);
 assert.equal((await import('../comun/testers.js')).nombreDe('mercado-pieza'), 'Bazar › Producto');
+// ---------- El enlace de la bienvenida abre el Buzón, con la sesión del tester lista para escribir
+const antes = globalThis.fetch; globalThis.fetch = async (url, op) => (String(url).includes('carta=mias') ? { ok: true, status: 200, json: async () => ({ activo: true, cartas: [], quedan: 5 }) } : antes(url, op));
+await import('../comun/salon.js'); await espera(); d.body.append(alBuzon); alBuzon.click(); await espera(20);
+assert.equal(w.location.hash, '#buzon'); assert.ok(!d.getElementById('buzon').classList.contains('oculto') && d.getElementById('perfil').classList.contains('oculto')); assert.ok(d.querySelector('#buzon-cuerpo form textarea'), 'puede escribir su carta');
+
 console.log('Testers: cuentas del reporte, rastro, aviso, canje, salir y panel de Equipo, bien.'); process.exit(0);
