@@ -431,7 +431,7 @@ begin
   return jsonb_build_object('repartido', dado, 'retenido', ret);
 end $$;
 
--- Hype: uno por jugador, solo en producción. El 10 % de los jugadores Beta se reparte en partes iguales.
+-- Hype: uno por jugador, solo en producción. El 15 % de los jugadores Beta se reparte en partes iguales.
 create or replace function inc_dar_hype(p_proyecto bigint, p_usuario uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare n int; e text;
@@ -443,7 +443,7 @@ begin
   select count(*) into n from inc_hype where proyecto = p_proyecto;
   delete from inc_participaciones where proyecto = p_proyecto and origen = 'hype';
   insert into inc_participaciones (proyecto, usuario_id, origen, pct)
-    select p_proyecto, usuario_id, 'hype', round(10.0 / n, 4) from inc_hype where proyecto = p_proyecto;
+    select p_proyecto, usuario_id, 'hype', round(15.0 / n, 4) from inc_hype where proyecto = p_proyecto;
   return jsonb_build_object('hypes', n);
 end $$;
 

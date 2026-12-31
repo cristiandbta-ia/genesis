@@ -9,7 +9,7 @@ import { sb, enlaceLectura } from './supabase.js';
 import { r4 } from './monedas.js';
 import { calificacionesSiHay } from './estrellas.js';
 import { LIBROS } from '../../comun/progreso.js';
-import { repartoPorJugar } from '../../comun/por-jugar.js';
+import { paraPublicidad, repartoPorJugar } from '../../comun/por-jugar.js';
 
 const PUBLICADOS = ['demo', 'qa', 'lanzamiento'];
 // La compra de un libro guarda su precio, no la parte del autor. Hasta esta hora la comisión fue de 20 %; después, la de LIBROS.
@@ -59,7 +59,7 @@ async function deIncubadora(id) {
   const nAccesos = contar(accesos, 'proyecto'); const nHype = contar(hype, 'proyecto'); const nWish = contar(wish, 'proyecto');
   const porJugar = (p) => { const { partidas = 0, jugadores = 0 } = pagadas[p] || {}; return { partidas, jugadores, ...repartoPorJugar(partidas) }; };
   const ganado = (p) => r4((ganancias.find((g) => g.proyecto === p) || {}).monto || 0);
-  return await Promise.all(mios.map(async (p) => ({ id: p.id, titulo: p.titulo, etapa: p.etapa, imagen: p.portada ? await enlaceLectura('obras', p.portada).catch(() => null) : null, accesos: nAccesos[p.id] || 0, hype: nHype[p.id] || 0, wishlist: nWish[p.id] || 0, generado: r4(p.generado), reparto: r4(p.generado - ganado(p.id)), ganado: ganado(p.id), porJugar: porJugar(p.id) })));
+  return await Promise.all(mios.map(async (p) => ({ id: p.id, titulo: p.titulo, etapa: p.etapa, imagen: p.portada ? await enlaceLectura('obras', p.portada).catch(() => null) : null, accesos: nAccesos[p.id] || 0, hype: nHype[p.id] || 0, wishlist: nWish[p.id] || 0, generado: r4(p.generado), reparto: r4(p.generado - ganado(p.id)), ganado: ganado(p.id), publicidad: paraPublicidad(nHype[p.id]), porJugar: porJugar(p.id) })));
 }
 
 // Coleccionables vendidos, por objeto: lo que vendiste y la regalía que te toca cuando otra persona revende algo tuyo.

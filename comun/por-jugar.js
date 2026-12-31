@@ -2,6 +2,10 @@
 // 80 % creador, 15 % quienes dieron Hype antes del lanzamiento y 5 % Génesis.
 // AÚN NO SE COBRA NI SE VE: falta guardar las partidas pagadas. Con «visible» en true, sale en Perfil › Creadores.
 export const POR_JUGAR = { visible: false, precio: 1, creador: 80, hype: 15, genesis: 5 };
+// La plata de cada Hype de la Incubadora no se reparte: queda para la publicidad de ese juego (pedido de Cris, 30 dic 2026).
+// No hace falta guardarla aparte: es una por Hype y el Hype no se quita.
+export const PRECIO_HYPE = 1;
+export const paraPublicidad = (hypes) => Number(hypes || 0) * PRECIO_HYPE;
 const r4 = (n) => Math.round(n * 1e4) / 1e4;
 // Lo que sobra al redondear es del creador: las tres partes siempre suman lo cobrado.
 export function repartoPorJugar(partidas) {

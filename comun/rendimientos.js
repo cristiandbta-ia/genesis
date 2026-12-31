@@ -25,8 +25,8 @@ function fila({ imagen, clase = '', titulo, enlace, nota, extra, datos, dinero, 
     el('p', { className: 'rinde-titulo' }, enlace ? el('a', { href: enlace, textContent: titulo }) : el('strong', { textContent: titulo }), nota ? el('span', { className: 'rinde-nota', textContent: nota }) : null), extra, datosDe(datos), dinero ? datosDe(dinero) : null, mas));
 }
 const filaJuego = (p) => fila({ imagen: p.imagen, clase: 'rinde-juego', titulo: p.titulo, enlace: `/#incubadora-${p.id}`, nota: ETAPA[p.etapa],
-  datos: [[p.accesos, uno(p.accesos, 'jugador con acceso', 'jugadores con acceso')], [p.hype, 'Hype'], [p.wishlist, 'en wishlist']],
-  dinero: [[p.generado, 'generado', true], [p.reparto, 'reparto', true], [p.ganado, 'ganado', true]], mas: porJugar(p.porJugar) });
+  datos: [[p.accesos, uno(p.accesos, 'probó la demo', 'probaron la demo')], [p.hype, 'Hype'], [p.wishlist, 'en wishlist']],
+  dinero: [...(POR_JUGAR.visible ? [] : [[p.generado, 'generado', true], [p.reparto, 'reparto', true]]), [p.ganado, 'ganado', true], [p.publicidad, 'para publicidad', true]], mas: porJugar(p.porJugar) });
 // Lo que deja cada partida. No se ve hasta que se cobre por jugar (comun/por-jugar.js).
 const porJugar = (j) => (POR_JUGAR.visible && j ? el('div', { className: 'rinde-jugar' }, el('p', { className: 'rinde-nota', textContent: 'Por jugar' }),
   datosDe([[j.partidas, uno(j.partidas, 'partida', 'partidas')], [j.jugadores, uno(j.jugadores, 'jugador', 'jugadores')], [j.cobrado, 'cobrado', true]]),

@@ -8,10 +8,10 @@ for (const k of ['document', 'window', 'localStorage', 'location', 'HTMLElement'
 globalThis.addEventListener = w.addEventListener.bind(w);
 const proyecto = {
   id: 7, titulo: 'Luna Run', resumen: 'Corre por la luna', descripcion: 'Saltas cráteres', genero: 'Arcade', buscamos: 'arte', portada: null, etapa: 'prototipo', abierto: true, creador: 'PLAYER2',
-  wishlist: 2, enWishlist: false, inspiracion: { tipo: 'ninguna' }, plataforma: null, fechaDemo: null, fechaLanzamiento: null, precioDemo: 0, precioJuego: 0,
-  generado: 0, distribuido: 0, retenido: 0, equipo: [{ nombre: 'PLAYER2', id: 'a', rol: 'Creador', pct: 75 }],
+  wishlist: 2, enWishlist: false, inspiracion: { tipo: 'ninguna' }, plataforma: null, fechaDemo: null, fechaLanzamiento: null, publicidad: 0, genesis: 5,
+  generado: 0, distribuido: 0, retenido: 0, equipo: [{ nombre: 'PLAYER2', id: 'a', rol: 'Creador', pct: 80 }],
   comentarios: [{ id: 1, quien: 'PLAYER2', deEquipo: true, borrable: true, tipo: 'novedad', texto: 'Primer esbozo', creado: '2026-12-15' }, { id: 2, quien: 'PLAYER1', deEquipo: false, borrable: true, tipo: 'mejora', texto: 'Más cráteres', creado: '2026-12-15' }],
-  likes: 3, meGusta: false, hypes: 0, conHype: false, participaciones: [], sinDueno: 25, ordenes: [], promedioCompra: null, promedioVenta: null, reclamos: [],
+  likes: 3, meGusta: false, hypes: 0, conHype: false, participaciones: [], sinDueno: 15, ordenes: [], promedioCompra: null, promedioVenta: null, reclamos: [],
   postulaciones: [{ id: 'b', nombre: 'PLAYER1', rol: 'Arte', resumen: 'Dibujo pixel', estado: 'pendiente' }], miPostulacion: null,
   yo: { creador: true, equipo: true, admin: true, fundador: true, cuenta: true },
 };

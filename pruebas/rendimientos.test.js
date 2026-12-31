@@ -46,7 +46,7 @@ const llamar = async (quien, query = { rendimientos: '1' }, puerta = creadores) 
 assert.deepEqual([parteDelAutor(2, antes), parteDelAutor(2, despues)], [1.6, 1.9]);
 const a = await llamar(ANA);
 assert.deepEqual(a.libros, [{ id: 1, titulo: 'Libro de Ana', retirado: false, precio: 3, lectores: 3, terminaron: 1, promedio: 5, calificaciones: 1, vendido: 6, comision: 0.9, ganado: 5.1 }], 'tres ventas, un solo renglón');
-assert.deepEqual(a.juegos, [{ id: 7, titulo: 'Nave de Ana', etapa: 'lanzamiento', imagen: null, accesos: 1, hype: 2, wishlist: 1, generado: 12, reparto: 1.2, ganado: 10.8, porJugar: { partidas: 0, jugadores: 0, cobrado: 0, creador: 0, hype: 0, genesis: 0 } }], 'una idea todavía no es un juego publicado');
+assert.deepEqual(a.juegos, [{ id: 7, titulo: 'Nave de Ana', etapa: 'lanzamiento', imagen: null, accesos: 1, hype: 2, wishlist: 1, generado: 12, reparto: 1.2, ganado: 10.8, publicidad: 2, porJugar: { partidas: 0, jugadores: 0, cobrado: 0, creador: 0, hype: 0, genesis: 0 } }], 'una idea todavía no es un juego publicado');
 const venta = (l, nombre) => l.filter((v) => v.nombre === nombre);
 assert.deepEqual(venta(a.ventas, 'Calabaza'), [{ tipo: 'objetos', nombre: 'Calabaza', vendidos: 2, vendido: 12, comision: 0.24, alAutor: 0, regalias: 0.5, neto: 12.26 }], 'dos ventas del mismo objeto, un solo renglón');
 assert.deepEqual(venta(a.ventas, 'Dragón'), [{ tipo: 'arte', nombre: 'Dragón', vendidos: 1, vendido: 100, comision: 2, alAutor: 0, regalias: 10, neto: 108 }]); assert.equal(a.ventas.length, 2, 'ni libros ni juegos');
