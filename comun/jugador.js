@@ -149,7 +149,7 @@ function botonEditar(p) {
     const redes = Object.entries(REDES).map(([k, r]) => { const g = (p.redes || []).find((x) => x.red === k); return [k, el('input', { type: 'text', inputMode: 'url', autocapitalize: 'off', autocomplete: 'off', spellcheck: false, maxLength: 200, value: g ? g.valor : '', placeholder: r.ejemplo }), r]; });
     const f = el('form', { className: 'formulario perfil-editar' },
       p.nino ? null : el('label', {}, 'Tu frase favorita', bio),
-      p.nino ? null : el('div', { className: 'perfil-redes' }, ...redes.map(([, i, r]) => el('label', {}, `${r.nombre} (opcional)`, i)), el('p', { className: 'sub', textContent: 'Cualquiera que vea tu perfil las verá.' })),
+      p.nino ? null : el('div', { className: 'perfil-redes' }, ...redes.map(([, i, r]) => el('label', {}, `${r.nombre} (opcional)`, i)), el('p', { className: 'sub', textContent: 'Son públicas.' })),
       el('p', { className: 'sub', textContent: 'Tus intereses (hasta 6)' }), el('div', { className: 'perfil-casillas' }, ...cajas.map(([, l]) => l)),
       el('button', { type: 'submit', className: 'boton', textContent: 'Guardar' }), av);
     f.addEventListener('submit', async (ev) => {

@@ -14,10 +14,10 @@ export function panelVideos(api) {
   const enviar = el('button', { type: 'submit', className: 'boton', textContent: 'Agregar' }); const aviso = el('p', { className: 'sub', role: 'status' });
   const f = el('form', { className: 'formulario' }, el('label', {}, 'Enlace de YouTube', enlace), el('label', {}, 'Fila', fila), enviar, aviso);
   const listas = el('div', { 'aria-live': 'polite' }); const cuerpo = el('div', {}, f, listas);
-  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'EQUIPO · VIDEOS DE TV' }), sub('Solo salen los que agregues aquí. Los cambios se ven en TV en un minuto.'), cuerpo);
+  const t = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'EQUIPO · VIDEOS DE TV' }), sub('Los cambios salen en TV en un minuto.'), cuerpo);
   const pedir = async (cuerpoPeticion) => {
     const r = await api('/api/creadores', cuerpoPeticion);
-    if (r.pendiente) { cuerpo.textContent = ''; cuerpo.append(sub('Falta crear la tabla de videos. Después podrás agregarlos aquí.')); return false; }
+    if (r.pendiente) { cuerpo.textContent = ''; cuerpo.append(sub('Aún no se pueden agregar videos.')); return false; }
     if (!r.activo) throw new Error(r.error || 'No se pudo. Inténtalo de nuevo.');
     pintar(r.videos); return true;
   };
@@ -27,7 +27,7 @@ export function panelVideos(api) {
     for (const [k, nombre] of FILAS) {
       const suyos = videos.filter((x) => x.fila === k); const otra = FILAS.find(([o]) => o !== k);
       listas.append(el('p', { className: 'etiqueta', textContent: `${nombre.toUpperCase()} (${suyos.length})` }));
-      if (!suyos.length) listas.append(sub('Aún no hay videos. La fila no sale en TV.'));
+      if (!suyos.length) listas.append(sub('Sin videos.'));
       if (suyos.length > 12) listas.append(sub('En TV se ven los primeros 12.'));
       suyos.forEach((x, i) => {
         const hacer = async (b, accion, extra = {}) => { b.disabled = true; aviso.textContent = ''; try { await pedir({ accion, id: x.id, ...extra }); } catch (err) { aviso.textContent = err.message; b.disabled = false; } };

@@ -1,8 +1,8 @@
 // Redes oficiales del perfil: Instagram y YouTube, las dos opcionales. Las cuentas de niño no tienen.
 // En la cuenta solo se guarda el usuario (o el canal); el enlace siempre lo arma Génesis. Nadie comprueba que la cuenta sea suya.
 export const REDES = {
-  instagram: { nombre: 'Instagram', ejemplo: '@tuusuario', error: 'Instagram: escribe tu usuario o el enlace de tu perfil en instagram.com.' },
-  youtube: { nombre: 'YouTube', ejemplo: '@tucanal', error: 'YouTube: escribe el @ de tu canal o su enlace en youtube.com.' },
+  instagram: { nombre: 'Instagram', ejemplo: '@tuusuario', error: 'Instagram: escribe tu usuario.' },
+  youtube: { nombre: 'YouTube', ejemplo: '@tucanal', error: 'YouTube: escribe el @ de tu canal.' },
 };
 const NO_SON_USUARIOS = ['p', 'reel', 'reels', 'explore', 'stories', 'accounts', 'tv', 'direct', 'about', 'legal', 'developer', 'web', 'share'];
 const usuarioInstagram = (x) => { const u = x.replace(/^@/, '').toLowerCase(); return /^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/.test(u) && !u.includes('..') && !NO_SON_USUARIOS.includes(u) ? u : null; };

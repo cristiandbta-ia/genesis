@@ -28,7 +28,7 @@ export async function datosDeYouTube({ id, vertical }) {
   const enlace = vertical ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}`;
   let r; try { r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(enlace)}`, { signal: AbortSignal.timeout(6000) }); }
   catch { return { error: 'YouTube no respondió. Inténtalo de nuevo.' }; }
-  if (r.status === 401 || r.status === 403) return { error: 'Ese video es privado o su dueño no deja verlo fuera de YouTube.' };
+  if (r.status === 401 || r.status === 403) return { error: 'Ese video es privado o no se ve fuera de YouTube.' };
   if (r.status === 400 || r.status === 404) return { error: 'YouTube no encuentra ese video.' };
   const d = r.ok ? await r.json().catch(() => null) : null;
   if (!d || typeof d.title !== 'string') return { error: 'YouTube no respondió. Inténtalo de nuevo.' };
