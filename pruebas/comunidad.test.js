@@ -23,8 +23,8 @@ assert.ok(oculto(seccion) && !oculto(d.getElementById('pronto-comunidad'))); ass
 const orden = [...d.querySelectorAll('#salon .maquinas,#salon .proximos')]; assert.equal(orden[orden.length - 1].parentNode, seccion, 'va hasta abajo de los juegos');
 const { deLaComunidad, pintarComunidad, yaSalieron, tarjetaComunidad } = await import('../comun/comunidad.js');
 juegos = [{ id: 9, juego: null, titulo: 'Otro', resumen: 'De fuera', genero: 'Arcade', creador: 'Ana', precio: 0, enlace: 'https://otro.example/', portada: null }, { ...dos[1] }]; await deLaComunidad(true); await pintarComunidad(seccion);
-assert.ok(!oculto(seccion) && oculto(d.getElementById('pronto-comunidad'))); const [a, b] = seccion.querySelectorAll('.maquina'); assert.equal(a.href, 'https://otro.example/'); assert.ok(/noopener/.test(a.rel)); assert.equal(new URL(b.href).pathname, '/multi/mazmorras/'); assert.equal(b.dataset.juego, 'mazmorras'); assert.ok(/De PLAYER2/.test(b.textContent));
-assert.ok(tarjetaComunidad({ ...juegos[1], precio: 5, enlace: null }).href.endsWith('/#incubadora-1'), 'con precio, a su página');
+assert.ok(!oculto(seccion) && oculto(d.getElementById('pronto-comunidad'))); const [a, b] = seccion.querySelectorAll('.maquina'); assert.equal(a.href, 'https://otro.example/'); assert.ok(/noopener/.test(a.rel)); assert.equal(new URL(b.href).pathname, '/multi/mazmorras/'); assert.equal(b.dataset.juego, 'mazmorras'); assert.equal(seccion.querySelectorAll('.like').length, 1); assert.equal(seccion.querySelector('.like').dataset.like, 'mazmorras'); assert.ok(/De PLAYER2/.test(b.textContent));
+assert.ok(tarjetaComunidad({ ...juegos[1], precio: 5, enlace: null }).querySelector('a').href.endsWith('/#incubadora-1'), 'con precio, a su página');
 w.dispatchEvent(new w.Event('hashchange')); assert.deepEqual(await yaSalieron(), ['mazmorras']); juegos = null; await deLaComunidad(true); assert.deepEqual(await yaSalieron(), ['mazmorras'], 'sin conexión no regresa a Muy pronto');
 // Otra visita, ya lanzado.
 juegos = [dos[1]]; await deLaComunidad(true); await import('../comun/salon.js?otra'); await espera();
