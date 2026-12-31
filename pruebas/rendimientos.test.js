@@ -85,3 +85,13 @@ quien = CARO; p = await abrir(); assert.ok(!p.querySelector('#creador-ventas') &
 quien = BETO; p = await abrir(); assert.ok(p.querySelector('#creador-ventas'), 'quien vendió algo ve sus ventas aunque no sea creador');
 quien = ANA; rota = true; p = await abrir(); const otra = [...p.querySelectorAll('button')].find((x) => x.textContent === 'Intentar otra vez'); rota = false; otra.click(); await new Promise((r) => setTimeout(r, 60)); assert.ok(p.querySelector('#creador-ventas'));
 console.log('rendimientos (pantalla): ok');
+
+// ---------- Catálogo de juegos: la Comunidad no invita a publicar; el formulario está en Creadores
+let datos = { activo: true, cuenta: true, nino: false, generos: ['Arcade'], juegos: [] }; let mandado = null;
+globalThis.fetch = async (url, op) => { if (op && op.method === 'POST') { mandado = JSON.parse(op.body); return new Response('{"activo":true}'); } return new Response(JSON.stringify(datos)); };
+const { pintarCatalogo, pintarPublicarCatalogo } = await import('../comun/catalogo.js'); const caja = D.createElement('div'); caja.id = 'catalogo'; D.body.append(caja);
+await pintarCatalogo(); assert.match(texto(caja), /Aún no hay juegos\./); assert.ok(!/ublica/.test(texto(caja))); assert.ok(!caja.querySelector('details'));
+const enCreadores = D.createElement('div'); await pintarPublicarCatalogo(enCreadores); const f = enCreadores.querySelector('details form'); f.querySelector('input').value = 'Juego X'; f.dispatchEvent(new w.Event('submit', { cancelable: true })); await new Promise((r) => setTimeout(r, 20));
+assert.equal(mandado.accion, 'cat-publicar'); assert.equal(mandado.titulo, 'Juego X'); assert.match(texto(enCreadores), /Ya está en Comunidad/);
+for (const x of [{ nino: true }, { cuenta: false }]) { datos = { ...datos, cuenta: true, nino: false, ...x }; const n = D.createElement('div'); await pintarPublicarCatalogo(n); assert.equal(n.children.length, 0); }
+console.log('catálogo: ok');

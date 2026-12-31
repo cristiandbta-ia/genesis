@@ -13,6 +13,7 @@ import { panelTesters } from './testers-equipo.js';
 import { panelBuzon } from './buzon.js';
 import { promedio, calificador, preguntarAlTerminar } from './estrellas.js';
 import { cuadros, pintarRendimientos } from './rendimientos.js';
+import { pintarPublicarCatalogo } from './catalogo.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...hijos) => {
@@ -292,8 +293,8 @@ export async function pintarCreadores() {
   if (!cuenta.actual()) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'CREADORES' }), el('p', { textContent: 'Entra a tu cuenta para publicar tus libros, juegos y arte.' }))); return; }
   let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }
   if (!d || !d.activo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'Creadores no está disponible ahora.' }))); return; }
-  const ventas = el('div');
-  if (!d.creador) { const aparte = el('div'); c.append(aparte, ventas, formularioAlta(null)); pintarRendimientos(api, { ventas, aparte }); return; }
+  const ventas = el('div'); const catalogo = el('div'); pintarPublicarCatalogo(catalogo);
+  if (!d.creador) { const aparte = el('div'); c.append(aparte, ventas, formularioAlta(null), catalogo); pintarRendimientos(api, { ventas, aparte }); return; }
   // Panel del creador: su resumen, cómo rinde cada cosa que publicó y, en otra tarjeta, sus ventas.
   const cr = d.creador; const diamantes = Math.floor(Number(cr.diamantes || 0) + 1e-9); const lectores = d.libros.reduce((t, l) => t + l.lectores, 0);
   const panel = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: `CREADOR · ${cr.nombre.toUpperCase()}` }),
@@ -309,7 +310,7 @@ export async function pintarCreadores() {
   const obras = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'TUS OBRAS' }));
   if (!d.obras.length) obras.append(el('p', { className: 'sub', textContent: 'Aún no envías ninguna obra.' }));
   for (const o of d.obras) obras.append(el('div', { className: 'obra' }, el('p', {}, el('strong', { textContent: o.titulo }), ` · ${o.tipo}`), el('span', { className: `estado-obra ${o.estado}`, textContent: ESTADOS[o.estado] || o.estado }), o.nota ? el('p', { className: 'sub', textContent: `Nota del equipo: ${o.nota}` }) : null));
-  c.append(obras);
+  c.append(obras, catalogo);
 }
 
 function formularioAlta(cr) {
