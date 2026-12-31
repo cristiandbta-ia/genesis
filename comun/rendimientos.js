@@ -21,19 +21,19 @@ export const cuadros = (datos) => el('dl', { className: 'rinde-cuadros' }, ...da
 const datosDe = (datos) => (datos.length ? el('dl', { className: 'rinde-datos' }, ...datos.map(([n, nombre, enPlata]) => el('div', {}, el('dt', { textContent: nombre }), el('dd', {}, enPlata ? plata(n) : cifra(n))))) : el('p', { className: 'sub', textContent: 'Aún sin datos' }));
 const uno = (n, singular, plural) => (n === 1 ? singular : plural);
 
-function fila({ imagen, titulo, enlace, nota, extra, datos }) {
-  const cara = el('span', { className: 'rinde-cara', 'aria-hidden': 'true' }); if (imagen) cara.style.backgroundImage = `url("${imagen}")`; else cara.classList.add('rinde-libro');
+function fila({ imagen, clase = '', titulo, enlace, nota, extra, datos }) {
+  const cara = el('span', { className: `rinde-cara ${imagen ? '' : clase}`.trim(), 'aria-hidden': 'true' }); if (imagen) cara.style.backgroundImage = `url("${imagen}")`;
   return el('li', { className: 'rinde-fila' }, cara, el('div', {},
     el('p', { className: 'rinde-titulo' }, enlace ? el('a', { href: enlace, textContent: titulo }) : el('strong', { textContent: titulo }), nota ? el('span', { className: 'rinde-nota', textContent: nota }) : null), extra, datosDe(datos)));
 }
-const filaJuego = (p) => fila({ imagen: p.imagen || '/comun/img/icono.svg', titulo: p.titulo, enlace: `/#incubadora-${p.id}`, nota: ETAPA[p.etapa],
+const filaJuego = (p) => fila({ imagen: p.imagen, clase: 'rinde-juego', titulo: p.titulo, enlace: `/#incubadora-${p.id}`, nota: ETAPA[p.etapa],
   datos: [[p.accesos, uno(p.accesos, 'jugador con acceso', 'jugadores con acceso')], [p.hype, 'Hype'], [p.wishlist, 'en wishlist'], [p.ganado, 'ganado', true]] });
 const filaCasa = (g) => {
   const j = juegoPorId(g.id) || multiPorId(g.id); if (!j) return null;
   return fila({ imagen: miniaturaDe(j), titulo: j.nombre, enlace: `/${juegoPorId(g.id) ? 'juegos' : 'multi'}/${g.id}/`, nota: g.pronto ? 'Muy pronto' : '',
     datos: [[g.jugadores, uno(g.jugadores, 'jugador', 'jugadores')], [g.hype, 'Hype'], [g.vistas, uno(g.vistas, 'vista', 'vistas')]].filter(([n]) => n > 0) });
 };
-const filaLibro = (l) => fila({ titulo: l.titulo, extra: promedio(l),
+const filaLibro = (l) => fila({ clase: 'rinde-libro', titulo: l.titulo, extra: promedio(l),
   datos: [[l.lectores, uno(l.lectores, 'lector', 'lectores')], [l.terminaron, uno(l.terminaron, 'lo terminó', 'lo terminaron')], [l.precio, 'precio', true], [l.ganado, 'ganado', true]] });
 
 const PRIMEROS = 5;
@@ -61,7 +61,7 @@ function filaVenta(v) {
   const que = [v.regalia ? 'Regalía por reventa' : v.reventa ? 'Reventa de arte' : TIPO[v.tipo][1], v.pct ? `${cifra(v.pct)} %` : '', v.cuantas ? `${cifra(v.cuantas)} ${uno(v.cuantas, 'pago', 'pagos')}` : '', v.fecha ? fecha(v.fecha) : ''].filter(Boolean).join(' · ');
   const linea = (texto, n, clase = '') => el('span', { className: clase }, `${texto} `, plata(n));
   return el('li', { className: 'venta-fila' }, el('div', {}, el('strong', { textContent: v.nombre }), el('span', { className: 'sub', textContent: que })),
-    el('div', { className: 'venta-cuenta' }, v.regalia ? null : linea('Precio', v.precio), v.comision ? linea('Comisión', v.comision) : null, v.reparto ? linea(v.tipo === 'juegos' ? 'Reparto' : 'Al autor', v.reparto) : null, linea('Te quedó', v.neto, 'venta-neto')));
+    el('div', { className: 'venta-cuenta' }, v.regalia ? null : linea(v.tipo === 'juegos' ? 'Generado' : 'Precio', v.precio), v.comision ? linea('Comisión', v.comision) : null, v.reparto ? linea(v.tipo === 'juegos' ? 'Reparto' : 'Al autor', v.reparto) : null, linea('Te quedó', v.neto, 'venta-neto')));
 }
 export function tarjetaVentas(r) {
   const t = el('section', { className: 'tarjeta', id: 'creador-ventas' }, el('p', { className: 'etiqueta', textContent: 'VENTAS' }));
