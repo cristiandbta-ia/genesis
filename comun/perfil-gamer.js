@@ -192,13 +192,12 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   const sobre = el('div', { className: 'gamer-caja' }, el('p', { className: 'etiqueta', textContent: 'SOBRE MÍ' }),
     p.nino ? el('p', { className: 'sub', textContent: 'Cuenta de niño: solo se ve su juego.' }) : !p.bio ? el('p', { className: 'sub', textContent: propio ? 'Agrega tu frase en «Editar mi perfil».' : 'Sin frase todavía.' }) : null,
     (p.intereses || []).length ? el('div', { className: 'perfil-intereses' }, ...p.intereses.map((x) => el('span', { className: 'chip', textContent: (INTERESES.find(([k]) => k === x) || [x, x])[1] }))) : null,
-    (p.redes || []).length ? filaRedes(p.redes) : null,
     el('p', { className: 'sub', textContent: `${p.partidas} ${p.partidas === 1 ? 'partida' : 'partidas'} · en Génesis desde ${new Date(p.desde).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}` }));
   centro.append(el('div', { className: 'gamer-dos' }, actividad, sobre));
   centro.append(el('div', { className: 'gamer-botones' },
     (p.proyectos || []).length ? el('a', { className: 'boton', href: propio ? `/jugador/?u=${p.id}#proyectos` : '#proyectos', textContent: propio ? 'Mis juegos' : 'Sus juegos' }) : el('a', { className: 'boton', href: '/#salon', textContent: 'Juegos' }),
     el('a', { className: 'boton secundario', href: '/#repeticiones', textContent: 'Repeticiones' })));
-  return el('section', { className: `gamer${mia ? ' propio' : ''}` }, ficha, lado, centro);
+  return el('section', { className: `gamer${mia ? ' propio' : ''}` }, ficha, (p.redes || []).length ? filaRedes(p.redes) : null, lado, centro);
 }
 
 // Tu tarjeta gamer en Perfil › Cuenta (con un acceso a tu perfil público).

@@ -4,7 +4,7 @@ import { leerRedes, enlacesDeRedes } from '/comun/redes.js';
 const q = new URLSearchParams(location.search); const c = document.getElementById('jugador'); const vista = q.get('vista') || 'equipo';
 const YO = 'cccccccc-1111-4111-8111-111111111111';
 if (q.get('marcos')) { // la misma página al ancho de un teléfono
-  document.querySelector('main').className = 'marcos'; document.body.style.maxWidth = 'none';
+  document.querySelector('main').className = 'marcos'; document.body.style.maxWidth = c.style.maxWidth = 'none'; c.style.width = 'auto';
   const ruta = q.get('ruta') || `/prueba-concepto/videos/?vista=${vista}`;
   for (const w of q.get('marcos').split(',')) { const f = document.createElement('iframe'); f.width = w; f.height = q.get('alto') || 780; f.title = `${w}px`; f.src = ruta; f.allowFullscreen = true; c.append(f); }
 } else if (vista === 'equipo') {

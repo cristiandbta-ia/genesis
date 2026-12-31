@@ -632,7 +632,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 
 .perfil-redes{display:grid;gap:6px;margin-bottom:8px}
 .perfil-redes .sub{font-size:13px}
-.gamer-redes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px 0}
+.gamer-redes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .gamer-red{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:44px;padding:0 14px;border:1px solid var(--linea);border-radius:10px;background:var(--fondo);color:var(--tinta);font-size:14px;font-weight:600;text-decoration:none}
 .gamer-red svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--a1);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .gamer-red span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
