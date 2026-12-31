@@ -1,4 +1,4 @@
-import { leerPartida } from '../_lib/firma.js';
+import { leerPartida, esSuya } from '../_lib/firma.js';
 import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from '../_lib/supabase.js';
 import { simDe, idActual, semanaDe } from '../_lib/juegos.js';
 import { simular, entradasValidas } from '../../juegos/motor.js';
@@ -64,7 +64,7 @@ export default async function handler(req, res) {
 
   // La Gran Tabla es para cuentas.
   const u = await usuarioDe(req);
-  if (!u) return res.status(200).json({ ...base, aviso: 'invitado' });
+  if (!u || !esSuya(t, u.id)) return res.status(200).json({ ...base, aviso: 'invitado' }); // cada partida cuenta para la cuenta que la empezó
   // Ruta Neón: el premio del campeonato (neones, caja, misiones y trofeos) va al garaje de la cuenta.
   if (t.j === 'ruta-neon') base.garaje = await pagarRuta(u, t.s, e);
   let nombre = null;

@@ -13,6 +13,7 @@ import { permisosDe, TITULOS, subirElite } from './_lib/permisos.js';
 import { otorgar, PUBLICAR, registrarPremioTemporada, premioDeTemporada, JUEGOS_ARCADE, nivelDe, rolDe, personajeDe } from '../comun/progreso.js';
 import { unaPorCuenta } from './tabla.js';
 import { filtroJuego } from './_lib/supabase.js';
+import { literal } from './_lib/altas.js';
 import { arte } from './_lib/arte.js';
 import { testers } from './_lib/testers.js';
 
@@ -119,7 +120,7 @@ export default async function handler(req, res) {
     if (b.accion === 'usuarios') {
       const yo = await permisosDe(u); if (!yo.admin) return res.status(403).json({ error: 'Solo administradores ven la lista de cuentas.' });
       const buscar = texto(b.buscar, 24);
-      const perfiles = await sb(`perfiles?select=id,nombre_visible,tipo,creado,intereses${buscar ? `&nombre_visible=ilike.*${encodeURIComponent(buscar)}*` : ''}&order=creado.desc&limit=1000`);
+      const perfiles = await sb(`perfiles?select=id,nombre_visible,tipo,creado,intereses${buscar ? `&nombre_visible=ilike.*${literal(buscar)}*` : ''}&order=creado.desc&limit=1000`);
       const ids = perfiles.map((x) => x.id); const lista = ids.join(',');
       const vacio = [[], [], [], [], [], [], [], [], [], [], [], [], [], []];
       const [prog, mon, tit, sem, temp, can, conducta, libros, creadores, obras, equipoInc, proyectos, hype, ordenes] = ids.length ? await Promise.all([

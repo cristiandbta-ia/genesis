@@ -1,4 +1,4 @@
-// Amigos, fans, siguiendo y recientes: lo que calcula el servidor con una base de datos falsa.
+// Seguidores (fans), seguidos (siguiendo), amigos y recientes: lo que calcula el servidor con una base de datos falsa.
 import assert from 'node:assert/strict';
 process.env.SUPABASE_URL = 'https://sb.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'k'; process.env.SUPABASE_ANON_KEY = 'p';
 const id = (n) => `${String(n).repeat(8)}-1111-1111-1111-111111111111`;
@@ -31,15 +31,18 @@ const { socialDe, anotarPartida, claveDe, partidaValida } = await import('../api
 
 // Listas.
 let s = await socialDe(ANA, ANA);
-assert.deepEqual(s.amigos, [BETO], 'amigos: se siguen los dos'); assert.deepEqual(new Set(s.fans), new Set([BETO, CARO]), 'un niño no sale entre los fans');
+assert.deepEqual(s.amigos, [BETO], 'amigos: se siguen los dos'); assert.deepEqual(new Set(s.fans), new Set([BETO, CARO]), 'un niño no sale entre los seguidores; quien es amigo sigue contando como seguidor'); assert.deepEqual(s.totales, { amigos: 1, fans: 3, siguiendo: 2 });
 assert.deepEqual(new Set(s.siguiendo), new Set([BETO, DANI])); assert.deepEqual(s.recientes, []);
 assert.equal(s.personas[BETO].nivel > 1, true); assert.deepEqual(s.personas[BETO].avatar, { cara: 3 }); assert.ok(!JSON.stringify(s).includes('secreto'), 'no sale nada más del progreso');
 assert.ok(!s.personas[NINO]);
 // Quien mira a otra persona no ve sus recientes; las de un niño no se muestran.
-s = await socialDe(ANA, CARO); assert.equal(s.recientes, null); assert.deepEqual(s.sigo, []);
+s = await socialDe(ANA, CARO); assert.equal(s.recientes, null); assert.deepEqual(s.amigos, [], 'los amigos solo los ve su dueña'); assert.ok(s.fans.includes(BETO) && s.siguiendo.includes(BETO)); assert.deepEqual(s.sigo, []);
 s = await socialDe(ANA, null); assert.equal(s.recientes, null);
 s = await socialDe(NINO, ANA); assert.ok(s.nino && !s.fans.length && !s.siguiendo.length);
 assert.equal(await socialDe(id(9), ANA), null);
+// Un mutuo que se rompe: deja de ser amigo y sigue contando de un solo lado.
+T.seguidores = T.seguidores.filter((f) => !(f.seguidor === BETO && f.seguido === ANA)); s = await socialDe(ANA, ANA);
+assert.deepEqual(s.amigos, []); assert.deepEqual(s.fans, [CARO]); assert.ok(s.siguiendo.includes(BETO)); T.seguidores.push({ seguidor: BETO, seguido: ANA, creado: new Date(1e12 + 1).toISOString() });
 
 // Recientes: solo si las dos cuentas avisan la misma partida.
 const P = 'ABCD-00k3j2';

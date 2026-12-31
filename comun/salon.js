@@ -22,6 +22,7 @@ import { iconoPerfil } from './iconos-perfil.js';
 import { cifras, nodoCifras, notaCifras, juntarConCuenta } from './jugadores.js';
 import { pintarWishlist } from './wishlist.js';
 import { tomarVuelta } from './volver.js';
+import { ofrecerCorreos, pintarCorreos } from './comunicaciones.js';
 
 const $ = (x) => document.getElementById(x);
 const el = (tag, props = {}, ...hijos) => { const n = document.createElement(tag); Object.assign(n, props); for (const h of hijos) n.append(h); return n; };
@@ -558,7 +559,7 @@ function verForm(id) { $('f-crear').classList.toggle('oculto', id !== 'f-crear')
 function pintarPerfil(p) {
   pintarSemana();
   const c = $('perfil-cuerpo'); c.textContent = '';
-  if (!p) { c.append(el('p', { textContent: 'Juegas como invitado. Crea tu cuenta para guardar tu avance y competir.' })); verForm('f-crear'); return; }
+  if (!p) { c.append(el('p', { textContent: 'Juegas como invitado. Crea tu cuenta para guardar tu avance y competir.' })); verForm('f-crear'); pintarCorreos($('perfil-correos')); return; }
   verForm(null);
   c.append(el('p', { textContent: `¡Hola, ${p.nombre}!` }));
   const b = el('button', { className: 'boton secundario', type: 'button', textContent: 'Cerrar sesión' });
@@ -570,9 +571,9 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
   $(id).addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const boton = ev.target.querySelector('button[type=submit]'); boton.disabled = true; $('perfil-aviso').textContent = 'Un momento…';
-    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); seguirCuenta(); unirAlEntrar().catch(() => {}).finally(async () => {
+    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); const eligio = id === 'f-crear' ? ofrecerCorreos($('perfil-correos')).then(() => pintarCorreos($('perfil-correos'))) : pintarCorreos($('perfil-correos')); seguirCuenta(); unirAlEntrar().catch(() => {}).finally(async () => {
       const junta = juntarConCuenta(); const vuelta = tomarVuelta(); // venías de un juego o de una repetición: guarda tu Hype y vuelve ahí
-      if (vuelta) { await Promise.all([junta, hypes()]).catch(() => {}); location.href = vuelta; return; }
+      if (vuelta) { await Promise.all([junta, hypes(), id === 'f-crear' ? eligio : null]).catch(() => {}); location.href = vuelta; return; }
       pintarNumeros(); pintarSalon(); refrescarBarra(); actualizarEquipo(); }); }
     catch (err) { $('perfil-aviso').textContent = err.message; }
     finally { boton.disabled = false; }
@@ -589,7 +590,7 @@ actualizarEquipo();
 document.querySelectorAll('[data-servicio]').forEach((a) => a.addEventListener('click', () => { servicio = a.dataset.servicio; }));
 pintarSalon();
 pintarPerfil((cuenta.actual() || {}).perfil || null);
-cuenta.perfil().then((p) => pintarPerfil(p)).catch(() => {});
+cuenta.perfil().then((p) => { pintarPerfil(p); if (p) pintarCorreos($('perfil-correos')); }).catch(() => {});
 banner($('banner'));
 // Reportar un error: el jugador elige dónde pasó y cuenta qué pasó.
 { const sel = $('reporte-juego'); const f = $('f-reporte');
