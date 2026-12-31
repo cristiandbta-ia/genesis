@@ -24,6 +24,7 @@ body[data-tipo=multi] main.juego:has(#espera:not(.oculto)) .sala-codigo-grande{d
 main.juego #final:not(.oculto){position:sticky;bottom:6px;z-index:4;max-height:64vh;overflow-y:auto;box-shadow:0 -10px 30px rgba(15,6,34,.6)}
 main.juego #final .acciones>*{flex:1 1 40%;text-align:center}
 #final .genesis-volver{flex-basis:100%;order:9}
+.pant.sala .bajo .btn.azul{display:none!important}
 #lobby #lInicio{display:none!important}
 #lobby .codigo{font-size:44px;letter-spacing:8px}
 `;
