@@ -59,7 +59,7 @@ globalThis.fetch = async (url, op = {}) => {
   w.localStorage.setItem('genesis.sesion', JSON.stringify({ access_token: 't', expira: Date.now() / 1000 + 3600, perfil: { id: 'otro', nombre: 'PLAYER2' } }));
   await import(`../comun/jugador.js?a=1`); await espera(); await espera();
   const t = w.document.getElementById('jugador').textContent;
-  for (const x of ['PLAYER1', 'Nivel', 'Racha', 'Logros', '«Hago juegos de plataformas»', 'PRO · Élite B', 'JUGANDO AHORA', 'En línea', 'JUEGOS MÁS JUGADOS', '120 partidas', 'ACTIVIDAD RECIENTE', 'Logro: «Leyenda de Torre»', 'SOBRE MÍ', 'EL SALÓN DE PLAYER1', 'Sus juegos', 'Repeticiones', 'Hago juegos de plataformas', 'Hacer juegos', 'LOGROS DESTACADOS', 'Leyenda de Torre', 'EN VENTA', '5% de Luna Run', 'Luna Run', 'Ya casi sale la demo', '12', 'SUS JUGADORES', 'PLAYER3']) ok(t.includes(x), `perfil público sin «${x}»`);
+  for (const x of ['PLAYER1', 'Nivel', 'Racha', 'Logros', '«Hago juegos de plataformas»', 'PRO · Élite B', 'JUGANDO AHORA', 'En línea', 'JUEGOS MÁS JUGADOS', '120 partidas', 'ACTIVIDAD RECIENTE', 'Logro: «Leyenda de Torre»', 'SOBRE MÍ', 'EL SALÓN DE PLAYER1', 'Sus juegos', 'Repeticiones', 'Hago juegos de plataformas', 'Hacer juegos', 'LOGROS DESTACADOS', 'Leyenda de Torre', 'EN VENTA', '5% de Luna Run', 'Luna Run', 'Ya casi sale la demo', '12', 'SEGUIDORES', 'PLAYER3']) ok(t.includes(x), `perfil público sin «${x}»`);
   { const n = w.document.querySelector('.gamer-quien .gamer-estado'); ok(n && n.textContent === 'En línea' && !w.document.querySelector('.gamer-ahora .gamer-estado'), 'la conexión va junto al nombre, no en «Jugando ahora»'); }
   ok(!/Publicar/.test(t), 'en un perfil ajeno no se publica');
   const boton = (txt) => [...w.document.querySelectorAll('#jugador button')].find((b) => b.textContent === txt);
@@ -93,7 +93,7 @@ globalThis.fetch = async (url, op = {}) => {
   await import(`../comun/jugador.js?a=2`); await espera(); await espera();
   const d = w.document;
   ok(!/Reportar conducta/.test(d.getElementById('jugador').textContent), 'no te puedes reportar a ti');
-  ok(/TUS JUGADORES/.test(d.querySelector('.amigos').textContent) && d.querySelectorAll('.amigos-listas button').length === 4, 'en tu perfil van las cuatro listas');
+  ok(/AMIGOS Y SEGUIDORES/.test(d.querySelector('.amigos').textContent) && d.querySelectorAll('.amigos-listas button').length === 4, 'en tu perfil van las cuatro listas');
   d.querySelector('#jugador textarea').value = 'Nuevo nivel de Luna Run';
   d.querySelector('#jugador form').dispatchEvent(new w.Event('submit', { cancelable: true })); await espera(); await espera();
   ok(llamadas.some(([, b]) => b && b.accion === 'publicar' && b.texto === 'Nuevo nivel de Luna Run'), 'publicar no llamó a la API');
