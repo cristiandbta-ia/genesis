@@ -7,7 +7,7 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 /** Cabe el juego junto al mundo. Si no, el juego llena la pantalla. */
 export const cabeAlLado = (w, h) => w >= 900 && w > h;
 /** Ancho del juego, en pixeles, según la pantalla y si está agrandado. */
-export function anchoDe(w, h, grande, ancho3d = false) { if (!cabeAlLado(w, h)) return w; const base = ancho3d ? Math.max(w * .56, 620) : Math.min(w * .5, Math.max(400, h * .62)); return Math.round(Math.min(w - 240, grande ? Math.max(base * 1.32, w * .68) : base)); }
+export function anchoDe(w, h, grande, ancho3d = false) { if (!cabeAlLado(w, h)) return w; const base = ancho3d ? Math.max(w * .56, 620) : Math.min(w * .5, Math.max(480, h * .62)); return Math.round(Math.min(w - 240, grande ? Math.max(base * 1.32, w * .68) : base)); }
 
 // Lo que se acomoda dentro de la página del juego. Son del mismo sitio; no se toca su código.
 const ESTILO = `

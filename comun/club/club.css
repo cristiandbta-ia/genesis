@@ -151,3 +151,25 @@ button.club-fila{cursor:pointer} button.club-fila:hover,button.club-fila:focus-v
 @media (max-width:520px){.club-cabina-arriba strong{display:none}.club-codigo{margin-left:auto}}
 @media (max-height:480px){.club-cabina:not(.lado) .club-cabina-arriba{position:absolute;z-index:2;left:env(safe-area-inset-left);top:env(safe-area-inset-top);min-height:0;padding:6px}.club-cabina:not(.lado) .club-cabina-arriba strong{display:none}.club-cabina:not(.lado) .club-vuelve span{display:none}.club-cabina:not(.lado) .club-vuelve{width:44px;justify-content:center;padding:0;opacity:.8}}
 @media (prefers-reduced-motion:reduce){.club-cabina.lado{animation:none;transition:none}}
+
+/* Decorar: la lista de objetos y lo que haces con el que elegiste. */
+.club-bolsa{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:16px;white-space:nowrap}
+.club-lados{display:flex;gap:6px}
+.club-lados .chip{min-height:40px}
+.club-lados .chip.activo{background:var(--p-2);color:#0E2A20}
+.club-estante{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.club-objeto{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px 10px;border:2px solid transparent;border-radius:12px;background:var(--hondo);color:var(--tinta);font:400 13px/1.2 var(--texto);text-align:center;cursor:pointer}
+.club-objeto:hover,.club-objeto:focus-visible{border-color:var(--p-2)}
+.club-objeto img{width:88px;height:88px;object-fit:contain}
+.club-objeto .ico-moneda{animation:none;width:15px;height:15px}
+.club-rareza{font-size:12px;font-weight:600}
+.club-pie-int{display:flex;flex-direction:column;gap:9px}
+.club-pie-int p{margin:0} .club-pie .club-pie-int{text-align:left}
+.club-pie-int .club-botones .boton{padding:6px 10px;font-size:15px}
+.club.decorando .club-abajo,.club.decorando .club-palanca,.club.decorando .club-arriba{visibility:hidden}
+@media (max-width:900px){
+  .club-panel.deco{max-height:none} .club-panel.deco .club-cabeza{padding:10px 8px 6px 14px} .club-panel.deco .club-cabeza h2{font-size:22px}
+  .club-panel.deco .club-cuerpo{gap:8px;padding:0 14px 10px} .club-panel.deco .club-pie{padding:10px 14px max(12px,env(safe-area-inset-bottom))}
+  .club-panel.deco .club-estante{display:flex;overflow-x:auto;overscroll-behavior:contain;scroll-snap-type:x proximity;margin:0 -14px;padding:0 14px 4px}
+  .club-panel.deco .club-objeto{flex:0 0 104px;scroll-snap-align:start;padding:5px 5px 8px} .club-panel.deco .club-objeto img{width:62px;height:62px}
+}

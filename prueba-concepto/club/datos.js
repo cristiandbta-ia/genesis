@@ -1,6 +1,8 @@
 // Datos inventados para la prueba de concepto de la zona de guild. Nada de esto es de personas reales ni se guarda:
 // al recargar la página, todo vuelve a empezar. Los métodos son los que tendría la versión con la base de datos.
 import { alAzar } from '../../comun/avatar.js';
+import { objeto } from '../../comun/club/objetos.js';
+import { ejemplo } from '../../comun/club/decora.js';
 import { MULTI } from '../../multi/catalogo.js';
 import { renombreDe } from '../../comun/club/renombre.js';
 import { normalizarEmblema } from '../../comun/club/emblema.js';
@@ -42,7 +44,11 @@ export function fuenteDemo(yo) {
   const entro = (g, rol = 'miembro') => { if (mia) malo('Ya estás en una guild. Sal de ella para entrar a otra.'); if (g.total >= g.cupo) malo('Esta guild está llena.'); g.miembros.unshift({ ...yo, rol }); cuenta(g, 1); mia = g.id; pedidas.clear(); invitaciones.length = 0; avisa('guild', g); return g; };
   const quita = (g, id) => { g.miembros = g.miembros.filter((m) => m.id !== id); cuenta(g, -1); for (const e of g.equipos) e.miembros = e.miembros.filter((m) => m.id !== id); g.equipos = g.equipos.filter((e) => e.miembros.length); };
   const mando = () => { if (!soyLider()) malo('Solo quien lidera puede hacer esto.'); return mi(); };
+  // Decoración de prueba: las compras no tocan tus monedas.
+  const decos = new Map(); const cofres = new Map(); let plata = 1500; const decoDe = (id) => { if (!decos.has(id)) { const g = una(id); decos.set(id, g && !g.nueva ? ejemplo(g.nivel) : { fachada: [], club: [] }); } return decos.get(id); };
   const f = {
+    deco: decoDe, guardaDeco(id, zona, L) { decoDe(id)[zona] = L; }, plata: () => plata, cofre: () => { const g = mi(); if (!g) return []; if (!cofres.has(g.id)) cofres.set(g.id, []); return cofres.get(g.id); },
+    async comprar(id) { if (!mi()) malo('Entra a una guild para decorar.'); const o = objeto(id); if (o.precio > plata) malo('Te falta plata.'); plata -= o.precio; return plata; },
     demo: true, une(m) { motor = m; }, yo, personas, juegos: JUEGOS_MESA, oye: (fn) => { oye.add(fn); return () => oye.delete(fn); },
     guilds: () => guilds, guild: una, mia: mi, soyLider, invitaciones: () => invitaciones, pedidas: () => pedidas, mesa: () => mesa,
     async crear({ nombre, etiqueta, lema, emblema, entrada, tema }) {
