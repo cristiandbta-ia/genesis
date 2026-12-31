@@ -1,7 +1,7 @@
 // Génesis · motor de las máquinas del salón: jugar, repetir, clip para reels, reto y Gran Tabla.
 // Cada máquina aporta su simulación (juegos/<id>/sim.js) y su dibujo (juegos/<id>/dibujo.js).
 import { bolsa, dorada, repeticiones, enlaceRepeticion, leerRepeticionDelEnlace, esNinos, visita, PAUSA_AMABLE_CADA, cuenta, estadisticas, fechaLocal, guardado, monedasDeCuenta } from './genesis.js';
-import { actualizarBarra, refrescarBarra, fraccionesDe } from './barra.js';
+import { actualizarBarra, refrescarBarra, nivelDeResultado } from './barra.js';
 import { partidaLocal, mostrarPremios, actividad, visitaDelDia } from './progreso-cliente.js';
 import { avisarProgreso } from './avisos.js';
 import { juegoPorId } from '../juegos/catalogo.js';
@@ -400,7 +400,7 @@ function otraPartida() {
 const puntosDe = (n) => `${Number(n).toLocaleString('es-MX')} ${n === 1 ? 'punto' : 'puntos'}`;
 // «¿Te gustó?» tras perder 3 veces o completar el juego: en su propio cuadro, sin tapar el resultado.
 const teGusto = (e, flota = false) => { if (!ninos) import('./te-gusto.js').then((m) => m.preguntar(id, m.comoTermino(id, e), flota ? null : (caja) => $('final').before(caja), () => !jugando)).catch(() => {}); };
-const premios = (r) => { try { mostrarPremios($('final'), r); if (r && r.ahora) actualizarBarra({ nivel: r.ahora.nivel }, fraccionesDe(r)); } catch (_) {} };
+const premios = (r) => { try { mostrarPremios($('final'), r); nivelDeResultado(r); } catch (_) {} };
 function guardarPartida(semilla, entradas, e, reto) {
   ultima = { s: semilla, e: entradas, puntos: e.puntos, v: VERSION };
   repeticiones.agregar({ j: id, v: VERSION, s: semilla, e: entradas, puntos: e.puntos, pasos: e.paso, reto, fecha: fechaLocal() });
