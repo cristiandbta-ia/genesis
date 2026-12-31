@@ -14,8 +14,8 @@ async function pedir(quiero) {
   return j;
 }
 const dia = (f) => new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
-const AUN_NO = 'Todavía no se puede guardar tu elección. Muy pronto.';
-const enlace = () => el('a', { href: '/terminos/#comunicaciones', textContent: 'Qué te llegaría y cómo quitarlo' });
+const AUN_NO = 'No se pudo guardar. Inténtalo más tarde.';
+const enlace = () => el('a', { href: '/terminos/#comunicaciones', textContent: 'Cómo funcionan' });
 
 // Recién creada la cuenta. Devuelve la promesa de que ya eligió, para seguir después con lo que estaba haciendo.
 export function ofrecerCorreos(caja) {
@@ -25,8 +25,8 @@ export function ofrecerCorreos(caja) {
     const no = el('button', { type: 'button', className: 'boton secundario', textContent: 'Ahora no' });
     const panel = el('div', { className: 'correos-panel', role: 'group', 'aria-label': 'Comunicaciones oficiales' },
       el('p', {}, el('strong', { textContent: 'Tu cuenta está lista.' })),
-      el('p', { textContent: '¿Quieres recibir en tu correo las novedades y los avisos oficiales de Génesis?' }), el('div', { className: 'acciones' }, si, no), aviso,
-      el('p', { className: 'sub' }, 'Aún no enviamos correos: guardamos tu elección para cuando empecemos. ', enlace(), '.'));
+      el('p', { textContent: '¿Quieres recibir novedades y avisos oficiales en tu correo?' }), el('div', { className: 'acciones' }, si, no), aviso,
+      el('p', { className: 'sub' }, enlace()));
     si.addEventListener('click', async () => {
       si.disabled = true; no.disabled = true; aviso.textContent = 'Guardando…';
       try { const j = await pedir(true); aviso.textContent = j.pendiente ? AUN_NO : 'Listo. Puedes quitarlas en tu Perfil cuando quieras.'; no.textContent = 'Seguir'; no.disabled = false; si.remove(); }

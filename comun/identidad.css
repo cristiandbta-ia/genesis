@@ -291,5 +291,3 @@ body:has(#perfil:not(.oculto)) .ir-salon.solo-perfil{display:grid}
 .terminos .tarjeta{scroll-margin-top:16px;overflow-wrap:anywhere}
 .terminos-ir{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 .terminos-ir a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--linea);border-radius:10px;color:var(--p-2);text-decoration:none}
-.por-decidir{display:block;margin:10px 0;padding:10px 12px;border:1px dashed var(--p-3);border-radius:10px;color:var(--p-3);font-size:15px;line-height:1.45}
-.por-decidir b{color:var(--tinta)}

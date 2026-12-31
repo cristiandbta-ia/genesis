@@ -32,7 +32,7 @@ const caja = d.createElement('div'); d.body.append(caja); const boton = (x) => [
 let eligio = false; let p = ofrecerCorreos(caja).then(() => { eligio = true; }); await espera(); assert.equal(mandados.length, 0, 'nada se activa solo'); boton('Ahora no').click(); await p; assert.ok(eligio && !mandados.length);
 p = ofrecerCorreos(caja); falla = true; boton('Recibir comunicaciones oficiales').click(); await espera(); assert.match(caja.textContent, /No hubo respuesta/); falla = false; boton('Recibir comunicaciones oficiales').click(); await espera(); assert.deepEqual(mandados.pop(), { quiero: true }); assert.match(caja.textContent, /Listo/); boton('Seguir').click(); await p;
 await pintarCorreos(caja); assert.match(caja.textContent, /activadas desde el 30 de diciembre de 2026/); boton('Dejar de recibirlas').click(); await espera(); assert.deepEqual(mandados.pop(), { quiero: false }); assert.match(caja.textContent, /apagadas/);
-estado = { si: false, pendiente: true }; await pintarCorreos(caja); assert.ok(caja.querySelector('button').disabled && /Muy pronto/.test(caja.textContent));
+estado = { si: false, pendiente: true }; await pintarCorreos(caja); assert.ok(caja.querySelector('button').disabled && /No se pudo guardar/.test(caja.textContent));
 w.localStorage.setItem('genesis.sesion', JSON.stringify({ access_token: 't', perfil: { id: 'n', nombre: 'Leo', tipo: 'nino' } })); await pintarCorreos(caja); assert.ok(caja.classList.contains('oculto') && !caja.textContent, 'una cuenta de niño no las ve');
 
 // Términos: enlazados al crear la cuenta, en el Perfil y en la portada; la fecha del texto es la de la versión que se guarda.
