@@ -1,8 +1,8 @@
-// Perfil › Cuenta: canjear un código. El de tester muestra primero su aviso y solo se canjea al aceptarlo; durante la semana se ve cuánto falta y cómo salir.
+// Perfil › Cuenta: canjear un código. El de tester muestra primero su bienvenida, con lo que se guarda, y solo se canjea al aceptar; durante la semana se ve cuánto falta y cómo salir.
 import { cuenta } from './genesis.js';
 import { avisarProgreso } from './avisos.js';
 import { refrescarBarra } from './barra.js';
-import { AVISO } from './testers.js';
+import { AVISO, BIENVENIDA } from './testers.js';
 import { bono } from './testers-equipo.js';
 import { ponerSemana, semana, mandar } from './rastro.js';
 
@@ -14,10 +14,13 @@ async function api(cuerpo) {
 }
 
 export function avisoDeTester(r, aceptar, cerrar) {
-  const c = nodo('div', 'tester-aviso'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Semana de prueba');
-  c.append(nodo('p', 'etiqueta', 'SEMANA DE PRUEBA'), nodo('p', '', AVISO[0]), nodo('p', 'sub', AVISO[1]));
-  if (r.monedas || r.doradas || r.xp) { const b = nodo('p', '', 'Tu bono: '); b.append(bono(r)); c.append(b); }
-  const si = nodo('button', 'boton', 'Acepto y canjeo'); const no = nodo('button', 'boton secundario', 'Ahora no'); si.type = 'button'; no.type = 'button';
+  const da = Boolean(r.monedas || r.doradas || r.xp);
+  const c = nodo('div', 'tester-aviso'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Bienvenida');
+  c.append(nodo('h3', '', BIENVENIDA.titulo), nodo('p', '', BIENVENIDA.texto));
+  if (da) { const b = nodo('p', '', `${BIENVENIDA.monedas} `); b.append(bono(r)); c.append(b); }
+  c.append(nodo('p', '', BIENVENIDA.escucha));
+  const d = nodo('details', 'tester-guardamos'); d.append(nodo('summary', 'sub', AVISO.corto), nodo('p', 'sub', AVISO.detalle)); c.append(d);
+  const si = nodo('button', 'boton', da ? 'Aceptar y recibir mis monedas' : 'Aceptar y empezar'); const no = nodo('button', 'boton secundario', 'Ahora no'); si.type = 'button'; no.type = 'button';
   const f = nodo('div', 'acciones'); f.append(si, no); c.append(f);
   si.addEventListener('click', () => { si.disabled = true; no.disabled = true; aceptar(); }); no.addEventListener('click', cerrar);
   return c;
@@ -25,7 +28,7 @@ export function avisoDeTester(r, aceptar, cerrar) {
 export function semanaDeTester(fin, salir) {
   const dias = Math.max(1, Math.ceil((Date.parse(fin) - Date.now()) / 864e5));
   const c = nodo('div', 'tester-aviso'); const b = nodo('button', 'boton secundario', 'Salir de la prueba'); b.type = 'button';
-  c.append(nodo('p', 'etiqueta', 'SEMANA DE PRUEBA'), nodo('p', '', `${dias === 1 ? 'Te queda 1 día' : `Te quedan ${dias} días`}. Tu actividad en Génesis se registra hasta el ${new Date(fin).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}.`), b);
+  c.append(nodo('p', 'etiqueta', 'TU PRIMERA SEMANA'), nodo('p', '', `${dias === 1 ? 'Te queda 1 día' : `Te quedan ${dias} días`} de prueba. ${BIENVENIDA.escucha}`), nodo('p', 'sub', `Guardamos tu actividad en Génesis hasta el ${new Date(fin).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}.`), b);
   b.addEventListener('click', async () => { b.disabled = true; if (!(await salir())) b.disabled = false; });
   return c;
 }
@@ -35,7 +38,7 @@ const caja = () => $('codigo-prueba'); const vaciar = () => { if (caja()) caja()
 export function pintarSemana() {
   const fin = semana(); if (!caja()) return; vaciar(); if (!fin) return;
   caja().append(semanaDeTester(fin, async () => {
-    try { await mandar(); await api({ accion: 'tester-salir' }); ponerSemana(null); $('codigo-aviso').textContent = 'Saliste de la prueba. Ya no se registra tu actividad y conservas tu bono.'; return true; } catch (err) { $('codigo-aviso').textContent = err.message; return false; }
+    try { await mandar(); await api({ accion: 'tester-salir' }); ponerSemana(null); $('codigo-aviso').textContent = 'Saliste de la prueba. Ya no guardamos tu actividad y conservas tus monedas.'; return true; } catch (err) { $('codigo-aviso').textContent = err.message; return false; }
   }));
 }
 export function prepararCanje() {

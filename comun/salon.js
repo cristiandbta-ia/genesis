@@ -30,13 +30,13 @@ const nombreDe = (id) => (juegoPorId(id) || MULTI.find((m) => m.id === id) || { 
 
 // ---------- Pestañas ----------
 const PESTANAS = ['genesis', 'buzon', 'reportar', 'incubadora', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'];
-const alAbrir = { buzon: () => pintarBuzon($('buzon-cuerpo')), tabla: () => { abrirTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarRepeticiones(); pintarDoradas(); pintarVistas(); }, mercado: () => { const m = /^#mercado-(\w+)$/.exec(location.hash); abrirMercado(chips, ...(m ? [m[1]] : [])); }, perfil: () => abrirServicio(), incubadora: () => abrirIncubadora(chips) };
+const alAbrir = { buzon: () => pintarBuzon($('buzon-cuerpo')), tabla: () => { abrirTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarRepeticiones(); pintarDoradas(); pintarVistas(); }, mercado: () => { const m = /^#mercado-(\w+)(?:-(\d+))?$/.exec(location.hash); abrirMercado(chips, ...(!m ? [] : m[2] ? ['bazar', Number(m[2])] : [m[1]])); }, perfil: () => abrirServicio(), incubadora: () => abrirIncubadora(chips) };
 // #perfil-libros abre el Perfil en ese servicio (los enlaces del mapa de la G).
 function mostrar() {
   const h = location.hash.slice(1); const sub = h.startsWith('perfil-') ? h.slice(7) : null;
   if (sub) servicio = sub === 'equipo' || SERVICIOS.some(([x]) => x === sub) ? sub : 'cuenta';
   const proy = /^incubadora-(\d+)$/.exec(h); if (proy) irAProyecto(proy[1]);
-  const merc = /^mercado-(biblioteca|tienda|bazar|juegos)$/.exec(h);
+  const merc = /^mercado-(biblioteca|tienda|bazar|juegos|pieza-\d+)$/.exec(h);
   const parte = /^salon-(arcade|equipo|duelos|propios|pronto)$/.test(h) ? $(h) : null; // la G lleva directo a esa parte del Salón
   const p = sub ? 'perfil' : proy ? 'incubadora' : merc ? 'mercado' : PESTANAS.includes(h) ? h : 'salon';
   for (const x of PESTANAS) $(x).classList.toggle('oculto', x !== p);

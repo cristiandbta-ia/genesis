@@ -43,6 +43,12 @@ assert.equal((await llamar(biblioteca, ANA, { accion: 'bazar-comprar', venta: 2 
 let r = await llamar(biblioteca, ANA, { accion: 'bazar-vender', objeto: 5, precio: 12.5 }); assert.equal(r.code, 200); assert.deepEqual([T.baz_ventas[2].moneda, T.baz_ventas[2].precio], ['comun', 12.5]);
 r = await llamar(biblioteca, ANA, { accion: 'bazar-comprar', venta: 1 }); assert.equal(r.code, 200); assert.equal(rpc[0][0], 'baz_comprar'); assert.deepEqual(r.body.saldos, { comun: 100 });
 assert.equal((await llamar(biblioteca, BETO, { accion: 'bazar-monedas-quitar', oferta: 7 })).code, 200); assert.equal((await llamar(biblioteca, BETO, { accion: 'bazar-quitar', venta: 2 })).code, 200); assert.equal(T.baz_ventas[1].activa, false);
+// La página de un producto: su venta, si es tuyo y su historial. Sin cuenta también se ve; una cuenta de niño no.
+empieza(); T.baz_operaciones = [{ inventario: 6, vendedor: ANA, comprador: CARO, moneda: 'comun', precio: 5, regalia: 0, venta: null, creado: '2026-12-20T10:00:00Z' }, { inventario: 6, vendedor: CARO, comprador: BETO, moneda: 'comun', precio: 9, regalia: 0.45, venta: 1, creado: '2026-12-21T10:00:00Z' }];
+{ const pieza = async (quien, id) => (await llamar(biblioteca, quien, null, { bazar: 'pieza', id: String(id) })).body;
+  const deAna = await pieza(ANA, 6); assert.deepEqual([deAna.cuenta, deAna.mia, deAna.venta, deAna.pieza.objeto.nombre, deAna.historial.map((h) => h.tipo)], [true, false, { id: 1, precio: 20, moneda: 'comun' }, 'Capa', ['primera', 'reventa']]);
+  assert.equal((await pieza(BETO, 6)).mia, true); assert.equal((await pieza(BETO, 8)).venta, null, 'una venta en otra moneda no se ofrece'); const sin = await pieza(null, 6); assert.deepEqual([sin.cuenta, sin.mia], [false, false]);
+  const n = await pieza(NINO, 6); assert.deepEqual([n.nino, n.pieza], [true, undefined]); }
 assert.equal((await llamar(biblioteca, NINO, { accion: 'bazar-vender', objeto: 5, precio: 1 })).code, 403);
 // Arte y audio: la misma regla.
 const obra = { accion: 'arte-subir', tipo: 'imagen', nombre: 'Dragón', copias: 5, precio: 4, bytes: 1000, mime: 'image/jpeg' };
