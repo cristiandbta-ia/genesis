@@ -1,4 +1,4 @@
-// Mercado (Biblioteca, Tienda, Bazar, Juegos), tus libros en Perfil y el espacio de Creadores.
+// Mercado (Tienda, Bazar, Juegos, Biblioteca), tus libros en Perfil y el espacio de Creadores.
 import { pintarVenderArte, panelArteRevision } from './arte-venta.js';
 import { pintarBazar, pintarPieza, volverAlBazar } from './bazar.js';
 import { cuenta } from './genesis.js';
@@ -34,8 +34,8 @@ const portada = (titulo) => {
 };
 
 // ---------- Mercado ----------
-const PARTES = [['biblioteca', 'Biblioteca'], ['tienda', 'Tienda'], ['bazar', 'Bazar'], ['juegos', 'Juegos']];
-let parte = 'biblioteca';
+const PARTES = [['tienda', 'Tienda'], ['bazar', 'Bazar'], ['juegos', 'Juegos'], ['biblioteca', 'Biblioteca']];
+let parte = 'tienda';
 export { pintarBazar };
 // Con una pieza se abre la página de ese producto del Bazar (#mercado-pieza-55) en lugar de las partes del Mercado.
 export function abrirMercado(chips, p = parte, pieza = null) {
@@ -257,7 +257,7 @@ function filaUsuario(u, esFundador, recargar) {
   const ultima = u.ultima ? new Date(`${u.ultima}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) : 'nunca';
   detalle.append(
     el('p', { className: 'sub', textContent: `${n(u.xp)} XP · ${n(u.partidas)} partidas · ${u.insignias} logros · jugó por última vez: ${ultima}${u.tipo === 'nino' ? ' · cuenta de niño' : ''}${u.admin ? ' · administra' : ''}` }),
-    el('p', { className: 'sub', textContent: `${n(u.monedas)} de plata · ${u.doradasExtra} doradas guardadas · ${u.premiosSemana} premios semanales · ${u.premiosTemporada} de temporada · ${u.canjes.length} códigos canjeados${u.qa ? ` · ${u.qa} errores confirmados` : ''}` }));
+    el('p', { className: 'sub', textContent: `${n(u.monedas)} de plata · ${u.doradasExtra} doradas guardadas · ${u.premiosSemana} premios del arcade · ${u.premiosTemporada} de temporada · ${u.canjes.length} códigos canjeados${u.qa ? ` · ${u.qa} errores confirmados` : ''}` }));
   if (u.alertas.length) detalle.append(el('p', { className: 'alerta-cuenta', textContent: `Revisar: ${u.alertas.join(' · ')}` }));
   if (esFundador) {
     const titulo = el('select', { 'aria-label': `Título de ${u.nombre}` });

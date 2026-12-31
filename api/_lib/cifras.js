@@ -31,13 +31,23 @@ async function desdeProgreso() {
   }
   return { jug, hype };
 }
-// { juegos: { salto: { jugadores, hype } }, invitadosDesde }: «invitadosDesde» es la fecha desde la que también se cuenta a quien juega sin cuenta.
+// Cuántas personas juegan cada juego ahora: su última señal tiene menos de 3 minutos (la página avisa cada 2). Cada una cuenta solo en el más reciente.
+// Una sola señal no basta: quien se suma por partidas de antes también la manda, sin estar jugando.
+const AHORA = 3 * 60e3;
+async function jugandoAhora() {
+  const filas = await sb(`jugadores_juego?select=juego,persona,primera,ultima&ultima=gt.${new Date(Date.now() - AHORA).toISOString()}&order=ultima.desc&limit=1000`);
+  const vistas = new Set(); const t = {};
+  for (const f of filas) if (esJuego(f.juego) && !vistas.has(f.persona) && Date.parse(f.ultima) - Date.parse(f.primera) > 5000) { vistas.add(f.persona); t[f.juego] = (t[f.juego] || 0) + 1; }
+  return t;
+}
+// { juegos: { salto: { jugadores, hype, ahora } }, invitadosDesde }: «invitadosDesde» es la fecha desde la que también se cuenta a quien juega sin cuenta.
 export async function cifrasDeJuegos() {
+  const ahora = await jugandoAhora().catch(() => ({}));
   let jug = {}; let hype = {}; let invitadosDesde = null;
   try {
     const [filas, [primera]] = await Promise.all([sb('rpc/cifras_juegos', { method: 'POST', body: '{}' }), sb('jugadores_juego?select=primera&usuario_id=is.null&order=primera.asc&limit=1')]);
     for (const f of filas) if (esJuego(f.juego)) { jug[f.juego] = Number(f.jugadores); hype[f.juego] = Number(f.hype); }
     invitadosDesde = primera ? primera.primera : null;
   } catch (e) { if (!falta(e)) throw e; ({ jug, hype } = await desdeProgreso()); }
-  return { juegos: Object.fromEntries([...IDS].map((id) => [id, { jugadores: jug[id] || 0, hype: hype[id] || 0 }])), invitadosDesde };
+  return { juegos: Object.fromEntries([...IDS].map((id) => [id, { jugadores: jug[id] || 0, hype: hype[id] || 0, ahora: ahora[id] || 0 }])), invitadosDesde };
 }
