@@ -31,7 +31,7 @@ assert.deepEqual([...casa.querySelectorAll('h2,.gamer-ahora .etiqueta')].map((x)
 assert.deepEqual([...casa.querySelectorAll('.gamer-stats>*')].map((x) => x.textContent), ['29Nivel', '73Logros', '12Racha', '11Fama', '0Fans', '0Siguiendo']);
 assert.equal(casa.querySelectorAll('.gamer-repisa .gamer-hueco').length, 6); assert.equal(casa.querySelectorAll('.gamer-cole li').length, 5);
 assert.ok(!/\d/.test(casa.querySelector('.gamer-colecciones').textContent), 'las colecciones no traen cifras inventadas');
-assert.match(casa.querySelector('.gamer-equipo').textContent, /Sin arma.*Mis armas.*Sin mascota/s);
+assert.match(casa.querySelector('.gamer-equipo').textContent, /Sin arma.*Mis armas.*Alebrije.*Prestado por ahora/s);
 const boton = (t) => [...casa.querySelectorAll('button')].find((b) => b.textContent.trim() === t);
 for (const t of ['Cambiar avatar', 'Mis armas', 'Editar repisa']) assert.ok(boton(t), `falta «${t}»`);
 
