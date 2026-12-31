@@ -1,0 +1,118 @@
+/* Zona de guild: el 3D ocupa la pantalla y lo demás va encima. Colores y botones, los de identidad.css. */
+.club-pagina{max-width:none;height:100dvh;min-height:0;padding:0;overflow:hidden;overscroll-behavior:none}
+.club{position:relative;display:block;flex:1;min-height:0;height:100dvh;padding:0;overflow:hidden;background:#2C1556;user-select:none;-webkit-user-select:none;--s-ar:max(10px,env(safe-area-inset-top));--s-ab:max(14px,env(safe-area-inset-bottom));--s-iz:max(12px,env(safe-area-inset-left));--s-de:max(12px,env(safe-area-inset-right))}
+.club-lienzo{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+.club-lienzo:active{cursor:grabbing}
+.club-rotulos{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.club-rotulos>*{position:absolute;left:0;top:0;pointer-events:auto;will-change:transform}
+.club-lugar{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 12px;border:2px solid #170A2C;border-radius:9px;background:#F1E4D2;color:#2A1036;font:700 13px/1.2 var(--texto);white-space:nowrap;cursor:pointer;box-shadow:0 3px 0 #170A2C}
+.club-lugar:hover,.club-lugar:focus-visible{background:#fff}
+.club-lugar.chico{min-height:26px;padding:2px 9px;font-size:12px}
+.club-lugar.casa{background:var(--hondo);color:var(--tinta);border-color:var(--linea);box-shadow:none}
+.club-lugar.casa:hover,.club-lugar.casa:focus-visible{border-color:var(--p-2)}
+.club-lugar.libre{color:var(--suave);border-style:dashed}
+.club-emblema{display:inline-flex;flex:none}
+.club-emblema svg,.club-vista svg{display:block}
+.club-estrellas{color:var(--p-3);font-size:12px;letter-spacing:1px;white-space:nowrap}
+.club-estrellas i{font-style:normal;opacity:.28}
+.club-persona{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:0;background:none;font:600 12px/1 var(--texto);color:#fff;cursor:pointer}
+.club-persona:disabled{cursor:default;pointer-events:none}
+.club-nombre{padding:4px 8px;border-radius:7px;background:rgba(23,10,44,.74)}
+.club-persona:disabled .club-nombre{color:var(--p-2)}
+.club-globo{padding:7px 11px;border:2px solid #170A2C;border-radius:12px 12px 12px 3px;background:#FFF6E8;color:#2A1036;font-size:14px;font-weight:700;white-space:nowrap}
+
+.club-telon{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#241645;color:var(--tinta);font:600 16px var(--texto);opacity:0;visibility:hidden;transition:opacity .26s,visibility 0s .26s}
+.club-telon.ve,.club-telon:first-child{opacity:1;visibility:visible;transition:opacity .2s}
+.club-gira{width:34px;height:34px;border-radius:50%;border:4px solid var(--linea);border-top-color:var(--p-2);animation:club-gira 1s linear infinite}
+@keyframes club-gira{to{transform:rotate(1turn)}}
+
+.club-arriba{position:absolute;z-index:3;left:var(--s-iz);top:var(--s-ar);display:flex;gap:8px;max-width:calc(100% - var(--s-iz) - var(--s-de));pointer-events:none}
+.club-arriba>*{pointer-events:auto}
+.club-atras,.club-donde{display:flex;align-items:center;min-height:44px;border:1px solid var(--linea);border-radius:10px;background:var(--hondo);color:var(--tinta)}
+.club-atras{justify-content:center;width:44px;font:600 28px/1 var(--texto);padding-bottom:4px;text-decoration:none}
+.club-donde{gap:8px;padding:0 14px 0 10px;min-width:0}
+.club-donde strong{font:400 21px/1 var(--titular);letter-spacing:.03em;color:var(--p-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.club-abajo{position:absolute;z-index:3;right:var(--s-de);bottom:var(--s-ab);display:flex;flex-direction:column;align-items:flex-end;gap:10px;max-width:calc(100% - 170px)}
+.club-par{display:flex;gap:8px}
+.club-redondo{min-height:44px;padding:0 14px;border:1px solid var(--linea);border-radius:10px;background:var(--hondo);color:var(--tinta);font:600 14px var(--texto);cursor:pointer}
+.club-redondo:hover,.club-redondo:focus-visible{border-color:var(--p-2)}
+.club-accion{min-height:50px;text-align:center;line-height:1.2}
+.club-accion[hidden]{display:none}
+.club-palanca{position:absolute;z-index:3;left:calc(var(--s-iz) + 8px);bottom:calc(var(--s-ab) + 8px);width:116px;height:116px;border-radius:50%;border:2px solid rgba(243,234,255,.4);background:rgba(23,10,44,.3);touch-action:none}
+.club-palanca i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(243,234,255,.75)}
+.club-pista{position:absolute;z-index:2;left:50%;top:calc(var(--s-ar) + 56px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:9px 14px;border-radius:10px;background:rgba(23,10,44,.8);font-size:14px;text-align:center;pointer-events:none}
+.club-sello{position:absolute;z-index:2;left:50%;bottom:calc(var(--s-ab) - 10px);transform:translateX(-50%);font-size:11px;color:var(--suave);pointer-events:none;white-space:nowrap;text-shadow:0 1px 2px #170A2C}
+.club-avisos{position:absolute;z-index:5;left:50%;top:calc(var(--s-ar) + 54px);transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;width:min(400px,calc(100% - 24px));pointer-events:none}
+.club-aviso{pointer-events:auto;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;min-height:48px;border:1px solid var(--p-2);border-radius:10px;background:var(--hondo);font-size:14px;line-height:1.35}
+.club-aviso>span{flex:1}
+.club .boton.chico{margin:0;display:inline-flex;min-height:40px;padding:0 14px;font-size:14px}
+
+.club-panel{position:absolute;z-index:4;left:0;right:0;bottom:0;display:flex;flex-direction:column;max-height:min(76%,640px);border:2px solid var(--linea);border-bottom:0;border-radius:18px 18px 0 0;background:var(--caja);user-select:text;-webkit-user-select:text;animation:club-sube .22s ease-out}
+.club-panel[hidden]{display:none}
+@keyframes club-sube{from{transform:translateY(30px);opacity:0}}
+.club-cabeza{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 12px 10px 18px}
+.club-cabeza h2{margin:0;font:400 28px/1.05 var(--titular);color:var(--p-2);outline:none;overflow-wrap:anywhere}
+.club-sobre{display:block;margin-bottom:3px;font-size:13px;font-weight:600;color:var(--suave)}
+.club-x{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;margin:-6px 0;border:0;border-radius:10px;background:none;color:var(--tinta);font:400 26px/1 var(--texto);cursor:pointer}
+.club-x:hover,.club-x:focus-visible{background:var(--hondo)}
+.club-cuerpo{display:flex;flex-direction:column;gap:14px;padding:2px 18px 20px;overflow-y:auto;overscroll-behavior:contain}
+.club-cuerpo>*{flex:none}
+.club-cuerpo-int{display:flex;flex-direction:column;gap:12px}
+.club-cuerpo h3{margin:6px 0 -4px;font-size:16px;font-weight:700}
+.club-pie{display:flex;gap:10px;padding:12px 18px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--linea)}
+.club-pie>*{flex:1;text-align:center}
+.club-tabs{grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:1fr}
+.club-tabs .chip.activo{background:var(--p-2);color:#0E2A20}
+.club-lista{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.club-fila{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:7px 10px;border:1px solid transparent;border-radius:12px;background:var(--hondo);color:var(--tinta);font:400 15px/1.3 var(--texto);text-align:left}
+button.club-fila{cursor:pointer} button.club-fila:hover,button.club-fila:focus-visible{border-color:var(--p-2)}
+.club-dato{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.club-dato strong{overflow-wrap:anywhere}
+.club-lado{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+.club-lado .sub{font-size:13px;white-space:nowrap}
+.club .en-linea{color:var(--p-2)}
+.club-marca{padding:3px 8px;border-radius:7px;background:color-mix(in srgb,var(--p-3) 18%,transparent);color:var(--p-3);font-size:12px;font-weight:700;white-space:nowrap}
+.club-cara{flex:none;display:block;overflow:hidden;border-radius:10px;background:color-mix(in srgb,var(--panel) 70%,var(--fondo))}
+.club-cara svg{display:block;width:100%;height:100%}
+.club-reng{display:flex;align-items:center;gap:14px}
+.club-tarjeta{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;background:var(--hondo)}
+.club-tarjeta>.club-reng:first-child{justify-content:space-between}
+.club-botones{display:flex;gap:10px} .club-botones>*{flex:1;text-align:center}
+.club-error{min-height:0;font-size:14px;color:#FFB4A0} .club-error:empty{display:none}
+.club-renombre{display:flex;flex-direction:column;gap:8px}
+.club-renombre>.club-reng{justify-content:space-between}
+.club-parte{display:grid;grid-template-columns:124px 1fr 46px;align-items:center;gap:10px;font-size:14px}
+.club-parte .sub{font-size:13px;text-align:right}
+.club-barra{height:9px;border-radius:5px;background:var(--hondo);overflow:hidden} .club-barra i{display:block;height:100%;border-radius:5px;background:var(--p-2)}
+.club-orden{counter-reset:n} .club-orden li{counter-increment:n;display:flex;align-items:center;gap:8px} .club-orden li::before{content:counter(n);flex:none;width:18px;font:400 22px/1 var(--titular);color:var(--p-3);text-align:center}
+.club-niveles{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;font-size:14px}
+.club-niveles li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--linea) 55%,transparent)} .club-niveles li:last-child{border:0}
+.club-niveles li>span:nth-child(2){flex:1;min-width:150px}
+.club-invita{flex-direction:row} .club-invita input{flex:1;min-width:0}
+.club-vista{display:grid;place-items:center;padding:6px 0}
+.club-piezas>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.club-pieza{display:grid;place-items:center;height:44px;padding:0;border:2px solid transparent;border-radius:9px;background:var(--c,var(--hondo));color:var(--tinta);cursor:pointer}
+.club-pieza[aria-pressed=true]{border-color:var(--p-2)} .club-pieza[style][aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px #170A2C inset}
+.club-lugares{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.club-lugar-mesa{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;text-align:center;overflow-wrap:anywhere}
+.club-lugar-mesa.vacio{color:var(--suave)} .club-lugar-mesa i{width:46px;height:46px;border:2px dashed var(--linea);border-radius:10px} .club-cuerpo>.club-lugares .club-lugar-mesa i{width:56px;height:56px}
+.club-juegos{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px}
+.club-juego{display:flex;flex-direction:column;gap:3px;padding:0 0 10px;border:2px solid transparent;border-radius:12px;overflow:hidden;background:var(--hondo);color:var(--tinta);font:400 14px var(--texto);text-align:left;cursor:pointer}
+.club-juego:hover,.club-juego:focus-visible{border-color:var(--p-2)} .club-juego>*{padding:0 10px} .club-juego img{width:100%;aspect-ratio:16/10;object-fit:cover;padding:0;margin-bottom:6px}
+.club-mini{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+.club-gestos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .club-gestos .boton{padding:6px;font-size:14px;line-height:1.2}
+
+.club-puerta,.club-espera{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.club-puerta{display:flex;flex-direction:column;gap:14px;width:min(380px,calc(100% - 32px));padding:26px 22px;border:2px solid var(--linea);border-radius:18px;background:var(--caja);text-align:center}
+.club-puerta h1{margin:0;font:400 34px/1 var(--titular);color:var(--p-2)}
+.club:has(.club-puerta){background:#2C1556 url(/comun/club/hall.webp) center/cover}
+.club-planos{position:absolute;inset:calc(var(--s-ar) + 56px) 12px 76px;overflow-y:auto}
+.club.con-panel .club-abajo,.club.con-panel .club-palanca,.club.con-panel .club-pista{visibility:hidden}
+@media (min-width:901px){
+  .club-panel{left:auto;right:18px;top:18px;bottom:18px;width:420px;max-height:none;border:2px solid var(--linea);border-radius:18px;animation-name:club-lado}
+  .club-pie{border-radius:0 0 18px 18px} .club-cuerpo{flex:1}
+  .club-abajo{max-width:none}
+}
+@keyframes club-lado{from{transform:translateX(26px);opacity:0}}
+@media (max-height:480px) and (max-width:900px){.club-panel{left:auto;right:0;width:min(420px,60%);max-height:100%;height:100%;border-radius:18px 0 0 18px}.club-palanca{width:100px;height:100px}}
+@media (prefers-reduced-motion:reduce){.club-panel,.club-gira{animation:none}.club-telon{transition:none}}
