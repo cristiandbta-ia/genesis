@@ -5,6 +5,7 @@
 //   GET  ?arte=1                    → obras a la venta (con imagen o muestra)
 //   GET  ?arte=mias                 → tus obras y cuántas vendiste
 //   GET  ?arte=muestra&id=          → los primeros 30 segundos del audio (sin el archivo completo)
+//   GET  ?arte=mini&id=             → miniatura cuadrada de una imagen, para la repisa de quien la compró
 //   GET  ?arte=archivo&id=          → el archivo completo, solo si tienes una copia o eres su autor
 //   POST { accion: 'arte-subir', tipo, nombre, descripcion, copias, precio, bytes, duracion } → enlace para subir (se vende solo en plata)
 //   POST { accion: 'arte-listo', id } → el archivo subió: se revisa que sea JPG o MP3 y pasa a revisión del equipo
@@ -13,6 +14,7 @@
 //   POST { accion: 'arte-revisar', id, decision, nota } → solo el equipo
 import { sb, enlaceSubida, enlaceLectura } from './supabase.js';
 import { permisosDe } from './permisos.js';
+import { miniatura } from './miniatura.js';
 import { MONEDAS_BAZAR, SOLO_PLATA } from './bazar.js';
 import { cambiarProgresoDe, ahoraMexico } from './progreso.js';
 import { nivelDe, registrarObraEnVenta, registrarVentaArte, registrarCompraBazar } from '../../comun/progreso.js';
@@ -49,6 +51,22 @@ async function primerosBytes(ruta, hasta) {
 const esJpg = (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 const esMp3 = (b) => b.length > 3 && ((b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0));
 
+// Las obras que compraste, para tu repisa: id «inv-<pieza>», como las calabazas. Al venderla deja de ser tuya y sale sola.
+// Las cuentas de niño no compran obras, así que tampoco las muestran.
+export async function obrasDe(uid) {
+  try {
+    const filas = await sb(`inventario?select=id,objeto,ejemplar&dueno=eq.${uid}&objeto=like.arte-*&order=obtenido.desc&limit=100`);
+    if (!filas.length) return [];
+    const [yo] = await sb(`perfiles?select=tipo&id=eq.${uid}`); if (!yo || yo.tipo === 'nino') return [];
+    const obras = await sb(`arte_obras?select=id,objeto,nombre,tipo,copias,autor&objeto=in.(${[...new Set(filas.map((x) => x.objeto))].join(',')})`);
+    const n = await nombres([...new Set(obras.map((o) => o.autor))]);
+    return filas.flatMap((x) => {
+      const o = obras.find((y) => y.objeto === x.objeto); if (!o) return [];
+      return [{ id: `inv-${x.id}`, nombre: o.nombre, icono: '', dibujo: o.tipo === 'audio' ? { tipo: 'audio' } : { tipo: 'arte', obra: o.id }, descripcion: `${o.nombre}, de ${n[o.autor] || 'Jugador'}${x.ejemplar ? ` · ${x.ejemplar} de ${o.copias}` : ''}` }];
+    });
+  } catch (_) { return []; }
+}
+
 export async function arte(req, res, u) {
   const q = req.query || {};
   try {
@@ -65,6 +83,14 @@ export async function arte(req, res, u) {
       res.setHeader('Content-Type', 'audio/mpeg'); res.setHeader('Cache-Control', 'private, max-age=300');
       res.setHeader('Content-Disposition', 'inline'); res.setHeader('X-Content-Type-Options', 'nosniff');
       return res.status(200).send(datos);
+    }
+    if (req.method === 'GET' && q.arte === 'mini') {
+      const id = Number(q.id); const [o] = Number.isInteger(id) ? await sb(`arte_obras?select=tipo,archivo,estado&id=eq.${id}`) : [];
+      if (!o || o.tipo !== 'imagen' || !o.archivo || !['aprobada', 'retirada'].includes(o.estado)) return err(res, 404, 'Imagen desconocida.');
+      const r = await fetch(await enlaceLectura('obras', o.archivo, 120)); const mini = r.ok ? miniatura(Buffer.from(await r.arrayBuffer())) : null;
+      if (!mini) return err(res, 404, 'Imagen desconocida.');
+      res.setHeader('Content-Type', 'image/png'); res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400'); res.setHeader('X-Content-Type-Options', 'nosniff');
+      return res.status(200).send(mini);
     }
     if (req.method === 'GET' && q.arte === 'archivo') {
       if (!u) return err(res, 401, 'Entra a tu cuenta.');

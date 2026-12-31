@@ -132,7 +132,7 @@ export async function abrirEditorVitrina(tipo, alGuardar = () => {}) {
     }
     cuerpo.append(el('p', { className: 'etiqueta', textContent: repisa ? 'TUS OBJETOS DECORATIVOS' : 'TUS ARMAS' }));
     if (!mios.length) {
-      cuerpo.append(el('p', { className: 'sub', textContent: repisa ? 'Aún no tienes objetos. Se ganan en los juegos, como Querencia y Persever Z.' : sigue ? `Aún no tienes armas. ${sigue.nombre}: ${sigue.como} Llevas ${sigue.llevas}.` : 'Aún no tienes armas.' }));
+      cuerpo.append(el('p', { className: 'sub', textContent: repisa ? 'Aún no tienes objetos. Gánalos en los juegos o cómpralos en el Bazar.' : sigue ? `Aún no tienes armas. ${sigue.nombre}: ${sigue.como} Llevas ${sigue.llevas}.` : 'Aún no tienes armas.' }));
       return;
     }
     cuerpo.append(el('div', { className: 'vitrina-objetos' }, ...mios.map((o) => {
