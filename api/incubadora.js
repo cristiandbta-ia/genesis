@@ -192,10 +192,10 @@ export default async function handler(req, res) {
       // Tus apoyos: cuánto ganaste por cada juego y qué participaciones tienes.
       let apoyos = null;
       if (u) {
-        const [g, p] = await Promise.all([sb(`inc_ganancias?select=proyecto,monto&usuario_id=eq.${u.id}`), sb(`inc_participaciones?select=proyecto,origen,pct&usuario_id=eq.${u.id}&pct=gt.0`)]);
-        const pids = [...new Set([...g.map((x) => x.proyecto), ...p.map((x) => x.proyecto)])];
+        const [g, p, h] = await Promise.all([sb(`inc_ganancias?select=proyecto,monto&usuario_id=eq.${u.id}`), sb(`inc_participaciones?select=proyecto,origen,pct&usuario_id=eq.${u.id}&pct=gt.0`), sb(`inc_hype?select=proyecto&usuario_id=eq.${u.id}`)]);
+        const pids = [...new Set([...g.map((x) => x.proyecto), ...p.map((x) => x.proyecto), ...h.map((x) => x.proyecto)])];
         const titulos = pids.length ? Object.fromEntries((await sb(`inc_proyectos?select=id,titulo,etapa&id=in.(${pids.join(',')})`)).map((x) => [x.id, x])) : {};
-        apoyos = pids.map((id) => ({ id, titulo: (titulos[id] || {}).titulo, etapa: (titulos[id] || {}).etapa, ganado: r4((g.find((x) => x.proyecto === id) || {}).monto || 0), pct: sumaPct(p.filter((x) => x.proyecto === id)) }));
+        apoyos = pids.map((id) => ({ id, titulo: (titulos[id] || {}).titulo, etapa: (titulos[id] || {}).etapa, ganado: r4((g.find((x) => x.proyecto === id) || {}).monto || 0), pct: sumaPct(p.filter((x) => x.proyecto === id)), hype: h.some((x) => x.proyecto === id), soloHype: !p.some((x) => x.proyecto === id && x.origen !== 'hype') }));
       }
       return res.status(200).json({ activo: true, proyectos, apoyos, generos: GENEROS, cuenta: Boolean(u) });
     }

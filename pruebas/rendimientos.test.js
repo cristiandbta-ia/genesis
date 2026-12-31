@@ -19,8 +19,9 @@ const T = {
     { id: 6, objeto: 'calabaza', inventario: 43, venta: 8, vendedor: ANA, comprador: CARO, moneda: 'comun', precio: 7, comision: 0.14, regalia: 0, creado: despues },
     { id: 5, objeto: 'calabaza', inventario: 42, venta: 7, vendedor: ANA, comprador: BETO, moneda: 'otra', precio: 999, comision: 0, regalia: 0, creado: despues }],
   inc_equipo: [{ proyecto: 7, usuario_id: ANA }, { proyecto: 8, usuario_id: ANA }, { proyecto: 7, usuario_id: BETO }], 
-  inc_proyectos: [{ id: 7, titulo: 'Nave de Ana', etapa: 'lanzamiento', creador_id: ANA, portada: null, generado: 12 }, { id: 8, titulo: 'Solo idea', etapa: 'idea', creador_id: ANA, generado: 0 }],
-  inc_accesos: [{ proyecto: 7, usuario_id: CARO, tipo: 'juego' }], inc_hype: [{ proyecto: 7, usuario_id: CARO }, { proyecto: 7, usuario_id: BETO }], inc_wishlist: [{ proyecto: 7, usuario_id: CARO }], inc_ganancias: [{ proyecto: 7, usuario_id: ANA, monto: 10.8 }, { proyecto: 7, usuario_id: BETO, monto: 1 }],
+  inc_proyectos: [{ id: 7, titulo: 'Nave de Ana', resumen: 'Una nave', etapa: 'lanzamiento', creador_id: ANA, portada: null, generado: 12 }, { id: 8, titulo: 'Solo idea', resumen: 'Una idea', etapa: 'idea', creador_id: ANA, generado: 0 }],
+  inc_accesos: [{ proyecto: 7, usuario_id: CARO, tipo: 'juego' }], inc_hype: [{ proyecto: 7, usuario_id: CARO }, { proyecto: 7, usuario_id: BETO }], inc_wishlist: [{ proyecto: 7, usuario_id: CARO }], inc_ganancias: [{ proyecto: 7, usuario_id: ANA, monto: 10.8 }, { proyecto: 7, usuario_id: BETO, monto: 1 }, { proyecto: 7, usuario_id: CARO, monto: 0.02 }],
+  inc_likes: [], inc_participaciones: [{ proyecto: 7, usuario_id: CARO, origen: 'hype', pct: 5 }, { proyecto: 7, usuario_id: BETO, origen: 'hype', pct: 5 }, { proyecto: 7, usuario_id: BETO, origen: 'compra', pct: 2 }, { proyecto: 7, usuario_id: ANA, origen: 'creador', pct: 73 }],
   codigos: [], cartas: [],
 };
 const cumple = (y, v) => { const [, op, x] = /^(\w+)\.(.*)$/.exec(v); return { eq: () => String(y) === x, neq: () => String(y) !== x, not: () => y !== null && y !== undefined, is: () => String(y ?? null) === x, gt: () => Number(y) > Number(x), lte: () => y <= x, in: () => x.slice(1, -1).split(',').includes(String(y)) }[op](); };
@@ -38,18 +39,25 @@ const base = async (url, op = {}) => {
 };
 globalThis.fetch = base;
 const { default: creadores } = await import('../api/creadores.js'); const { parteDelAutor } = await import('../api/_lib/rendimientos.js');
-const llamar = async (quien, query = { rendimientos: '1' }) => { const r = { status(c) { this.code = c; return this; }, json(b) { this.body = JSON.parse(JSON.stringify(b)); return this; }, setHeader() {} }; await creadores({ method: 'GET', headers: quien ? { authorization: `Bearer tok-${quien}` } : {}, query }, r); return r.body; };
+const { default: incubadora } = await import('../api/incubadora.js'); const { POR_JUGAR, repartoPorJugar } = await import('../comun/por-jugar.js');
+const llamar = async (quien, query = { rendimientos: '1' }, puerta = creadores) => { const r = { status(c) { this.code = c; return this; }, json(b) { this.body = JSON.parse(JSON.stringify(b)); return this; }, setHeader() {} }; await puerta({ method: 'GET', headers: quien ? { authorization: `Bearer tok-${quien}` } : {}, query }, r); return r.body; };
 
 // La comisión que de verdad se cobró: 20 % antes del cambio, 5 % después.
 assert.deepEqual([parteDelAutor(2, antes), parteDelAutor(2, despues)], [1.6, 1.9]);
 const a = await llamar(ANA);
 assert.deepEqual(a.libros, [{ id: 1, titulo: 'Libro de Ana', retirado: false, precio: 3, lectores: 3, terminaron: 1, promedio: 5, calificaciones: 1, vendido: 6, comision: 0.9, ganado: 5.1 }], 'tres ventas, un solo renglón');
-assert.deepEqual(a.juegos, [{ id: 7, titulo: 'Nave de Ana', etapa: 'lanzamiento', imagen: null, accesos: 1, hype: 2, wishlist: 1, generado: 12, reparto: 1.2, ganado: 10.8 }], 'una idea todavía no es un juego publicado');
+assert.deepEqual(a.juegos, [{ id: 7, titulo: 'Nave de Ana', etapa: 'lanzamiento', imagen: null, accesos: 1, hype: 2, wishlist: 1, generado: 12, reparto: 1.2, ganado: 10.8, porJugar: { partidas: 0, jugadores: 0, cobrado: 0, creador: 0, hype: 0, genesis: 0 } }], 'una idea todavía no es un juego publicado');
 const venta = (l, nombre) => l.filter((v) => v.nombre === nombre);
 assert.deepEqual(venta(a.ventas, 'Calabaza'), [{ tipo: 'objetos', nombre: 'Calabaza', vendidos: 2, vendido: 12, comision: 0.24, alAutor: 0, regalias: 0.5, neto: 12.26 }], 'dos ventas del mismo objeto, un solo renglón');
 assert.deepEqual(venta(a.ventas, 'Dragón'), [{ tipo: 'arte', nombre: 'Dragón', vendidos: 1, vendido: 100, comision: 2, alAutor: 0, regalias: 10, neto: 108 }]); assert.equal(a.ventas.length, 2, 'ni libros ni juegos');
 for (const t of Object.values(a.totales)) assert.ok(Math.abs(t.vendido - t.comision - t.alAutor + t.regalias - t.neto) < 1e-6, 'las cuentas cuadran');
 assert.equal(a.totales.todas.vendidos, 3); assert.ok(!('casa' in a), 'los juegos de Génesis no salen, ni a un fundador');
+assert.deepEqual(repartoPorJugar(200), { cobrado: 200, creador: 160, hype: 30, genesis: 10 }); assert.equal(POR_JUGAR.visible, false, 'aún no se cobra');
+for (const n of [0, 1, 3, 7, 99999]) { const x = repartoPorJugar(n); assert.ok(Math.abs(x.creador + x.hype + x.genesis - n) < 1e-6); }
+// Apoyos: a quién dio Hype le sale su juego, y se separa quien además tiene otras participaciones.
+const apoyos = async (q) => (await llamar(q, {}, incubadora)).apoyos;
+assert.deepEqual(await apoyos(CARO), [{ id: 7, titulo: 'Nave de Ana', etapa: 'lanzamiento', ganado: 0.02, pct: 5, hype: true, soloHype: true }]);
+assert.deepEqual((await apoyos(BETO)).map((x) => [x.hype, x.soloHype]), [[true, false]]); assert.deepEqual((await apoyos(ANA)).map((x) => [x.id, x.hype]), [[7, false]]);
 // Cada quien lo suyo, y nunca quién compró.
 const b = await llamar(BETO); assert.deepEqual(b.libros.map((l) => l.titulo), ['Libro de Beto']);
 assert.deepEqual(b.totales.arte, { vendidos: 1, vendido: 200, comision: 4, alAutor: 10, regalias: 0, neto: 186 }); assert.equal(b.juegos[0].ganado, 1);
@@ -81,6 +89,11 @@ assert.ok(!/bitquest|otra|999/i.test(texto(p))); assert.ok(!/undefined|NaN|null/
 quien = CARO; p = await abrir(); assert.ok(!p.querySelector('#creador-ventas') && !p.querySelector('.rinde-fila'), 'sin nada publicado, solo el alta'); assert.match(texto(p), /SÉ CREADOR/);
 quien = BETO; p = await abrir(); assert.ok(p.querySelector('#creador-ventas'), 'quien vendió algo ve sus ventas aunque no sea creador');
 quien = ANA; rota = true; p = await abrir(); const otra = [...p.querySelectorAll('button')].find((x) => x.textContent === 'Intentar otra vez'); rota = false; otra.click(); await new Promise((r) => setTimeout(r, 60)); assert.ok(p.querySelector('#creador-ventas'));
+// Apoyos y, cuando se prenda, lo que deja cada partida
+const { partesDeApoyos, partesDeRendimiento } = await import('../comun/rendimientos.js'); const ver = (partes) => { const d = D.createElement('div'); d.append(...partes); return texto(d); };
+assert.match(ver(partesDeApoyos([...await apoyos(CARO), ...await apoyos(ANA)])), /Juegos con tu Hype.*Nave de Ana.*ganado por tu Hype.*0\.02 de plata.*Otras participaciones.*Nave de Ana/);
+assert.ok(!/Por jugar/.test(ver(partesDeRendimiento(a)))); POR_JUGAR.visible = true; a.juegos[0].porJugar = { partidas: 200, jugadores: 40, ...repartoPorJugar(200) };
+assert.match(ver(partesDeRendimiento(a)), /Por jugar.*creador \(80 %\)160 de plata.*Hype \(15 %\)30 de plata.*Génesis \(5 %\)10 de plata/); POR_JUGAR.visible = false;
 console.log('rendimientos (pantalla): ok');
 
 // ---------- Catálogo de juegos: la Comunidad no invita a publicar; el formulario está en Creadores

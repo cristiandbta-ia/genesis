@@ -32,3 +32,4 @@
 .venta-cuenta>span{display:inline-flex;align-items:center;gap:5px}
 .venta-cuenta b{color:var(--tinta)}
 .venta-neto b{color:var(--p-2)}
+.rinde-jugar{margin-top:8px;padding-top:8px;border-top:1px dashed var(--linea)}

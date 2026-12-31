@@ -9,6 +9,7 @@ import { sb, enlaceLectura } from './supabase.js';
 import { r4 } from './monedas.js';
 import { calificacionesSiHay } from './estrellas.js';
 import { LIBROS } from '../../comun/progreso.js';
+import { repartoPorJugar } from '../../comun/por-jugar.js';
 
 const PUBLICADOS = ['demo', 'qa', 'lanzamiento'];
 // La compra de un libro guarda su precio, no la parte del autor. Hasta esta hora la comisión fue de 20 %; después, la de LIBROS.
@@ -23,6 +24,8 @@ async function todo(ruta, orden) {
 }
 // Listas largas de números o códigos, en tandas para que la dirección no crezca de más.
 async function porTandas(lista, leer) { const r = []; const l = [...new Set(lista)]; for (let i = 0; i < l.length; i += 100) r.push(...await leer(l.slice(i, i + 100).map(encodeURIComponent).join(','))); return r; }
+// Partidas pagadas por juego: { 7: { partidas, jugadores } }. Aún no se cobra por jugar ni hay dónde guardarlas.
+const partidasPagadas = async () => ({});
 const contar = (filas, k) => { const n = {}; for (const f of filas) n[f[k]] = (n[f[k]] || 0) + 1; return n; };
 
 async function deLibros(id) {
@@ -46,15 +49,17 @@ async function deIncubadora(id) {
   const proyectos = await porTandas(equipo.map((x) => x.proyecto), (l) => sb(`inc_proyectos?select=id,titulo,etapa,portada,generado&id=in.(${l})&order=id.asc`));
   const mios = proyectos.filter((p) => PUBLICADOS.includes(p.etapa));
   const lista = mios.map((p) => p.id);
-  const [accesos, hype, wish, ganancias] = await Promise.all([
+  const [accesos, hype, wish, ganancias, pagadas] = await Promise.all([
     porTandas(lista, (l) => todo(`inc_accesos?select=proyecto,tipo&proyecto=in.(${l})`, 'proyecto.asc,usuario_id.asc,tipo.asc')),
     porTandas(lista, (l) => todo(`inc_hype?select=proyecto&proyecto=in.(${l})`, 'proyecto.asc,usuario_id.asc')),
     porTandas(lista, (l) => todo(`inc_wishlist?select=proyecto&proyecto=in.(${l})`, 'proyecto.asc,usuario_id.asc')),
     sb(`inc_ganancias?select=proyecto,monto&usuario_id=eq.${id}&limit=1000`),
+    partidasPagadas(lista),
   ]);
   const nAccesos = contar(accesos, 'proyecto'); const nHype = contar(hype, 'proyecto'); const nWish = contar(wish, 'proyecto');
+  const porJugar = (p) => { const { partidas = 0, jugadores = 0 } = pagadas[p] || {}; return { partidas, jugadores, ...repartoPorJugar(partidas) }; };
   const ganado = (p) => r4((ganancias.find((g) => g.proyecto === p) || {}).monto || 0);
-  return await Promise.all(mios.map(async (p) => ({ id: p.id, titulo: p.titulo, etapa: p.etapa, imagen: p.portada ? await enlaceLectura('obras', p.portada).catch(() => null) : null, accesos: nAccesos[p.id] || 0, hype: nHype[p.id] || 0, wishlist: nWish[p.id] || 0, generado: r4(p.generado), reparto: r4(p.generado - ganado(p.id)), ganado: ganado(p.id) })));
+  return await Promise.all(mios.map(async (p) => ({ id: p.id, titulo: p.titulo, etapa: p.etapa, imagen: p.portada ? await enlaceLectura('obras', p.portada).catch(() => null) : null, accesos: nAccesos[p.id] || 0, hype: nHype[p.id] || 0, wishlist: nWish[p.id] || 0, generado: r4(p.generado), reparto: r4(p.generado - ganado(p.id)), ganado: ganado(p.id), porJugar: porJugar(p.id) })));
 }
 
 // Coleccionables vendidos, por objeto: lo que vendiste y la regalía que te toca cuando otra persona revende algo tuyo.

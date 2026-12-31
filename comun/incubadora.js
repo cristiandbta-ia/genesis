@@ -1,5 +1,6 @@
 // Incubadora: lista por etapas, proyecto con equipo, comentarios, likes, Hype, demo, participaciones y reclamos.
 // También pinta «Apoyos» en el Perfil: cuánto ganaste por cada juego que apoyaste.
+import { partesDeApoyos } from './rendimientos.js';
 import { cuenta } from './genesis.js';
 import { refrescarBarra } from './barra.js';
 import { JUEGOS } from '../juegos/catalogo.js';
@@ -489,9 +490,5 @@ export async function pintarApoyos() {
   let d; try { d = await api(null); } catch (err) { c.textContent = ''; c.append(el('p', { className: 'sub', textContent: err.message })); return; }
   c.textContent = '';
   if (!d.apoyos || !d.apoyos.length) { c.append(el('p', { className: 'sub', textContent: 'Aún no apoyas ningún juego. Da Hype en la Incubadora.' }), el('a', { href: '#incubadora', textContent: 'Ir a la Incubadora' })); return; }
-  const tb = el('table', { className: 'tabla' });
-  const h = tb.createTHead().insertRow(); for (const x of ['Juego', 'Tuyo', 'Ganado']) h.append(el('th', { textContent: x }));
-  const cuerpo = tb.createTBody();
-  for (const x of d.apoyos) { const tr = cuerpo.insertRow(); tr.insertCell().textContent = `${x.titulo || 'Juego'} · ${NOMBRE_ETAPA[x.etapa] || ''}`; tr.insertCell().textContent = `${n2(x.pct)} %`; tr.insertCell().textContent = monedas(x.ganado); }
-  c.append(tb);
+  c.append(...partesDeApoyos(d.apoyos));
 }
