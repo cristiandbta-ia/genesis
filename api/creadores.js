@@ -140,7 +140,7 @@ export default async function handler(req, res) {
       const todos = perfiles.map((x) => {
         const p = prog.find((y) => y.usuario_id === x.id); const s = p ? p.estado || {} : {}; const m = mon.find((y) => y.usuario_id === x.id) || {};
         const t = tit.find((y) => y.usuario_id === x.id) || {};
-        const premiosSemana = sem.filter((y) => y.usuario_id === x.id); const premiosTemp = temp.filter((y) => y.usuario_id === x.id); const canjes = can.filter((y) => y.usuario_id === x.id);
+        const premiosSemana = sem.filter((y) => y.usuario_id === x.id && y.xp > 0); const premiosTemp = temp.filter((y) => y.usuario_id === x.id); const canjes = can.filter((y) => y.usuario_id === x.id);
         const alertas = [];
         if (canjes.length >= 10) alertas.push(`${canjes.length} códigos canjeados`);
         if ((s.partidas || 0) < 5 && (p ? p.xp : 0) > 3000) alertas.push('mucha XP con pocas partidas');

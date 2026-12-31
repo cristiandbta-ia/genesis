@@ -43,6 +43,10 @@ p{margin:0;line-height:1.45}
 .maquina .nombre{font-family:var(--pixel);font-size:15px;line-height:1.2;overflow-wrap:anywhere}
 .marco .costo{position:absolute;z-index:1;right:6px;bottom:6px;padding:3px 7px;border-radius:6px;background:rgba(14,7,32,.86);font-size:11px;font-weight:700;color:var(--tinta)}
 .maquina.apagada{opacity:.55}
+/* Juegos de la comunidad: quién lo hizo, portadas sin píxeles y una letra si no hay portada. */
+.portada.nitida{image-rendering:auto}
+.maquina .de-quien{font-size:12px;color:var(--suave)}.maquina .de-quien b{color:var(--a2);overflow-wrap:anywhere}
+.marco-letra{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font:700 48px var(--pixel);color:var(--a2)}
 .tabla{width:100%;border-collapse:collapse;font-size:14px}
 .tabla td{padding:6px 4px;border-bottom:1px solid var(--linea)}
 .tabla td:last-child{text-align:right;font-weight:700;color:var(--a1)}
@@ -241,6 +245,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 .estado.listo{color:#5BE37D}.estado.obra{color:var(--a3)}.estado.pronto{color:var(--suave)}.estado.prueba{color:var(--a2)}.estado.equipo{color:var(--a1)}
 /* Secciones del Perfil: todas a la vista en el teléfono (cuadrícula, sin deslizar) */
 /* Menú del Perfil: un ícono y su nombre por sección. Cuatro por renglón en teléfonos angostos, uno solo desde 480 px. */
+.salida{display:block;width:100%;margin:18px 0 0}
 .chips.servicios{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--linea);border-radius:12px;background:var(--hondo,#160c29);overflow:visible}
 .servicios .chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:50px;padding:5px 0 4px;border:2px solid transparent;border-radius:9px;font-size:11.5px;line-height:1.1;color:var(--suave)}
 .servicio-ico svg{display:block;height:20px;width:auto}
@@ -681,6 +686,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 /* Coleccionables con dibujo (calabazas de Querencia con su medalla) */
 .vitrina-hueco svg,.vitrina-dibujo svg,.vitrina-hueco img,.vitrina-dibujo img{display:block;margin:auto}
 .vitrina-dibujo{display:inline-block;vertical-align:middle}
+.gamer-hueco.con-dibujo .mini-obra,.mini-obra{border-radius:5px;object-fit:cover}
 
 /* Bazar: tarjeta compacta de la lista (imagen, nombre, rareza, quién vende, precio y botón). No crece: lo demás va en la página del producto. */
 .lista-baz{display:flex;flex-direction:column;gap:10px}
@@ -742,7 +748,27 @@ a.nombre-baz:focus-visible{outline:none}
 .cifras-juego{display:inline-flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--suave)}
 .cifras-juego span{display:inline-flex;align-items:center;gap:4px}.cifras-juego b{color:var(--tinta)}
 .cifras-juego svg{width:16px;height:16px;fill:none;stroke:var(--a2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cifras-juego svg.ahora,.nota-ahora svg{stroke:var(--p-2)}.cifras-juego svg .vivo,.nota-ahora svg .vivo{fill:var(--p-2);stroke:none}
+.nota-ahora{display:inline-flex;align-items:center;gap:4px}.nota-ahora svg{width:16px;height:16px;fill:none;stroke-width:2;stroke-linecap:round}
+/* Hype como «me gusta»: corazón y total sobre la portada. */
+.con-like{position:relative;isolation:isolate;display:grid;min-width:0}
+.like{position:absolute;z-index:2;right:7px;top:7px;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:36px;min-height:34px;padding:0 9px;border:0;border-radius:17px;background:rgba(14,7,32,.8);color:#fff;font:700 14px/1 var(--texto);cursor:pointer}
+.like::before{content:'';position:absolute;inset:-7px}
+.corazon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linejoin:round}
+.dado>.corazon,.likes>.corazon{fill:var(--p-1);stroke:var(--p-1)}
+.like:active{transform:scale(.94)}.like:disabled{opacity:1;cursor:default}
+.proximo-botones .like-boton{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding-inline:8px;white-space:nowrap}.likes{display:inline-flex;align-items:center;gap:4px}
+.maquinas .con-like:last-child:nth-child(odd){grid-column:1/-1}
+.con-like:last-child:nth-child(odd)>.maquina{flex-direction:row}
+.con-like:last-child:nth-child(odd) .marco{flex:0 0 46%}
+.con-like:last-child:nth-child(odd) .maquina-texto{justify-content:center;padding:12px 14px}
+.con-like:last-child:nth-child(odd)>.like{right:calc(54% + 7px);top:auto;bottom:9px}
 .proximo .lema .cifras-juego{display:flex;margin-top:6px}
+/* Arcade: la moneda y «ya jugaron» van en el mismo renglón */
+.renglon{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.renglon .cifras-juego{display:contents}.renglon .cifras-juego span{font-size:14px;color:var(--suave);white-space:nowrap}
+.renglon .cifras-juego>:first-child{padding-left:10px;border-left:1px solid rgba(255,255,255,.25)}
+@media (max-width:400px){.renglon{column-gap:7px}.renglon .cifras-juego span{font-size:13px}.renglon .cifras-juego>:first-child{padding-left:7px}}
+@media (max-width:340px){.renglon{column-gap:4px}.renglon .cifras-juego span{gap:3px;font-size:12px;letter-spacing:-.2px}.renglon .cifras-juego>:first-child{padding-left:4px}.renglon .precio{gap:3px}.renglon .precio .ico-moneda{width:12px;height:12px}}
 #salon-cifras:empty{display:none}
 /* Wishlist: privada, en tu Perfil */
 .deseos{display:grid;gap:12px}

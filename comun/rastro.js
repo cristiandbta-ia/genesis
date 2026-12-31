@@ -23,7 +23,7 @@ export function lugar(ruta = location.pathname, doc = document) {
   const p = [...doc.querySelectorAll('.pestana')].find(visible); if (!p) return s('salon');
   if (p.id === 'perfil' || p.id === 'mercado') {
     const sub = [...p.querySelectorAll(p.id === 'perfil' ? '.servicio' : '[id^="m-"]')].find(visible);
-    return s(`${p.id}-${sub ? sub.id.slice(2) : p.id === 'perfil' ? 'cuenta' : 'biblioteca'}`);
+    return s(`${p.id}-${sub ? sub.id.slice(2) : p.id === 'perfil' ? 'cuenta' : 'tienda'}`);
   }
   return s(TV[p.id] || p.id);
 }

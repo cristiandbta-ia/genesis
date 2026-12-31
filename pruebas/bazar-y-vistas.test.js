@@ -4,7 +4,7 @@ process.env.RETO_SECRETO = 'x'.repeat(40); process.env.SUPABASE_URL = 'https://s
 const id = (n) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`; const [ANA, BETO, CARO, NINO] = [1, 2, 3, 4].map(id);
 const { hoy } = await import('../api/_lib/firma.js');
 let T; let rpc; const copia = (x) => JSON.parse(JSON.stringify(x));
-const cumple = (f, k, v) => { const [, op, x] = /^(\w+)\.(.*)$/.exec(v) || []; const y = f[k] ?? null; return op === 'eq' ? String(y) === x : op === 'neq' ? String(y) !== x : op === 'not' ? y !== null : op === 'is' ? String(y) === x : op === 'lt' ? y < x : op === 'gte' ? y >= x : op === 'in' ? x.slice(1, -1).split(',').includes(String(y)) : true; };
+const cumple = (f, k, v) => { const [, op, x] = /^(\w+)\.(.*)$/.exec(v) || []; const y = f[k] ?? null; return op === 'eq' ? String(y) === x : op === 'neq' ? String(y) !== x : op === 'not' ? y !== null : op === 'is' ? String(y) === x : op === 'lt' ? y < x : op === 'like' ? String(y).startsWith(x.replace('*', '')) : op === 'gte' ? y >= x : op === 'in' ? x.slice(1, -1).split(',').includes(String(y)) : true; };
 const buscar = (t, q) => (T[t] || (T[t] = [])).filter((f) => [...q.entries()].every(([k, v]) => ['select', 'order', 'limit', 'offset', 'on_conflict'].includes(k) || cumple(f, k, v)));
 globalThis.fetch = async (url, op = {}) => {
   const u = new URL(url), m = op.method || 'GET', q = u.searchParams, t = u.pathname.replace('/rest/v1/', ''), cuerpo = op.body ? JSON.parse(op.body) : null; let x = null; let estado = 200;
@@ -56,6 +56,31 @@ for (const moneda of ['dorada', 'diamante', 'otra']) { r = await llamar(creadore
 T.arte_obras = [{ id: 1, tipo: 'imagen', nombre: 'A', autor: BETO, copias: 5, vendidas: 0, moneda: 'dorada', precio: 1, estado: 'aprobada' }, { id: 2, tipo: 'imagen', nombre: 'B', autor: BETO, copias: 5, vendidas: 0, moneda: 'comun', precio: 5, estado: 'aprobada' }];
 assert.deepEqual((await llamar(creadores, ANA, null, { arte: '1' })).body.obras.map((o) => o.id), [2]); assert.equal((await llamar(creadores, ANA, { accion: 'arte-comprar', id: 1 })).code, 400); assert.equal((await llamar(creadores, ANA, { accion: 'arte-comprar', id: 2 })).code, 200);
 console.log('bazar ok · solo plata, también en el servidor, y lo de antes se puede quitar');
+
+// ---------- Repisa: lo que compraste en el Bazar se puede poner; al venderlo sale solo y los demás solo ven una miniatura
+{ const JPG = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCABAADADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDy2OKrMcVOjiq1HFX0s5hh6g2OKrMcVOjiq1HFXJOZ9Bh6g2OKrMcVOjiq1HFXJOZ9Bh6hzUcVWo4qWOKrUcVdM5n5fh6g2OKrUcVOjiqzHFXJOZ9Bh6g2OKrUcVOjiqzHFXLOZ9Bh6hzccVWY4qdHFVqOKumcz8uw9QbHFVmOKnRxVajirknM+gw9QbHFVqOKljiq1HFXJOZ9Dh6hzUcVWo4qdHFVmOKumcz8uw9QbHFVqOKnRxVZjirknM+gw9QSOKrMcVOjiqzHFXJOZ9Bh6h//2Q==', 'base64'); const antes = globalThis.fetch; let bajadas = 0;
+  globalThis.fetch = async (url, op) => {
+    if (!String(url).includes('/storage/v1/')) return antes(url, op);
+    if (op && op.method === 'POST') return { ok: true, status: 200, json: async () => ({ signedURL: '/object/sign/obras/a.jpg?token=t' }), text: async () => '{"signedURL":"/object/sign/obras/a.jpg?token=t"}' };
+    bajadas += 1; return { ok: true, status: 200, arrayBuffer: async () => JPG };
+  };
+  empieza(); T.arte_obras = [{ id: 3, objeto: 'arte-3', tipo: 'imagen', nombre: 'Gato', autor: BETO, copias: 1, archivo: 'a.jpg', estado: 'aprobada' }, { id: 4, objeto: 'arte-4', tipo: 'audio', nombre: 'Lluvia', autor: BETO, copias: 9, archivo: 'b.mp3', estado: 'aprobada' }, { id: 6, objeto: 'arte-6', tipo: 'imagen', nombre: 'Mar', autor: BETO, copias: 2, archivo: 'd.jpg', estado: 'retirada' }, { id: 5, objeto: null, tipo: 'imagen', nombre: 'Z', autor: BETO, copias: 1, archivo: 'c.jpg', estado: 'revision' }];
+  T.inventario = [{ id: 20, objeto: 'arte-3', dueno: ANA, ejemplar: 1 }, { id: 21, objeto: 'arte-4', dueno: ANA, ejemplar: 2 }, { id: 24, objeto: 'arte-6', dueno: ANA, ejemplar: 1 }, { id: 22, objeto: 'arte-4', dueno: CARO, ejemplar: 3 }, { id: 23, objeto: 'arte-6', dueno: NINO, ejemplar: 4 }];
+  const { coleccionDe } = await import('../api/_lib/coleccion.js'); const mio = await coleccionDe(ANA);
+  assert.deepEqual(mio.map((x) => [x.id, x.nombre, x.dibujo]), [['inv-20', 'Gato', { tipo: 'arte', obra: 3 }], ['inv-24', 'Mar', { tipo: 'arte', obra: 6 }]], 'solo imágenes: los audios no van en la repisa'); assert.deepEqual(await coleccionDe(NINO), [], 'una cuenta de niño no muestra obras');
+  assert.ok(!/a\.jpg|sign/.test(JSON.stringify(mio)), 'la ruta del archivo no sale');
+  let v = (await llamar(progreso, ANA, { accion: 'vitrina', parte: 'repisa', decoracion: ['inv-20', 'inv-21', 'inv-22', 'inv-24'] })).body.vitrina.decoracion;
+  assert.deepEqual(v.map((x) => x && x.id), ['inv-20', null, null, 'inv-24', null, null], 'solo lo que es tuyo'); assert.deepEqual(v[0].dibujo, { tipo: 'arte', obra: 3 });
+  T.inventario[0].dueno = CARO; const { vitrinaDe } = await import('../comun/vitrina.js'), { conColeccion } = await import('../api/_lib/querencia.js');
+  v = vitrinaDe(conColeccion(T.progreso[0].estado, await coleccionDe(ANA))).decoracion; assert.deepEqual(v.map((x) => x && x.id), [null, null, null, 'inv-24', null, null], 'lo vendido sale solo');
+  const mini = async (n) => { const r2 = { code: 0, h: {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, send(b) { this.body = b; return this; }, setHeader(k, x) { this.h[k] = x; } }; await creadores({ method: 'GET', headers: {}, query: { arte: 'mini', id: String(n) } }, r2); return r2; };
+  const m = await mini(3); assert.equal(m.code, 200); assert.equal(m.h['Content-Type'], 'image/png'); assert.deepEqual([m.body.readUInt32BE(16), m.body.readUInt32BE(20)], [128, 128]); assert.ok(!m.body.includes(JPG.subarray(200, 240)), 'el original no viaja');
+  const hasta = bajadas; for (const n of [4, 5, 99]) assert.equal((await mini(n)).code, 404); assert.equal(bajadas, hasta, 'lo que no se puede ver ni se abre');
+  const { miniatura } = await import('../api/_lib/miniatura.js'); assert.equal(miniatura(JPG.subarray(0, 300)), null); assert.equal(miniatura(Buffer.from('no es una imagen')), null);
+  const { inflateSync } = await import('node:zlib'); const png = miniatura(JPG); const fila = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33))); const punto = (x, y) => [...fila.subarray(y * 385 + 1 + x * 3, y * 385 + 4 + x * 3)];
+  for (const [x, y, rgb] of [[10, 10, [18, 33, 120]], [110, 60, [205, 91, 120]], [64, 120, [120, 158, 120]]]) punto(x, y).forEach((c, k) => assert.ok(Math.abs(c - rgb[k]) < 14, `color en ${x},${y}: ${punto(x, y)}`));
+  const { dibujoObjeto } = await import('../comun/dibujo-objeto.js'); assert.match(dibujoObjeto({ tipo: 'arte', obra: 3 }, 48), /arte=mini&id=3"/);
+  globalThis.fetch = antes; console.log('repisa ok · obras compradas, solo miniatura'); }
 
 // ---------- Libros: el autor recibe el 95 % y Génesis el 5 %
 empieza(); r = await llamar(biblioteca, ANA, { accion: 'comprar', id: 3 }); assert.ok(r.body.comprado); assert.equal(LIBROS.regalia, 0.95);

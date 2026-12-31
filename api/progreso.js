@@ -14,10 +14,11 @@
 //   POST { accion: 'jugo', juego, equipo }    → alguien empezó una partida, con o sin cuenta (api/_lib/cifras.js)
 //   POST { accion: 'canjear', codigo, acepto } → canjea un código; el de tester responde «aviso» hasta que se acepta
 //   POST { accion: 'rastro' | 'tester-salir' } → semana de prueba de un tester (api/_lib/testers.js)
+//   POST { accion: 'nivel-visto' }      → ya vio su nivel de ahora: no se festeja otra vez en otro dispositivo
 //   POST { accion: 'unir', invitado }   → lo que ganaste sin cuenta en este teléfono pasa a tu cuenta
 import { hayBaseDeDatos, usuarioDe, sb } from './_lib/supabase.js';
 import { semanaDe } from './_lib/juegos.js';
-import { cargar, cambiar, SIN_CAMBIO, respuesta, ahoraMexico, insigniasDeCierreDeMes, cobrarSemana, anotarSemana, cambiarProgresoDe } from './_lib/progreso.js';
+import { cargar, cambiar, SIN_CAMBIO, respuesta, ahoraMexico, insigniasDeCierreDeMes, cobrarSemana, anotarSemana, cobrarMes, anotarMes, cambiarProgresoDe } from './_lib/progreso.js';
 import { sumarMonedas, pagarConDorada, aLaBolsa, cobrarMonedas, leerMonedas } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
@@ -28,7 +29,8 @@ import { grupos } from './_lib/grupos.js';
 import { exportarCalabaza, conColeccion } from './_lib/querencia.js';
 import { coleccionDe } from './_lib/coleccion.js';
 import { anotarJugador, esJuego } from './_lib/cifras.js';
-import { darHype, quitarHype, cerrarAviso, misHypes, wishlistDe } from './_lib/hype.js';
+import { darHype, quitarHype, cerrarAviso, misHypes, wishlistDe, esPronto } from './_lib/hype.js';
+import { yaSalio } from './_lib/comunidad.js';
 import { nube } from './_lib/nube.js';
 import { canjear } from './_lib/codigos.js';
 import { anotarSi, rastro, salir } from './_lib/testers.js';
@@ -137,7 +139,7 @@ export default async function handler(req, res) {
       // Título: el que dio el equipo. Élite: el nivel que ganó jugando (C, B, A o S).
       const permisos = await permisosDe(u);
       const sv = conColeccion(s, await coleccionDe(u.id)); // tus coleccionables también van en la repisa
-      return res.status(200).json({ activo: true, xp: s.xp, ...n, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), ...misHypes(s), armaSiguiente: armaSiguiente(s), guia: guiaDeRoles(s) });
+      return res.status(200).json({ activo: true, xp: s.xp, ...n, nivelVisto: s.cont.nivelVisto || null, etapa: etapaDe(n.nivel), insignias: s.insignias, racha: s.rachaVisita, rachaJuego: s.rachaJuego, porJuego: s.porJuego, ultimos: s.ultimos || [], rol: rolDe(s), personaje: personajeDe(rolDe(s), s), titulo: permisos.titulo, elite: permisos.elite, admin: permisos.admin, fundador: permisos.fundador, pase: vistaPase(s), protectores: s.protectores || 0, vitrina: vitrinaDe(sv), inventario: inventarioDe(sv), ...misHypes(s), armaSiguiente: armaSiguiente(s), guia: guiaDeRoles(s) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
     // Lo que cobra, avisa o escribe en otra tabla va fuera de «cambiar»: ese paso puede repetirse si dos guardados llegan a la vez.
@@ -147,10 +149,13 @@ export default async function handler(req, res) {
       const antes = await cargar(u);
       // Mes nuevo: insignias del top histórico según cómo cerró el mes pasado.
       const delMes = await insigniasDeCierreDeMes(u, antes, fecha);
-      // Semana nueva: premios por tu lugar en el top semanal de la semana pasada.
-      const cobro = await cobrarSemana(u, antes, fecha);
-      // Las vistas de tus partidas de semanas pasadas se pagan ahora (VISTAS). La vista previa usa la misma base que la oficial: ahí no se paga nada.
-      const { vistas, plata } = esVistaPrevia(req) ? { vistas: 0, plata: 0 } : await cobrarVistas(u, semanaDe(fecha));
+      // La vista previa usa la misma base que la oficial: ahí no se paga ni se da nada por revisado.
+      const previa = esVistaPrevia(req);
+      // Semana nueva: tu lugar en el top de la semana pasada. Mes nuevo: el premio de tu lugar en el top del mes.
+      const semana = previa ? null : await cobrarSemana(u, antes, fecha);
+      const mes = previa ? null : await cobrarMes(u, antes, fecha);
+      // Las vistas de tus partidas de semanas pasadas se pagan ahora (VISTAS).
+      const { vistas, plata } = previa ? { vistas: 0, plata: 0 } : await cobrarVistas(u, semanaDe(fecha));
       hecho = await cambiar(u, (s) => {
         const r = registrarVisita(s, fecha);
         s.cont.mesRevisado = fecha.slice(0, 7);
@@ -158,8 +163,7 @@ export default async function handler(req, res) {
         if (cierre.insignias.length) { r.xp += cierre.xp; r.insignias.push(...cierre.insignias); }
         // Avisos guardados para ti (por ejemplo, premios de temporada entregados mientras no estabas).
         if ((s.cont.pendientes || []).length) { r.detalle.push(...s.cont.pendientes); s.cont.pendientes = []; }
-        const premios = anotarSemana(s, cobro, fecha);
-        r.xp += premios.xp; r.insignias.push(...premios.insignias); r.detalle.push(...premios.detalle);
+        for (const premios of [semana && anotarSemana(s, semana, fecha), mes && anotarMes(s, mes)].filter(Boolean)) { r.xp += premios.xp; r.insignias.push(...premios.insignias); r.detalle.push(...premios.detalle); }
         if (vistas) {
           const xp = vistas * VISTAS.xp; s.xp += xp; r.xp += xp; r.detalle.push([`${vistas} ${vistas === 1 ? 'vista' : 'vistas'} de tus partidas`, xp]);
           if (plata) { s.cont.monedasVistas = (s.cont.monedasVistas || 0) + plata; r.detalle.push([`+${plata} de plata por tus vistas`, 0]); } // el acumulado se ve en TV
@@ -186,8 +190,9 @@ export default async function handler(req, res) {
       // Hype del Salón: gratis, para cualquier juego. No es el Hype de la Incubadora, que cuesta 1 de plata y reparte.
       const juego = String(b.juego || ''); const dar = b.dar !== false;
       if (dar && !esJuego(juego)) return res.status(400).json({ error: 'Ese juego no existe.' });
+      const salio = dar && !b.cerrar && esPronto(juego) && await yaSalio(juego);
       const { s, r, xp0 } = await cambiar(u, (x) => {
-        const xp = b.cerrar ? cerrarAviso(x, juego) : dar ? darHype(x, juego, fecha) : quitarHype(x, juego);
+        const xp = b.cerrar ? cerrarAviso(x, juego) : dar ? darHype(x, juego, fecha, salio) : quitarHype(x, juego);
         return xp === null ? SIN_CAMBIO : { xp, insignias: [], detalle: xp ? [['Hype', xp]] : [] };
       });
       return res.status(200).json({ activo: true, ok: true, ...misHypes(s), ...respuesta(s, r === SIN_CAMBIO ? nada : r, xp0) });
@@ -195,6 +200,10 @@ export default async function handler(req, res) {
       const juego = String(b.juego || ''); if (!esJuego(juego)) return res.status(400).json({ error: 'Ese juego no existe.' });
       const donde = b.accion === 'gusto-visto' ? 'gusto' : 'sinDeseo';
       await cambiar(u, (x) => { const t = x.cont[donde] || {}; if (Object.hasOwn(t, juego)) return SIN_CAMBIO; t[juego] = fecha; x.cont[donde] = t; return nada; });
+      return res.status(200).json({ activo: true, ok: true });
+    } else if (b.accion === 'nivel-visto') {
+      // El último nivel que ya se le mostró, para no festejarlo otra vez en otro dispositivo. Siempre es el que tiene en la cuenta.
+      await cambiar(u, (x) => { const { nivel } = nivelDe(x.xp); if (x.cont.nivelVisto === nivel) return SIN_CAMBIO; x.cont.nivelVisto = nivel; return nada; });
       return res.status(200).json({ activo: true, ok: true });
     } else if (b.accion === 'avatar') {
       // Tu avatar: solo números de las listas de estilos y paletas (se revisan aquí).

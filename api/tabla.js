@@ -1,6 +1,7 @@
-import { premioDeLugar, premioDeTemporada } from '../comun/progreso.js';
+import { premioDeLugar, premioDeTemporada, semanaConPremio, mesConPremio, sumarMes } from '../comun/progreso.js';
 import { hayBaseDeDatos, sb, sbConVersion, filtroJuego, usuarioDe } from './_lib/supabase.js';
 import { titulosDe } from './_lib/permisos.js';
+import { marcasDelMes } from './_lib/progreso.js';
 import { hoy } from './_lib/firma.js';
 import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
 import { cifrasDeJuegos } from './_lib/cifras.js';
@@ -10,8 +11,10 @@ import { conVistas } from './_lib/vistas.js';
 //   Un puntaje por cuenta en cada lista: el mejor de cada quien.
 //   ?juego=carrera&tipo=competitivo → las 100 mejores partidas con moneda dorada (con repetición)
 //   ?juego=carrera&tipo=libre       → las 50 mejores en modo libre (sin repetición)
-//   ?juego=carrera&tipo=semana      → las 50 mejores de esta semana (sin repetición; premio hasta el 30)
-//   En esas tres, «cambio» dice cuántos lugares subió (+) o bajó (−) cada quien, o «nuevo»; «desde», contra qué se compara.
+//   ?juego=carrera&tipo=semana      → las 50 mejores de esta semana (sin repetición)
+//   ?juego=carrera&tipo=mes         → las 50 mejores del mes (&cual=pasado, las del mes pasado)
+//   «premio» sale hasta el 30, solo si esa semana o ese mes lo dan (comun/progreso.js).
+//   En esas, «cambio» dice cuántos lugares subió (+) o bajó (−) cada quien, o «nuevo»; «desde», contra qué se compara.
 //   Las partidas con moneda dorada llevan «vistas»: cuántos jugadores vieron su repetición.
 //   ?tipo=personal                  → tu mejor puntaje en cada máquina (con repetición; pide sesión)
 //   ?juego=carrera&tipo=reto        → moneda dorada de hoy en esa máquina
@@ -93,7 +96,7 @@ export default async function handler(req, res) {
   const fecha = hoy();
   if (q.tipo === 'juegos') {
     if (!hayBaseDeDatos()) return res.status(200).json({ tipo: 'juegos', activa: false, juegos: {} });
-    try { const c = await cifrasDeJuegos(); res.setHeader('Cache-Control', 's-maxage=120, stale-while-revalidate=600'); return res.status(200).json({ tipo: 'juegos', activa: true, ...c }); }
+    try { const c = await cifrasDeJuegos(); res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=30'); return res.status(200).json({ tipo: 'juegos', activa: true, ...c }); }
     catch { return res.status(200).json({ tipo: 'juegos', activa: false, juegos: {} }); }
   }
   if (q.tipo === 'hoy') {
@@ -136,9 +139,10 @@ export default async function handler(req, res) {
   }
   const j = juegoPorId(q.juego || '');
   const juego = j && j.rankeable ? j.id : RANKEABLES[0].id;
-  const tipo = ['competitivo', 'libre', 'reto'].includes(q.tipo) ? q.tipo : 'semana';
+  const tipo = ['competitivo', 'libre', 'mes', 'reto'].includes(q.tipo) ? q.tipo : 'semana';
   const semanaPedida = q.cual === 'pasada' ? diasAntes(semanaDe(fecha), 7) : semanaDe(fecha);
-  const base = tipo === 'semana' ? { tipo, juego, semana: semanaPedida, cual: q.cual === 'pasada' ? 'pasada' : 'actual' } : tipo === 'reto' ? { tipo, juego, fecha } : { tipo, juego };
+  const mesPedido = sumarMes(fecha.slice(0, 7), q.cual === 'pasado' ? -1 : 0);
+  const base = tipo === 'mes' ? { tipo, juego, mes: mesPedido, cual: q.cual === 'pasado' ? 'pasado' : 'actual', premios: mesConPremio(mesPedido) } : tipo === 'semana' ? { tipo, juego, semana: semanaPedida, cual: q.cual === 'pasada' ? 'pasada' : 'actual', premios: semanaConPremio(semanaPedida) } : tipo === 'reto' ? { tipo, juego, fecha } : { tipo, juego };
   if (!hayBaseDeDatos()) return res.status(200).json({ ...base, activa: false, filas: [] });
   const campos = 'id,puntos,nombre_visible,version,creado';
   try {
@@ -165,6 +169,13 @@ export default async function handler(req, res) {
       const lunes = semanaDe(fecha);
       filas = sinRepeticion(conCambio(unaPorCuenta(todas, LIMITES.libre), todas.filter((f) => f.semana < lunes), todas)).map(({ semana: _s, ...f }) => f); desde = 'lunes';
     }
+    else if (tipo === 'mes') {
+      // Las marcas hechas en el mes. El actual se compara contra el lunes; el pasado ya no se mueve.
+      const todas = await marcasDelMes(juego, base.mes, `${campos},semana,usuario_id`, TOPE_FILAS, sbConVersion);
+      filas = unaPorCuenta(todas, LIMITES.semana);
+      if (base.cual === 'actual') { const lunes = semanaDe(fecha); filas = conCambio(filas, todas.filter((f) => f.semana < lunes), todas); desde = 'lunes'; }
+      filas = sinRepeticion(filas).map(({ semana: _s, ...f }) => f);
+    }
     else {
       const [estas, antes] = await Promise.all([
         sbConVersion(`marcas?select=${campos},usuario_id&${filtroJuego(juego)}&semana=eq.${base.semana}&order=puntos.desc,creado.asc&limit=${TOPE_FILAS}`),
@@ -172,7 +183,7 @@ export default async function handler(req, res) {
       ]);
       filas = sinRepeticion(conCambio(unaPorCuenta(estas, LIMITES.semana), antes)); desde = 'semana';
     }
-    if (tipo === 'semana') filas = filas.map((f, i) => ({ ...f, premio: premioDeLugar(i + 1) }));
+    if (base.premios) filas = filas.map((f, i) => ({ ...f, premio: premioDeLugar(i + 1) }));
     filas = await conTitulos(filas);
     const conRepeticion = tipo === 'competitivo' || tipo === 'reto';
     if (conRepeticion) filas = await conVistas(filas);

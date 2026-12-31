@@ -59,7 +59,7 @@ const t = await llamar(tabla, { method: 'GET', query: { juego: 'salto' } });
 if (t.body.activa !== false || t.body.juego !== 'salto' || t.body.tipo !== 'semana') throw new Error('tabla semana ' + JSON.stringify(t.body));
 const t2 = await llamar(tabla, { method: 'GET', query: { juego: 'ritmo', tipo: 'reto' } });
 if (t2.body.juego !== 'ritmo' || t2.body.tipo !== 'reto') throw new Error('tabla reto');
-for (const tipo of ['competitivo', 'libre', 'semana']) {
+for (const tipo of ['competitivo', 'libre', 'semana', 'mes']) {
   const x = await llamar(tabla, { method: 'GET', query: { juego: 'meteoros', tipo } });
   if (x.body.tipo !== tipo || x.body.juego !== 'meteoros' || x.body.activa !== false) throw new Error('tabla ' + tipo);
 }
