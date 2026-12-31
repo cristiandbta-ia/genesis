@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Rendimientos · ejemplo</title>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/comun/estilo.css"><link rel="stylesheet" href="/comun/identidad.css"><link rel="stylesheet" href="/comun/rendimientos.css"></head>
+<body><main><p class="sub">Datos de ejemplo.</p><div id="c"></div></main>
+<script type="module">
+// TEMPORAL: la misma pantalla con datos inventados. Quitar antes de la oficial.
+import { cuadros, partesDeRendimiento, tarjetaVentas } from '/comun/rendimientos.js';
+const q = new URLSearchParams(location.search); const hoy = '2026-12-30T20:00:00Z';
+const v = (tipo, nombre, precio, comision, x = {}) => ({ tipo, nombre, fecha: hoy, precio, comision, neto: +(precio - comision - (x.reparto || 0)).toFixed(4), ...x });
+const T = (l) => { const t = {}; for (const a of l) for (const k of ['todas', a.tipo]) { const x = t[k] ||= { ventas: 0, vendido: 0, comision: 0, reparto: 0, regalias: 0, neto: 0 }; if (a.regalia) x.regalias += a.neto; else { x.ventas += a.cuantas || 1; x.vendido += a.precio; } x.comision += a.comision; x.reparto += a.reparto || 0; x.neto += a.neto; } return t; };
+const casa = [['salto', 6, 0, 2], ['ajedrez', 5, 0, 0], ['torre', 5, 0, 0], ['ruta-neon', 4, 0, 0], ['querencia', 4, 0, 0], ['mazmorras', 0, 2, 0], ['descerebrados', 0, 0, 0]].map(([id, jugadores, hype, vistas]) => ({ id, jugadores, hype, vistas, pronto: id === 'mazmorras' }));
+const pocas = [v('objetos', 'Calabaza de ejemplo', 5, 0.1), v('libros', 'Libro de ejemplo', 2, 0.4), v('libros', 'Libro de ejemplo', 2, 0.4)];
+const muchas = [v('juegos', 'Juego de ejemplo con un nombre bastante largo', 1240, 0, { fecha: null, cuantas: 62, reparto: 310 }), v('arte', 'Dragón de ejemplo', 0, 0, { regalia: true, neto: 12.5 }), v('arte', 'Dragón de ejemplo', 250, 5), v('arte', 'Máscara de ejemplo', 300, 6, { reventa: true, reparto: 15 }), v('participaciones', 'Juego de ejemplo', 80, 0, { pct: 2.5 }), ...pocas, ...pocas, ...pocas];
+const lleno = q.has('lleno'); const ventas = q.has('vacio') ? [] : lleno ? muchas : pocas;
+const r = { juegos: lleno ? [{ id: 1, titulo: 'Juego de ejemplo con un nombre bastante largo', etapa: 'lanzamiento', accesos: 48, hype: 14, wishlist: 33, ganado: 930 }, { id: 2, titulo: 'Otro juego', etapa: 'demo', accesos: 1, hype: 3, wishlist: 5, ganado: 2.25 }] : [], casa: q.has('vacio') ? null : casa,
+  libros: q.has('vacio') ? [] : [{ titulo: 'Libro de ejemplo', precio: 2, lectores: 2, terminaron: 1, promedio: 5, calificaciones: 1, ganado: 3.2 }], ventas, totales: T(ventas) };
+const p = document.createElement('section'); p.className = 'tarjeta'; p.innerHTML = '<p class="etiqueta">CREADOR · EJEMPLO</p>';
+p.append(cuadros([[lleno ? 12873.55 : 3.2, 'en regalías', true], [2, 'lectores'], [12, 'de fama'], [0, 'diamantes']])); p.insertAdjacentHTML('beforeend', '<p class="sub">Creas: Libros.</p><div class="acciones"><button type="button" class="boton secundario">Cambiar mi perfil de creador</button></div>'); p.append(...partesDeRendimiento(r));
+document.getElementById('c').append(p, tarjetaVentas(r));
+</script></body></html>

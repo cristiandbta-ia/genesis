@@ -1,0 +1,29 @@
+/* Perfil › Creadores: rendimiento por videojuego y libro, y ventas (comun/rendimientos.js). */
+.rinde-cuadros{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:12px 0}
+.rinde-cuadros>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;min-width:0;padding:10px 12px;border:1px solid var(--linea);border-radius:10px;background:var(--hondo)}
+.rinde-cuadros dt,.rinde-datos dt{font-size:13px;line-height:1.3;color:var(--suave)}
+.rinde-cuadros dd,.rinde-datos dd{margin:0;font-variant-numeric:tabular-nums;color:var(--tinta)}
+.rinde-cuadros dd{font-size:21px;font-weight:700;line-height:1.25}
+.rinde-cuadros .ico-moneda,.rinde-datos .ico-moneda,.venta-fila .ico-moneda{flex:none;width:14px;height:14px;animation:none;box-shadow:none}
+.rinde-parte{margin:20px 0 4px;font:700 17px/1.3 var(--texto);color:var(--p-2)}
+.rinde-lista{list-style:none;margin:0;padding:0}
+.rinde-lista+.boton{margin-top:10px}
+.rinde-fila{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--linea)}
+.rinde-lista>li:last-child{border-bottom:0}
+.rinde-fila p{margin:0}
+.rinde-cara{width:52px;height:52px;border-radius:9px;border:1px solid var(--linea);background:var(--hondo) center/cover no-repeat}
+.rinde-libro{height:64px;border-left:5px solid var(--p-2);background:linear-gradient(var(--suave),var(--suave)) 50% 16px/22px 3px no-repeat,linear-gradient(var(--suave),var(--suave)) 50% 24px/14px 3px no-repeat,var(--hondo)}
+.rinde-titulo{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-weight:700;overflow-wrap:anywhere}
+.rinde-nota{font-size:12px;font-weight:600;color:var(--p-3)}
+.rinde-datos{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 0}
+.rinde-datos>div{display:flex;flex-direction:row-reverse;align-items:baseline;gap:5px}
+.rinde-datos dd{font-weight:700}
+.rinde-datos .cifra-moneda{align-items:center;vertical-align:baseline}
+#creador-ventas .chips{margin-top:10px}
+.venta-fila{display:grid;gap:4px;padding:12px 0;border-bottom:1px solid var(--linea)}
+.venta-fila>div:first-child{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;overflow-wrap:anywhere}
+.venta-fila .sub{margin:0}
+.venta-cuenta{display:flex;flex-wrap:wrap;gap:3px 16px;font-size:14px;color:var(--suave)}
+.venta-cuenta>span{display:inline-flex;align-items:center;gap:5px}
+.venta-cuenta b{color:var(--tinta)}
+.venta-neto b{color:var(--p-2)}

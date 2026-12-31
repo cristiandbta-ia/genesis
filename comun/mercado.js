@@ -12,6 +12,7 @@ import { pintarTiendaMonedas } from './tienda.js';
 import { panelTesters } from './testers-equipo.js';
 import { panelBuzon } from './buzon.js';
 import { promedio, calificador, preguntarAlTerminar } from './estrellas.js';
+import { cuadros, pintarRendimientos } from './rendimientos.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...hijos) => {
@@ -291,17 +292,19 @@ export async function pintarCreadores() {
   if (!cuenta.actual()) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'CREADORES' }), el('p', { textContent: 'Entra a tu cuenta para publicar tus libros, juegos y arte.' }))); return; }
   let d; try { d = await api('/api/creadores'); } catch (_) { d = null; }
   if (!d || !d.activo) { c.append(el('section', { className: 'tarjeta' }, el('p', { className: 'sub', textContent: 'Creadores no está disponible ahora.' }))); return; }
-  if (!d.creador) { c.append(formularioAlta(null)); return; }
-  // Panel del creador.
-  const cr = d.creador;
+  const ventas = el('div');
+  if (!d.creador) { const aparte = el('div'); c.append(aparte, ventas, formularioAlta(null)); pintarRendimientos(api, { ventas, aparte }); return; }
+  // Panel del creador: su resumen, cómo rinde cada cosa que publicó y, en otra tarjeta, sus ventas.
+  const cr = d.creador; const diamantes = Math.floor(Number(cr.diamantes || 0) + 1e-9); const lectores = d.libros.reduce((t, l) => t + l.lectores, 0);
   const panel = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: `CREADOR · ${cr.nombre.toUpperCase()}` }),
-    el('p', { textContent: `💎 ${Math.floor(Number(cr.diamantes || 0) + 1e-9)} ${Math.floor(Number(cr.diamantes || 0) + 1e-9) === 1 ? 'diamante' : 'diamantes'} · ${Number(cr.regalias || 0).toLocaleString('es-MX', { maximumFractionDigits: 2 })} de plata en regalías · ${cr.fama} de fama · ${d.libros.reduce((t, l) => t + l.lectores, 0)} lectores` }),
+    cuadros([[cr.regalias, 'en regalías', true], [lectores, lectores === 1 ? 'lector' : 'lectores'], [cr.fama, 'de fama'], [diamantes, diamantes === 1 ? 'diamante' : 'diamantes']]),
     el('p', { className: 'sub', textContent: `Creas: ${cr.tipos.map((t) => (TIPOS.find((x) => x[0] === t) || [t, t])[1]).join(', ')}.` }));
-  for (const l of d.libros) panel.append(el('p', { className: 'sub', textContent: `«${l.titulo}»: ${l.lectores} ${l.lectores === 1 ? 'lector' : 'lectores'} · ${l.precio} de plata${l.calificaciones ? ` · ★ ${l.promedio.toLocaleString('es-MX', { minimumFractionDigits: 1 })} de ${l.calificaciones} ${l.calificaciones === 1 ? 'calificación' : 'calificaciones'}` : ''}` }));
   const editar = el('button', { type: 'button', className: 'boton secundario', textContent: 'Cambiar mi perfil de creador' });
   editar.addEventListener('click', () => { panel.replaceWith(formularioAlta(cr)); });
-  panel.append(el('div', { className: 'acciones' }, editar));
-  c.append(panel, formularioObra());
+  const dentro = el('div');
+  panel.append(el('div', { className: 'acciones' }, editar), dentro);
+  c.append(panel, ventas, formularioObra());
+  pintarRendimientos(api, { dentro, ventas });
   // Tus obras.
   const obras = el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'TUS OBRAS' }));
   if (!d.obras.length) obras.append(el('p', { className: 'sub', textContent: 'Aún no envías ninguna obra.' }));
