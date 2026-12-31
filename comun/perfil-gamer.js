@@ -13,7 +13,7 @@ import { armaSVG } from './armas-dibujo.js';
 import { abrirEditorAvatar, abrirEditorVitrina, guardarAvatar } from './avatar-editor.js';
 import { ranuras } from './ranuras.js';
 import { iconoPerfil } from './iconos-perfil.js';
-import { nombreRed } from './redes.js';
+import { conIcono, ICONOS_REDES } from './iconos-persona.js';
 import { pintarAmigos } from './amigos.js';
 import { JUEGOS } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
@@ -24,6 +24,8 @@ const el = (tag, props = {}, ...hijos) => {
   for (const h of hijos) if (h != null) n.append(h);
   return n;
 };
+// Instagram y YouTube de la persona. Sin palomita: Génesis no comprueba de quién es la cuenta.
+const filaRedes = (redes) => el('div', { className: 'gamer-redes' }, ...redes.map((r) => conIcono(el('a', { className: 'gamer-red', href: r.url, target: '_blank', rel: 'noopener noreferrer nofollow ugc', 'aria-label': `${r.nombre}${r.usuario === r.nombre ? '' : `: ${r.usuario}`}. Se abre en otra pestaña` }), ICONOS_REDES[r.red], r.usuario)));
 const svg = (html, clase) => { const s = el('span', { className: clase }); s.innerHTML = html; return s; };
 
 // La escena de otra persona: repisa de 6 lugares a la izquierda, avatar al centro y el arma a la derecha, sin caja de fondo.
@@ -190,7 +192,7 @@ export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   const sobre = el('div', { className: 'gamer-caja' }, el('p', { className: 'etiqueta', textContent: 'SOBRE MÍ' }),
     p.nino ? el('p', { className: 'sub', textContent: 'Cuenta de niño: solo se ve su juego.' }) : !p.bio ? el('p', { className: 'sub', textContent: propio ? 'Agrega tu frase en «Editar mi perfil».' : 'Sin frase todavía.' }) : null,
     (p.intereses || []).length ? el('div', { className: 'perfil-intereses' }, ...p.intereses.map((x) => el('span', { className: 'chip', textContent: (INTERESES.find(([k]) => k === x) || [x, x])[1] }))) : null,
-    (p.redes || []).length ? el('div', { className: 'perfil-intereses gamer-redes' }, ...p.redes.map((u) => el('a', { className: 'chip', href: u, target: '_blank', rel: 'noopener noreferrer nofollow ugc', textContent: `${nombreRed(u)} ↗` }))) : null,
+    (p.redes || []).length ? filaRedes(p.redes) : null,
     el('p', { className: 'sub', textContent: `${p.partidas} ${p.partidas === 1 ? 'partida' : 'partidas'} · en Génesis desde ${new Date(p.desde).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}` }));
   centro.append(el('div', { className: 'gamer-dos' }, actividad, sobre));
   centro.append(el('div', { className: 'gamer-botones' },

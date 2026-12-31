@@ -39,7 +39,7 @@ const LUGARES_REPORTE = [...JUEGOS.map((j) => j.id), ...MULTI.map((m) => m.id), 
 import { normalizar as normalizarAvatar } from '../comun/avatar.js';
 import { vitrinaDe, inventarioDe, normalizarVitrina } from '../comun/vitrina.js';
 import { armaSiguiente } from '../comun/armas.js';
-import { normalizarRedes } from '../comun/redes.js';
+import { leerRedes } from '../comun/redes.js';
 import { rolDe, personajeDe, nivelDe, etapaDe, otorgar, registrarVisita, registrarActividad, registrarEnLinea, unir, ACTIVIDADES, JUEGOS_EN_LINEA, JUEGOS_CON_XP_EN_LINEA, INTERESES, PASES, puedeComprarPase, comprarPase, vistaPase, guiaDeRoles, PROTECTOR, comprarProtector, VISTAS } from '../comun/progreso.js';
 
 const esVistaPrevia = (req) => (process.env.VERCEL_ENV ? process.env.VERCEL_ENV === 'preview' : /-git-/.test(String((req.headers && req.headers.host) || '')));
@@ -97,10 +97,11 @@ export default async function handler(req, res) {
       if (b.accion === 'perfil-editar') {
         const intereses = [...new Set((Array.isArray(b.intereses) ? b.intereses : []).map(String))].filter((x) => INTERESES.some(([k]) => k === x)).slice(0, 6);
         const cambio = { intereses };
+        const r = !nino && b.redes !== undefined ? leerRedes(b.redes) : {}; if (r.error) return res.status(400).json({ error: r.error }); // antes de guardar nada
         if (!nino && b.bio !== undefined) { const bio = String(b.bio || '').replace(/\s+/g, ' ').trim().slice(0, 160); cambio.bio = bio || null; }
         await sb(`perfiles?id=eq.${u.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(cambio) });
-        // Redes sociales: viven en su progreso (sin tabla nueva). Niños no.
-        if (!nino && b.redes !== undefined) await cambiarProgresoDe(u.id, (x) => { x.redes = normalizarRedes(b.redes); });
+        // Instagram y YouTube: viven en su progreso (sin tabla nueva). Niños no.
+        if (r.redes) await cambiarProgresoDe(u.id, (x) => { x.redes = r.redes; });
         return res.status(200).json({ activo: true, ok: true });
       }
       if (nino) return res.status(403).json({ error: 'Las cuentas de niño no pueden hacer esto.' });

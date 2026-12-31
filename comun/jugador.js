@@ -1,7 +1,7 @@
 // Génesis · perfil público de un jugador (/jugador/?u=<id>; sin ?u= muestra el tuyo).
 // Arriba lo básico: nombre, nivel, rol, título, frase, intereses y fans. Después sus mejores logros,
 // lo que vende, sus proyectos, sus amigos, fans y seguidos, y sus publicaciones. Las cuentas de niño solo muestran su juego.
-import { MAX_REDES } from './redes.js';
+import { REDES } from './redes.js';
 import { cuenta } from './genesis.js';
 import { etiquetaDe, ROLES, PERSONAJES, INTERESES, etapaDe } from './progreso.js';
 import { COLOR_DIFICULTAD, medalla } from './progreso-cliente.js';
@@ -146,11 +146,10 @@ function botonEditar(p) {
     const bio = el('input', { maxLength: 160, value: p.bio || '', placeholder: 'Tu frase favorita' });
     const cajas = INTERESES.map(([k, x]) => { const i = el('input', { type: 'checkbox', value: k, checked: p.intereses.includes(k) }); return [i, el('label', { className: 'casilla' }, i, ` ${x}`)]; });
     const av = el('p', { className: 'sub', role: 'status' });
-    const redes = Array.from({ length: MAX_REDES }, (_, k) => el('input', { type: 'text', inputMode: 'url', autocapitalize: 'off', maxLength: 200, value: (p.redes || [])[k] || '', placeholder: k ? 'Otro enlace (opcional)' : 'https://www.youtube.com/@tucanal', 'aria-label': `Red social ${k + 1}` }));
+    const redes = Object.entries(REDES).map(([k, r]) => { const g = (p.redes || []).find((x) => x.red === k); return [k, el('input', { type: 'text', inputMode: 'url', autocapitalize: 'off', autocomplete: 'off', spellcheck: false, maxLength: 200, value: g ? g.valor : '', placeholder: r.ejemplo }), r]; });
     const f = el('form', { className: 'formulario perfil-editar' },
       p.nino ? null : el('label', {}, 'Tu frase favorita', bio),
-      p.nino ? null : el('p', { className: 'sub', textContent: 'Tus redes sociales, si quieres mostrarlas (hasta 5 enlaces)' }),
-      p.nino ? null : el('div', { className: 'perfil-redes' }, ...redes),
+      p.nino ? null : el('div', { className: 'perfil-redes' }, ...redes.map(([, i, r]) => el('label', {}, `${r.nombre} (opcional)`, i)), el('p', { className: 'sub', textContent: 'Cualquiera que vea tu perfil las verá.' })),
       el('p', { className: 'sub', textContent: 'Tus intereses (hasta 6)' }), el('div', { className: 'perfil-casillas' }, ...cajas.map(([, l]) => l)),
       el('button', { type: 'submit', className: 'boton', textContent: 'Guardar' }), av);
     f.addEventListener('submit', async (ev) => {
@@ -158,7 +157,7 @@ function botonEditar(p) {
       const elegidos = cajas.filter(([i]) => i.checked).map(([i]) => i.value);
       if (elegidos.length > 6) { av.textContent = 'Elige hasta 6.'; return; }
       av.textContent = 'Guardando…';
-      try { await api({ accion: 'perfil-editar', intereses: elegidos, ...(p.nino ? {} : { bio: bio.value, redes: redes.map((i) => i.value) }) }); await cargar(); } catch (err) { av.textContent = err.message; }
+      try { await api({ accion: 'perfil-editar', intereses: elegidos, ...(p.nino ? {} : { bio: bio.value, redes: Object.fromEntries(redes.map(([k, i]) => [k, i.value])) }) }); await cargar(); } catch (err) { av.textContent = err.message; }
     });
     // Justo debajo de los botones, a la vista (antes quedaba al final de la tarjeta y no se veía).
     (b.parentElement || b).after(f);

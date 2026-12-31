@@ -15,6 +15,7 @@ import { unaPorCuenta } from './tabla.js';
 import { filtroJuego } from './_lib/supabase.js';
 import { arte } from './_lib/arte.js';
 import { testers } from './_lib/testers.js';
+import { videos } from './_lib/videos.js';
 
 const TIPOS = ['libros', 'juegos', 'arte'];
 const EDADES = ['Todo público', '6 a 8 años', '9 a 12 años', '13 años o más'];
@@ -75,6 +76,8 @@ export default async function handler(req, res) {
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
   // Testers: códigos y reporte de su semana. Solo fundadores.
   if (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('tester-')) return testers(req, res, u);
+  // Videos de TV: solo fundadores.
+  if (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('video-')) return videos(req, res, u);
   try {
     const [creador] = await sb(`creadores?select=nombre,tipos,descripcion,pais,portafolio,regalias,fama,diamantes,creado&usuario_id=eq.${u.id}`);
     if (req.method === 'GET') {
