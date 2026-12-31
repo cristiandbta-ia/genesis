@@ -4,7 +4,7 @@ import { quienAnda } from './_lib/vivo.js';
 import { titulosDe } from './_lib/permisos.js';
 import { marcasDelMes } from './_lib/progreso.js';
 import { hoy } from './_lib/firma.js';
-import { RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
+import { JUEGOS, RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
 import { cifrasDeJuegos } from './_lib/cifras.js';
 import { conVistas } from './_lib/vistas.js';
 
@@ -21,12 +21,13 @@ import { conVistas } from './_lib/vistas.js';
 //   ?juego=carrera&tipo=reto        → moneda dorada de hoy en esa máquina
 //   ?tipo=juegos                    → de cada juego, cuántas personas lo jugaron en 12 meses y cuántas le dieron Hype (solo totales)
 //   ?tipo=hoy                       → la mejor partida de moneda dorada de hoy en cada máquina
-//   ?tipo=tv                        → partidas con moneda dorada de los últimos 7 días de quienes están en Competitivo
-//   ?tipo=tv&de=amigos              → las de tus amigos en esos 7 días (pide sesión)
+//   ?tipo=tv                        → las mejores partidas arcade de los últimos DIAS_TV días, doradas y libres (con repetición)
+//   ?tipo=tv&de=siguiendo           → las de las cuentas que sigues en esos días (pide sesión)
 //   ?tipo=vivo                      → quién está en línea y quién se conectó en los últimos 7 días
 export const LIMITES = { competitivo: 100, libre: 50, semana: 50, reto: 10, tv: 100 };
-export const DIAS_TV = 7;
+export const DIAS_TV = 10; // en pantalla se dice «última semana»
 export const DIAS_CAMBIO = 7;
+const POR_JUEGO_TV = 20;
 const TOPE_FILAS = 1000; // lo más que entrega la base en una consulta
 const sinRepeticion = (filas) => filas.map(({ id, ...f }) => f);
 // Cuentas cuyo nombre abre su perfil: todas menos las de niño. Si no se puede saber, ninguna.
@@ -67,29 +68,60 @@ async function lugaresDe(juegos) {
   const listas = await Promise.all(juegos.map((j) => sb(`retos?select=usuario_id&${filtroJuego(j)}&valido=eq.true&usuario_id=not.is.null${rango}&order=puntos.desc,creado.asc&limit=5000`)));
   return Object.fromEntries(juegos.map((j, i) => [j, new Map(unaPorCuenta(listas[i], LIMITES.competitivo).map((f, k) => [f._u, k + 1]))]));
 }
-// Amigos: se siguen los dos. Las cuentas de niño no tienen amigos ni salen entre los de otros.
-async function amigosDe(id) {
-  const [[yo], fans, sigo] = await Promise.all([
+// A quién sigues, lo más nuevo primero. Las cuentas de niño no siguen a nadie aquí ni salen entre las de otros.
+const TOPE_SIGUIENDO = 150; // para que la consulta quepa en una dirección
+async function siguiendoDe(id) {
+  const [[yo], sigo] = await Promise.all([
     sb(`perfiles?select=tipo&id=eq.${id}`),
-    sb(`seguidores?select=seguidor&seguido=eq.${id}&limit=1000`),
-    sb(`seguidores?select=seguido&seguidor=eq.${id}&limit=1000`),
+    sb(`seguidores?select=seguido&seguidor=eq.${id}&order=creado.desc&limit=${TOPE_SIGUIENDO}`),
   ]);
   if (!yo || yo.tipo === 'nino') return [];
-  const suyos = new Set(sigo.map((x) => x.seguido)); const amigos = fans.map((x) => x.seguidor).filter((x) => suyos.has(x));
-  const abre = await conPerfil(amigos); return amigos.filter((x) => abre.has(x));
+  const abre = await conPerfil(sigo.map((x) => x.seguido)); return sigo.map((x) => x.seguido).filter((x) => abre.has(x));
 }
-// Génesis TV: lo más nuevo primero y, en el mismo día, quien va más arriba en la Gran Tabla.
-async function partidasTV(fecha, amigos) {
-  if (amigos && !amigos.length) return [];
-  const desde = diasAntes(fecha, DIAS_TV - 1);
-  const quien = amigos ? `usuario_id=in.(${amigos.join(',')})` : 'usuario_id=not.is.null';
-  const filas = (await sb(`retos?select=id,juego,puntos,nombre_visible,fecha,usuario_id&valido=eq.true&${quien}&fecha=gte.${desde}&order=fecha.desc,puntos.desc&limit=1000`))
-    .filter((f) => (juegoPorId(f.juego) || {}).rankeable).map((f) => ({ ...f, juego: juegoDe(f) }));
-  const lugares = await lugaresDe([...new Set(filas.map((f) => f.juego))]);
-  return conTitulos(filas.map((f) => ({ ...f, lugar: lugares[f.juego].get(f.usuario_id) || null }))
-    .filter((f) => amigos || f.lugar)
-    .sort((a, b) => (a.fecha === b.fecha ? (a.lugar || 999) - (b.lugar || 999) : a.fecha < b.fecha ? 1 : -1))
-    .slice(0, LIMITES.tv));
+// Día de la Ciudad de México de una hora de la base.
+const diaDe = (hora) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(hora));
+const porPuntos = (a, b) => b.puntos - a.puntos || (a.creado < b.creado ? -1 : a.creado > b.creado ? 1 : 0);
+// Una partida dorada también se guarda como marca de la semana: aquí sale una sola vez, como dorada.
+const sinDobles = (doradas, libres) => {
+  const clave = (f) => `${f.usuario_id}|${f.juego}|${f.semilla}`; const ya = new Set(doradas.map(clave));
+  return [...doradas, ...libres.filter((f) => !ya.has(clave(f)))];
+};
+// Los puntos de dos juegos no se comparan: primero la mejor de cada juego, luego la segunda de cada uno, y así.
+// Quien ya salió dos veces deja pasar a los demás, salvo que sea la mejor de su juego.
+export function repartir(porJuego) {
+  const lista = []; const despues = []; const veces = new Map();
+  for (let i = 0; porJuego.some((g) => i < g.length); i += 1) for (const g of porJuego) {
+    const f = g[i]; if (!f) continue;
+    const n = veces.get(f._u) || 0; if (i && n >= 2) { despues.push(f); continue; }
+    veces.set(f._u, n + 1); lista.push(i ? f : { ...f, mejor: true });
+  }
+  return [...lista, ...despues];
+}
+// Génesis TV. sigues: las cuentas que sigues; sin eso, las mejores de todos.
+// Las partidas libres de las cuentas de niño no salen; las doradas salen como en la Gran Tabla, sin enlace.
+async function partidasTV(fecha, sigues) {
+  if (sigues && !sigues.length) return [];
+  const desde = diasAntes(fecha, DIAS_TV - 1); const campos = 'id,juego,puntos,nombre_visible,usuario_id,semilla,creado';
+  const doradas = (mas) => sb(`retos?select=${campos},fecha&valido=eq.true&fecha=gte.${desde}${mas}`).then((l) => l.map((f) => ({ ...f, de: 'retos' })));
+  const libres = (mas) => sb(`marcas?select=${campos},perfiles!inner(tipo)&perfiles.tipo=neq.nino&semana=gte.${semanaDe(desde)}&creado=gte.${desde}T00:00:00-06:00${mas}`)
+    .then((l) => l.map(({ perfiles: _p, ...f }) => ({ ...f, fecha: diaDe(f.creado), de: 'marcas' })));
+  const limpia = (l) => l.filter((f) => juegoDe(f)).map((f) => ({ ...f, juego: juegoDe(f) }));
+  let filas;
+  if (sigues) {
+    const quien = `&usuario_id=in.(${sigues.join(',')})&order=creado.desc&limit=300`;
+    const [d, l] = await Promise.all([doradas(quien), libres(quien)]);
+    filas = sinDobles(limpia(d), limpia(l)).sort((a, b) => (a.creado < b.creado ? 1 : -1)).slice(0, LIMITES.tv);
+  } else {
+    // Cada juego se consulta aparte: así uno de puntajes altos no deja fuera a los demás.
+    const porJuego = await Promise.all(JUEGOS.map(async (j) => {
+      const mas = `&${filtroJuego(j.id)}&usuario_id=not.is.null&order=puntos.desc,creado.asc&limit=100`;
+      const [d, l] = await Promise.all([j.rankeable ? doradas(mas) : [], libres(mas)]);
+      return unaPorCuenta(sinDobles(limpia(d), limpia(l)).sort(porPuntos), POR_JUEGO_TV);
+    }));
+    filas = repartir(porJuego).slice(0, LIMITES.tv);
+  }
+  const lugares = await lugaresDe([...new Set(filas.filter((f) => f.de === 'retos').map((f) => f.juego))]);
+  return conTitulos(filas.map(({ semilla: _s, creado: _c, ...f }) => ({ ...f, lugar: f.de === 'retos' ? lugares[f.juego].get(f._u || f.usuario_id) || null : null })));
 }
 
 export default async function handler(req, res) {
@@ -115,15 +147,15 @@ export default async function handler(req, res) {
     } catch { return res.status(200).json({ ...base, activa: false, filas: [] }); }
   }
   if (q.tipo === 'tv') {
-    const deAmigos = q.de === 'amigos'; const base = { tipo: 'tv', fecha };
-    if (deAmigos) res.setHeader('Cache-Control', 'no-store');
+    const deSiguiendo = q.de === 'siguiendo'; const base = { tipo: 'tv', fecha }; const esDorada = (f) => f.de === 'retos';
+    if (deSiguiendo) res.setHeader('Cache-Control', 'no-store');
     if (!hayBaseDeDatos()) return res.status(200).json({ ...base, activa: false, filas: [] });
     try {
-      if (!deAmigos) return res.status(200).json({ ...base, activa: true, de: 'retos', filas: await conVistas(await partidasTV(fecha)) });
+      if (!deSiguiendo) return res.status(200).json({ ...base, activa: true, filas: await conVistas(await partidasTV(fecha), esDorada) });
       const u = await usuarioDe(req);
       if (!u) return res.status(200).json({ ...base, activa: true, sinCuenta: true, filas: [] });
-      const amigos = await amigosDe(u.id);
-      return res.status(200).json({ ...base, activa: true, de: 'retos', amigos: amigos.length, filas: await conVistas(await partidasTV(fecha, amigos)) });
+      const sigues = await siguiendoDe(u.id);
+      return res.status(200).json({ ...base, activa: true, siguiendo: sigues.length, filas: await conVistas(await partidasTV(fecha, sigues), esDorada) });
     } catch { return res.status(200).json({ ...base, activa: false, filas: [] }); }
   }
   if (q.tipo === 'personal') {
