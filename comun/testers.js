@@ -15,7 +15,7 @@ export const AVISO = [
 
 const LUGARES = {
   portada: 'Portada', salon: 'Salón', tabla: 'Gran Tabla', tv: 'TV', reportar: 'Reportar un error', incubadora: 'Incubadora',
-  'mercado-biblioteca': 'Biblioteca', 'mercado-tienda': 'Tienda', 'mercado-bazar': 'Bazar', 'mercado-juegos': 'Mercado › Juegos', lector: 'Leyendo un libro',
+  'mercado-biblioteca': 'Biblioteca', 'mercado-tienda': 'Tienda', 'mercado-bazar': 'Bazar', 'mercado-pieza': 'Bazar › Producto', 'mercado-juegos': 'Mercado › Juegos', lector: 'Leyendo un libro',
   'perfil-cuenta': 'Perfil', 'perfil-libros': 'Perfil › Libros', 'perfil-tv': 'Perfil › TV', 'perfil-coleccionables': 'Logros', 'perfil-creadores': 'Creadores', 'perfil-apoyos': 'Perfil › Apoyos', 'perfil-comunidad': 'Comunidad', 'perfil-equipo': 'Equipo',
   revista: 'Revista', 'otro-perfil': 'Perfil de otro jugador', mesa: 'Juegos de mesa', otra: 'Otra página',
 };
