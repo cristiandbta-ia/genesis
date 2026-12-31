@@ -400,6 +400,7 @@ if(q.has('hud')){setTimeout(()=>{document.getElementById('hud-monedas').textCont
 if(q.has('ult'))setTimeout(()=>{const u=document.getElementById('ultimos'),m=document.getElementById('maquinas');u.append(m.children[0].cloneNode(true),m.children[2].cloneNode(true));document.getElementById('ultimos-caja').classList.remove('oculto')},1000)
 setTimeout(()=>document.querySelector(q.has('antes')?'[data-acento=antes]':'[data-acento=jade]')?.click(),600);
 if(q.has('sin'))setTimeout(()=>document.querySelectorAll('[aria-label="Comparar acentos"]').forEach(x=>x.remove()),700);
+if(q.has('solo'))setTimeout(()=>{const t=document.querySelector('#equipo [data-juego=descerebrados]');const w=document.createElement('div');w.className='maquinas';w.style.margin='0';w.append(t);document.body.replaceChildren(w);document.body.style.cssText='padding:0;margin:0;min-height:0';scrollTo(0,0)},2200);
 if(q.has('fin5'))setTimeout(()=>import('./comun/estrellas.js').then(m=>m.preguntarAlTerminar({titulo:'Otro libro de ejemplo'},async()=>{})),1500);
 if(!q.has('perfil')&&q.get('y'))setTimeout(()=>scrollTo(0,+q.get('y')),1300);
 </script></body>
