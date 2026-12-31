@@ -686,6 +686,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 /* Coleccionables con dibujo (calabazas de Querencia con su medalla) */
 .vitrina-hueco svg,.vitrina-dibujo svg,.vitrina-hueco img,.vitrina-dibujo img{display:block;margin:auto}
 .vitrina-dibujo{display:inline-block;vertical-align:middle}
+.gamer-hueco.con-dibujo .mini-obra,.mini-obra{border-radius:5px;object-fit:cover}
 
 /* Bazar: tarjeta compacta de la lista (imagen, nombre, rareza, quién vende, precio y botón). No crece: lo demás va en la página del producto. */
 .lista-baz{display:flex;flex-direction:column;gap:10px}

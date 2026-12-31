@@ -15,13 +15,13 @@ export const ARTICULOS = [
     ficha: {
       por_que_importa: 'Es el primer libro publicado en la Biblioteca de Génesis: se compra con las monedas que ganas jugando.',
     },
-    enlace: { texto: 'Ir a la Biblioteca', url: '/#mercado' },
+    enlace: { texto: 'Ir a la Biblioteca', url: '/#mercado-biblioteca' },
     cuerpo: `**«Pixi y la ficha de Luna»** ya está en la Biblioteca de Génesis, dentro del Mercado. Lo firma Luna y es el primer cuento de la Colección Génesis.
 
 > Antes de las luces y las filas, el salón Génesis tuvo una sola máquina. Luna decide gastar su única ficha en ella, y descubre que lo suyo no es ganar el juego, sino hacerlo.
 
 Cuesta **2 monedas** y es para todo público. Se compra una vez, queda en tu cuenta y se lee en el lector del Mercado, que pasa las páginas como un libro.`,
-    fuentes: [{ nombre: 'Biblioteca de Génesis, en el Mercado', url: '/#mercado' }],
+    fuentes: [{ nombre: 'Biblioteca de Génesis, en el Mercado', url: '/#mercado-biblioteca' }],
   },
   {
     slug: 'lags-awards-2026-ganadores',

@@ -13,7 +13,7 @@ const perfil = (extra = {}) => ({
   id: ID, nombre: 'PLAYER1', nino: false, desde: '2026-12-01T00:00:00Z', nivel: 12, rol: 'creador', titulo: 'pro', elite: 'B', partidas: 340, insignias: 41, mejorRacha: 9,
   logros: [{ id: 'x', nombre: 'Leyenda de Torre', como: 'Llega a 100 en Torre.', dificultad: 5 }, { id: 'y', nombre: 'Primer salto', como: 'Juega Salto.', dificultad: 1 }],
   juegos: [{ id: 'torre', juego: 'Torre', partidas: 120, mejor: 104 }], jugando: { id: 'torre', nombre: 'Torre', ahora: true }, activoHoy: true, linea: { enLinea: true }, actividad: [{ tipo: 'insignia', texto: 'Leyenda de Torre', como: 'Llega a 100 en Torre.', dificultad: 5, fecha: '2026-12-15' }], mio: false, admin: false, bio: 'Hago juegos de plataformas', intereses: ['desarrollo', 'arte'],
-  productos: [{ tipo: 'libro', nombre: 'Luna', precio: 2, enlace: '/#mercado' }, { tipo: 'participacion', nombre: '5% de Luna Run', precio: 30, enlace: '/#incubadora-7' }],
+  productos: [{ tipo: 'libro', nombre: 'Luna', precio: 2, enlace: '/#mercado-biblioteca' }, { tipo: 'participacion', nombre: '5% de Luna Run', precio: 30, enlace: '/#incubadora-7' }],
   proyectos: [{ id: 7, titulo: 'Luna Run', etapa: 'prototipo' }], publicaciones: [{ id: 3, texto: 'Ya casi sale la demo', creado: '2026-12-15T10:00:00Z' }],
   fans: 12, siguiendo: 4, sigo: false, ...extra,
 });
