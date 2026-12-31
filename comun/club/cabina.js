@@ -21,7 +21,9 @@ body[data-tipo=multi] main.juego:has(#espera:not(.oculto)) .sala-codigo-grande{d
 #espera .etiqueta{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:15px}
 #espera .codigo{font-size:46px;letter-spacing:10px;padding-left:10px}
 #espera-texto{text-align:center}
-.genesis-volver{width:100%}
+main.juego #final:not(.oculto){position:sticky;bottom:6px;z-index:4;max-height:64vh;overflow-y:auto;box-shadow:0 -10px 30px rgba(15,6,34,.6)}
+main.juego #final .acciones>*{flex:1 1 40%;text-align:center}
+#final .genesis-volver{flex-basis:100%;order:9}
 #lobby #lInicio{display:none!important}
 #lobby .codigo{font-size:44px;letter-spacing:8px}
 `;
@@ -56,7 +58,7 @@ export function creaCabina(raiz, { nombre = 'Jugador', alMedir = () => {}, alCer
     const c = puesto && puesto.codigo; if (!c) return; const url = `${location.origin}${puesto.ruta}?sala=${c}`; const texto = `Juega ${puesto.nombre} conmigo en Genesis. Código ${c}: ${url}`;
     try { if (TACTIL && navigator.share) await navigator.share({ text: texto }); else { await navigator.clipboard.writeText(texto); codigo.classList.add('copiado'); setTimeout(() => codigo.classList.remove('copiado'), 1600); } } catch (_) { /* lo canceló */ }
   }
-  const pon = (c) => { if (!puesto || puesto.codigo === c) return; puesto.codigo = c; codigo.hidden = !c; codigo.replaceChildren(el('span', { textContent: 'Código' }), el('b', { textContent: c })); codigo.setAttribute('aria-label', `Código ${c}. Copiar invitación`); };
+  const pon = (c) => { if (!puesto || puesto.codigo === c) return; puesto.codigo = c; codigo.hidden = !c; if (c) codigo.replaceChildren(el('span', { textContent: 'Código' }), el('b', { textContent: c })); codigo.setAttribute('aria-label', `Código ${c}. Copiar invitación`); };
 
   function cierra() {
     if (!puesto) return; const era = puesto; puesto = null; turno++; clearInterval(vigila); if (marco) { marco.remove(); marco = null; } caja.hidden = true; duda.hidden = true; codigo.hidden = true; raiz.classList.remove('jugando', 'jugando-lado'); raiz.style.setProperty('--cabina', '0px');
@@ -87,8 +89,8 @@ export function creaCabina(raiz, { nombre = 'Jugador', alMedir = () => {}, alCer
     const texto = (e, t) => { if (e && e.textContent !== t) e.textContent = t; };
     const repasa = () => {
       if (mio !== turno || !puesto) return; for (const a of d.querySelectorAll('a[href]')) if (aSalon(a) && a.children.length < 2) { const s = a.querySelector('span') || a; if (/sal[oó]n/i.test(s.textContent)) texto(s, puesto.volver); }
-      if (puesto.tipo === 'sala') { const c = ($('sala-codigo') || $('lCodigo') || d.querySelector('.sala .codigo') || {}).textContent || ''; if (/^[A-Z]{4}$/.test(c.trim())) pon(c.trim()); }
-      const fin = $('final') && d.body.dataset.juego && ve('final'); if (fin && !puesto.fin) { vibra([28, 50, 60]); const acc = $('final').querySelector('.acciones'); if (acc && !$('al-salon') && !d.querySelector('#final .genesis-volver')) { const b = d.createElement('button'); b.type = 'button'; b.className = 'boton secundario genesis-volver'; b.textContent = puesto.volver; b.onclick = () => cierra(); acc.append(b); } }
+      if (puesto.tipo === 'sala') { const c = ($('sala-codigo') || $('lCodigo') || d.querySelector('.sala .codigo') || {}).textContent || ''; if (/^[A-Z]{4}$/.test(c.trim()) && (!$('espera') || ve('espera'))) pon(c.trim()); }
+      const fin = $('final') && d.body.dataset.juego && ve('final'); if (fin && !puesto.fin) { vibra([28, 50, 60]); duda.hidden = true; const acc = $('final').querySelector('.acciones'); if (acc && !$('al-salon') && !d.querySelector('#final .genesis-volver')) { const b = d.createElement('button'); b.type = 'button'; b.className = 'boton secundario genesis-volver'; b.textContent = puesto.volver; b.onclick = () => cierra(); acc.append(b); } }
       puesto.fin = Boolean(fin);
     };
     clearInterval(vigila); vigila = setInterval(repasa, 350); repasa();
@@ -103,10 +105,10 @@ export function creaCabina(raiz, { nombre = 'Jugador', alMedir = () => {}, alCer
   const contra = (d, texto, f) => { const b = d.createElement('button'); b.type = 'button'; b.className = 'boton secundario'; b.textContent = texto; b.onclick = f; return b; };
 
   async function salaDeSiempre(d, $, mio) {
-    const c = $('crear'); $('nombre').value = nombre.slice(0, 16); if (!await hasta(() => { if (!c.disabled) c.click(); return c.disabled; }, mio)) return false;
+    const c = $('crear'); if (!await hasta(() => { if (!c.disabled) { $('nombre').value = nombre.slice(0, 16); c.click(); } return c.disabled; }, mio)) return false;
     if (!await hasta(() => !$('espera').classList.contains('oculto') || (!c.disabled && $('aviso').textContent), mio)) return false; if ($('espera').classList.contains('oculto')) return false;
     $('espera').querySelector('.etiqueta').firstChild.textContent = 'CÓDIGO PARA INVITADOS '; const s = $('salir'); s.textContent = 'Cancelar'; s.addEventListener('click', () => setTimeout(cierra, 60));
-    if (puesto.duelo) $('espera').querySelector('.acciones').insertBefore(contra(d, 'Contra la máquina', () => { $('espera').classList.add('oculto'); $('practicar').click(); }), $('invitar'));
+    if (puesto.duelo) $('espera').querySelector('.acciones').insertBefore(contra(d, 'Contra la máquina', () => { pon(''); $('espera').classList.add('oculto'); $('practicar').click(); }), $('invitar'));
     // Al terminar una práctica no hay sala a la cual volver: se abre otra.
     $('a-la-sala').textContent = 'Ver el código'; $('a-la-sala').addEventListener('click', () => { if (!$('sala').classList.contains('oculto')) c.click(); }); return true;
   }
