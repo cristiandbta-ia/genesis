@@ -11,7 +11,7 @@ if (q.get('marcos')) { // la misma página al ancho de un teléfono
   let n = 9; let videos = [['aqz-KE-bpKQ', 'oficial', 'Big Buck Bunny', 'Blender'], ['WhWc3b3KhnY', 'oficial', 'Un título largo para ver que baja de renglón y no se sale de la tarjeta en el teléfono', 'Blender Studio'], ['XRYU8oafqB0', 'creadores', 'Colorbound: tráiler de anuncio', '']].map(([youtube, fila, titulo, canal], i) => ({ id: i + 1, youtube, fila, titulo, canal, vertical: false }));
   const { panelVideos } = await import('/comun/videos-equipo.js');
   c.append(panelVideos(async (_, b) => {
-    if (b.accion === 'video-agregar') { if (!/youtu/.test(b.enlace)) throw new Error('Pega el enlace de un video de YouTube.'); videos.unshift({ id: (n += 1), youtube: 'eRsGyueVLvQ', fila: b.fila, titulo: 'Video de ejemplo', canal: 'Canal', vertical: false }); }
+    if (b.accion === 'video-agregar') { if (!/youtu/.test(b.enlace)) throw new Error('Pega el enlace de un video de YouTube.'); videos.unshift({ id: (n += 1), youtube: 'eRsGyueVLvQ', fila: b.fila, titulo: 'Video de ejemplo', canal: 'Canal', vertical: b.enlace.includes('/shorts/') }); }
     if (b.accion === 'video-quitar') videos = videos.filter((x) => x.id !== b.id);
     if (b.accion === 'video-primero' || b.accion === 'video-mover') { const x = videos.find((v) => v.id === b.id); if (b.fila) x.fila = b.fila; videos = [x, ...videos.filter((v) => v !== x)]; }
     return { activo: true, videos: [...videos] };
