@@ -1,6 +1,7 @@
 // «Sigo aquí»: mientras tienes Génesis abierto y a la vista, tu cuenta avisa cada 2 minutos. Con eso los demás ven
 // «En línea» o tu última conexión, y tú te enteras de tus seguidores nuevos. Sin cuenta no hace nada.
 import { cuenta, guardado, esNinos } from './genesis.js';
+import { ponerSemana } from './rastro.js';
 
 const CADA = 2 * 60e3; const VISTOS = 'genesis.avisos-vistos';
 export const vistosAqui = () => guardado.leer(VISTOS, null);
@@ -18,7 +19,7 @@ async function avisar() {
   ultima = Date.now();
   try {
     const j = await pedirProgreso({ accion: 'aqui', desde: vistosAqui(), juego: (location.pathname.match(/^\/(?:juegos|multi)\/([a-z0-9-]+)/) || [])[1] }); if (!j.activo) return;
-    guarda = Boolean(j.guarda);
+    guarda = Boolean(j.guarda); ponerSemana(j.tester); // semana de prueba de un tester: hasta cuándo se registra
     window.dispatchEvent(new CustomEvent('genesis:avisos', { detail: { nuevos: j.nuevos || 0 } }));
   } catch (_) {}
 }

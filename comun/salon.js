@@ -1,7 +1,8 @@
 // Génesis · el salón: pestañas Salón, Gran Tabla, Repeticiones y Perfil (con su menú de servicios).
 import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, monedasDeCuenta, guardado } from './genesis.js';
 import { refrescarBarra } from './barra.js';
-import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, prepararCanje, esDelEquipo, pintarEquipo } from './mercado.js';
+import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, esDelEquipo, pintarEquipo } from './mercado.js';
+import { prepararCanje, pintarSemana } from './canje.js';
 import { portadaJuego, miniaturaDe } from './arte.js';
 import { pintarPaseComprado } from './pase.js';
 import { pintarMiGamer } from './perfil-gamer.js';
@@ -555,6 +556,7 @@ async function pintarNumeros() {
 }
 function verForm(id) { $('f-crear').classList.toggle('oculto', id !== 'f-crear'); $('f-entrar').classList.toggle('oculto', id !== 'f-entrar'); }
 function pintarPerfil(p) {
+  pintarSemana();
   const c = $('perfil-cuerpo'); c.textContent = '';
   if (!p) { c.append(el('p', { textContent: 'Juegas como invitado. Crea tu cuenta para guardar tu avance y competir.' })); verForm('f-crear'); return; }
   verForm(null);

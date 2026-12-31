@@ -14,6 +14,7 @@ import { otorgar, PUBLICAR, registrarPremioTemporada, premioDeTemporada, JUEGOS_
 import { unaPorCuenta } from './tabla.js';
 import { filtroJuego } from './_lib/supabase.js';
 import { arte } from './_lib/arte.js';
+import { testers } from './_lib/testers.js';
 
 const TIPOS = ['libros', 'juegos', 'arte'];
 const EDADES = ['Todo público', '6 a 8 años', '9 a 12 años', '13 años o más'];
@@ -72,6 +73,8 @@ export default async function handler(req, res) {
   // Arte y audio a la venta (Pegaso y Nigromante): GET ?arte=… y POST { accion: 'arte-…' }. La muestra de audio se oye sin cuenta.
   if ((req.method === 'GET' && req.query && req.query.arte) || (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('arte-'))) return arte(req, res, u);
   if (!u) return res.status(200).json({ activo: true, sinCuenta: true });
+  // Testers: códigos y reporte de su semana. Solo fundadores.
+  if (req.method === 'POST' && req.body && String(req.body.accion || '').startsWith('tester-')) return testers(req, res, u);
   try {
     const [creador] = await sb(`creadores?select=nombre,tipos,descripcion,pais,portafolio,regalias,fama,diamantes,creado&usuario_id=eq.${u.id}`);
     if (req.method === 'GET') {
@@ -97,7 +100,7 @@ export default async function handler(req, res) {
       }
       if (permisos.fundador) await cerrarVencidas();
       const temporada = permisos.fundador ? (await sb('temporadas?select=id,nombre,inicio,cierre_pedido,cierre_oficial,cierre_corte,cierre_nombre&cerrada=eq.false&order=id.desc&limit=1'))[0] || null : null;
-      const codigos = equipo ? await sb('codigos?select=codigo,tipo,descripcion,monedas,xp,doradas,diamantes,usos_max,usos,vence,activo&order=creado.desc&limit=50') : [];
+      const codigos = equipo ? await sb('codigos?select=codigo,tipo,descripcion,monedas,xp,doradas,diamantes,usos_max,usos,vence,activo&tipo=neq.tester&order=creado.desc&limit=50') : [];
       return res.status(200).json({ activo: true, creador: creador ? { ...creador, regalias: Number(creador.regalias) } : null, obras, libros, equipo, permisos, porRevisar, arteRevision, codigos, temporada });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Usa GET o POST' });
@@ -204,11 +207,11 @@ export default async function handler(req, res) {
     }
     // Códigos promocionales: solo el equipo los crea o los pausa.
     if (b.accion === 'codigo-crear' || b.accion === 'codigo-activo') {
-      if (!(await esEquipo(u))) return res.status(403).json({ error: 'Solo el equipo de Génesis maneja los códigos.' });
+      const yo = await permisosDe(u); if (!yo.admin) return res.status(403).json({ error: 'Solo el equipo de Génesis maneja los códigos.' });
       const codigo = String(b.codigo || '').toUpperCase().replace(/\s+/g, '');
       if (!/^[A-Z0-9-]{4,24}$/.test(codigo)) return res.status(400).json({ error: 'El código va de 4 a 24 letras, números o guiones.' });
       if (b.accion === 'codigo-activo') {
-        await sb(`codigos?codigo=eq.${encodeURIComponent(codigo)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ activo: Boolean(b.activo) }) });
+        await sb(`codigos?codigo=eq.${encodeURIComponent(codigo)}${yo.fundador ? '' : '&tipo=neq.tester'}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ activo: Boolean(b.activo) }) });
         return res.status(200).json({ activo: true, ok: true });
       }
       const tipo = ['bienvenida', 'editorial', 'comunidad', 'premio'].includes(b.tipo) ? b.tipo : null;
