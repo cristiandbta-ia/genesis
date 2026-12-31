@@ -4,14 +4,16 @@
 //   GET ?id=7              → un proyecto con su equipo, comentarios, Hype, participaciones y órdenes de venta
 //   POST { accion, ... }   → crear, editar, etapa, like, comentar, postular, decidir, equipo, hype, acceso,
 //                            vender, cancelar-orden, comprar, reclamar, resolver-reclamo, liberar
-// Reparto de lo que genera un juego: 75 % creadores (el creador fija a quién y cuánto), 10 % jugadores Beta (Hype,
-// partes iguales) y 15 % fundadores. Se paga en monedas con decimales al banco de cada quien (funciones inc_* en la base).
+// Lo que genera un juego es el cobro por jugar (comun/por-jugar.js; aún no se cobra): 80 % creadores (el creador fija a quién
+// y cuánto), 15 % jugadores Beta (Hype, partes iguales) y 5 % Génesis. No hay precio de demo ni de compra.
+// La plata del Hype no se reparte: queda para la publicidad del juego.
 import { hayBaseDeDatos, sb, usuarioDe, enlaceSubida, enlaceLectura } from './_lib/supabase.js';
 import { cobrarMonedas, sumarMonedas, r4 } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
 import { cambiarProgresoDe } from './_lib/progreso.js';
 import { juegosDeLaComunidad } from './_lib/comunidad.js';
 import { sumarProyecto, HYPE } from '../comun/progreso.js';
+import { POR_JUGAR, PRECIO_HYPE, paraPublicidad } from '../comun/por-jugar.js';
 // Suma al avance de un rol sin detener la acción si falla.
 const contar = async (id, f) => { try { await cambiarProgresoDe(id, (x) => { f(x); }); } catch (_) {} };
 import { JUEGOS } from '../juegos/catalogo.js';
@@ -20,7 +22,7 @@ import { MULTI } from '../multi/catalogo.js';
 export const ETAPAS = ['idea', 'prototipo', 'produccion', 'demo', 'qa', 'lanzamiento'];
 // Etapas con mercado de participaciones (y desde las que el reparto del equipo queda fijo).
 export const CON_MERCADO = ['demo', 'qa', 'lanzamiento'];
-const CREADORES = 75; const BETA = 10; const FUNDADORES = 15;
+const CREADORES = POR_JUGAR.creador;
 export const GENEROS = ['Arcade', 'Acción', 'Aventura', 'Plataformas', 'Puzzle', 'Ritmo', 'Estrategia', 'Deportes', 'Carreras', 'RPG', 'Simulación', 'Narrativo', 'Multijugador', 'Otro'];
 const NOMBRE_ETAPA = { idea: 'Idea', prototipo: 'Prototipo', produccion: 'Producción', demo: 'Demo', qa: 'QA', lanzamiento: 'Lanzamiento' };
 // Imágenes del proyecto: van al almacén privado «obras» y se muestran con un enlace temporal.
@@ -45,9 +47,8 @@ const nombres = async (ids) => {
 };
 const sumaPct = (l) => r4(l.reduce((t, x) => t + Number(x.pct || 0), 0));
 
-// Reparte lo que generó el juego y da 1 XP por moneda a cada quien del equipo de desarrollo.
-async function repartir(proyecto, monto, concepto) {
-  const r = await llamar('inc_reparto', { p_proyecto: proyecto.id, p_monto: monto });
+// 1 XP por moneda a cada quien del equipo de desarrollo.
+async function xpAlEquipo(proyecto, monto, concepto) {
   const xp = Math.round(monto);
   if (xp > 0) {
     const equipo = await sb(`inc_equipo?select=usuario_id&proyecto=eq.${proyecto.id}`);
@@ -61,10 +62,9 @@ async function repartir(proyecto, monto, concepto) {
       } catch { /* sin progreso */ }
     }
   }
-  return r;
 }
 
-// El equipo de creadores reparte el 75 %: sus participaciones de «creador» siguen al equipo hasta QA.
+// El equipo de creadores reparte su 80 %: sus participaciones de «creador» siguen al equipo hasta QA.
 async function sincronizarCreadores(id) {
   const equipo = await sb(`inc_equipo?select=usuario_id,pct&proyecto=eq.${id}`);
   await sb(`inc_participaciones?proyecto=eq.${id}&origen=eq.creador`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
@@ -96,7 +96,7 @@ async function detalle(id, u, yo) {
   const hoyMx = new Date(Date.now() - 6 * 3600 * 1000).toISOString().slice(0, 10);
   const demoVigente = !p.demo_hasta || p.demo_hasta >= hoyMx;
   const veDemo = ['demo', 'qa', 'lanzamiento'].includes(p.etapa) && (enEquipo || yo.admin || (tiene('demo') && demoVigente));
-  const veJuego = p.etapa === 'lanzamiento' && (enEquipo || yo.admin || Number(p.precio_juego) === 0 || tiene('juego'));
+  const veJuego = p.etapa === 'lanzamiento';
   // Promedios por 1 %: compra = lo que se ha pagado en operaciones; venta = lo que se pide en órdenes abiertas.
   const pesoOp = operaciones.reduce((t, o) => t + Number(o.pct), 0); const pesoOr = ordenes.reduce((t, o) => t + Number(o.restante), 0);
   const imagenes = Object.fromEntries(await Promise.all([p.portada, ...comentarios.map((c) => c.imagen)].filter(Boolean).map(async (r) => [r, await verImagen(r)])));
@@ -107,16 +107,16 @@ async function detalle(id, u, yo) {
     wishlist: wishlist.length, enWishlist: Boolean(u && wishlist.some((x) => x.usuario_id === u.id)),
     inspiracion: { tipo: p.inspiracion_tipo, nombre: p.inspiracion }, plataforma: p.plataforma, plataformaNombre: p.plataforma_nombre,
     estudio: p.estudio || null, enlaceOficial: p.enlace_oficial || null,
-    fechaDemo: p.fecha_demo, fechaLanzamiento: p.fecha_lanzamiento, precioDemo: Number(p.precio_demo), precioJuego: Number(p.precio_juego), demoHasta: p.demo_hasta,
+    fechaDemo: p.fecha_demo, fechaLanzamiento: p.fecha_lanzamiento, demoHasta: p.demo_hasta,
     enlaceDemo: veDemo ? p.enlace_demo : null, enlaceJuego: veJuego ? p.enlace_juego : null,
     generado: Number(p.generado), distribuido: Number(p.distribuido), retenido: Number(p.retenido),
     equipo: equipo.map((m) => ({ nombre: nom(m.usuario_id), id: esCreador ? m.usuario_id : undefined, rol: m.rol, pct: Number(m.pct) })),
     comentarios: comentarios.map((c) => ({ id: c.id, quien: nom(c.usuario_id), borrable: Boolean(u && (c.usuario_id === u.id || esCreador || yo.admin)), deEquipo: equipo.some((m) => m.usuario_id === c.usuario_id), tipo: c.tipo, texto: c.texto, enlace: c.enlace, imagen: imagenes[c.imagen] || null, etapa: c.etapa, creado: c.creado })),
     likes: likes.length, meGusta: Boolean(u && likes.some((x) => x.usuario_id === u.id)),
-    hypes: hype.length, conHype: Boolean(u && hype.some((x) => x.usuario_id === u.id)),
+    hypes: hype.length, publicidad: paraPublicidad(hype.length), conHype: Boolean(u && hype.some((x) => x.usuario_id === u.id)),
     beta: esCreador || enEquipo || yo.admin ? hype.map((x) => nom(x.usuario_id)) : undefined,
     participaciones: Object.entries(porDueno).map(([k, v]) => ({ ...v, mio: Boolean(u && k === u.id) })).sort((a, b) => b.pct - a.pct),
-    sinDueno: r4(Math.max(0, 100 - sumaPct(part))),
+    genesis: POR_JUGAR.genesis, sinDueno: r4(Math.max(0, 100 - POR_JUGAR.genesis - sumaPct(part))),
     ordenes: ordenes.map((o) => ({ id: o.id, vendedor: nom(o.vendedor), mia: Boolean(u && o.vendedor === u.id), restante: Number(o.restante), precio: Number(o.precio) })),
     promedioCompra: pesoOp ? r4(operaciones.reduce((t, o) => t + Number(o.precio) * Number(o.pct), 0) / pesoOp) : null,
     promedioVenta: pesoOr ? r4(ordenes.reduce((t, o) => t + Number(o.precio) * Number(o.restante), 0) / pesoOr) : null,
@@ -197,10 +197,10 @@ export default async function handler(req, res) {
       // Tus apoyos: cuánto ganaste por cada juego y qué participaciones tienes.
       let apoyos = null;
       if (u) {
-        const [g, p] = await Promise.all([sb(`inc_ganancias?select=proyecto,monto&usuario_id=eq.${u.id}`), sb(`inc_participaciones?select=proyecto,origen,pct&usuario_id=eq.${u.id}&pct=gt.0`)]);
-        const pids = [...new Set([...g.map((x) => x.proyecto), ...p.map((x) => x.proyecto)])];
+        const [g, p, h] = await Promise.all([sb(`inc_ganancias?select=proyecto,monto&usuario_id=eq.${u.id}`), sb(`inc_participaciones?select=proyecto,origen,pct&usuario_id=eq.${u.id}&pct=gt.0`), sb(`inc_hype?select=proyecto&usuario_id=eq.${u.id}`)]);
+        const pids = [...new Set([...g.map((x) => x.proyecto), ...p.map((x) => x.proyecto), ...h.map((x) => x.proyecto)])];
         const titulos = pids.length ? Object.fromEntries((await sb(`inc_proyectos?select=id,titulo,etapa&id=in.(${pids.join(',')})`)).map((x) => [x.id, x])) : {};
-        apoyos = pids.map((id) => ({ id, titulo: (titulos[id] || {}).titulo, etapa: (titulos[id] || {}).etapa, ganado: r4((g.find((x) => x.proyecto === id) || {}).monto || 0), pct: sumaPct(p.filter((x) => x.proyecto === id)) }));
+        apoyos = pids.map((id) => ({ id, titulo: (titulos[id] || {}).titulo, etapa: (titulos[id] || {}).etapa, ganado: r4((g.find((x) => x.proyecto === id) || {}).monto || 0), pct: sumaPct(p.filter((x) => x.proyecto === id)), hype: h.some((x) => x.proyecto === id), soloHype: !p.some((x) => x.proyecto === id && x.origen !== 'hype') }));
       }
       return res.status(200).json({ activo: true, proyectos, apoyos, generos: GENEROS, cuenta: Boolean(u) });
     }
@@ -224,12 +224,10 @@ export default async function handler(req, res) {
       const recientes = await sb(`inc_proyectos?select=id&creador_id=eq.${u.id}&creado=gte.${new Date(Date.now() - 86400000).toISOString()}`);
       if (recientes.length >= 3) return res.status(429).json({ error: 'Puedes postular hasta 3 ideas al día.' });
       const [p] = await sb('inc_proyectos', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ creador_id: u.id, titulo, resumen, descripcion, genero: b.genero, buscamos: b.abierto ? texto(b.buscamos, 120) || null : null, plataforma: ['genesis', 'externo', 'exclusivo'].includes(b.plataforma) ? b.plataforma : null, abierto: Boolean(b.abierto), inspiracion_tipo: tipo, inspiracion: tipo === 'ninguna' ? null : inspiracion, estudio: texto(b.estudio, 60) || null, enlace_oficial: enlaceOficial }) });
-      // Reparto inicial: 75 % al creador, 15 % a los fundadores en partes iguales. El 10 % Beta llega con el Hype.
+      // Reparto inicial: 80 % al creador. El 15 % Beta llega con el Hype y el 5 % es de Génesis.
       await sb('inc_equipo', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ proyecto: p.id, usuario_id: u.id, rol: 'Creador', pct: CREADORES }) });
       await sincronizarCreadores(p.id);
       await contar(u.id, (x) => { x.cont.proyectosLider = (x.cont.proyectosLider || 0) + 1; }); // rol Desarrollador (Mago)
-      const fundadores = await sb('titulos?select=usuario_id&titulo=eq.fundador');
-      if (fundadores.length) await sb('inc_participaciones', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(fundadores.map((f) => ({ proyecto: p.id, usuario_id: f.usuario_id, origen: 'fundador', pct: r4(FUNDADORES / fundadores.length) }))) });
       return res.status(200).json({ activo: true, id: p.id });
     }
 
@@ -257,8 +255,6 @@ export default async function handler(req, res) {
       if (b.fechaDemo !== undefined) c.fecha_demo = fechaValida(b.fechaDemo);
       if (b.fechaLanzamiento !== undefined) c.fecha_lanzamiento = fechaValida(b.fechaLanzamiento);
       if (b.demoHasta !== undefined) c.demo_hasta = fechaValida(b.demoHasta);
-      if (b.precioDemo !== undefined) { const n = numero(b.precioDemo, 1000); if (n === null) return res.status(400).json({ error: 'El precio de la demo va de 0 a 1000 de plata.' }); c.precio_demo = n; }
-      if (b.precioJuego !== undefined) { const n = numero(b.precioJuego, 1000); if (n === null) return res.status(400).json({ error: 'El precio del juego va de 0 a 1000 de plata.' }); c.precio_juego = n; }
       if (b.enlaceDemo !== undefined) { c.enlace_demo = b.enlaceDemo ? enlace(b.enlaceDemo) : null; if (b.enlaceDemo && !c.enlace_demo) return res.status(400).json({ error: 'El enlace de la demo debe empezar con https://' }); }
       if (b.enlaceJuego !== undefined) { c.enlace_juego = b.enlaceJuego ? enlace(b.enlaceJuego) : null; if (b.enlaceJuego && !c.enlace_juego) return res.status(400).json({ error: 'El enlace del juego debe empezar con https://' }); }
       // Ya lanzado, el juego sale en el Salón: solo un fundador cambia a dónde lleva.
@@ -287,7 +283,7 @@ export default async function handler(req, res) {
       if (!destino) return res.status(400).json({ error: 'Ya está lanzado.' });
       const deFundador = ['demo', 'qa', 'lanzamiento'].includes(destino);
       if (deFundador ? !yo.fundador : !(esCreador || yo.fundador)) return res.status(403).json({ error: deFundador ? 'Un fundador autoriza esta etapa.' : 'Solo el creador avanza su proyecto.' });
-      if (destino === 'demo' && !(p.enlace_demo && Number(p.precio_demo) >= 0)) return res.status(400).json({ error: 'Falta el enlace de la demo.' });
+      if (destino === 'demo' && !p.enlace_demo) return res.status(400).json({ error: 'Falta el enlace de la demo.' });
       if (destino === 'lanzamiento' && !p.enlace_juego) return res.status(400).json({ error: 'Falta el enlace del juego.' });
       const movido = await sb(`inc_proyectos?id=eq.${id}&etapa=eq.${p.etapa}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ etapa: destino, actualizado: new Date().toISOString() }) });
       if (movido.length) {
@@ -346,13 +342,13 @@ export default async function handler(req, res) {
       if (nuevoEnEquipo && nuevoEnEquipo.length) await contar(quien, (x) => { x.cont.equipos = (x.cont.equipos || 0) + 1; }); // rol Desarrollador (Constructor del reino)
       return ok();
     }
-    // Equipo y porcentajes: el creador reparte el 75 % entre su equipo. Se fija hasta QA (después son participaciones).
+    // Equipo y porcentajes: el creador reparte su 80 % entre su equipo. Se fija hasta QA (después son participaciones).
     if (b.accion === 'equipo') {
-      if (!esCreador) return res.status(403).json({ error: 'Solo el creador reparte el 75 %.' });
+      if (!esCreador) return res.status(403).json({ error: 'Solo el creador hace el reparto.' });
       if (CON_MERCADO.includes(p.etapa)) return res.status(400).json({ error: 'Desde la demo el reparto ya quedó fijo: ahora son participaciones.' });
       const lista = Array.isArray(b.equipo) ? b.equipo.slice(0, 20) : [];
       const conPct = lista.map((m) => ({ usuario_id: String(m.id || ''), rol: texto(m.rol, 30) || 'Equipo', pct: numero(m.pct, CREADORES) }));
-      if (conPct.some((m) => m.pct === null || !equipo.some((e) => e.usuario_id === m.usuario_id))) return res.status(400).json({ error: 'Revisa los porcentajes (0 a 75) y que todos sean del equipo.' });
+      if (conPct.some((m) => m.pct === null || !equipo.some((e) => e.usuario_id === m.usuario_id))) return res.status(400).json({ error: `Revisa los porcentajes (0 a ${CREADORES}) y que todos sean del equipo.` });
       if (Math.abs(sumaPct(conPct) - CREADORES) > 0.001) return res.status(400).json({ error: `Los porcentajes deben sumar ${CREADORES} %. Ahora suman ${sumaPct(conPct)} %.` });
       if (!conPct.some((m) => m.usuario_id === p.creador_id)) return res.status(400).json({ error: 'El creador sigue en el equipo.' });
       for (const m of conPct) await sb(`inc_equipo?proyecto=eq.${id}&usuario_id=eq.${m.usuario_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ rol: m.rol, pct: m.pct }) });
@@ -368,11 +364,11 @@ export default async function handler(req, res) {
       // Regla: los juegos que se publican solo fuera de Génesis no reciben Hype (el Hype que ya tenían se queda).
       if (p.plataforma === 'externo') return res.status(400).json({ error: 'Este juego se publica solo fuera de Génesis: no recibe Hype.' });
       if (enEquipo) return res.status(400).json({ error: 'El equipo no da Hype a su propio juego.' });
-      const cobro = await cobrarMonedas(u, 1);
+      const cobro = await cobrarMonedas(u, PRECIO_HYPE);
       if (!cobro.cobrada) return res.status(409).json({ error: 'Necesitas 1 de plata.', sinMonedas: true });
       try { await llamar('inc_dar_hype', { p_proyecto: id, p_usuario: u.id }); }
-      catch (err) { await sumarMonedas(u, { monedas: 1 }); return res.status(400).json({ error: err.estado === 409 ? 'Ya diste Hype a este juego.' : 'No se pudo dar Hype.' }); }
-      await repartir(p, 1, 'Hype');
+      catch (err) { await sumarMonedas(u, { monedas: PRECIO_HYPE }); return res.status(400).json({ error: err.estado === 409 ? 'Ya diste Hype a este juego.' : 'No se pudo dar Hype.' }); }
+      await xpAlEquipo(p, PRECIO_HYPE, 'Hype');
       // Rol de Inversionista: cada Hype dado.
       // Su Hype da experiencia (una vez por proyecto: inc_hype no se repite ni se quita) y el proyecto entra a su wishlist.
       try { await sb('inc_wishlist?on_conflict=proyecto,usuario_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id }) }); } catch (_) {}
@@ -380,7 +376,7 @@ export default async function handler(req, res) {
       return ok({ saldo: cobro.saldo, xp: HYPE.xp });
     }
 
-    // Acceso a la demo (solo jugadores Beta) o al juego lanzado. Lo que se paga se reparte.
+    // Acceso a la demo (solo jugadores Beta) o al juego lanzado. No cuesta.
     if (b.accion === 'acceso') {
       const tipo = b.tipo === 'juego' ? 'juego' : 'demo';
       if (tipo === 'demo' && !['demo', 'qa'].includes(p.etapa)) return res.status(400).json({ error: 'La demo no está abierta.' });
@@ -391,17 +387,8 @@ export default async function handler(req, res) {
       }
       const [ya] = await sb(`inc_accesos?select=tipo&proyecto=eq.${id}&usuario_id=eq.${u.id}&tipo=eq.${tipo}`);
       if (ya) return ok();
-      const precio = r4(tipo === 'demo' ? p.precio_demo : p.precio_juego);
-      let saldo = null;
-      if (precio > 0) {
-        const cobro = await cobrarMonedas(u, precio);
-        if (!cobro.cobrada) return res.status(409).json({ error: `Necesitas ${Math.ceil(precio)} de plata.`, sinMonedas: true });
-        saldo = cobro.saldo;
-      }
-      const nuevo = await sb('inc_accesos?on_conflict=proyecto,usuario_id,tipo', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id, tipo }) });
-      if (!nuevo.length) { if (precio > 0) await sumarMonedas(u, { monedas: precio }); return ok(); }
-      if (precio > 0) await repartir(p, precio, tipo === 'demo' ? 'Acceso a la demo' : 'Juego comprado');
-      return ok({ saldo });
+      await sb('inc_accesos?on_conflict=proyecto,usuario_id,tipo', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ proyecto: id, usuario_id: u.id, tipo }) });
+      return ok();
     }
 
     // Participaciones: se venden y se compran en demo, QA y lanzamiento.

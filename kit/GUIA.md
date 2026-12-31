@@ -130,7 +130,7 @@ La Incubadora es donde un juego nace como idea y llega a lanzarse con la comunid
 | 3. Producción | El creador | Lo mismo, más el Hype |
 | 4. Demo | Un fundador | Acceso a la demo solo para Jugadores Beta, reporte de errores y mercado de participaciones |
 | 5. QA | Un fundador | Lo mismo que en la demo: se pulen errores y mejoras antes del lanzamiento |
-| 6. Lanzamiento | Un fundador | El juego se compra o se juega gratis, y el mercado sigue abierto |
+| 6. Lanzamiento | Un fundador | El juego se abre a todos, y el mercado sigue abierto |
 
 Hoy el creador avanza hasta producción y un fundador autoriza demo, QA y lanzamiento (así quedó construido; los fundadores pueden cambiarlo). Las etapas solo avanzan una a la vez. Cada cambio de etapa se publica como novedad y avisa a quienes siguen el proyecto (wishlist, Hype y equipo).
 
@@ -144,39 +144,38 @@ En Génesis › Incubadora › Iniciar una idea, con tu cuenta. Se pide:
 - **Dónde se publicaría:** en Génesis, externo (por ejemplo Steam) o exclusivo.
 - **Si buscas equipo** y qué roles.
 
-Hasta 3 ideas al día por cuenta. Al crearla, el creador recibe el 75 % y los fundadores el 15 %, repartido entre ellos. El 10 % de los Jugadores Beta llega con el Hype.
+Hasta 3 ideas al día por cuenta. Al crearla, el creador recibe el 80 %. El 15 % de los Jugadores Beta llega con el Hype y el 5 % es de Génesis.
 
 ### 2. Armar el equipo (idea, prototipo y producción)
 
 - Si el creador abrió el equipo, cualquiera se postula con su rol y un resumen corto.
 - El creador acepta o rechaza a cada quien. Entrar al equipo de otro suma al rol Constructor del reino; dirigir un proyecto suma al rol Mago.
-- El creador reparte el 75 % entre su equipo como quiera (debe sumar 75 y él sigue dentro). Puede cambiarlo hasta producción.
+- El creador reparte su 80 % entre su equipo como quiera (debe sumar 80 y él sigue dentro). Puede cambiarlo hasta producción.
 - El equipo sube imágenes y publica esbozos y novedades (con aviso a los seguidores). El creador pone la portada y las fechas de demo y lanzamiento.
 
 ### 3. Hype (solo en producción)
 
-- Cuesta 1 moneda, uno por jugador. El equipo no da Hype a su propio juego.
-- Quien da Hype es **Jugador Beta**: el 10 % se reparte en partes iguales entre todos ellos, y se vuelve a repartir con cada Hype nuevo.
-- Esa moneda se reparte como cualquier otra que genere el juego.
+- Cuesta 1 moneda, uno por jugador, y esa moneda es para la publicidad del juego: no se reparte. El equipo no da Hype a su propio juego.
+- Quien da Hype es **Jugador Beta**: el 15 % se reparte en partes iguales entre todos ellos, y se vuelve a repartir con cada Hype nuevo.
 
 ### 4. Demo y QA (las autoriza un fundador)
 
-- Para pasar a demo hace falta el enlace de la demo y su precio (puede ser 0).
-- La demo es solo para Jugadores Beta, pagando su precio en monedas, y puede tener fecha límite.
+- Para pasar a demo hace falta el enlace de la demo.
+- La demo es solo para Jugadores Beta, no cuesta, y puede tener fecha límite.
 - Desde la demo se pueden reportar errores (antes, lo que se reporta cuenta como mejora).
 - **Desde la demo el reparto del equipo queda fijo**: ya no se cambian porcentajes, ahora son participaciones.
 
 ### 5. Lanzamiento (lo autoriza un fundador)
 
-- Hace falta el enlace del juego. El precio puede ser 0; si cuesta, se paga en monedas y se reparte.
+- Hace falta el enlace del juego. No hay precio de compra: el juego gana por cada partida (1 moneda; aún no se cobra).
 
 ### Cómo se reparte lo que genera un juego
 
-Cada moneda que entra (Hype, demo, juego) se reparte al momento según las participaciones:
+Cada moneda que entra por jugar se reparte al momento según las participaciones:
 
-- 75 % creadores, en la proporción que fijó el creador.
-- 10 % Jugadores Beta, en partes iguales.
-- 15 % fundadores.
+- 80 % creadores, en la proporción que fijó el creador.
+- 15 % Jugadores Beta, en partes iguales.
+- 5 % Génesis.
 
 Va al banco de monedas de cada quien, con decimales, y cada jugador ve en Perfil › Apoyos cuánto ganó por juego. Cada persona del equipo gana además 1 XP por cada moneda que genera el juego.
 
