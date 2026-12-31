@@ -1,6 +1,6 @@
 // Persever Z · letras propias. Cada letra son trazos sobre una cuadrícula de 8×12 (esquinas en chaflán, estilo tablero de carreras).
 // Una pluma cuadrada los recorre, así salen nítidas en cualquier tamaño y grosor; inclinadas, con borde, sombra y degradado por filas.
-import { S, W, H, px, sprite, pinta, rect } from './marco.js';
+import { S, W, H, px, sprite, pinta, rect, OX, OY } from './marco.js';
 
 const T = { A: '0c 02 20 60 82 8c/07 87', B: '00 0c 6c 8a 88 66 06/66 84 82 60 00', C: '82 60 20 02 0a 2c 6c 8a', D: '00 0c 5c 89 83 50 00', E: '80 00 0c 8c/06 66', F: '80 00 0c/06 66',
   G: '82 60 20 02 0a 2c 6c 8a 87 57', H: '00 0c/80 8c/06 86', I: '00 0c', J: '80 8a 6c 2c 0a 09', K: '00 0c/80 26 8c/06 26', L: '00 0c 8c', M: '0c 00 56 a0 ac', N: '0c 00 8c 80',
@@ -56,7 +56,7 @@ export function ancho(t, o = {}) {
 export function texto(t, x, y, o = {}) {
   t = String(t); const alto = Math.max(5, Math.round((o.t || 9) * S)), pluma = Math.max(1, Math.round(alto * (o.g || 0.19))), e = Math.max(1, Math.round((o.e === undefined ? alto * 0.17 : o.e * S)));
   const inc = o.i || 0, borde = o.b !== undefined ? Math.max(1, Math.round((o.bg || 1) * S)) : 0, fondo = o.so !== undefined ? Math.max(1, Math.round((o.sf || 1) * S)) : 0;
-  const w = ancho(t, o); let X = Math.round((o.al === 'c' ? x - w / 2 : o.al === 'd' ? x - w : x) * S); const Y = Math.round(y * S);
+  const w = ancho(t, o); let X = Math.round((o.al === 'c' ? x - w / 2 : o.al === 'd' ? x - w : x) * S) + OX; const Y = Math.round(y * S) + OY;
   if (Array.isArray(o.c)) for (let k = 0; k < 16; k += 1) pal[k + 1] = o.c[Math.min(o.c.length - 1, Math.floor((k * o.c.length) / 16))]; else pal.fill(o.c === undefined ? 0xffffffff : o.c, 1, 17);
   pal[17] = o.b || 0; pal[18] = o.so || 0;
   for (const ch of t) {

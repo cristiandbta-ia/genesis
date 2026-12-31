@@ -1,5 +1,8 @@
 // Incubadora: lista por etapas, proyecto con equipo, comentarios, likes, Hype, demo, participaciones y reclamos.
 // También pinta «Apoyos» en el Perfil: cuánto ganaste por cada juego que apoyaste.
+import { partesDeApoyos } from './rendimientos.js';
+import { POR_JUGAR } from './por-jugar.js';
+import { LINEA_COMISION } from './progreso.js';
 import { cuenta } from './genesis.js';
 import { refrescarBarra } from './barra.js';
 import { aviso as avisoChico } from './avisos.js';
@@ -148,6 +151,7 @@ async function pintarProyecto(id, chips) {
   if (p.etapa === 'produccion' && p.plataforma === 'externo' && !p.conHype) acciones.append(el('span', { className: 'sub', textContent: `Fuera de Génesis: no recibe Hype${p.hypes ? ` · ⚡ ${p.hypes}` : ''}.` }));
   else if (p.etapa === 'produccion' && p.yo.cuenta && !p.yo.equipo) acciones.append(p.conHype ? el('span', { className: 'hype-dado', textContent: `⚡ Jugador Beta · ${p.hypes}` }) : boton(`⚡ Hype (1 de plata) · ${p.hypes}`, hacer(a, { accion: 'hype', id }, (r) => { if (r.xp) avisoChico(`+${r.xp} XP`, { tipo: 'xp', detalle: 'Hype · ya está en tu wishlist' }); otra(r); }), 'boton'));
   else if (p.hypes) acciones.append(el('span', { className: 'sub', textContent: `⚡ ${p.hypes} Hype` }));
+  if (p.publicidad) acciones.append(el('span', { className: 'sub', textContent: `${monedas(p.publicidad)} para publicidad` }));
   if (p.abierto && ['idea', 'prototipo', 'produccion'].includes(p.etapa) && p.yo.cuenta && !p.yo.equipo) {
     if (p.miPostulacion) acciones.append(el('span', { className: 'sub', textContent: p.miPostulacion === 'pendiente' ? 'Te postulaste' : p.miPostulacion === 'aceptada' ? 'Estás en el equipo' : 'Postulación no aceptada' }));
   }
@@ -172,15 +176,13 @@ async function pintarProyecto(id, chips) {
   if (['demo', 'qa'].includes(p.etapa)) {
     const t = tarjeta('DEMO'); const ad = aviso();
     if (p.enlaceDemo) t.append(el('a', { className: 'boton', href: p.enlaceDemo, target: '_blank', rel: 'noopener noreferrer', textContent: 'Jugar la demo' }), p.demoHasta ? el('p', { className: 'sub', textContent: `Hasta el ${p.demoHasta}.` }) : null);
-    else if (p.conHype) t.append(boton(`Entrar a la demo (${p.precioDemo ? monedas(p.precioDemo) : 'gratis'})`, hacer(ad, { accion: 'acceso', id, tipo: 'demo' }, otra), 'boton'));
+    else if (p.conHype) t.append(boton('Entrar a la demo', hacer(ad, { accion: 'acceso', id, tipo: 'demo' }, otra), 'boton'));
     else t.append(el('p', { className: 'sub', textContent: 'Para quienes dieron Hype.' }));
     t.append(ad); c.append(t);
   }
   if (p.etapa === 'lanzamiento') {
     const t = tarjeta('JUEGO'); const aj = aviso();
     if (p.enlaceJuego) t.append(el('a', { className: 'boton', href: p.enlaceJuego, target: '_blank', rel: 'noopener noreferrer', textContent: 'Jugar' }));
-    else if (p.yo.cuenta) t.append(boton(`Comprar (${monedas(p.precioJuego)})`, hacer(aj, { accion: 'acceso', id, tipo: 'juego' }, otra), 'boton'));
-    else t.append(el('p', { className: 'sub', textContent: 'Entra a tu cuenta para jugar.' }));
     t.append(aj); c.append(t);
   }
 
@@ -224,8 +226,9 @@ function panelParticipaciones(p, otra) {
   const t = tarjeta('PARTICIPACIONES'); const a = aviso();
   t.append(el('p', { className: 'sub', textContent: `Generado: ${monedas(p.generado)} · repartido: ${monedas(p.distribuido)}${p.retenido ? ` · retenido: ${monedas(p.retenido)}` : ''}` }));
   const tb = el('table', { className: 'tabla' });
-  for (const x of p.participaciones) { const tr = tb.insertRow(); tr.insertCell().textContent = `${x.nombre}${x.mio ? ' (tú)' : ''}`; tr.insertCell().textContent = `${n2(x.pct)} %`; }
-  if (p.sinDueno > 0) { const tr = tb.insertRow(); tr.insertCell().textContent = 'Sin dueño aún'; tr.insertCell().textContent = `${n2(p.sinDueno)} %`; }
+  for (const x of p.participaciones) { const tr = tb.insertRow(); tr.insertCell().textContent = `${x.nombre}${x.mio ? ' (tú)' : ''}${(x.origenes || []).includes('hype') ? ' · comunidad' : ''}`; tr.insertCell().textContent = `${n2(x.pct)} %`; }
+  if (p.genesis) { const tr = tb.insertRow(); tr.insertCell().textContent = 'Génesis'; tr.insertCell().textContent = `${n2(p.genesis)} %`; }
+  if (p.sinDueno > 0) { const tr = tb.insertRow(); tr.insertCell().textContent = 'Comunidad, aún sin Hype'; tr.insertCell().textContent = `${n2(p.sinDueno)} %`; }
   t.append(tb);
   if (!CON_MERCADO.includes(p.etapa)) return t;
   t.append(el('p', { className: 'sub', textContent: `Precio por 1 %: compra promedio ${p.promedioCompra !== null ? n2(p.promedioCompra) : '—'} · venta promedio ${p.promedioVenta !== null ? n2(p.promedioVenta) : '—'}` }));
@@ -239,7 +242,7 @@ function panelParticipaciones(p, otra) {
   if (p.participaciones.some((x) => x.mio)) {
     const pct = el('input', { type: 'number', min: 0.0001, step: 0.0001, placeholder: '%', 'aria-label': 'Porcentaje a vender' });
     const precio = el('input', { type: 'number', min: 0.0001, step: 0.0001, placeholder: 'Monedas por 1 %', 'aria-label': 'Precio por 1 %' });
-    t.append(el('div', { className: 'acciones' }, pct, precio, boton('Vender', () => hacer(a, { accion: 'vender', id: p.id, pct: Number(pct.value), precio: Number(precio.value) }, otra)())));
+    t.append(el('div', { className: 'acciones' }, pct, precio, boton('Vender', () => hacer(a, { accion: 'vender', id: p.id, pct: Number(pct.value), precio: Number(precio.value) }, otra)())), el('p', { className: 'sub', textContent: LINEA_COMISION }));
   }
   t.append(a);
   return t;
@@ -294,12 +297,10 @@ function secAvances(p, otra) {
   campo('fechaDemo', 'Fecha de la demo', el('input', { type: 'date', value: p.fechaDemo || '' }));
   campo('fechaLanzamiento', 'Fecha de lanzamiento', el('input', { type: 'date', value: p.fechaLanzamiento || '' }));
   if (['produccion', 'demo', 'qa', 'lanzamiento'].includes(p.etapa)) {
-    campo('precioDemo', 'Precio de la demo (plata)', el('input', { type: 'number', min: 0, step: 0.0001, value: p.precioDemo }));
     campo('enlaceDemo', 'Enlace de la demo', el('input', { type: 'url', placeholder: 'https://', value: p.enlaceDemo || '' }));
     campo('demoHasta', 'Demo disponible hasta', el('input', { type: 'date', value: p.demoHasta || '' }));
   }
   if (['qa', 'lanzamiento'].includes(p.etapa)) {
-    campo('precioJuego', 'Precio del juego (plata)', el('input', { type: 'number', min: 0, step: 0.0001, value: p.precioJuego }));
     campo('enlaceJuego', 'Enlace del juego', el('input', { type: 'url', placeholder: 'https://', value: p.enlaceJuego || '' }));
   }
   f.append(el('button', { type: 'submit', className: 'boton secundario', textContent: 'Guardar' }), af);
@@ -347,10 +348,10 @@ function secEquipo(p, otra) {
   }
   if (!CON_MERCADO.includes(p.etapa)) {
     const f = el('form', { className: 'formulario' }); const filas = [];
-    f.append(el('p', { className: 'etiqueta', textContent: 'REPARTO DEL 75 %' }));
+    f.append(el('p', { className: 'etiqueta', textContent: `REPARTO DEL ${POR_JUGAR.creador} %` }));
     for (const m of p.equipo) {
       const rol = el('input', { value: m.rol || '', maxLength: 30, 'aria-label': `Rol de ${m.nombre}` });
-      const pct = el('input', { type: 'number', min: 0, max: 75, step: 0.0001, value: m.pct, 'aria-label': `Porcentaje de ${m.nombre}` });
+      const pct = el('input', { type: 'number', min: 0, max: POR_JUGAR.creador, step: 0.0001, value: m.pct, 'aria-label': `Porcentaje de ${m.nombre}` });
       filas.push({ id: m.id, rol, pct });
       f.append(el('div', { className: 'acciones' }, el('strong', { textContent: m.nombre }), rol, pct, el('span', { textContent: '%' })));
     }
@@ -456,6 +457,7 @@ async function pintarMercado(chips) {
       el('p', { className: 'sub', textContent: `Último precio: ${x.ultimoPrecio !== null ? `${n2(x.ultimoPrecio)} por 1 %` : 'sin ventas aún'}` }),
       x.libre > 0 ? el('div', { className: 'acciones' }, pct, precio, boton('Vender', () => hacer(am, { accion: 'vender', id: x.proyecto, pct: Number(pct.value), precio: Number(precio.value) }, otra)())) : null));
   }
+  if (mias.some((x) => x.libre > 0)) tm.append(el('p', { className: 'sub', textContent: LINEA_COMISION }));
   tm.append(am); c.append(tm);
 }
 
@@ -490,9 +492,5 @@ export async function pintarApoyos() {
   let d; try { d = await api(null); } catch (err) { c.textContent = ''; c.append(el('p', { className: 'sub', textContent: err.message })); return; }
   c.textContent = '';
   if (!d.apoyos || !d.apoyos.length) { c.append(el('p', { className: 'sub', textContent: 'Aún no apoyas ningún juego. Da Hype en la Incubadora.' }), el('a', { href: '#incubadora', textContent: 'Ir a la Incubadora' })); return; }
-  const tb = el('table', { className: 'tabla' });
-  const h = tb.createTHead().insertRow(); for (const x of ['Juego', 'Tuyo', 'Ganado']) h.append(el('th', { textContent: x }));
-  const cuerpo = tb.createTBody();
-  for (const x of d.apoyos) { const tr = cuerpo.insertRow(); tr.insertCell().textContent = `${x.titulo || 'Juego'} · ${NOMBRE_ETAPA[x.etapa] || ''}`; tr.insertCell().textContent = `${n2(x.pct)} %`; tr.insertCell().textContent = monedas(x.ganado); }
-  c.append(tb);
+  c.append(...partesDeApoyos(d.apoyos));
 }

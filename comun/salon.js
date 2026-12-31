@@ -402,37 +402,40 @@ async function pintarMejoresDeHoy(c) {
     c.append(fila);
   }
 }
-// Partidas con moneda dorada de los últimos 7 días: las de los mejores de la Gran Tabla o las de tus amigos.
+// Partidas de la última semana, doradas y libres: las mejores de cada juego o las de quienes sigues.
 const PASO_TV = 10;
 let deTV = 'mejores'; let juegoTV = ''; let cuantasTV = PASO_TV;
-const haceDias = (f, hoy) => { const n = Math.round((Date.parse(hoy) - Date.parse(f)) / 864e5); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`; };
-async function leerAmigosTV() {
-  try { return await fetch('/api/tabla?tipo=tv&de=amigos', { headers: await cuenta.cabeceras() }).then((r) => r.json()); } catch (_) { return null; }
+// Pasada la semana no se dice cuándo: la lista abarca unos días más.
+const haceDias = (f, hoy) => { const n = Math.round((Date.parse(hoy) - Date.parse(f)) / 864e5); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : n <= 7 ? `hace ${n} días` : ''; };
+const selloDorada = () => el('span', { className: 'tv-dorada' }, el('i', { className: 'ico-moneda dorada-mini' }), 'Dorada');
+async function leerSiguiendoTV() {
+  try { return await fetch('/api/tabla?tipo=tv&de=siguiendo', { headers: await cuenta.cabeceras() }).then((r) => r.json()); } catch (_) { return null; }
 }
 async function pintarDoradas() {
   const de = deTV; const c = $('doradas-cuerpo');
-  chips($('doradas-de'), [['mejores', 'Gran Tabla'], ['amigos', 'Amigos']], de, (v) => { deTV = v; juegoTV = ''; cuantasTV = PASO_TV; c.textContent = 'Cargando…'; pintarDoradas(); });
-  const t = de === 'amigos' ? await leerAmigosTV() : await leerTabla('tipo=tv');
+  chips($('doradas-de'), [['mejores', 'Mejores'], ['siguiendo', 'Siguiendo']], de, (v) => { deTV = v; juegoTV = ''; cuantasTV = PASO_TV; c.textContent = 'Cargando…'; pintarDoradas(); });
+  const t = de === 'siguiendo' ? await leerSiguiendoTV() : await leerTabla('tipo=tv');
   if (de === deTV) filasDoradas(c, t);
 }
 function filasDoradas(c, t) {
   c.textContent = ''; const caja = $('doradas-juego'); caja.classList.add('oculto');
   const nota = (texto, href, boton) => c.append(el('div', { className: 'tabla-vacia' }, el('p', { textContent: texto }), ...(href ? [el('a', { className: 'boton secundario', href, textContent: boton })] : [])));
   if (!t || !t.activa) { nota('No se pudieron cargar las partidas.'); return; }
-  if (t.sinCuenta) { nota('Entra a tu cuenta para ver a tus amigos.', '#perfil-cuenta', 'Entrar'); return; }
-  if (deTV === 'amigos' && !t.amigos) { nota('Aún no tienes amigos. Son amigos cuando los dos se siguen.', '#perfil-cuenta', 'Ver mis jugadores'); return; }
-  if (!t.filas.length) { nota(deTV === 'amigos' ? 'Tus amigos no han usado su moneda dorada esta semana.' : 'Nadie ha usado su moneda dorada esta semana.'); return; }
-  const juegos = RANKEABLES.filter((j) => t.filas.some((f) => f.juego === j.id));
+  if (t.sinCuenta) { nota('Entra a tu cuenta para ver a quienes sigues.', '#perfil-cuenta', 'Entrar'); return; }
+  if (deTV === 'siguiendo' && !t.siguiendo) { nota('Aún no sigues a nadie.', '#tabla', 'Ver la Gran Tabla'); return; }
+  if (!t.filas.length) { nota(deTV === 'siguiendo' ? 'Quienes sigues no han jugado en la última semana.' : 'Nadie ha jugado en la última semana.'); return; }
+  const juegos = JUEGOS.filter((j) => t.filas.some((f) => f.juego === j.id));
   if (juegos.length > 1) {
     caja.classList.remove('oculto');
     selector(caja, 'Juego', [['', 'Todos'], ...juegos.map((j) => [j.id, j.nombre])], juegoTV, (v) => { juegoTV = v; cuantasTV = PASO_TV; filasDoradas(c, t); });
   }
   const filas = t.filas.filter((f) => !juegoTV || f.juego === juegoTV);
+  if (juegoTV && deTV === 'mejores') filas.sort((a, b) => b.puntos - a.puntos);
   const lista = el('ol', { className: 'ranking tv-doradas con-ver' });
   for (const f of filas.slice(0, cuantasTV)) {
     const nombre = f.nombre_visible || 'Jugador'; const clase = 'rank-jugador';
-    const detalle = [nombreDe(f.juego), ...(f.lugar ? [`${f.lugar}º en la tabla`] : []), haceDias(f.fecha, t.fecha)];
-    const dentro = [avatar(nombre), el('span', { className: 'rank-quien' }, el('strong', { textContent: nombre }), el('small', {}, vistasDe(f) || '', ...detalle.map((x) => el('span', { textContent: x }))))];
+    const detalle = [f.mejor && !juegoTV ? `La mejor de ${nombreDe(f.juego)}` : nombreDe(f.juego), f.lugar ? `${f.lugar}º en la tabla` : '', haceDias(f.fecha, t.fecha)].filter(Boolean);
+    const dentro = [avatar(nombre), el('span', { className: 'rank-quien' }, el('strong', { textContent: nombre }), el('small', {}, f.de === 'retos' ? selloDorada() : '', vistasDe(f) || '', ...detalle.map((x, k) => el('span', { className: k ? '' : 'tv-juego', textContent: x }))))];
     const cifra = Number(f.puntos).toLocaleString('es-MX'); const puntos = el('span', { className: 'rank-puntos', textContent: cifra }); puntos.style.setProperty('--n', String(cifra.length));
     lista.append(el('li', { className: 'rank-fila' }, f.u ? el('a', { className: `${clase} abre-perfil`, href: `/jugador/?u=${f.u}` }, ...dentro) : el('span', { className: clase }, ...dentro), puntos, verPartida(t, f, f.juego)));
   }

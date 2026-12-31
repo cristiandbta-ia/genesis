@@ -120,7 +120,7 @@ function cables(lado, w0) {
 // ---------- efectos de pantalla
 const RAYOS = (() => { const r = azarFijo(9); return Array.from({ length: 34 }, () => [r() * Math.PI * 2, r(), 0.5 + r() * 0.9]); })();
 export function rayas(fuerza, t, c = 0xffece0) { // líneas de velocidad que salen del punto de fuga
-  const { W, H, S, px } = M, cx = W / 2, cy = V.hor + 40 * S; for (const [a, f, v] of RAYOS) { const u = mod(f + t * 0.028 * v, 1), r0 = (0.42 + u * u * 0.9) * H * 0.62, l = (26 + 70 * u) * S * fuerza, ca = Math.cos(a), sa = Math.sin(a) * 1.25, k = suave(u * 3) * fuerza; if (k < 0.1) continue; const col = M.escala(0xff000000 | c, 0.5 * k) & 0xffffff; for (let d = 0; d < l; d += 0.8) { const x = Math.round(cx + ca * (r0 + d)), y = Math.round(cy + sa * (r0 + d)); if (x >= 0 && x < W && y >= 0 && y < H) { const i = y * W + x; px[i] = suma32(px[i], col); if (S > 1 && x + 1 < W && u > 0.5) px[i + 1] = suma32(px[i + 1], col); } } }
+  const { W, H, S, px } = M, cx = W / 2, cy = V.hor + 40 * S; for (const [a, f, v] of RAYOS) { const u = mod(f + t * 0.028 * v, 1), r0 = (0.42 + u * u * 0.9) * Math.max(H, W * 0.8) * 0.62, l = (26 + 70 * u) * S * fuerza, ca = Math.cos(a), sa = Math.sin(a) * 1.25, k = suave(u * 3) * fuerza; if (k < 0.1) continue; const col = M.escala(0xff000000 | c, 0.5 * k) & 0xffffff; for (let d = 0; d < l; d += 0.8) { const x = Math.round(cx + ca * (r0 + d)), y = Math.round(cy + sa * (r0 + d)); if (x >= 0 && x < W && y >= 0 && y < H) { const i = y * W + x; px[i] = suma32(px[i], col); if (S > 1 && x + 1 < W && u > 0.5) px[i + 1] = suma32(px[i + 1], col); } } }
 }
 function lluvia(k, t, vel) {
   const { W, H, S, px } = M, n = Math.round(110 * k), c = 0x4a3a34, inc = 0.16; for (let i = 0; i < n; i += 1) { const v = 15 + (i % 5) * 3, l = Math.round((9 + (i % 5) * 4) * S), ciclo = H + 60, y0 = mod(i * 197.3 + t * v * S * 0.9, ciclo) - 30, x0 = mod(i * 91.7 + Math.floor((i * 197.3 + t * v * S * 0.9) / ciclo) * 53.1 - y0 * inc, W + 40) - 20, abre = ((x0 - W / 2) / W) * (0.25 + vel * 0.012); for (let d = 0; d < l; d += 1) { const x = Math.round(x0 + d * abre), y = Math.round(y0 + d); if (x >= 0 && x < W && y >= 0 && y < H) { const q = y * W + x; px[q] = suma32(px[q], c); } } }
@@ -145,7 +145,10 @@ export function reflejo(s, x, y, w, h, pal, tapa, t, k = 20) {
 
 // ---------- el cuadro
 const LISTAS = new Map();
-export function listaDe(m) { let l = LISTAS.get(m.id); if (!l) { l = cosasDe(m, barrera, inicioCurva(m, 3) - 250); for (const q of l) q.agua = !q.arco && REFLEJA.includes(q.tipo) && Boolean(ZONAS[zonaEn(m, q.w)].agua); LISTAS.set(m.id, l); } return l; }
+// Acostado se ve mucho más a los lados: dos filas más de lo mismo, lejos de la ruta. Solo son dibujo.
+const RELLENO = 'palmera casa hotel arbusto sombrilla palapa pino roca cabana agave saguaro rascacielos montonSal cardon rocaC arbolSeco piedraLava basaltos cempa tumba cipres contenedores'.split(' ');
+const lejanas = (l) => l.flatMap((q, i) => (q.arco || !RELLENO.includes(q.tipo) || Math.abs(q.lat) > 3400 ? [] : [[1.35, 1500, 170], [1.7, 3100, 410]].filter((_, k) => (i + k) % 3).map(([por, mas, w]) => ({ ...q, w: q.w + w, lat: q.lat * por + Math.sign(q.lat) * mas, v: q.v + w }))));
+export function listaDe(m) { const id = m.id + (M.ACOSTADO ? 'a' : ''); let l = LISTAS.get(id); if (!l) { l = cosasDe(m, barrera, inicioCurva(m, 3) - 250); if (M.ACOSTADO) l = [...l, ...lejanas(l)].sort((a, b) => a.w - b.w); for (const q of l) q.agua = !q.arco && REFLEJA.includes(q.tipo) && Boolean(ZONAS[zonaEn(m, q.w)].agua); LISTAS.set(id, l); } return l; }
 export const capasDe = (m) => { const s = new Set(['nubes']); for (const [, z] of m.zonas) { if (ZONAS[z].lejos) s.add(ZONAS[z].lejos); if (ZONAS[z].cerca) s.add(ZONAS[z].cerca); } return [...s]; };
 const REFLEJA = ['farolRiel', 'flamencos', 'banderas', 'geiser', 'gradas'];
 const IT = [], IZ = [], DENTRO = [], LEJOS = 12500;

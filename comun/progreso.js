@@ -107,7 +107,11 @@ export const vistaConPlata = (v) => Date.parse(v.creado) >= Date.parse(VISTAS.de
 // Dar Hype a un juego: experiencia que recibes, una sola vez por juego.
 export const HYPE = { xp: 5 };
 // Libros: lo que gana quien compra, quien lee y quien escribe.
-export const LIBROS = { regalia: 0.95, xpCompra: 30, xpPrimeraLectura: 10, xpAutorPorLector: 2, famaPorLector: 1 };
+// Lo que Génesis recibe de cada venta entre jugadores: libros, Bazar y participaciones. En la base lo cobran las funciones de supabase/genesis-5.sql.
+export const COMISION = 0.05;
+// Se dice solo donde alguien pone un precio.
+export const LINEA_COMISION = 'Génesis recibe el 5 % de cada venta.';
+export const LIBROS = { regalia: 1 - COMISION, xpCompra: 30, xpPrimeraLectura: 10, xpAutorPorLector: 2, famaPorLector: 1 };
 // Al aprobar una obra: bono alto para el creador.
 export const PUBLICAR = { libro: { xp: 200, monedas: 20, doradas: 1, fama: 10 }, juego: { xp: 300, monedas: 30, doradas: 1, fama: 15 }, arte: { xp: 80, monedas: 10, doradas: 0, fama: 5 } };
 

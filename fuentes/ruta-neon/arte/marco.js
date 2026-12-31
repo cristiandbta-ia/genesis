@@ -3,12 +3,18 @@
 // S = finura: 1.5 (540×960) en teléfonos normales y rápidos, 1 (360×640) en los lentos. Las medidas de la interfaz van en 360×640 y se multiplican por S.
 // Los sprites guardan números de color (0 = transparente) y el color sale de una paleta: así la misma imagen sirve de día, de noche, con niebla o de otro color.
 export let S = 1.5, W = 540, H = 960, px = new Uint32Array(W * H);
+// Formato: AN × AL son las medidas de la interfaz (360×640 parado, 360 de alto acostado). IZ y DE: lo que tapa el teléfono a cada lado. Con ACOSTADO la cámara y el tablero se acomodan distinto.
+export let AN = 360, AL = 640, IZ = 0, DE = 0, ACOSTADO = false;
+export function formato(an = 360, al = 640, iz = 0, de = 0) { if (an === AN && al === AL && iz === IZ && de === DE) return; AN = an; AL = al; IZ = iz; DE = de; ACOSTADO = an > al; rehacer(); }
+// Origen: corre todo lo que pinta la interfaz (ui.js, letras.js). Así una pieza del tablero se muda entera sin tocar sus medidas.
+export let OX = 0, OY = 0; export const origen = (x = 0, y = 0) => { OX = Math.round(x * S); OY = Math.round(y * S); };
 const avisar = [];
 export const alCambiar = (f) => { avisar.push(f); };
-export function configurar(s) { if (s === S) return; S = s; W = Math.round(360 * s); H = Math.round(640 * s); px = new Uint32Array(W * H); for (const f of avisar) f(); }
+function rehacer() { W = Math.round(AN * S); H = Math.round(AL * S); px = new Uint32Array(W * H); for (const f of avisar) f(); }
+export function configurar(s) { if (s === S) return; S = s; rehacer(); }
 
 // Pinta solo hasta la fila y (para las postales de las pistas): menos trabajo. Sin argumento, vuelve a la pantalla completa.
-export const recortar = (y = Math.round(640 * S)) => { H = y; };
+export const recortar = (y = Math.round(AL * S)) => { H = y; };
 
 // ---------- color (0xAABBGGRR, el orden de la memoria del lienzo)
 export const rgb = (r, g, b) => (0xff000000 | (Math.max(0, Math.min(255, b)) << 16) | (Math.max(0, Math.min(255, g)) << 8) | Math.max(0, Math.min(255, r))) >>> 0;
