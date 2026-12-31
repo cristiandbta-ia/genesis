@@ -13,6 +13,7 @@ export const BIENVENIDA = {
   texto: 'Nos complace que seas de los primeros en probar nuestros juegos.',
   monedas: 'Tienes monedas adicionales para que explores más de todo lo que Génesis te puede ofrecer:',
   escucha: 'Estaremos atentos a escuchar cómo te ha parecido la experiencia.',
+  buzon: 'Escríbenos en Buzón principal', // enlaza al Buzón de cartas
 };
 export const AVISO = {
   corto: `Durante tus primeros ${DIAS} días guardamos tu actividad en Génesis para mejorarla.`,
