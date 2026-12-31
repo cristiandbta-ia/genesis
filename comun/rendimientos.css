@@ -24,6 +24,7 @@
 .rinde-datos dd{font-weight:700}
 .rinde-datos .cifra-moneda{align-items:center;vertical-align:baseline}
 #creador-ventas .chips{margin-top:10px}
+#creador-ventas .chips:empty{display:none}
 .venta-fila{display:grid;gap:4px;padding:12px 0;border-bottom:1px solid var(--linea)}
 .venta-fila>div:first-child{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;overflow-wrap:anywhere}
 .venta-fila .sub{margin:0}
