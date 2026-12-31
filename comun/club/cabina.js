@@ -86,7 +86,7 @@ export function creaCabina(raiz, { nombre = 'Jugador', alMedir = () => {}, alCer
     d.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('button,canvas,.palanca,.acostado-palanca,.mandos')) { vibra(12); late(); } }, true); d.addEventListener('keydown', (e) => { if (e.key === 'Escape' && puesto && !puesto.ancho) { pideSalir(); return; } if (!e.repeat) late(); }, true);
     // Los enlaces al Salón regresan aquí; los demás se abren aparte.
     const aSalon = (a) => { const u = new URL(a.href, w.location.href); return u.origin === w.location.origin && (u.pathname === '/' || u.pathname === '/index.html'); };
-    d.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.hasAttribute('download') || a.protocol === 'blob:' || a.getAttribute('href').startsWith('#')) return; if (aSalon(a)) { e.preventDefault(); e.stopPropagation(); cierra(); } else { a.target = '_blank'; a.rel = 'noopener'; } }, true);
+    d.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.hasAttribute('download') || a.protocol === 'blob:' || a.getAttribute('href').startsWith('#')) return; if (aSalon(a)) { e.preventDefault(); e.stopPropagation(); cierra(); } else if (new URL(a.href, w.location.href).pathname !== w.location.pathname) { a.target = '_blank'; a.rel = 'noopener'; } }, true);
     const texto = (e, t) => { if (e && e.textContent !== t) e.textContent = t; };
     const repasa = () => {
       if (mio !== turno || !puesto) return; for (const a of d.querySelectorAll('a[href]')) if (aSalon(a) && a.children.length < 2) { const s = a.querySelector('span') || a; if (/sal[oó]n/i.test(s.textContent)) texto(s, puesto.volver); }
