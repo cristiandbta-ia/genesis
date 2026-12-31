@@ -8,6 +8,7 @@ import { CLUB, HALL, LOTES, MESA, SILLAS, MESITAS, BARRA, CALLE_MAQUINAS, asient
 import { Persona, vida, aSentarse, tomado } from './gente.js';
 import { monta, creaDecorador, fotografo } from './decorar.js';
 import { bultosDe, BULTOS_CLUB } from './decora.js';
+import { junto } from './ida.js';
 import { emblemaSVG, COLORES_CLAN } from './emblema.js';
 
 const nodo = (tag, clase = '', texto = '') => { const e = document.createElement(tag); if (clase) e.className = clase; if (texto) e.textContent = texto; return e; };
@@ -27,7 +28,8 @@ export const coloresDe = (g) => ({ fondo: COLORES_CLAN[g.emblema.fondo], tinta: 
 
 export const BEBIDAS = [{ nombre: 'Horchata', color: '#F6EAD8' }, { nombre: 'Agua de jamaica', color: '#C2305A' }, { nombre: 'Malteada', color: '#F2A1C0' }, { nombre: 'Refresco de limón', color: '#9BD36A' }];
 
-export async function abreClub(raiz, fuente, paneles) {
+/** vuelta: de dónde saliste a jugar ({ dentro, maquina, x, z }), para aparecer ahí mismo. */
+export async function abreClub(raiz, fuente, paneles, vuelta = null) {
   const lienzo = nodo('canvas', 'club-lienzo'); lienzo.setAttribute('aria-hidden', 'true');
   const R = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' }); // si no hay 3D, falla aquí y la página muestra la lista
   R.outputColorSpace = THREE.LinearSRGBColorSpace; R.shadowMap.enabled = true; R.shadowMap.type = THREE.BasicShadowMap; R.shadowMap.autoUpdate = false; R.setClearColor('#2C1556');
@@ -73,22 +75,22 @@ export async function abreClub(raiz, fuente, paneles) {
   async function traigo(van) { for (const d of van) { const p = await llega(d, [yo.x + .9, yo.z + .9]); if (p) p.sigue = true; } }
   /** Antes de cambiar de lugar se cierra lo que estuviera abierto: la decoración, un juego o una hoja. */
   const libera = () => { paneles.termina(); if (deco.activo()) dejaDecorar(); };
-  async function alHall({ frente = null, primera = false } = {}) {
+  async function alHall({ frente = null, primera = false, en = null } = {}) {
     if (!primera) { if (cambiando) return; libera(); } cambiando = true; vuelo = null; await baja('Abriendo el Castillo…'); const van = despide('hall'); limpia(); dentroDe = null;
     if (!edificio) { edificio = hall({ guilds: fuente.guilds().map((g) => g && { nivel: g.nivel, nombre: g.nombre, colores: coloresDe(g) }) }); await respira(); for (let k = 0; k < LOTES.length; k++) await casaDe(k); pantallas(edificio.G, CALLE_MAQUINAS.map((l) => fuente.miniatura(l.juego)), CALLE_MAQUINAS); }
     lugar = { ...edificio, m: HALL, lugares: [...HALL.lugares, ...LOTES.map((l, k) => ({ id: `casa-${k}`, casa: k, x: l.x + l.fx * 1.6, z: l.z + l.fz * 1.6, px: l.px, pz: l.pz, alto: 4.7 }))] }; E.add(lugar.G); luz(lugar.A, 38);
-    const e = frente === null ? HALL.entrada : { x: LOTES[frente].px, z: LOTES[frente].pz, ry: LOTES[frente].ry }; pon(e); rotulaLugares(lugar.lugares);
-    if (primera && !CALMA) vuelo = { t: 0, dura: 3.6, de: [0, 14, 35], a: [0, 9.5, -12] };
+    const e = en || (frente === null ? HALL.entrada : { x: LOTES[frente].px, z: LOTES[frente].pz, ry: LOTES[frente].ry }); pon(e); rotulaLugares(lugar.lugares);
+    if (primera && !en && !CALMA) vuelo = { t: 0, dura: 3.6, de: [0, 14, 35], a: [0, 9.5, -12] };
     await levantaTelon(); await traigo(van); paneles.enLugar('hall', null); if (fuente.mesa()) sientaMesa(fuente.mesa());
     puebla(fuente.personas.filter((p) => (p.mascota || p.nivel % 3 === 0) && !van.some((q) => q.id === p.id)).slice(0, TACTIL ? 6 : 8), HALL.paseo.slice(2), true);
   }
-  async function alClub(id) {
-    const g = fuente.guild(id); if (!g || cambiando) return; libera(); cambiando = true; vuelo = null; await baja(`Entrando a ${g.nombre}…`); const van = despide(id); limpia(); dentroDe = id; await respira(); const C = coloresDe(g);
+  async function alClub(id, { primera = false, en = null } = {}) {
+    const g = fuente.guild(id); if (!g || (cambiando && !primera)) return; if (!primera) libera(); cambiando = true; vuelo = null; await baja(`Entrando a ${g.nombre}…`); const van = despide(id); limpia(); dentroDe = id; await respira(); const C = coloresDe(g);
     lugar = { ...sala({ colores: C }), m: CLUB, lugares: CLUB.lugares }; E.add(lugar.G); luz(lugar.A, 13);
     const L = await lienzoEmblema(g.emblema); const n = g.nivel >= 5 ? 6 : g.nivel >= 3 ? 4 : 2; for (const k of [2, 3, 1, 4, 0, 5].slice(0, n)) { const q = PUESTOS[k]; const s = estandarte(lugar.A, L, { color: C.fondo, tinta: C.tinta }); s.position.set(q.x, q.y, q.z); s.rotation.y = q.ry; lugar.G.add(s); }
     const em = calcomania(L, ALTAR[3]); em.position.set(ALTAR[0], ALTAR[1], ALTAR[2]); lugar.G.add(em); puestas.delete(`club:${g.id}`); ponDeco(g, 'club', lugar.G, lugar);
     pantallas(lugar.G, CLUB.lugares.filter((l) => l.maquina).map((l) => fuente.miniatura(l.juego)));
-    pon(CLUB.entrada); rotulaLugares(lugar.lugares); if (!CALMA) vuelo = { t: 0, dura: 2.6, de: [0, 4.6, cam.aspect < 1 ? 30 : 19], a: [0, 2.6, 0] }; await levantaTelon(); await traigo(van); puebla(g.miembros.filter((m) => m.id !== fuente.yo.id && m.linea.enLinea && !van.some((q) => q.id === m.id)).slice(0, 7), CLUB.paseo); paneles.enLugar('club', g); if (fuente.mesa()) sientaMesa(fuente.mesa());
+    pon(en || CLUB.entrada); rotulaLugares(lugar.lugares); if (!en && !CALMA) vuelo = { t: 0, dura: 2.6, de: [0, 4.6, cam.aspect < 1 ? 30 : 19], a: [0, 2.6, 0] }; await levantaTelon(); await traigo(van); puebla(g.miembros.filter((m) => m.id !== fuente.yo.id && m.linea.enLinea && !van.some((q) => q.id === m.id)).slice(0, 7), CLUB.paseo); paneles.enLugar('club', g); if (fuente.mesa()) sientaMesa(fuente.mesa());
   }
   function pon(e) { alza = (lugar.m.camara.alza || .3) + (innerWidth < innerHeight ? .1 : 0); yo.entra(lugar.m, E, lugar.A, e.x, e.z, e.ry); rotulaPersona(yo); giroCam = e.ry + Math.PI; const [x, y, z] = ojo(9); cam.position.set(x, y, z); }
   async function levantaTelon() { R.compile(E, cam); pinta(0); await respira(); cambiando = false; suma = cuantos = 0; telon.classList.remove('ve'); }
@@ -190,8 +192,10 @@ export async function abreClub(raiz, fuente, paneles) {
   let junta = 0; let sentada = null; let metaGiro = null;
   function despejado(s) { let r = giroCam; let md = -99; for (let k = 0; k < 24; k++) { const a = s.ry + k / 24 * Math.PI * 2; const q = alcance(lugar.m, yo.x, yo.z, Math.sin(a), Math.cos(a), 7.5) + Math.cos(a - s.ry) * 1.6 - Math.abs(Math.cos(a - s.ry)) * .6 + Math.cos(a - giroCam) * .5; if (q > md) { md = q; r = a; } } return r; }
   let ultimo = performance.now();
+  /** Si vienes de jugar, apareces junto a la máquina de la que saliste; si no, en la entrada. */
+  async function empieza() { const club = vuelta && fuente.guild(vuelta.dentro); const l = vuelta && (club ? CLUB : HALL).lugares.find((q) => q.maquina && (q.id === vuelta.maquina)); const en = l ? junto(l, vuelta) : null; if (club) await alClub(club.id, { primera: true, en }); else await alHall({ primera: true, en }); }
 
-  ajusta(); await yo.arma(); await alHall({ primera: true }); requestAnimationFrame((x) => { ultimo = x; paso(x); });
+  ajusta(); await yo.arma(); await empieza(); requestAnimationFrame((x) => { ultimo = x; paso(x); });
   return {
     decorar, dejaDecorar, deco, foto, tapa(d, a) { hueco = d; abajo = a; ajusta(); },
     /** Mientras juegas: tu personaje se queda en la máquina o en la mesa y el mundo sigue a un lado. ancho: lo que tapa el juego. */
@@ -200,7 +204,7 @@ export async function abreClub(raiz, fuente, paneles) {
     alHall, alClub, voy, usa, sientaMesa, dice, palo, siente, pide, habla, bebidas: BEBIDAS,
     choca(id) { juntos(id, (p) => { yo.hace('choca'); p.hace('choca'); p.ocupa = 3; setTimeout(() => dice(p, uno(['¡Eso!', '¡Vamos!', '¡Equipo!'])), 450); }, .92); },
     bailen(id) { juntos(id, (p) => { yo.hace('baila'); p.hace('baila'); p.ocupa = 8; }, 1.5); },
-    sigue(id, si) { const p = gente.find((q) => q.datos.id === id); if (!p) return; p.sigue = si; p.ocupa = si ? 0 : 3; dice(p, si ? '¡Voy contigo!' : '¡Aquí me quedo!'); }, lugares: () => lugar.lugares, presentes: () => gente.filter((p) => !p.fijo).sort((a, b) => Number(Boolean(b.sigue)) - Number(Boolean(a.sigue))).map((p) => p.datos), dentroDe: () => dentroDe, conPanel(si) { panel = si; if (si) suelta(); }, tactil: TACTIL,
+    sigue(id, si) { const p = gente.find((q) => q.datos.id === id); if (!p) return; p.sigue = si; p.ocupa = si ? 0 : 3; dice(p, si ? '¡Voy contigo!' : '¡Aquí me quedo!'); }, lugares: () => lugar.lugares, presentes: () => gente.filter((p) => !p.fijo).sort((a, b) => Number(Boolean(b.sigue)) - Number(Boolean(a.sigue))).map((p) => p.datos), dentroDe: () => dentroDe, posicion: () => ({ x: yo.x, z: yo.z }), conPanel(si) { panel = si; if (si) suelta(); }, tactil: TACTIL,
     gesto(g, texto) { yo.hace(g); if (texto) dice(yo, texto); const c = gente.filter((p) => !p.silla && Math.hypot(p.x - yo.x, p.z - yo.z) < 4.5).slice(0, 3); c.forEach((p, k) => { p.ruta = []; p.ocupa = 4; p.mira(yo.x, yo.z); setTimeout(() => p.hace(g), 500 + k * 420); }); },
     saluda(id) { yo.hace('saluda'); const p = gente.find((q) => q.datos.id === id); if (p) { p.mira(yo.x, yo.z); setTimeout(() => { p.hace('saluda'); dice(p, ['¡Hola!', '¡Qué tal!', '¿Jugamos?'][id.length % 3]); }, 600); } },
     async construye(k) { if (!edificio) return; const c = await casaDe(k); if (lugar.m.id === 'hall') { const l = lugar.lugares.find((q) => q.casa === k); const r = rotulos.get(l.id); if (r) { pintaLugar(r.el, l); r.w = 0; } R.shadowMap.needsUpdate = true; yo.ruta = []; const n = LOTES[k]; yo.x = n.px; yo.z = n.pz; yo.ry = n.ry + Math.PI; if (yo.mas) { yo.mas.x = n.px + n.fz; yo.mas.z = n.pz + n.fx; } giroCam = n.ry; ultimoGiro = t0 + 2; if (!CALMA) { const t1 = performance.now(); const crece = () => { const q = clamp((performance.now() - t1) / 900, 0, 1); const s = 1 - Math.pow(1 - q, 3) * Math.cos(q * 9); c.H.scale.set(1, Math.max(.02, s), 1); if (q < 1) requestAnimationFrame(crece); else { c.H.scale.set(1, 1, 1); R.shadowMap.needsUpdate = true; } }; crece(); } yo.hace('festeja'); } },

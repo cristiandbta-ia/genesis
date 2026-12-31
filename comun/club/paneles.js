@@ -4,6 +4,7 @@ import { avatarSVG } from '../avatar.js';
 import { textoConexion } from '../conexion.js';
 import { ESCUDOS, DIBUJOS, COLORES_CLAN, emblemaSVG, normalizarEmblema } from './emblema.js';
 import { creaCabina } from './cabina.js';
+import { CON_REGRESO, enlaceIda, guardaIda } from './ida.js';
 import { TEMAS } from './minis.js';
 import { OBJETOS, RAREZA, TOPE, objeto } from './objetos.js';
 import { PARTES, NIVELES, siguiente } from './renombre.js';
@@ -133,7 +134,7 @@ export function creaPaneles(raiz, fuente) {
   /* ---------- Jugar sin salir de aquí ---------- */
   let enMesa = false; let donde3d = null;
   const cabina = creaCabina(raiz, { nombre: fuente.yo.nombre, alMedir: (m) => { if (motor) motor.juega({ lugar: donde3d, ...m }); }, alCerrar: () => { motor.deja(); if (enMesa) { enMesa = false; if (fuente.mesa()) fuente.dejarMesa(); } devuelve(); } });
-  function jugar(id, { lugar: l = null, sala = false } = {}) { const j = fuente.miniatura(id); cierra(); donde3d = l; enMesa = sala; cabina.abre({ id, nombre: j.nombre, ruta: j.ruta, tipo: sala ? 'sala' : 'maquina', duelo: j.duelo, ancho: j.ancho, volver: motor.dentroDe() ? 'Volver al club' : 'Volver al Castillo' }); aparta(); }
+  function jugar(id, { lugar: l = null, sala = false } = {}) { const j = fuente.miniatura(id); cierra(); if (CON_REGRESO.includes(id)) { guardaIda({ dentro: motor.dentroDe(), maquina: l && l.id, ...motor.posicion() }, fuente.guarda ? fuente.guarda() : null); location.href = enlaceIda(j.ruta, location.pathname + location.search); return; } donde3d = l; enMesa = sala; cabina.abre({ id, nombre: j.nombre, ruta: j.ruta, tipo: sala ? 'sala' : 'maquina', duelo: j.duelo, ancho: j.ancho, volver: motor.dentroDe() ? 'Volver al club' : 'Volver al Castillo' }); aparta(); }
 
   /* ---------- Mesa de juego ---------- */
   function mesa() {

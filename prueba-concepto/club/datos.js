@@ -49,6 +49,9 @@ export function fuenteDemo(yo) {
   const f = {
     deco: decoDe, guardaDeco(id, zona, L) { decoDe(id)[zona] = L; }, plata: () => plata, cofre: () => { const g = mi(); if (!g) return []; if (!cofres.has(g.id)) cofres.set(g.id, []); return cofres.get(g.id); },
     async comprar(id) { if (!mi()) malo('Entra a una guild para decorar.'); const o = objeto(id); if (o.precio > plata) malo('Te falta plata.'); plata -= o.precio; return plata; },
+    /** Para no perder tu guild de prueba al salir a jugar y volver: lo que hay, y cómo se vuelve a poner. */
+    guarda: () => ({ guilds, mia, plata, invitaciones, decos: [...decos], cofres: [...cofres] }),
+    recupera(d) { if (!d || !Array.isArray(d.guilds) || d.guilds.length !== guilds.length) return; guilds.splice(0, guilds.length, ...d.guilds); mia = una(d.mia) ? d.mia : null; plata = d.plata; invitaciones.splice(0, invitaciones.length, ...d.invitaciones); for (const [m, L] of [[decos, d.decos], [cofres, d.cofres]]) { m.clear(); for (const [k, v] of L) m.set(k, v); } },
     demo: true, une(m) { motor = m; }, yo, personas, juegos: JUEGOS_MESA, oye: (fn) => { oye.add(fn); return () => oye.delete(fn); },
     guilds: () => guilds, guild: una, mia: mi, soyLider, invitaciones: () => invitaciones, pedidas: () => pedidas, mesa: () => mesa,
     async crear({ nombre, etiqueta, lema, emblema, entrada, tema }) {

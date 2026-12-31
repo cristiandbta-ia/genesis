@@ -104,6 +104,8 @@ Se puede practicar sin red (solo, o contra la máquina en 1 vs 1). Los botones v
 
 `/prueba-concepto/club/`: El Castillo (en el código, «hall»), con una casa por guild y el club por dentro, en 3D. Todo vive en `comun/club/`: `mapa.js` (medidas y caminos), `hall.js`, `calle.js`, `casas.js` y `sala.js` (escenarios), `gente.js` (avatares y mascotas), `club.js` (cámara y controles), `paneles.js` (lo que se abre en cada lugar), `renombre.js` (montos propuestos), `sin3d.js` (lista para teléfonos sin 3D) y `puerta.js` (sin cuenta no se entra; responde el servidor). Las guilds son inventadas y viven en `prueba-concepto/club/datos.js`.
 
+Persever Z es la excepción a la cabina: se abre en su propia página, en la misma pestaña, y su botón CASTILLO regresa aquí, junto a la máquina de la que saliste (`comun/club/ida.js`; la lista `CON_REGRESO` dice qué juegos lo usan). La posición y la guild de prueba se guardan en la pestaña al salir y se usan una sola vez.
+
 - Decorar: `objetos.js` (catálogo, rarezas y precios en plata; propuesta sin aprobar), `objetos-dibujo.js` (sus dibujos), `decora.js` (dónde cabe cada uno) y `decorar.js` (el modo en 3D). En la prueba las compras usan plata de prueba: no tocan saldos ni la base.
 - Jugar ahí mismo: `cabina.js` abre la página de siempre de cada juego, a un lado del mundo en computadora y a pantalla completa en teléfono. En los juegos en línea abre la sala sola y enseña el código. No cambia el código de los juegos: si cambian los botones de su sala, revisa las tres funciones `sala…` de ese archivo.
 

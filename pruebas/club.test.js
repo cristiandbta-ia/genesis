@@ -6,6 +6,7 @@ import { CLUB, HALL, LOTES, ASIENTOS, asientosDe, orilla, libre, camino, rumbo, 
 import { OBJETOS, RAREZA, TOPE, objeto } from '../comun/club/objetos.js';
 import { primera, acomoda, libres, ejemplo, bultosDe, BULTOS_CLUB, clavos, vaEn } from '../comun/club/decora.js';
 import { anchoDe, cabeAlLado } from '../comun/club/cabina.js';
+import { CON_REGRESO, enlaceIda, guardaIda, tomaIda, junto } from '../comun/club/ida.js';
 import { fuenteDemo } from '../prueba-concepto/club/datos.js';
 
 // Renombre: por persona, no por tamaño.
@@ -43,4 +44,9 @@ for (let n = 1; n <= 5; n++) { const e = ejemplo(n); assert.ok(e.club.length && 
 const antes = f.plata(); await f.comprar('macetero'); assert.equal(f.plata(), antes - 10); await f.comprar('portalito'); await falla(f.comprar('portalito'), /falta plata/); f.cofre().push({ id: 'gato' }); assert.equal(f.cofre().length, 1); f.guardaDeco('g-1', 'club', []); assert.equal(f.deco('g-1').club.length, 0);
 // La cabina: en computadora queda mundo a la vista; en teléfono el juego llena la pantalla.
 for (const [w, h] of [[1366, 768], [1920, 1080], [1024, 700], [900, 600]]) for (const gr of [false, true]) for (const a3 of [false, true]) assert.ok(cabeAlLado(w, h) && w - anchoDe(w, h, gr, a3) >= 240 && anchoDe(w, h, gr, a3) >= 380, `${w}x${h}`); for (const [w, h] of [[390, 844], [844, 390], [768, 1024]]) assert.equal(anchoDe(w, h, false), w);
+// Ida y vuelta a Persever Z: el enlace, la posición guardada una sola vez y la guild de prueba.
+assert.deepEqual(CON_REGRESO, ['ruta-neon'], 'solo Persever Z regresa con su botón'); assert.equal(enlaceIda('/juegos/ruta-neon/', '/prueba-concepto/club/?a=1&b=2'), '/juegos/ruta-neon/?volver=%2Fprueba-concepto%2Fclub%2F%3Fa%3D1%26b%3D2&lugar=castillo');
+guardaIda({ maquina: 'x' }); assert.equal(tomaIda(), null, 'sin memoria no truena'); { const m = new Map(); globalThis.sessionStorage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }
+for (const M of [HALL, CLUB]) { const l = M.lugares.find((q) => q.juego === 'ruta-neon' && q.maquina); assert.ok(l, `${M.id}: tiene la máquina`); for (const d of [{ x: l.px + .3, z: l.pz }, { x: 0, z: 27 }, {}]) { const e = junto(l, d); const [a, b] = libre(M, e.x, e.z); assert.ok(Math.hypot(a - l.px, b - l.pz) < 1.2 && Math.hypot(l.x - a - Math.sin(e.ry), l.z - b - Math.cos(e.ry)) < Math.hypot(l.x - a, l.z - b), `${M.id}: junto a la máquina y viéndola`); } }
+{ const a = fuenteDemo(yo); const n = await a.crear({ nombre: 'Ida y vuelta' }); await a.comprar('macetero'); guardaIda({ dentro: n.id, maquina: 'maquina-ruta-neon', x: 1, z: 2 }, a.guarda()); const v = tomaIda(); assert.equal(tomaIda(), null, 'se usa una vez'); const b = fuenteDemo(yo); b.recupera(v.datos); assert.equal(b.mia().nombre, 'Ida y vuelta'); assert.ok(b.soyLider()); assert.equal(b.plata(), a.plata()); b.recupera(null); assert.ok(b.mia()); }
 console.log('Zona de guild: renombre, emblemas, mapa y reglas, todo bien.'); process.exit(0);
