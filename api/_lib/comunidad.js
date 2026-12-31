@@ -5,15 +5,14 @@ import { juegoDeEnlace } from '../../multi/catalogo.js';
 
 const FILTRO = 'etapa=eq.lanzamiento&or=(plataforma.is.null,plataforma.neq.externo)';
 export async function juegosDeLaComunidad() {
-  const lista = await sb(`inc_proyectos?select=id,titulo,resumen,descripcion,genero,portada,creador_id,precio_juego,enlace_juego&${FILTRO}&order=id.asc&limit=100`);
+  const lista = await sb(`inc_proyectos?select=id,titulo,resumen,descripcion,genero,portada,creador_id,enlace_juego&${FILTRO}&order=id.asc&limit=100`);
   if (!lista.length) return [];
   const quien = await sb(`perfiles?select=id,nombre_visible&id=in.(${[...new Set(lista.map((x) => x.creador_id))].join(',')})`);
   const usados = new Set(); // un juego del catálogo es del primer proyecto que lo lanzó
   const juegos = await Promise.all(lista.map(async (p) => {
     const j = juegoDeEnlace(p.enlace_juego); const juego = j && !usados.has(j.id) ? j.id : null; if (juego) usados.add(juego);
-    const precio = Number(p.precio_juego) || 0;
     return { id: p.id, juego, titulo: p.titulo, resumen: String(p.resumen || p.descripcion || '').slice(0, 160), genero: p.genero, creador: (quien.find((x) => x.id === p.creador_id) || {}).nombre_visible || 'Jugador',
-      precio, enlace: precio > 0 ? null : p.enlace_juego, portada: p.portada ? await enlaceLectura('obras', p.portada).catch(() => null) : null };
+      enlace: p.enlace_juego, portada: p.portada ? await enlaceLectura('obras', p.portada).catch(() => null) : null };
   }));
   return juegos.reverse(); // lo más nuevo primero
 }

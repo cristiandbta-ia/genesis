@@ -17,15 +17,14 @@ export async function yaSalieron() { const l = await deLaComunidad(); return l ?
 const el = (tag, props = {}, ...hijos) => { const n = Object.assign(document.createElement(tag), props); n.append(...hijos.filter(Boolean)); return n; };
 export function tarjetaComunidad(x) {
   const j = x.juego ? multiPorId(x.juego) : null; const fuera = !j && Boolean(x.enlace);
-  // Con precio, primero se compra en su página de la Incubadora.
-  const a = el('a', { className: 'maquina', href: x.precio > 0 || !(j || x.enlace) ? `/#incubadora-${x.id}` : j ? `/multi/${j.id}/` : x.enlace });
+  const a = el('a', { className: 'maquina', href: j ? `/multi/${j.id}/` : x.enlace || `/#incubadora-${x.id}` });
   if (j) a.dataset.juego = j.id;
   if (fuera) { a.target = '_blank'; a.rel = 'noopener noreferrer nofollow'; }
   const imagen = x.portada ? el('img', { className: 'portada nitida', src: x.portada, alt: '', loading: 'lazy', decoding: 'async' }) : j ? portadaJuego(j) : el('span', { className: 'marco-letra', textContent: x.titulo.slice(0, 1).toUpperCase() });
   if (j && !x.portada) imagen.classList.add('nitida');
   a.append(el('span', { className: 'marco' }, imagen), el('span', { className: 'maquina-texto' },
     el('span', { className: 'nombre', textContent: x.titulo }), el('span', { className: 'lema', textContent: [x.genero, x.resumen].filter(Boolean).join(' · ') }),
-    el('span', { className: 'de-quien' }, 'De ', el('b', { textContent: x.creador })), x.precio > 0 ? el('span', { className: 'costo', textContent: `${Math.ceil(x.precio)} de plata` }) : null));
+    el('span', { className: 'de-quien' }, 'De ', el('b', { textContent: x.creador }))));
   return j ? el('div', { className: 'con-like' }, a, botonLike(j.id, x.titulo)) : a; // el Hype vive con el juego del catálogo
 }
 export async function pintarComunidad(caja) {
