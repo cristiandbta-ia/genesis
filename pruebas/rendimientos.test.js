@@ -22,7 +22,6 @@ const T = {
   inc_proyectos: [{ id: 7, titulo: 'Nave de Ana', etapa: 'lanzamiento', creador_id: ANA, portada: null, generado: 12 }, { id: 8, titulo: 'Solo idea', etapa: 'idea', creador_id: ANA, generado: 0 }],
   inc_accesos: [{ proyecto: 7, usuario_id: CARO, tipo: 'juego' }], inc_hype: [{ proyecto: 7, usuario_id: CARO }, { proyecto: 7, usuario_id: BETO }], inc_wishlist: [{ proyecto: 7, usuario_id: CARO }], inc_ganancias: [{ proyecto: 7, usuario_id: ANA, monto: 10.8 }, { proyecto: 7, usuario_id: BETO, monto: 1 }],
   codigos: [], cartas: [],
-  retos: [{ id: 11, juego: 'fichas' }, { id: 12, juego: 'salto' }], vistas: [{ id: 1, de: 'retos', partida_id: 11 }, { id: 2, de: 'retos', partida_id: 12 }, { id: 3, de: 'retos', partida_id: 12 }], jugadores_juego: [],
 };
 const cumple = (y, v) => { const [, op, x] = /^(\w+)\.(.*)$/.exec(v); return { eq: () => String(y) === x, neq: () => String(y) !== x, not: () => y !== null && y !== undefined, is: () => String(y ?? null) === x, gt: () => Number(y) > Number(x), lte: () => y <= x, in: () => x.slice(1, -1).split(',').includes(String(y)) }[op](); };
 let caida = '';
@@ -30,7 +29,6 @@ const base = async (url, op = {}) => {
   const u = new URL(url); const t = u.pathname.replace('/rest/v1/', ''); let x;
   if (u.pathname === '/auth/v1/user') x = { id: op.headers.Authorization.replace('Bearer tok-', '') };
   else if (t === caida) return { ok: false, status: 500, text: async () => '{}' };
-  else if (t === 'rpc/cifras_juegos') x = [{ juego: 'salto', jugadores: 6, hype: 0 }, { juego: 'mazmorras', jugadores: 0, hype: 2 }];
   else {
     metodos.add(op.method || 'GET'); pedidos.push(decodeURIComponent(u.search)); assert.ok(T[t], `tabla ${t}`);
     const q = [...u.searchParams].filter(([k]) => !['select', 'order', 'limit', 'offset'].includes(k) && !k.includes('->'));
@@ -51,9 +49,9 @@ const venta = (l, nombre) => l.filter((v) => v.nombre === nombre);
 assert.deepEqual(venta(a.ventas, 'Calabaza'), [{ tipo: 'objetos', nombre: 'Calabaza', vendidos: 2, vendido: 12, comision: 0.24, alAutor: 0, regalias: 0.5, neto: 12.26 }], 'dos ventas del mismo objeto, un solo renglón');
 assert.deepEqual(venta(a.ventas, 'Dragón'), [{ tipo: 'arte', nombre: 'Dragón', vendidos: 1, vendido: 100, comision: 2, alAutor: 0, regalias: 10, neto: 108 }]); assert.equal(a.ventas.length, 2, 'ni libros ni juegos');
 for (const t of Object.values(a.totales)) assert.ok(Math.abs(t.vendido - t.comision - t.alAutor + t.regalias - t.neto) < 1e-6, 'las cuentas cuadran');
-assert.equal(a.totales.todas.vendidos, 3); assert.equal(a.casa[0].id, 'salto'); assert.equal(a.casa.find((x) => x.id === 'carrera').vistas, 1, 'Fichas cuenta en Carrera'); assert.ok(!a.casa.some((x) => ['nave', 'tripulacion2'].includes(x.id)));
+assert.equal(a.totales.todas.vendidos, 3); assert.ok(!('casa' in a), 'los juegos de Génesis no salen, ni a un fundador');
 // Cada quien lo suyo, y nunca quién compró.
-const b = await llamar(BETO); assert.equal(b.casa, null, 'los juegos de Génesis, solo un fundador'); assert.deepEqual(b.libros.map((l) => l.titulo), ['Libro de Beto']);
+const b = await llamar(BETO); assert.deepEqual(b.libros.map((l) => l.titulo), ['Libro de Beto']);
 assert.deepEqual(b.totales.arte, { vendidos: 1, vendido: 200, comision: 4, alAutor: 10, regalias: 0, neto: 186 }); assert.equal(b.juegos[0].ganado, 1);
 const c = await llamar(CARO); assert.deepEqual([c.juegos, c.libros, c.ventas, c.totales], [[], [], [], {}]);
 assert.deepEqual(await llamar(null), { activo: true, sinCuenta: true });
@@ -76,8 +74,7 @@ const { cuenta } = await import('../comun/genesis.js'); cuenta.actual = () => ({
 const { pintarCreadores } = await import('../comun/mercado.js'); const D = w.document; const texto = (n) => n.textContent.replace(/\s+/g, ' ');
 const abrir = async () => { await pintarCreadores(); await new Promise((r) => setTimeout(r, 60)); return D.getElementById('creadores-cuerpo'); };
 let p = await abrir(); const [panel, ventas] = p.querySelectorAll('.tarjeta');
-assert.match(texto(panel), /CREADOR · LUNA/); assert.match(texto(panel), /Tus videojuegos.*Nave de Ana.*Videojuegos de Génesis.*Salto.*Tus libros.*Libro de Ana/); assert.equal(ventas.id, 'creador-ventas');
-assert.equal([...panel.querySelectorAll('.rinde-lista')][1].children.length, 5); [...panel.querySelectorAll('button')].find((x) => /^Ver los/.test(x.textContent)).click(); assert.equal([...panel.querySelectorAll('.rinde-lista')][1].children.length, a.casa.length);
+assert.match(texto(panel), /CREADOR · LUNA/); assert.match(texto(panel), /Tus videojuegos.*Nave de Ana.*Tus libros.*Libro de Ana/); assert.ok(!/Videojuegos de Génesis|Salto/.test(texto(panel))); assert.equal(ventas.id, 'creador-ventas');
 assert.equal(ventas.querySelectorAll('.venta-fila').length, a.ventas.length); [...ventas.querySelectorAll('.chip')].find((x) => x.textContent === 'Objetos').click(); assert.equal(ventas.querySelectorAll('.venta-fila').length, 1); assert.match(texto(ventas), /Calabaza2 vendidos/); assert.match(texto(ventas.querySelector('.rinde-cuadros')), /comisión0\.24 de plata/); assert.ok(!/Libro de Ana|Libros/.test(texto(ventas)));
 assert.equal(texto(panel).split('Libro de Ana').length, 2, 'un renglón por título'); assert.match(texto(panel), /vendido6 de plata/);
 assert.ok(!/bitquest|otra|999/i.test(texto(p))); assert.ok(!/undefined|NaN|null/.test(texto(p)));

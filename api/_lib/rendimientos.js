@@ -1,20 +1,14 @@
 // Lo que rinde lo que publicaste (Perfil › Creadores). Solo lee, y siempre de la cuenta de la sesión.
-//   GET /api/creadores?rendimientos=1 → { juegos, casa, libros, ventas, totales }
+//   GET /api/creadores?rendimientos=1 → { juegos, libros, ventas, totales }
 //   juegos  : tus proyectos de la Incubadora desde la demo (los que creaste o en cuyo equipo estás)
-//   casa    : los juegos del catálogo de Génesis; no tienen dueño en la base, así que solo los recibe un fundador (null para los demás)
 //   libros  : tus libros publicados
 //   Juegos y libros van por título, con lo que ha vendido cada uno en total: sus ventas no salen una por una.
 //   ventas  : los coleccionables que vendiste (arte, audio y objetos), en plata, un renglón por objeto; «totales» los suma, por tipo
 // Nunca se lee ni se responde quién compró.
 import { sb, enlaceLectura } from './supabase.js';
 import { r4 } from './monedas.js';
-import { permisosDe } from './permisos.js';
 import { calificacionesSiHay } from './estrellas.js';
-import { cifrasDeJuegos } from './cifras.js';
-import { leerVistas } from './vistas.js';
 import { LIBROS } from '../../comun/progreso.js';
-import { JUEGOS, idActual } from '../../juegos/catalogo.js';
-import { MULTI } from '../../multi/catalogo.js';
 
 const PUBLICADOS = ['demo', 'qa', 'lanzamiento'];
 // La compra de un libro guarda su precio, no la parte del autor. Hasta esta hora la comisión fue de 20 %; después, la de LIBROS.
@@ -87,15 +81,6 @@ async function deBazar(id) {
   return Object.values(r).sort((a, b) => b.ultima.localeCompare(a.ultima)).map(({ ultima, ...x }) => x);
 }
 
-// Los juegos del catálogo: jugadores en 12 meses, Hype y vistas de sus partidas doradas. Las monedas gastadas no se guardan por juego.
-async function deLaCasa() {
-  const [cifras, vistas] = await Promise.all([cifrasDeJuegos(), leerVistas('partida_id', 'id=gt.0')]);
-  const porPartida = contar(vistas, 'partida_id'); const n = {};
-  for (const r of await porTandas(Object.keys(porPartida), (l) => sb(`retos?select=id,juego&id=in.(${l})`))) { const j = idActual(r.juego); n[j] = (n[j] || 0) + porPartida[r.id]; }
-  return [...JUEGOS, ...MULTI.filter((m) => !m.prueba)].map((j) => ({ id: j.id, pronto: Boolean(j.pronto), jugadores: cifras.juegos[j.id].jugadores, hype: cifras.juegos[j.id].hype, vistas: n[j.id] || 0 }))
-    .sort((a, b) => b.jugadores - a.jugadores || b.hype - a.hype || b.vistas - a.vistas);
-}
-
 export function totalesDe(ventas) {
   const t = {};
   for (const v of ventas) for (const k of ['todas', v.tipo]) {
@@ -108,8 +93,7 @@ export function totalesDe(ventas) {
 export async function rendimientos(req, res, u) {
   if (!u) return res.status(401).json({ error: 'Entra a tu cuenta.' });
   try {
-    const { fundador } = await permisosDe(u);
-    const [libros, juegos, ventas, casa] = await Promise.all([deLibros(u.id), deIncubadora(u.id), deBazar(u.id), fundador ? deLaCasa() : null]);
-    return res.status(200).json({ activo: true, juegos, casa, libros, ventas, totales: totalesDe(ventas) });
+    const [libros, juegos, ventas] = await Promise.all([deLibros(u.id), deIncubadora(u.id), deBazar(u.id)]);
+    return res.status(200).json({ activo: true, juegos, libros, ventas, totales: totalesDe(ventas) });
   } catch { return res.status(200).json({ activo: false }); }
 }

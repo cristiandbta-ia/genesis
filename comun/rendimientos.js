@@ -1,9 +1,6 @@
 // Perfil › Creadores: cómo rinde cada videojuego y libro que publicaste, y tus ventas en su propia tarjeta.
 // Los datos salen de GET /api/creadores?rendimientos=1 (api/_lib/rendimientos.js). Lo que no se mide no sale.
 import { promedio } from './estrellas.js';
-import { miniaturaDe } from './arte.js';
-import { juegoPorId } from '../juegos/catalogo.js';
-import { multiPorId } from '../multi/catalogo.js';
 
 const el = (tag, props = {}, ...hijos) => {
   const n = document.createElement(tag);
@@ -29,11 +26,6 @@ function fila({ imagen, clase = '', titulo, enlace, nota, extra, datos, dinero }
 const filaJuego = (p) => fila({ imagen: p.imagen, clase: 'rinde-juego', titulo: p.titulo, enlace: `/#incubadora-${p.id}`, nota: ETAPA[p.etapa],
   datos: [[p.accesos, uno(p.accesos, 'jugador con acceso', 'jugadores con acceso')], [p.hype, 'Hype'], [p.wishlist, 'en wishlist']],
   dinero: [[p.generado, 'generado', true], [p.reparto, 'reparto', true], [p.ganado, 'ganado', true]] });
-const filaCasa = (g) => {
-  const j = juegoPorId(g.id) || multiPorId(g.id); if (!j) return null;
-  return fila({ imagen: miniaturaDe(j), titulo: j.nombre, enlace: `/${juegoPorId(g.id) ? 'juegos' : 'multi'}/${g.id}/`, nota: g.pronto ? 'Muy pronto' : '',
-    datos: [[g.jugadores, uno(g.jugadores, 'jugador', 'jugadores')], [g.hype, 'Hype'], [g.vistas, uno(g.vistas, 'vista', 'vistas')]].filter(([n]) => n > 0) });
-};
 const filaLibro = (l) => fila({ clase: 'rinde-libro', titulo: l.titulo, nota: l.retirado ? 'Retirado' : '', extra: promedio(l),
   datos: [[l.lectores, uno(l.lectores, 'lector', 'lectores')], [l.terminaron, uno(l.terminaron, 'lo terminó', 'lo terminaron')], [l.precio, 'precio', true]],
   dinero: [[l.vendido, 'vendido', true], [l.comision, 'comisión', true], [l.ganado, 'ganado', true]] });
@@ -46,13 +38,9 @@ function lista(filas, cuantos = PRIMEROS) {
   return caja;
 }
 export function partesDeRendimiento(r) {
-  const casa = (r.casa || []).map(filaCasa).filter(Boolean); const juegos = r.juegos.map(filaJuego);
   const titulo = (textContent) => el('h3', { className: 'rinde-parte', textContent });
-  const partes = [];
-  if (juegos.length || !casa.length) partes.push(titulo('Tus videojuegos'), juegos.length ? lista(juegos) : el('p', { className: 'sub' }, 'Aún no publicas videojuegos. ', el('a', { href: '#incubadora', textContent: 'Ir a la Incubadora' })));
-  if (casa.length) partes.push(titulo('Videojuegos de Génesis'), el('p', { className: 'sub', textContent: 'Jugadores de los últimos 12 meses.' }), lista(casa));
-  partes.push(titulo('Tus libros'), r.libros.length ? lista(r.libros.map(filaLibro)) : el('p', { className: 'sub', textContent: 'Aún no publicas libros.' }));
-  return partes;
+  return [titulo('Tus videojuegos'), r.juegos.length ? lista(r.juegos.map(filaJuego)) : el('p', { className: 'sub' }, 'Aún no publicas videojuegos. ', el('a', { href: '#incubadora', textContent: 'Ir a la Incubadora' })),
+    titulo('Tus libros'), r.libros.length ? lista(r.libros.map(filaLibro)) : el('p', { className: 'sub', textContent: 'Aún no publicas libros.' })];
 }
 
 // ---------- Ventas: los coleccionables que vendiste, un renglón por objeto. Los libros y los juegos van por título, arriba. ----------
@@ -90,6 +78,6 @@ export async function pintarRendimientos(api, { dentro = null, ventas, aparte = 
   if (dentro) dentro.textContent = ''; ventas.textContent = '';
   if (!r || !r.activo) { if (dentro) dentro.append(el('p', { className: 'sub', textContent: 'No se pudo cargar tu rendimiento.' }), boton('Intentar otra vez', () => pintarRendimientos(api, { dentro, ventas, aparte }))); return; }
   if (dentro) dentro.append(...partesDeRendimiento(r));
-  else if (aparte && (r.juegos.length || r.libros.length || r.casa)) aparte.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'TU RENDIMIENTO' }), ...partesDeRendimiento(r)));
+  else if (aparte && (r.juegos.length || r.libros.length)) aparte.append(el('section', { className: 'tarjeta' }, el('p', { className: 'etiqueta', textContent: 'TU RENDIMIENTO' }), ...partesDeRendimiento(r)));
   if (dentro || r.ventas.length) ventas.append(tarjetaVentas(r));
 }
