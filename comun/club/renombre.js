@@ -7,10 +7,10 @@ export const PARTES = [
   { id: 'caceria', nombre: 'Cacería', texto: 'Completa la cacería de la semana', tope: 10 },
 ];
 export const NIVELES = [
-  { nivel: 1, desde: 0, casa: 'Casa con jardín' },
-  { nivel: 2, desde: 25, casa: 'Toldo, faroles y flores' },
+  { nivel: 1, desde: 0, casa: 'Casa de barrio con macetas' },
+  { nivel: 2, desde: 25, casa: 'Toldo, faroles y bugambilias' },
   { nivel: 3, desde: 45, casa: 'Segundo piso con balcón' },
-  { nivel: 4, desde: 65, casa: 'Torre y arco de flores' },
+  { nivel: 4, desde: 65, casa: 'Mirador con cúpula de azulejo' },
   { nivel: 5, desde: 85, casa: 'Cúpula dorada y estrellas' },
 ];
 const entre = (x, a, b) => Math.max(a, Math.min(b, Number(x) || 0));

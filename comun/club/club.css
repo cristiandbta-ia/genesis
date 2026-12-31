@@ -21,7 +21,7 @@
 .club-persona:disabled{cursor:default;pointer-events:none}
 .club-nombre{padding:4px 8px;border-radius:7px;background:rgba(23,10,44,.74)}
 .club-persona:disabled .club-nombre{color:var(--p-2)}
-.club-globo{padding:7px 11px;border:2px solid #170A2C;border-radius:12px 12px 12px 3px;background:#FFF6E8;color:#2A1036;font-size:14px;font-weight:700;white-space:nowrap}
+.club-globo{padding:7px 11px;border:2px solid #170A2C;border-radius:12px 12px 12px 3px;background:#FFF6E8;color:#2A1036;font-size:14px;font-weight:700;line-height:1.25;width:max-content;max-width:220px;overflow-wrap:anywhere;white-space:normal}
 
 .club-telon{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#241645;color:var(--tinta);font:600 16px var(--texto);opacity:0;visibility:hidden;transition:opacity .26s,visibility 0s .26s}
 .club-telon.ve,.club-telon:first-child{opacity:1;visibility:visible;transition:opacity .2s}
@@ -40,6 +40,10 @@
 .club-redondo:hover,.club-redondo:focus-visible{border-color:var(--p-2)}
 .club-accion{min-height:50px;text-align:center;line-height:1.2}
 .club-accion[hidden]{display:none}
+.club-voz{position:absolute;z-index:4;left:50%;bottom:calc(var(--s-ab) + 128px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:min(440px,calc(100% - 24px));padding:8px;border:1px solid var(--linea);border-radius:12px;background:var(--hondo)}
+.club-voz[hidden]{display:none}
+.club-voz input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--linea);border-radius:9px;background:rgba(23,10,44,.5);color:var(--tinta);font:500 16px var(--texto)}
+@media (pointer:coarse){.club-voz{top:calc(var(--s-ar) + 56px);bottom:auto}}
 .club-palanca{position:absolute;z-index:3;left:calc(var(--s-iz) + 8px);bottom:calc(var(--s-ab) + 8px);width:116px;height:116px;border-radius:50%;border:2px solid rgba(243,234,255,.4);background:rgba(23,10,44,.3);touch-action:none}
 .club-palanca i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(243,234,255,.75)}
 .club-pista{position:absolute;z-index:2;left:50%;top:calc(var(--s-ar) + 56px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:9px 14px;border-radius:10px;background:rgba(23,10,44,.8);font-size:14px;text-align:center;pointer-events:none}
@@ -102,14 +106,14 @@ button.club-fila{cursor:pointer} button.club-fila:hover,button.club-fila:focus-v
 .club-juego{display:flex;flex-direction:column;gap:3px;padding:0 0 10px;border:2px solid transparent;border-radius:12px;overflow:hidden;background:var(--hondo);color:var(--tinta);font:400 14px var(--texto);text-align:left;cursor:pointer}
 .club-juego:hover,.club-juego:focus-visible{border-color:var(--p-2)} .club-juego>*{padding:0 10px} .club-juego img{width:100%;aspect-ratio:16/10;object-fit:cover;padding:0;margin-bottom:6px}
 .club-mini{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
-.club-gestos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .club-gestos .boton{padding:6px;font-size:14px;line-height:1.2}
+.club-gestos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .club-gestos.dos{grid-template-columns:repeat(2,minmax(0,1fr))} .club-gestos .boton{padding:6px;font-size:14px;line-height:1.2}
 
 .club-puerta,.club-espera{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .club-puerta{display:flex;flex-direction:column;gap:14px;width:min(380px,calc(100% - 32px));padding:26px 22px;border:2px solid var(--linea);border-radius:18px;background:var(--caja);text-align:center}
 .club-puerta h1{margin:0;font:400 34px/1 var(--titular);color:var(--p-2)}
 .club:has(.club-puerta){background:#2C1556 url(/comun/club/hall.webp) center/cover;image-rendering:auto}
 .club-planos{position:absolute;inset:calc(var(--s-ar) + 56px) 0 0;width:min(520px,100%);padding:4px 12px 40px;overflow-y:auto}
-.club.plano .club-abajo,.club.plano .club-pista{display:none}
+.club.plano .club-voz,.club.plano .club-abajo,.club.plano .club-pista{display:none}
 .club.con-panel .club-abajo,.club.con-panel .club-palanca,.club.con-panel .club-pista{visibility:hidden}
 @media (min-width:901px){
   .club-panel{left:auto;right:18px;top:18px;bottom:18px;width:420px;max-height:none;border:2px solid var(--linea);border-radius:18px;animation-name:club-lado}

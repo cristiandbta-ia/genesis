@@ -1,0 +1,6 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Ensayo</title><link rel="stylesheet" href="/comun/estilos.css"><link rel="stylesheet" href="/comun/club/club.css"><body><main id="club" class="club" style="background:#5b4a8a"></main><script type="module">
+import { fuenteDemo } from './datos.js'; import { creaPaneles } from '../../comun/club/paneles.js'; import { HALL } from '../../comun/club/mapa.js';
+const f = fuenteDemo({ id: 'yo', nombre: 'Cris', nivel: 13, avatar: null }); f.miniatura = (id) => ({ id, nombre: id, imagen: `/comun/img/juegos/${id}.png` }); const raiz = document.getElementById('club'); const p = creaPaneles(raiz, f); const n = () => true; const q = new URLSearchParams(location.search);
+p.une({ dentroDe: () => null, conPanel: n, siente: n, pide: n, habla: (t) => p.aviso(t), sientaMesa: n, lugares: () => HALL.lugares, presentes: () => f.personas.slice(0, 5), bebidas: [{ nombre: 'Horchata' }, { nombre: 'Agua de jamaica' }, { nombre: 'Malteada' }, { nombre: 'Refresco de limón' }] }); p.enLugar('hall', null); p.cerca({ asiento: true });
+const a = q.get('abre'); if (a === 'habla') p.hablar(); else if (a === 'persona') p.persona({ ...f.personas[2] }); else if (a) p.abre(HALL.lugares.find((l) => l.id === a));
+</script></body></html>

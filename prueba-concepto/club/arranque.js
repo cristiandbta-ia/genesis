@@ -7,9 +7,10 @@ import { JUEGOS } from '../../juegos/catalogo.js';
 import { MULTI } from '../../multi/catalogo.js';
 
 export async function arranca(raiz) {
-  const s = cuenta.actual(); const perfil = (s && s.perfil) || {}; let avatar = null; let nivel = 1; let nombre = perfil.nombre_visible || perfil.nombre || 'Tú';
+  const s = cuenta.actual(); const perfil = (s && s.perfil) || {}; let avatar = null; let nivel = 1; const nino = perfil.tipo === 'nino'; let nombre = perfil.nombre_visible || perfil.nombre || 'Tú';
   try { const j = await (await fetch(`/api/progreso?publico=${encodeURIComponent(perfil.id)}`, { headers: await cuenta.cabeceras() })).json(); if (j.perfil) { avatar = j.perfil.avatar; nivel = j.perfil.nivel && j.perfil.nivel.nivel ? j.perfil.nivel.nivel : j.perfil.nivel || 1; nombre = j.perfil.nombre || nombre; } } catch (_) { /* con el avatar inicial */ }
   const fuente = fuenteDemo({ id: perfil.id || 'yo', nombre, nivel, avatar });
+  fuente.soloFrases = nino; // las cuentas de niño no escriben: eligen frases
   fuente.miniatura = (id) => { const j = JUEGOS.find((x) => x.id === id) || MULTI.find((x) => x.id === id); return { id, nombre: j.nombre, imagen: miniaturaDe(j) }; };
   const paneles = creaPaneles(raiz, fuente);
   fuente.empieza = (m) => { paneles.cierra(); paneles.aviso(`Aquí se abre ${m.juego.nombre} con ${m.sentados.length} personas. En esta prueba no son reales.`, { boton: 'Ver el juego', hace: () => { location.href = `/multi/${m.juego.id}/`; } }); };

@@ -98,7 +98,7 @@ Se puede practicar sin red (solo, o contra la máquina en 1 vs 1). Los botones v
 
 ## Zona de guild (prueba de concepto)
 
-`/prueba-concepto/club/`: el hall con una casa por guild y el club por dentro, en 3D. Todo vive en `comun/club/`: `mapa.js` (medidas y caminos), `hall.js` y `sala.js` (escenarios), `gente.js` (avatares y mascotas), `club.js` (cámara y controles), `paneles.js` (lo que se abre en cada lugar), `renombre.js` (montos propuestos), `sin3d.js` (lista para teléfonos sin 3D) y `puerta.js` (sin cuenta no se entra; responde el servidor). Las guilds son inventadas y viven en `prueba-concepto/club/datos.js`.
+`/prueba-concepto/club/`: el hall con una casa por guild y el club por dentro, en 3D. Todo vive en `comun/club/`: `mapa.js` (medidas y caminos), `hall.js`, `calle.js`, `casas.js` y `sala.js` (escenarios), `gente.js` (avatares y mascotas), `club.js` (cámara y controles), `paneles.js` (lo que se abre en cada lugar), `renombre.js` (montos propuestos), `sin3d.js` (lista para teléfonos sin 3D) y `puerta.js` (sin cuenta no se entra; responde el servidor). Las guilds son inventadas y viven en `prueba-concepto/club/datos.js`.
 
 ## Pruebas
 - `npm run probar`: simulaciones de todas las máquinas (repetición idéntica cuadro a cuadro), servidor y trampas.

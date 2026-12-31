@@ -4,8 +4,8 @@ import { THREE, clamp, lerp } from '../perfil3d/formas.js';
 import { U } from '../perfil3d/toon.js';
 import { hall, EMBLEMA_EN } from './hall.js';
 import { sala, pantallas, estandarte, aro, PUESTOS } from './sala.js';
-import { CLUB, HALL, LOTES, MESA, SILLAS, alcance, libre } from './mapa.js';
-import { Persona, vida } from './gente.js';
+import { CLUB, HALL, LOTES, MESA, SILLAS, MESITAS, BARRA, CALLE_MAQUINAS, asientosDe, alcance, libre } from './mapa.js';
+import { Persona, vida, aSentarse, tomado } from './gente.js';
 import { emblemaSVG, COLORES_CLAN } from './emblema.js';
 
 const nodo = (tag, clase = '', texto = '') => { const e = document.createElement(tag); if (clase) e.className = clase; if (texto) e.textContent = texto; return e; };
@@ -22,6 +22,8 @@ async function lienzoEmblema(e) {
 }
 const calcomania = (lienzo, lado) => { const T = new THREE.CanvasTexture(lienzo); T.colorSpace = THREE.NoColorSpace; T.anisotropy = 4; return new THREE.Mesh(new THREE.PlaneGeometry(lado, lado), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, uniforms: { uE: { value: T } }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform sampler2D uE; varying vec2 u; void main(){ gl_FragColor=texture2D(uE,u); if(gl_FragColor.a<.02) discard; }' })); };
 export const coloresDe = (g) => ({ fondo: COLORES_CLAN[g.emblema.fondo], tinta: COLORES_CLAN[g.emblema.tinta] });
+
+export const BEBIDAS = [{ nombre: 'Horchata', color: '#F6EAD8' }, { nombre: 'Agua de jamaica', color: '#C2305A' }, { nombre: 'Malteada', color: '#F2A1C0' }, { nombre: 'Refresco de limón', color: '#9BD36A' }];
 
 export async function abreClub(raiz, fuente, paneles) {
   const lienzo = nodo('canvas', 'club-lienzo'); lienzo.setAttribute('aria-hidden', 'true');
@@ -50,7 +52,7 @@ export async function abreClub(raiz, fuente, paneles) {
     for (const [, r, x, y] of L) { if (!r.w) { r.w = r.el.offsetWidth || 60; r.h = r.el.offsetHeight || 22; } const X = clamp(x, r.w / 2 + 6, W - r.w / 2 - 6); const Y = Math.max(y, r.h + 58); const c = [X - r.w / 2, Y - r.h, X + r.w / 2, Y]; const choca = ocupado.some((o) => c[0] < o[2] && c[2] > o[0] && c[1] < o[3] && c[3] > o[1]); if (choca && !r.fijo) { if (r.ve) { r.ve = false; r.el.style.visibility = 'hidden'; } continue; } ocupado.push(c); r.el.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-100%)`; if (!r.ve) { r.ve = true; r.el.style.visibility = 'visible'; } }
   }
   function rotulaPersona(p) { const e = nodo('button', 'club-persona'); e.type = 'button'; e.tabIndex = -1; const n = nodo('span', 'club-nombre', p.datos.yo ? 'Tú' : p.datos.nombre); e.append(n); if (p.datos.yo) { e.disabled = true; } else e.onclick = () => tocaPersona(p); rotulo(p, e, () => [p.x, p.y + (p.silla ? 1.66 : 1.78), p.z], 11); }
-  function dice(p, texto) { const r = rotulos.get(p); if (!r) return; let b = r.el.querySelector('.club-globo'); if (!b) { b = nodo('span', 'club-globo'); r.el.prepend(b); } b.textContent = texto; r.w = 0; r.fijo = true; clearTimeout(r.reloj); r.reloj = setTimeout(() => { b.remove(); r.w = 0; r.fijo = false; }, 3400); }
+  function dice(p, texto) { const r = rotulos.get(p); if (!r) return; const dura = 2600 + Math.min(80, texto.length) * 55; let b = r.el.querySelector('.club-globo'); if (!b) { b = nodo('span', 'club-globo'); r.el.prepend(b); } b.textContent = texto; r.w = 0; r.fijo = true; clearTimeout(r.reloj); r.reloj = setTimeout(() => { b.remove(); r.w = 0; r.fijo = false; }, dura); }
 
   /* ---------- Entrar a un lugar ---------- */
   function limpia() { for (const k of [...rotulos.keys()]) quitaRotulo(k); for (const m of marcas) m.removeFromParent(); marcas.length = 0; for (const p of gente) p.suelta(); gente = []; yo.sale(); if (lugar) { E.remove(lugar.G); if (lugar.m.id === 'club') lugar.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } }
@@ -60,26 +62,32 @@ export async function abreClub(raiz, fuente, paneles) {
   async function baja(texto) { telonTexto.textContent = texto; telon.classList.add('ve'); await new Promise((ok) => setTimeout(ok, CALMA ? 0 : 260)); }
   let edificio = null;
   async function casaDe(k) { const g = fuente.guilds()[k]; const c = edificio.levanta(k, g ? { nivel: g.nivel, colores: coloresDe(g) } : null); if (g) { const [x, y, z, l] = EMBLEMA_EN(g.nivel); const e = calcomania(await lienzoEmblema(g.emblema), l); e.position.set(x, y, z); c.H.add(e); } return c; }
+  /** Quienes vienen contigo, y la mesa que dejas al cambiar de lugar. */
+  function despide(id) { const van = gente.filter((p) => p.sigue).map((p) => p.datos); const m = fuente.mesa(); if (m && m.lugar !== id && m.sentados.some((s) => s.yo)) fuente.dejarMesa(); return van; }
+  async function traigo(van) { for (const d of van) { const p = await llega(d, [yo.x + .9, yo.z + .9]); if (p) p.sigue = true; } }
   async function alHall({ frente = null, primera = false } = {}) {
-    cambiando = true; await baja('Abriendo el hall…'); limpia(); dentroDe = null;
-    if (!edificio) { edificio = hall({ guilds: fuente.guilds().map((g) => g && { nivel: g.nivel, colores: coloresDe(g) }) }); await respira(); for (let k = 0; k < LOTES.length; k++) await casaDe(k); }
-    lugar = { ...edificio, m: HALL, lugares: [...HALL.lugares, ...LOTES.map((l, k) => ({ id: `casa-${k}`, casa: k, x: l.x + l.fx * 1.6, z: l.z + l.fz * 1.6, px: l.px, pz: l.pz, alto: 5.4 }))] }; E.add(lugar.G); luz(lugar.A, 38);
+    cambiando = true; await baja('Abriendo el hall…'); const van = despide('hall'); limpia(); dentroDe = null;
+    if (!edificio) { edificio = hall({ guilds: fuente.guilds().map((g) => g && { nivel: g.nivel, colores: coloresDe(g) }) }); await respira(); for (let k = 0; k < LOTES.length; k++) await casaDe(k); pantallas(edificio.G, CALLE_MAQUINAS.map((l) => fuente.miniatura(l.juego)), CALLE_MAQUINAS); }
+    lugar = { ...edificio, m: HALL, lugares: [...HALL.lugares, ...LOTES.map((l, k) => ({ id: `casa-${k}`, casa: k, x: l.x + l.fx * 1.6, z: l.z + l.fz * 1.6, px: l.px, pz: l.pz, alto: 4.7 }))] }; E.add(lugar.G); luz(lugar.A, 38);
     const e = frente === null ? HALL.entrada : { x: LOTES[frente].px, z: LOTES[frente].pz, ry: LOTES[frente].ry }; pon(e); rotulaLugares(lugar.lugares);
-    if (primera && !CALMA) vuelo = { t: 0, dura: 3, de: [0, 15, 31], a: [0, 3, 6] };
-    await levantaTelon(); puebla(fuente.personas.filter((p) => p.mascota || p.nivel % 3 === 0).slice(0, 6), HALL.paseo.slice(2)); paneles.enLugar('hall', null);
+    if (primera && !CALMA) vuelo = { t: 0, dura: 3.6, de: [0, 11.5, 33], a: [0, 6, 4] };
+    await levantaTelon(); await traigo(van); paneles.enLugar('hall', null); if (fuente.mesa()) sientaMesa(fuente.mesa());
+    puebla(fuente.personas.filter((p) => (p.mascota || p.nivel % 3 === 0) && !van.some((q) => q.id === p.id)).slice(0, TACTIL ? 6 : 8), HALL.paseo.slice(2), true);
   }
   async function alClub(id) {
-    const g = fuente.guild(id); if (!g) return; cambiando = true; await baja(`Entrando a ${g.nombre}…`); limpia(); dentroDe = id; await respira(); const C = coloresDe(g);
+    const g = fuente.guild(id); if (!g) return; cambiando = true; await baja(`Entrando a ${g.nombre}…`); const van = despide(id); limpia(); dentroDe = id; await respira(); const C = coloresDe(g);
     lugar = { ...sala({ color: C.fondo }), m: CLUB, lugares: CLUB.lugares }; E.add(lugar.G); luz(lugar.A, 15);
     const L = await lienzoEmblema(g.emblema); const n = g.nivel >= 5 ? 6 : g.nivel >= 3 ? 4 : 2; for (const k of [2, 3, 1, 4, 0, 5].slice(0, n)) { const q = PUESTOS[k]; const s = estandarte(lugar.A, L, { color: C.fondo, tinta: C.tinta }); s.position.set(q.x, q.y, q.z); s.rotation.y = q.ry; lugar.G.add(s); }
     pantallas(lugar.G, CLUB.lugares.filter((l) => l.maquina).map((l) => fuente.miniatura(l.juego)));
-    pon(CLUB.entrada); rotulaLugares(lugar.lugares); await levantaTelon(); puebla(g.miembros.filter((m) => m.id !== fuente.yo.id && m.linea.enLinea).slice(0, 7), CLUB.paseo); paneles.enLugar('club', g); if (fuente.mesa()) sientaMesa(fuente.mesa());
+    pon(CLUB.entrada); rotulaLugares(lugar.lugares); await levantaTelon(); await traigo(van); puebla(g.miembros.filter((m) => m.id !== fuente.yo.id && m.linea.enLinea && !van.some((q) => q.id === m.id)).slice(0, 7), CLUB.paseo); paneles.enLugar('club', g); if (fuente.mesa()) sientaMesa(fuente.mesa());
   }
-  function pon(e) { yo.entra(lugar.m, E, lugar.A, e.x, e.z, e.ry); rotulaPersona(yo); giroCam = e.ry + Math.PI; const [x, y, z] = ojo(9); cam.position.set(x, y, z); }
+  function pon(e) { alza = (lugar.m.camara.alza || .3) + (innerWidth < innerHeight ? .1 : 0); yo.entra(lugar.m, E, lugar.A, e.x, e.z, e.ry); rotulaPersona(yo); giroCam = e.ry + Math.PI; const [x, y, z] = ojo(9); cam.position.set(x, y, z); }
   async function levantaTelon() { R.compile(E, cam); pinta(0); await respira(); cambiando = false; suma = cuantos = 0; telon.classList.remove('ve'); }
   let tanda = 0;
   /** Llegan de una en una, para que la entrada no se trabe. */
-  async function puebla(datos, puntos) { const esta = ++tanda; const donde = lugar; for (const [k, d] of datos.entries()) { if (esta !== tanda || donde !== lugar) return; if (gente.length >= NIVELES[calidad].max - 1) return; await llega(d, puntos[k % puntos.length]); await new Promise((ok) => setTimeout(ok, 130)); } }
+  async function puebla(datos, puntos, repartidos = false) { const esta = ++tanda; const donde = lugar; for (const [k, d] of datos.entries()) { if (esta !== tanda || donde !== lugar) return; if (gente.length >= NIVELES[calidad].max - 1) return; const p = await llega(d, puntos[k % puntos.length]); if (p && repartidos) reparte(p, k); await new Promise((ok) => setTimeout(ok, 130)); } }
+  /** Al abrir el hall ya hay quien toma algo, platica, juega o descansa. */
+  function reparte(p, k) { p.espera = 3 + k * 1.3; const en = ['sodas', 'platica', null, 'platica', 'maquina', 'sodas', 'banca'][k]; if (en === 'maquina') { const q = CALLE_MAQUINAS[1]; [p.x, p.z] = libre(p.m, q.px, q.pz - .4); p.mira(q.x, q.z); p.juega = true; } else if (en) { const s = asientosDe(en).find((q, i) => i >= k % 3 && !tomado(q, gente)); if (s) p.sienta(s); if (en === 'sodas' && s) edificio.sirve(s.x, 1.21, BARRA.z + .62, BEBIDAS[k % 4].color); } if (p.mas) { [p.mas.x, p.mas.z] = libre(p.m, p.x + .9, p.z + 1); } }
   async function llega(d, [x, z], ry = Math.random() * 6) { const donde = lugar; const p = new Persona(d); await p.arma(); if (donde !== lugar) { p.suelta(); return null; } p.par = gente.length % 2; p.entra(lugar.m, E, lugar.A, x, z, ry); gente.push(p); rotulaPersona(p); return p; }
 
   /* ---------- Cámara ---------- */
@@ -90,7 +98,7 @@ export async function abreClub(raiz, fuente, paneles) {
   }
   const aim = new THREE.Vector3();
   function camara(dt) {
-    const k = 1 - Math.exp(-dt * 9); const [x, y, z] = ojo(k); const h = panel && W > 900 ? 1.2 : 0; const s = Math.cos(giroCam); const c = -Math.sin(giroCam); aim.set(foco.x + s * h, foco.y - (panel && W <= 900 ? 1.5 : 0), foco.z + c * h);
+    const k = 1 - Math.exp(-dt * 9); const [x, y, z] = ojo(k); const h = panel && W > 900 ? 1.2 : 0; const s = Math.cos(giroCam); const c = -Math.sin(giroCam); aim.set(foco.x + s * h, foco.y + (panel ? 0 : (lugar.m.camara.sube || 0) * clamp(cerca / 7, .3, 1)) - (panel && W <= 900 ? 1.5 : 0), foco.z + c * h);
     if (vuelo) { vuelo.t += dt; const q = clamp(vuelo.t / vuelo.dura, 0, 1); const e = q * q * (3 - 2 * q); cam.position.set(lerp(vuelo.de[0], x, e), lerp(vuelo.de[1], y, e), lerp(vuelo.de[2], z, e)); cam.lookAt(lerp(vuelo.a[0], aim.x, e), lerp(vuelo.a[1], aim.y, e), lerp(vuelo.a[2], aim.z, e)); if (q >= 1) vuelo = null; return; }
     cam.position.set(x, y, z); cam.lookAt(aim);
   }
@@ -98,7 +106,7 @@ export async function abreClub(raiz, fuente, paneles) {
   /* ---------- Controles ---------- */
   const teclas = new Set(); const palo = { x: 0, y: 0 }; const MAPA = { w: 'n', arrowup: 'n', s: 's', arrowdown: 's', a: 'o', arrowleft: 'o', d: 'e', arrowright: 'e' };
   const escribe = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-  const baja_ = (e) => { if (escribe(e) || panel || e.ctrlKey || e.metaKey || e.altKey) return; const k = MAPA[e.key.toLowerCase()]; if (k) { teclas.add(k); e.preventDefault(); } else if (e.key.toLowerCase() === 'e' || (e.key === 'Enter' && e.target === document.body)) { e.preventDefault(); usa(); } };
+  const baja_ = (e) => { if (escribe(e) || panel || e.ctrlKey || e.metaKey || e.altKey) return; const k = MAPA[e.key.toLowerCase()]; if (k) { teclas.add(k); e.preventDefault(); } else if (e.key.toLowerCase() === 't') { e.preventDefault(); paneles.hablar(); } else if (e.key.toLowerCase() === 'e' || (e.key === 'Enter' && e.target === document.body)) { e.preventDefault(); usa(); } };
   const sube = (e) => { const k = MAPA[e.key.toLowerCase()]; if (k) teclas.delete(k); }; const suelta = () => { teclas.clear(); palo.x = palo.y = 0; };
   addEventListener('keydown', baja_); addEventListener('keyup', sube); addEventListener('blur', suelta);
   if (TACTIL) { // control redondo, fijo en su lugar
@@ -116,22 +124,37 @@ export async function abreClub(raiz, fuente, paneles) {
   function toca(cx, cy) {
     const r = lienzo.getBoundingClientRect(); const x = cx - r.left; const y = cy - r.top; if (panel) { paneles.cierra(); return; } let mejor = null; let md = 46;
     for (const p of gente) { const [a, b] = enPantalla(p.x, p.y + .9, p.z); const d = Math.hypot(a - x, (b - y) * .6); if (d < md) { md = d; mejor = () => tocaPersona(p); } }
+    if (!mejor && lugar.m.asientos) { md = 26; for (const s of lugar.m.asientos) { if (tomado(s, [yo, ...gente])) continue; const [a, b] = enPantalla(s.x, .7, s.z); const d = Math.hypot(a - x, b - y); if (d < md) { md = d; mejor = () => { if (yo.lugarMesa === undefined) aSentarse(yo, s, [yo, ...gente]); }; } } }
     if (!mejor) { md = 40; for (const l of lugar.lugares) for (const h of [.1, l.alto * .55]) { const [a, b] = enPantalla(h < .2 ? l.px : l.x, h, h < .2 ? l.pz : l.z); const d = Math.hypot(a - x, b - y); if (d < md) { md = d; mejor = () => voy(l); } } }
     if (mejor) { mejor(); return; } rayo.setFromCamera({ x: x / W * 2 - 1, y: 1 - y / H * 2 }, cam); if (rayo.ray.intersectPlane(plano, punto) && punto.distanceTo(cam.position) < 60) { const [a, b] = libre(lugar.m, punto.x, punto.z); yo.ve(a, b); }
   }
   /** Camina hasta un lugar y lo abre al llegar. */
-  function voy(l) { if (cambiando) return; paneles.cierra(); const abre = () => { yo.mira(l.x, l.z); paneles.abre(l); }; if (Math.hypot(l.px - yo.x, l.pz - yo.z) < .7) abre(); else yo.ve(l.px, l.pz, abre); }
-  function tocaPersona(p) { if (cambiando) return; const d = Math.hypot(p.x - yo.x, p.z - yo.z); const abre = () => { yo.mira(p.x, p.z); p.mira(yo.x, yo.z); p.ruta = p.silla ? p.ruta : []; p.ocupa = 8; paneles.persona(p.datos); }; if (d < 2.4) { abre(); return; } p.ruta = []; p.ocupa = 9; const q = 1.3 / d; yo.ve(p.x + (yo.x - p.x) * q, p.z + (yo.z - p.z) * q, abre); }
+  function voy(l) { if (cambiando || yo.lugarMesa !== undefined && l.id !== 'juego' && l.id !== 'mesa') return; paneles.cierra(); const abre = () => { yo.mira(l.x, l.z); paneles.abre(l); }; if (yo.lugarMesa !== undefined) paneles.abre(l); else if (yo.silla && yo.silla.sitio === l.id) paneles.abre(l); else if (Math.hypot(l.px - yo.x, l.pz - yo.z) < .7) abre(); else yo.ve(l.px, l.pz, abre); }
+  function tocaPersona(p) { if (cambiando) return; const d = Math.hypot(p.x - yo.x, p.z - yo.z); const abre = () => { yo.mira(p.x, p.z); p.mira(yo.x, yo.z); p.ruta = p.silla ? p.ruta : []; p.ocupa = 8; paneles.persona(p.datos, { sigue: p.sigue, sentado: Boolean(p.silla) }); }; if (d < 2.4 || yo.silla) { abre(); return; } p.ruta = []; p.ocupa = 9; const q = 1.3 / d; yo.ve(p.x + (yo.x - p.x) * q, p.z + (yo.z - p.z) * q, abre); }
   let cercano = null;
-  function busca() { let m = null; let md = 1.7; for (const l of lugar.lugares) { const d = Math.hypot(l.px - yo.x, l.pz - yo.z) - (l.casa !== undefined ? .6 : 0); if (d < md) { md = d; m = l; } } if (!m) { md = 1.9; for (const p of gente) { const d = Math.hypot(p.x - yo.x, p.z - yo.z); if (d < md) { md = d; m = p; } } } if (m !== cercano) { cercano = m; paneles.cerca(m ? (m instanceof Persona ? { persona: m.datos } : m) : null); } for (const a of marcas) a.material.uniforms.uK.value = a.lugar === m ? 1 : 0; }
-  const usa = () => { if (!cercano || cambiando) return; if (cercano instanceof Persona) tocaPersona(cercano); else voy(cercano); };
+  function busca() { if (yo.silla) { if (cercano !== yo.silla) { cercano = yo.silla; paneles.cerca(yo.lugarMesa !== undefined ? { mesa: true } : { levanta: true }); } for (const a of marcas) a.material.uniforms.uK.value = 0; return; } let m = null; let md = 1.7; for (const l of lugar.lugares) { const d = Math.hypot(l.px - yo.x, l.pz - yo.z) - (l.casa !== undefined ? .6 : 0); if (d < md) { md = d; m = l; } } if (!m) { md = 1.9; for (const p of gente) { const d = Math.hypot(p.x - yo.x, p.z - yo.z); if (d < md) { md = d; m = p; } } } if ((!m || m instanceof Persona) && lugar.m.asientos) { md = 1.15; for (const s of lugar.m.asientos) { const d = Math.hypot(s.x - yo.x, s.z - yo.z); if (d < md && !tomado(s, gente)) { md = d; m = s; } } } if (m !== cercano) { cercano = m; paneles.cerca(m ? (m instanceof Persona ? { persona: m.datos } : m.sitio ? { asiento: m } : m) : null); } for (const a of marcas) a.material.uniforms.uK.value = a.lugar === m ? 1 : 0; }
+  const levanta = () => { if (!yo.silla || yo.lugarMesa !== undefined) return; const s = yo.silla; yo.para(); [yo.x, yo.z] = libre(lugar.m, s.x - Math.sin(s.ry) * .7, s.z - Math.cos(s.ry) * .7); };
+  const usa = () => { if (!cercano || cambiando) return; if (yo.silla) { if (yo.lugarMesa !== undefined) paneles.mesa(); else levanta(); return; } if (cercano.sitio) { aSentarse(yo, cercano, [yo, ...gente]); return; } if (cercano instanceof Persona) tocaPersona(cercano); else voy(cercano); };
 
   /* ---------- La mesa de juego ---------- */
   function sientaMesa(mesa) {
-    if (!lugar || lugar.m.id !== 'club') return; const todos = [yo, ...gente]; for (const p of todos) if (p.lugarMesa !== undefined && !(mesa && mesa.sentados.some((s) => s.id === p.datos.id))) { p.lugarMesa = undefined; p.fijo = false; if (p.silla) { p.silla = null; const [x, z] = libre(lugar.m, p.x + (p.x - MESA.x) * .5, p.z + (p.z - MESA.z) * .5); p.x = x; p.z = z; } }
+    if (!lugar) return; const calle = lugar.m.id === 'hall'; if (mesa && mesa.lugar !== (dentroDe || 'hall')) mesa = null; const [cx, cz] = calle ? MESITAS[0] : [MESA.x, MESA.z]; const S0 = calle ? asientosDe('juego') : SILLAS;
+    const todos = [yo, ...gente]; for (const p of todos) if (p.lugarMesa !== undefined && !(mesa && mesa.sentados.some((s) => s.id === p.datos.id))) { p.lugarMesa = undefined; p.fijo = false; if (p.silla) { p.para(); const [x, z] = libre(lugar.m, p.x + (p.x - cx) * .5, p.z + (p.z - cz) * .5); p.x = x; p.z = z; } }
     if (!mesa) return; const usadas = new Set(todos.map((p) => p.lugarMesa).filter((k) => k !== undefined));
-    for (const s of mesa.sentados) { const p = todos.find((q) => q.datos.id === s.id); if (!p || p.lugarMesa !== undefined) continue; const k = [3, 2, 0, 1].find((q) => !usadas.has(q)); if (k === undefined) break; usadas.add(k); p.lugarMesa = k; p.fijo = true; const S = SILLAS[k]; const dx = S.x - MESA.x; const dz = S.z - MESA.z; p.ve(S.x + dx * .62, S.z + dz * .62, () => { if (p.lugarMesa === k) { p.sienta(S); if (p !== yo) dice(p, '¡Va!'); } }); }
+    for (const p of todos) if (p.silla && p.lugarMesa === undefined && S0.includes(p.silla)) { const k = S0.indexOf(p.silla); if (mesa.sentados.some((s) => s.id === p.datos.id)) { p.lugarMesa = k; p.fijo = true; usadas.add(k); } else { const [x, z] = lugar.m.paseo[3]; p.ve(x, z); } }
+    for (const s of mesa.sentados) { const p = todos.find((q) => q.datos.id === s.id); if (!p || p.lugarMesa !== undefined) continue; const k = [3, 2, 0, 1].find((q) => !usadas.has(q)); if (k === undefined) break; usadas.add(k); p.lugarMesa = k; p.fijo = true; const S = S0[k]; const llego = () => { if (p.lugarMesa === k) { p.sienta(S); if (p !== yo) dice(p, '¡Va!'); } }; if (calle) { const [x, z] = libre(lugar.m, S.x + (S.x - cx) * .7, S.z + (S.z - cz) * .7); p.ve(x, z, llego); } else p.ve(S.x + (S.x - MESA.x) * .62, S.z + (S.z - MESA.z) * .62, llego); }
   }
+
+  /* ---------- Convivir: sentarse, pedir algo, acompañarse y platicar ---------- */
+  const uno = (L) => L[Math.floor(Math.random() * L.length)];
+  function siente(sitio, listo = null) { if (yo.silla && yo.silla.sitio === sitio) { if (listo) listo(); return true; } const L = asientosDe(sitio).filter((s) => !tomado(s, gente)).sort((a, b) => Math.hypot(a.x - yo.x, a.z - yo.z) - Math.hypot(b.x - yo.x, b.z - yo.z)); if (!L.length || yo.lugarMesa !== undefined) return false; aSentarse(yo, L[0], [yo, ...gente], listo); return true; }
+  function pide(k) { return siente('sodas', () => { edificio.sirve(yo.x, 1.21, BARRA.z + .62, BEBIDAS[k].color); const c = gente.find((p) => p.silla && p.silla.sitio === 'sodas'); if (c) setTimeout(() => { c.p.hace('saluda', 1.6); dice(c, '¡Salud!'); }, 700); }); }
+  /** Te sigue de cerca y se sienta contigo. */
+  function sigueme(p, dt) { if ((p.ocupa = (p.ocupa || 0) - dt) > 0 || (p.pausa = (p.pausa || 0) - dt) > 0) return; p.pausa = .5; const d = Math.hypot(p.x - yo.x, p.z - yo.z); if (yo.silla) { if (p.silla || p.va || !yo.silla.sitio) return; const s = asientosDe(yo.silla.sitio).filter((q) => !tomado(q, [yo, ...gente])).sort((a, b) => Math.hypot(a.x - yo.x, a.z - yo.z) - Math.hypot(b.x - yo.x, b.z - yo.z))[0]; if (s) aSentarse(p, s, [yo, ...gente]); return; } if (d > 2.6 || p.silla) { const a = Math.atan2(p.x - yo.x, p.z - yo.z); p.ve(yo.x + Math.sin(a) * 1.5, yo.z + Math.cos(a) * 1.5); } }
+  /** Acerca a dos personas y las pone de frente. */
+  function juntos(id, f, lejos = .98) { const p = gente.find((q) => q.datos.id === id); if (!p) return; if (yo.silla || p.silla) { if (yo.lugarMesa === undefined && !p.fijo) { levanta(); if (p.silla) { const s = p.silla; p.para(); [p.x, p.z] = libre(lugar.m, s.x - Math.sin(s.ry) * .8, s.z - Math.cos(s.ry) * .8); } } } p.ruta = []; p.para(); p.ocupa = 10; const d = Math.hypot(p.x - yo.x, p.z - yo.z) || 1; const q = lejos / d; const ya = () => { yo.mira(p.x, p.z); p.mira(yo.x, yo.z); setTimeout(() => f(p), 260); }; if (Math.abs(d - lejos) < .25) ya(); else yo.ve(p.x + (yo.x - p.x) * q, p.z + (yo.z - p.z) * q, ya); }
+  /** Lo que escribes sale sobre tu personaje. Las personas inventadas contestan. */
+  function habla(texto) { dice(yo, texto); const c = gente.filter((p) => Math.hypot(p.x - yo.x, p.z - yo.z) < 5).sort((a, b) => Math.hypot(a.x - yo.x, a.z - yo.z) - Math.hypot(b.x - yo.x, b.z - yo.z))[0]; if (!c) return; const t = texto.toLowerCase(); const R = /hola|buenas|hey|qué tal|que tal/.test(t) ? ['¡Hola!', '¡Qué gusto verte!'] : /jug|partida|mesa/.test(t) ? ['¡Va, vamos a la mesa!', 'Me apunto'] : /gracias/.test(t) ? ['¡Para eso estamos!'] : /adi[oó]s|nos vemos|bye/.test(t) ? ['¡Nos vemos!'] : /\?/.test(t) ? ['Yo digo que sí', 'Mmm, puede ser', '¡Claro!'] : ['Jaja, buenísimo', 'Totalmente', '¿En serio?', 'Cuéntame más']; c.ocupa = 5; if (!c.silla && !c.juega) { c.ruta = []; c.mira(yo.x, yo.z); } setTimeout(() => dice(c, uno(R)), 1100 + Math.random() * 700); }
 
   /* ---------- Cuadro por cuadro ---------- */
   function pinta(dt) { U.uT.value += dt; if (lugar.vive) lugar.vive(U.uT.value); camara(dt); R.render(E, cam); }
@@ -141,19 +164,26 @@ export async function abreClub(raiz, fuente, paneles) {
     const s = Math.sin(giroCam); const c = Math.cos(giroCam); const dir = Math.hypot(ix, iy) > .05 ? [ix * c - iy * s, -ix * s - iy * c] : null; yo.avanza(dt, { dir, tope: yo.ruta.length ? 4.6 : 4, dist: 0, linea: q.linea, cuadro });
     // La cámara se acomoda sola detrás de ti, salvo que la acabes de girar o vengas hacia ella.
     if (yo.v > .6 && seg - ultimoGiro > 1.6 && !CALMA) { let d = (yo.ry + Math.PI - giroCam) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) < 2.5) giroCam += d * Math.min(1, dt * (yo.ruta.length ? 1.5 : .9)); }
-    for (const p of gente) { vida(p, dt, gente); p.avanza(dt, { tope: 1.9, dist: Math.hypot(p.x - cam.position.x, p.z - cam.position.z), linea: q.linea, cuadro }); }
-    if (cuadro % 6 === 0) busca(); pinta(dt); pintaRotulos();
+    // Al sentarte, la cámara busca el ángulo más despejado y de frente.
+    if (yo.silla !== sentada) { sentada = yo.silla; metaGiro = sentada ? despejado(sentada) : null; } if (metaGiro !== null) { if (seg - ultimoGiro < .2) metaGiro = null; else { let d = (metaGiro - giroCam) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; giroCam += d * (CALMA ? 1 : Math.min(1, dt * 2.6)); if (Math.abs(d) < .01) metaGiro = null; } }
+    for (const p of gente) { if (p.sigue) sigueme(p, dt); else vida(p, dt, [yo, ...gente], dice); p.avanza(dt, { tope: 1.9, dist: Math.hypot(p.x - cam.position.x, p.z - cam.position.z), linea: q.linea, cuadro }); }
+    if (cuadro % 6 === 0) busca(); if (cuadro % 30 === 1 && lugar.detalla) lugar.detalla(cam.position.x, cam.position.z, q.linea, calidad ? 13 : 21); pinta(dt); pintaRotulos();
   }
+  let sentada = null; let metaGiro = null;
+  function despejado(s) { let r = giroCam; let md = -99; for (let k = 0; k < 24; k++) { const a = s.ry + k / 24 * Math.PI * 2; const q = alcance(lugar.m, yo.x, yo.z, Math.sin(a), Math.cos(a), 7.5) + Math.cos(a - s.ry) * 1.6 - Math.abs(Math.cos(a - s.ry)) * .6 + Math.cos(a - giroCam) * .5; if (q > md) { md = q; r = a; } } return r; }
   let ultimo = performance.now();
 
   ajusta(); await yo.arma(); await alHall({ primera: true }); requestAnimationFrame((x) => { ultimo = x; paso(x); });
   return {
-    alHall, alClub, voy, usa, sientaMesa, dice, palo, lugares: () => lugar.lugares, dentroDe: () => dentroDe, conPanel(si) { panel = si; if (si) suelta(); }, tactil: TACTIL,
+    alHall, alClub, voy, usa, sientaMesa, dice, palo, siente, pide, habla, bebidas: BEBIDAS,
+    choca(id) { juntos(id, (p) => { yo.hace('choca'); p.hace('choca'); p.ocupa = 3; setTimeout(() => dice(p, uno(['¡Eso!', '¡Vamos!', '¡Equipo!'])), 450); }, .92); },
+    bailen(id) { juntos(id, (p) => { yo.hace('baila'); p.hace('baila'); p.ocupa = 8; }, 1.5); },
+    sigue(id, si) { const p = gente.find((q) => q.datos.id === id); if (!p) return; p.sigue = si; p.ocupa = si ? 0 : 3; dice(p, si ? '¡Voy contigo!' : '¡Aquí me quedo!'); }, lugares: () => lugar.lugares, presentes: () => gente.filter((p) => !p.fijo).sort((a, b) => Number(Boolean(b.sigue)) - Number(Boolean(a.sigue))).map((p) => p.datos), dentroDe: () => dentroDe, conPanel(si) { panel = si; if (si) suelta(); }, tactil: TACTIL,
     gesto(g, texto) { yo.hace(g); if (texto) dice(yo, texto); const c = gente.filter((p) => !p.silla && Math.hypot(p.x - yo.x, p.z - yo.z) < 4.5).slice(0, 3); c.forEach((p, k) => { p.ruta = []; p.ocupa = 4; p.mira(yo.x, yo.z); setTimeout(() => p.hace(g), 500 + k * 420); }); },
     saluda(id) { yo.hace('saluda'); const p = gente.find((q) => q.datos.id === id); if (p) { p.mira(yo.x, yo.z); setTimeout(() => { p.hace('saluda'); dice(p, ['¡Hola!', '¡Qué tal!', '¿Jugamos?'][id.length % 3]); }, 600); } },
     async construye(k) { if (!edificio) return; const c = await casaDe(k); if (lugar.m.id === 'hall') { const l = lugar.lugares.find((q) => q.casa === k); const r = rotulos.get(l.id); if (r) { pintaLugar(r.el, l); r.w = 0; } R.shadowMap.needsUpdate = true; yo.ruta = []; const n = LOTES[k]; yo.x = n.px; yo.z = n.pz; yo.ry = n.ry + Math.PI; if (yo.mas) { yo.mas.x = n.px + n.fz; yo.mas.z = n.pz + n.fx; } giroCam = n.ry; ultimoGiro = t0 + 2; if (!CALMA) { const t1 = performance.now(); const crece = () => { const q = clamp((performance.now() - t1) / 900, 0, 1); const s = 1 - Math.pow(1 - q, 3) * Math.cos(q * 9); c.H.scale.set(1, Math.max(.02, s), 1); if (q < 1) requestAnimationFrame(crece); else { c.H.scale.set(1, 1, 1); R.shadowMap.needsUpdate = true; } }; crece(); } yo.hace('festeja'); } },
     async entraPersona(d) { if (dentroDe && !gente.some((p) => p.datos.id === d.id)) { const p = await llega(d, [CLUB.entrada.x, CLUB.entrada.z], Math.PI); if (p) { p.ve(-1.4 + Math.random() * 3, 2); setTimeout(() => dice(p, '¡Gracias por aceptarme!'), 900); } } },
     saca(id) { const k = gente.findIndex((p) => p.datos.id === id); if (k >= 0) { quitaRotulo(gente[k]); gente[k].suelta(); gente.splice(k, 1); } },
-    cierra() { vivo = false; if (mira) mira.disconnect(); removeEventListener('keydown', baja_); removeEventListener('keyup', sube); removeEventListener('blur', suelta); R.dispose(); }, estado: () => ({ calidad, gente: gente.length, x: yo.x, z: yo.z, ...R.info.render }),
+    cierra() { vivo = false; if (mira) mira.disconnect(); removeEventListener('keydown', baja_); removeEventListener('keyup', sube); removeEventListener('blur', suelta); R.dispose(); }, estado: () => ({ calidad, gente: gente.length, sentado: Boolean(yo.silla), x: yo.x, z: yo.z, ...R.info.render }),
   };
 }

@@ -84,10 +84,10 @@ function mesa(b) {
   b.sale();
   SILLAS.forEach((s, k) => { const col = ['#D9674C', '#3E9C7C', '#C99A3E', '#7A55B5'][k]; b.entra(s.x, .08, s.z, 0, s.ry, 0); b.torno([[.26, 0], [.26, .04], [.06, .08], [.06, .3]], 0, 0, 0, NOCHE, { seg: 12 }); b.torno([[.3, .3], [.36, .34], [.36, .42], [.3, .46], [0, .46]], 0, 0, 0, col, { seg: 20 }); b.superficie(12, 5, (u, v) => { const a = lerp(-1.25, 1.25, u); return [Math.sin(a) * .4, .4 + v * (.52 + .1 * Math.cos(a)), -Math.cos(a) * .4]; }, col, { grosor: .08, dentro: mz(col, '#ffffff', .12), inv: true }); b.sale(); });
 }
-const COLOR_MAQ = ['#3E9C7C', '#D9674C', '#7A55B5', '#C99A3E', '#3B6FA8', '#C94B5B'];
+export const COLOR_MAQ = ['#3E9C7C', '#D9674C', '#7A55B5', '#C99A3E', '#3B6FA8', '#C94B5B'];
 /** Una máquina del Salón. La pantalla y el letrero van aparte, con la imagen del juego. */
-function maquinita(b, { a }, col) {
-  aqui(b, a, 10.3); const o = mz(col, '#170A2C', .28); const l = mz(col, '#ffffff', .2);
+export function maquinita(b, { a, x, z, ry }, col) {
+  if (ry === undefined) aqui(b, a, 10.3); else b.entra(x, .1, z, 0, ry, 0); const o = mz(col, '#170A2C', .28); const l = mz(col, '#ffffff', .2);
   const lado = [[-.5, 0], [.42, 0], [.42, .92], [.56, 1.0], [.5, 1.12], [.16, 1.2], [.02, 1.86], [.3, 1.98], [.3, 2.3], [-.5, 2.3]];
   for (const s of [-1, 1]) { b.placa(lado, .1, s * .52, 0, 0, col, { ry: -Math.PI / 2 }); b.placa([[-.3, .3], [.2, .3], [.2, .42], [-.1, .8], [-.3, .8]], .12, s * .52, .1, 0, l, { ry: -Math.PI / 2 }); }
   b.caja(.94, .94, .78, 0, .47, -.02, o, { r: .03 }); b.caja(.94, 1.2, .3, 0, 1.6, -.32, o, { r: .02 }); b.caja(.94, .36, .74, 0, 2.12, -.1, o, { r: .03 }); b.caja(1.16, .07, .86, 0, 2.33, -.1, ORO, { r: .02, m: 2 });
@@ -98,8 +98,8 @@ function maquinita(b, { a }, col) {
 const img = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 const plano = (T, w, h, sua = false) => { T.colorSpace = THREE.NoColorSpace; T.anisotropy = 4; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: sua, uniforms: { uE: { value: T }, uT: U.uT }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform sampler2D uE; varying vec2 u; void main(){ gl_FragColor=texture2D(uE,u); if(gl_FragColor.a<.02) discard; }' })); };
 /** La pantalla y el letrero de cada máquina. juegos: { id, nombre, imagen } en el orden de MAQUINAS. */
-export async function pantallas(G, juegos) {
-  await Promise.all(MAQUINAS.map(async (q, k) => { const j = juegos[k]; if (!j) return; const h = new THREE.Group(); h.position.set(q.x, 0, q.z); h.rotation.y = -q.a * g; G.add(h);
+export async function pantallas(G, juegos, maquinas = MAQUINAS) {
+  await Promise.all(maquinas.map(async (q, k) => { const j = juegos[k]; if (!j) return; const h = new THREE.Group(); h.position.set(q.x, q.ry === undefined ? 0 : .1, q.z); h.rotation.y = q.ry === undefined ? -q.a * g : q.ry; G.add(h);
     const l = document.createElement('canvas'); l.width = 256; l.height = 72; const x = l.getContext('2d'); x.fillStyle = '#FFE6B4'; x.fillRect(0, 0, 256, 72); x.fillStyle = '#3A1D5C'; x.font = "700 40px Rubik,system-ui,sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(j.nombre, 128, 38, 236); const c = plano(new THREE.CanvasTexture(l), .86, .24); c.position.set(0, 2.13, .285); h.add(c);
     const i = await img(j.imagen); const p = document.createElement('canvas'); p.width = 256; p.height = 192; const y = p.getContext('2d'); y.fillStyle = '#170A2C'; y.fillRect(0, 0, 256, 192); if (i) y.drawImage(i, 6, 6, 244, 180); const s = plano(new THREE.CanvasTexture(p), .82, .615); s.position.set(0, 1.53, .02); s.rotation.x = -.21; h.add(s); }));
 }
