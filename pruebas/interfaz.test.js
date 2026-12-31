@@ -110,11 +110,27 @@ for (const j of JUEGOS) {
   fotos.repeticion = [];
   await bombear(2000, () => !d.getElementById('ver').disabled);
   if (fotos.repeticion.some((x, i) => x !== fotos.juego[fotos.juego.length - fotos.repeticion.length + i])) throw new Error(`${j.id}: dos repeticiones se mezclaron`);
+  // La siguiente partida se pide sobre la pantalla del juego: dice costo y saldo, cobra una vez aunque se toque dos veces y no pasa por la portada.
+  if (!vestibulo) {
+    await bombear(4000, () => d.getElementById('sobre'));
+    const saldo = () => JSON.parse(w.localStorage.getItem('genesis.bolsa')).saldo; const antes = saldo(); const b = d.getElementById('sobre-otra');
+    if (!b || b.textContent !== 'Otra partida · 1 de plata' || d.querySelector('.sobre-saldo').textContent !== `Tienes ${antes} de plata` || d.querySelector('.sobre-salir').getAttribute('href') !== '/') throw new Error(`${j.id}: no ofrece otra partida sobre el juego: ${(d.getElementById('sobre') || {}).textContent} saldo ${antes} aviso ${d.getElementById('aviso').textContent}`);
+  }
   // 4) El enlace para compartir abre la misma partida.
   const enlace = `/juegos/${j.id}/?modo=ver#r=${Buffer.from(JSON.stringify({ s: g.s, e: g.e, v: g.v })).toString('base64url')}`;
   const otra = await probarMaquina(j, enlace);
   await bombear(2000, () => visible(otra.w, 'final'));
   if (otra.fotos.repeticion.length !== fotos.juego.length || otra.fotos.repeticion.some((x, i) => x !== fotos.juego[i])) throw new Error(`${j.id}: el enlace no repite igual ${otra.fotos.repeticion.length} vs ${fotos.juego.length} final=${visible(otra.w,"final")} aviso=${otra.w.document.getElementById("aviso").textContent} t=${otra.w.document.getElementById("final-texto").textContent}`);
+  // 5) Desde ahí se juega otra sin pasar por la portada: cobra una sola vez aunque se toque dos veces.
+  if (!vestibulo) {
+    const o = otra.w.document; const saldo = () => JSON.parse(otra.w.localStorage.getItem('genesis.bolsa') || '{"saldo":50}').saldo; for (let v = 0; v < 12; v += 1) await espera();
+    const b = o.getElementById('sobre-otra'); const antes = saldo(); if (!b || b.textContent !== 'Jugar · 1 de plata' || !b.disabled) throw new Error(`${j.id}: la repetición no ofrece jugar, o el botón que cobra no espera a que dejes de tocar`);
+    await new Promise((r) => setTimeout(r, 750)); b.click(); b.click(); o.getElementById('otra').click();
+    for (let v = 0; v < 12; v += 1) await espera(); await bombear(6);
+    if (visible(otra.w, 'inicio') || o.getElementById('sobre') || visible(otra.w, 'final') || !visible(otra.w, 'mandos')) throw new Error(`${j.id}: otra partida no empezó ahí mismo`);
+    if (saldo() !== antes - 1) throw new Error(`${j.id}: cobró ${antes - saldo()} en vez de 1`);
+    await bombear(6000, () => visible(otra.w, 'final')); if (!o.getElementById('sobre-otra')) throw new Error(`${j.id}: la segunda partida no terminó con su botón`);
+  }
   console.log(`${j.id}: jugó ${g.puntos} puntos en ${Math.round(fotos.juego.length / 60)} s con ${g.e.length} toques; repetición idéntica`);
 }
 
@@ -275,7 +291,18 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   d.querySelectorAll('#tabla-chips .chip')[2].click(); await espera(); await espera();
   if (!/COMPETITIVO · TORRE/.test(d.getElementById('tabla-titulo').textContent)) throw new Error('chip de máquina no cambió la tabla');
   d.querySelectorAll('#tabla-modos .chip')[2].click(); await espera(); await espera();
-  if (!/ESTA SEMANA · TORRE/.test(d.getElementById('tabla-titulo').textContent)) throw new Error('chip de sección no cambió la tabla');
+  if (!/ESTE MES · TORRE/.test(d.getElementById('tabla-titulo').textContent)) throw new Error('chip de sección no cambió la tabla');
+  // Mensual: este mes, el pasado o la semana. Solo se habla de premios donde los hay.
+  { const real = api['/api/tabla']; const pedidos = []; const da = (mas) => { api['/api/tabla'] = async (q, r) => { pedidos.push(`${q.query.tipo}:${q.query.cual}`); return r.status(200).json({ activa: true, tipo: q.query.tipo, cual: q.query.cual, juego: q.query.juego, filas: [], ...mas }); }; };
+    const sel = () => d.querySelector('#tabla-semanas select'); const sub = () => d.getElementById('tabla-sub').textContent; const elige = async (v) => { sel().value = v; sel().dispatchEvent(new w.Event('change')); await espera(); await espera(); await espera(); };
+    if ([...sel().options].map((o) => o.textContent).join() !== 'Este mes,Mes pasado,Esta semana,Semana pasada') throw new Error('faltan periodos');
+    da({ mes: '2026-12', premios: false }); await elige('mes-pasado'); if (sub() !== 'Así cerró diciembre.' || !/MES PASADO · TORRE/.test(d.getElementById('tabla-titulo').textContent)) throw new Error(`mes pasado: ${sub()}`);
+    da({ premios: false }); await elige('semana'); if (sub() !== 'Top 50 de la semana.') throw new Error(`semana: ${sub()}`);
+    da({ premios: true }); await elige('semana-pasada'); if (sub() !== 'Así cerró la semana pasada.') throw new Error(`semana pasada: ${sub()}`);
+    da({ mes: '2027-01', premios: true }); d.querySelectorAll('#tabla-chips .chip')[3].click(); await espera(); await elige('mes'); if (sub() !== 'Top 50 de enero. Premios para los 30 primeros. Se entregan en febrero.') throw new Error(`enero: ${sub()}`);
+    da({ mes: '2026-12', premios: false }); d.querySelectorAll('#tabla-chips .chip')[4].click(); await espera(); await espera(); await espera(); if (sub() !== 'Top 50 de diciembre. Los premios empiezan el 1 de enero.') throw new Error(`diciembre: ${sub()}`);
+    if (pedidos.join() !== 'mes:pasado,semana:actual,semana:pasada,semana:pasada,mes:actual,mes:actual') throw new Error(`pidió ${pedidos}`);
+    api['/api/tabla'] = real; d.querySelectorAll('#tabla-chips .chip')[2].click(); await espera(); }
   d.querySelectorAll('#tabla-modos .chip')[3].click(); await espera(); await espera(); await espera();
   if (!/TU MEJOR PUNTAJE/.test(d.getElementById('tabla-titulo').textContent) || !d.getElementById('tabla-chips').classList.contains('oculto')) throw new Error('la sección personal no se abrió');
   d.querySelectorAll('#tabla-modos .chip')[0].click(); await espera();
@@ -301,10 +328,13 @@ for (const m of MULTI.filter((x) => !x.propia)) {
     tocar('Ver hasta el 100'); if (cuenta() !== '0+100') throw new Error('hasta el 100: ' + cuenta());
     tocar('Ver menos'); if (cuenta() !== '3+7') throw new Error('ver menos: ' + cuenta());
     api['/api/tabla'] = real; d.querySelectorAll('#tabla-modos .chip')[0].click(); await espera(); }
-  // Mercado: 4 partes y la Biblioteca pide cuenta para comprar.
+  // Mercado: 4 partes, en su orden; cada una abre con su enlace.
   w.location.hash = '#mercado'; await new Promise((r) => setTimeout(r, 5)); await espera(); await espera();
-  if ([...d.querySelectorAll('#mercado-subs .chip')].map((b) => b.textContent).join() !== 'Biblioteca,Tienda,Bazar,Juegos') throw new Error('mercado sin sus 4 partes');
-  d.querySelectorAll('#mercado-subs .chip')[1].click(); await espera();
+  if ([...d.querySelectorAll('#mercado-subs .chip')].map((b) => b.textContent).join() !== 'Tienda,Bazar,Juegos,Biblioteca') throw new Error('mercado sin sus 4 partes');
+  if (d.querySelector('#area-comercializar').textContent.match(/Tienda|Bazar|Biblioteca/g).join() !== 'Tienda,Bazar,Biblioteca') throw new Error('la G no lista el Mercado en el mismo orden');
+  const abierta = () => ['tienda', 'bazar', 'juegos', 'biblioteca'].filter((x) => !d.getElementById(`m-${x}`).classList.contains('oculto')).join();
+  if (abierta() !== 'tienda') throw new Error('el Mercado abre en la Tienda, no en: ' + abierta());
+  for (const x of ['biblioteca', 'bazar', 'juegos', 'tienda']) { w.location.hash = `#mercado-${x}`; await new Promise((r) => setTimeout(r, 5)); await espera(); if (abierta() !== x) throw new Error(`#mercado-${x} abrió ${abierta()}`); }
   if (d.getElementById('m-tienda').classList.contains('oculto') || !d.getElementById('m-biblioteca').classList.contains('oculto')) throw new Error('la Tienda no se abrió sola');
   await espera(); await espera();
   { const prods = [...d.querySelectorAll('#tienda-monedas .tienda-producto')];
@@ -320,8 +350,8 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   w.location.hash = '#perfil'; await new Promise((r) => setTimeout(r, 5));
   if (d.querySelectorAll('#numeros tr').length !== JUEGOS.length + 5) throw new Error('perfil sin números');
   const servicios = [...d.querySelectorAll('#servicios .chip')];
-  if (servicios.map((b) => b.textContent).join() !== 'Cuenta,Libros,TV,Logros,Creadores,Apoyos,Comunidad') throw new Error('menú de servicios: ' + servicios.map((b) => b.textContent));
-  for (const [k, id] of [[1, 's-libros'], [2, 's-tv'], [3, 's-coleccionables'], [4, 's-creadores'], [5, 's-apoyos'], [6, 's-comunidad'], [0, 's-cuenta']]) {
+  if (servicios.map((b) => b.textContent).join() !== 'Cuenta,Libros,TV,Logros,Creadores,Wishlist,Apoyos,Comunidad') throw new Error('menú de servicios: ' + servicios.map((b) => b.textContent));
+  for (const [k, id] of [[1, 's-libros'], [2, 's-tv'], [3, 's-coleccionables'], [4, 's-creadores'], [5, 's-wishlist'], [6, 's-apoyos'], [7, 's-comunidad'], [0, 's-cuenta']]) {
     d.querySelectorAll('#servicios .chip')[k].click(); await espera(); await espera();
     const vis = [...d.querySelectorAll('.servicio')].filter((x) => !x.classList.contains('oculto')).map((x) => x.id);
     if (vis.join() !== id) throw new Error(`servicio ${id} no se mostró solo: ${vis}`);

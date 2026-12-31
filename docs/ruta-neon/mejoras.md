@@ -222,6 +222,14 @@ Solo cambia el dibujo: las reglas siguen en la versión 4 y las repeticiones no 
 - **En qué autos:** la causa era la misma en los siete, así que se corrigió en todos, y también en portada, garaje y celebración.
 - **La Z:** copia la de `carga.webp`: bloque con canto, marco de cromo, vidrio magenta y rayos rosas y cian que se mueven.
 
+## Ronda del 31 de diciembre de 2026 (pausa y salidas)
+
+> Punto aparte: creaste un stop arriba a la izquierda. Me gustó. Lo podrías recrear para poder tenerlo en el oficial y poder pausar o salir del juego? También en el main title tener opcion de regresar al salón o castillo.
+
+- El botón de pausa ya existía, chico y poco visible: ahora es más grande y con borde cian. La pausa deja ir al menú o al Salón.
+- La portada y el menú tienen botón para volver al Salón, o al castillo si el jugador vino de ahí.
+- También se publicó la versión más ligera (de 503 a 472 KB). El teléfono acostado sigue como prueba de concepto; le pareció «funcional y bueno, además de vistoso».
+
 ---
 
 ## Texto original

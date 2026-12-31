@@ -8,6 +8,8 @@ export function hoy(zona = 'America/Mexico_City') {
 }
 
 const b64 = (s) => Buffer.from(s).toString('base64url');
+// Huella de un código (40 letras): no deja volver al código original.
+export const huella = (texto) => createHmac('sha256', secreto() || process.env.SUPABASE_SERVICE_ROLE_KEY || 'genesis').update(String(texto)).digest('hex').slice(0, 40);
 const firmaDe = (datos) => createHmac('sha256', secreto()).update(datos).digest('base64url');
 
 // Semilla firmada para una partida. modo 'reto' (moneda dorada, 10 min) o 'libre' (30 min).

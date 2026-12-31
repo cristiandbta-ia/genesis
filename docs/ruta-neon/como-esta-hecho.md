@@ -135,3 +135,9 @@ El juego ya es público: cambiar una regla cambia cómo se repiten las partidas 
 
 - `herramientas/comprimir.mjs` junta el código en pocos archivos (`ENTRADAS` dice cuáles se piden desde fuera). Un módulo que se importe desde fuera del juego debe estar en esa lista.
 - La imagen de carga es AVIF. Un teléfono que no lo abra (iPhone con iOS 15 o anterior) ve el fondo morado y la barra.
+
+## Pausa y salidas (31-dic-2026)
+
+- Pausa: botón bajo el mapa (`PAUSA_B` en `arte/tablero.js`). Desde ahí se sigue, se va al menú o se sale al Salón; las dos últimas piden confirmar.
+- La portada y el menú tienen el botón de salida arriba a la izquierda (`salida()` en `arte/vestibulo.js`).
+- Volver al castillo: si el castillo abre el juego con `/juegos/ruta-neon/?volver=/ruta-del-castillo/&lugar=castillo`, el botón dice CASTILLO y regresa ahí. Sirve para cualquier juego con vestíbulo. `LUGARES` en `comun/maquina.js` lista los lugares; solo acepta rutas de este sitio.

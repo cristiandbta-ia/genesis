@@ -60,3 +60,11 @@ export async function enlaceSubida(bucket, ruta) {
   const r = await almacen(`object/upload/sign/${bucket}/${ruta}`, { method: 'POST', body: '{}' });
   return urlAlmacen(r.url);
 }
+// Archivos de un almacén privado, a través del servidor (nunca con un enlace).
+export const subirArchivo = (bucket, ruta, datos, tipo) => almacen(`object/${bucket}/${ruta}`, { method: 'POST', body: datos, headers: { 'Content-Type': tipo, 'x-upsert': 'true' } });
+export const borrarArchivos = (bucket, rutas) => almacen(`object/${bucket}`, { method: 'DELETE', body: JSON.stringify({ prefixes: rutas }) });
+export async function bajarArchivo(bucket, ruta) {
+  const r = await fetch(urlAlmacen(`/object/${bucket}/${ruta}`), { headers: { apikey: clave(), Authorization: `Bearer ${clave()}` } });
+  if (!r.ok) throw new ErrorSupabase(r.status, null);
+  return Buffer.from(await r.arrayBuffer());
+}

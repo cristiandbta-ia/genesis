@@ -41,8 +41,8 @@ function minimapa(m, e, t, quiere) {
 }
 
 // ---------- botón de pausa, bajo el mapa
-export const PAUSA_B = { x: 6, y: 96, w: 40, h: 32 };
-function botonPausa() { panel(8, 99, 30, 22, { f: C.noche, k: 20, b: mez32(C.sombra, C.tinta, 8), g: 1, c: 4 }); R(17.6, 104.4, 3.6, 11, C.blanco); R(24.8, 104.4, 3.6, 11, C.blanco); }
+export const PAUSA_B = { x: 2, y: 94, w: 56, h: 42 };
+function botonPausa() { panel(8, 99, 44, 30, { f: C.noche, k: 26, b: C.cian, g: 1.4, c: 5 }); R(22, 106, 5, 16, C.blanco); R(33, 106, 5, 16, C.blanco); }
 
 // ---------- vueltas: arriba al centro, en grande. La raya de abajo dice hasta qué vuelta llega la gasolina: cada cuadro del tanque cubre un cuadro de vuelta.
 function vueltas(e, m, t, vis) {
@@ -200,7 +200,7 @@ export function tablero(e, t, vis, v) {
 }
 // Con el teléfono acostado son las mismas piezas en otro lugar: mapa y tanque a la izquierda, vueltas al centro, lugar y velocidad a la derecha.
 // La palanca queda bajo el pulgar izquierdo; FRENO y NITRO, bajo el derecho. MANDOS dice a la página dónde poner los botones de verdad.
-export const MANDOS = () => { const d = M.AN - M.DE; return { palanca: [M.IZ + 88, 268, 52], freno: [d - 158, 306, 37], nitro: [d - 62, 284, 37], pausa: [M.IZ + 98, 6, 38] }; };
+export const MANDOS = () => { const d = M.AN - M.DE; return { palanca: [M.IZ + 88, 268, 52], freno: [d - 158, 306, 37], nitro: [d - 62, 284, 37], pausa: [M.IZ + 105, 10, 38] }; };
 export function tableroAcostado(e, t, vis, v) {
   const m = MAPAS[e.mapa], A = autosDe(e)[e.auto], corre = e.fase === 'carrera', quiere = pidePits(e), c = M.AN / 2 - 180, K = MANDOS(), en = (x, y, f) => { M.origen(x, y); f(); }, i = M.IZ, d = M.AN - M.DE - 360;
   if (corre) { mira(e, t); rivalCerca(e, vis); rebufo(e, A, t, vis); } golpe(vis);

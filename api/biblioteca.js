@@ -4,13 +4,16 @@
 //   POST { accion: 'leer', id }       → enlace temporal para leerlo (solo si lo compraste o es tuyo)
 //   POST { accion: 'terminar', id }   → marca que lo terminaste de leer
 //   POST { accion: 'pagina', id, pagina } → guarda dónde ibas
+//   POST { accion: 'calificar', id, estrellas } → de 1 a 5; una por cuenta y libro, se puede cambiar. Solo quien lo compró y lo abrió; el autor no.
 import { hayBaseDeDatos, sb, usuarioDe, enlaceLectura } from './_lib/supabase.js';
-import { cargar, cambiar, respuesta, ahoraMexico, cambiarProgresoDe } from './_lib/progreso.js';
+import { cargar, cambiar, SIN_CAMBIO, respuesta, ahoraMexico, cambiarProgresoDe } from './_lib/progreso.js';
 import { cobrarMonedas, aLaBolsa } from './_lib/monedas.js';
 import { bazar } from './_lib/bazar.js';
 import { catalogo } from './_lib/catalogo.js';
 import { registrarLibro, LIBROS } from '../comun/progreso.js';
 import { permisosDe } from './_lib/permisos.js';
+import { calificaciones, calificacionesSiHay, esCalificacion } from './_lib/estrellas.js';
+import { anotarSi } from './_lib/testers.js';
 import { revista, esDeRevista } from './_lib/revista/index.js';
 
 const esEquipo = async (u) => (await permisosDe(u)).admin;
@@ -33,11 +36,12 @@ export default async function handler(req, res) {
       const libros = await sb('libros?select=id,titulo,descripcion,edad,precio,lectores,autor_id,creado&publicado=eq.true&order=creado.asc&limit=200');
       const autores = libros.length ? await sb(`creadores?select=usuario_id,nombre&usuario_id=in.(${[...new Set(libros.map((l) => l.autor_id))].join(',')})`) : [];
       const compras = u ? await sb(`compras_libros?select=libro_id,leido,terminado&usuario_id=eq.${u.id}`) : [];
+      const estrellas = libros.length ? await calificacionesSiHay(u && u.id) : { libros: {}, mias: {} };
       return res.status(200).json({
         activo: true, conCuenta: Boolean(u),
         libros: libros.map((l) => {
           const c = compras.find((x) => x.libro_id === l.id);
-          return { id: l.id, titulo: l.titulo, descripcion: l.descripcion, edad: l.edad, precio: l.precio, lectores: l.lectores, autor: (autores.find((a) => a.usuario_id === l.autor_id) || {}).nombre || 'Creador de Génesis', mio: Boolean(u && u.id === l.autor_id), comprado: Boolean(c), leido: Boolean(c && c.leido), terminado: Boolean(c && c.terminado) };
+          return { id: l.id, titulo: l.titulo, descripcion: l.descripcion, edad: l.edad, precio: l.precio, lectores: l.lectores, autor: (autores.find((a) => a.usuario_id === l.autor_id) || {}).nombre || 'Creador de Génesis', mio: Boolean(u && u.id === l.autor_id), comprado: Boolean(c), leido: Boolean(c && c.leido), terminado: Boolean(c && c.terminado), promedio: (estrellas.libros[l.id] || {}).promedio || 0, calificaciones: (estrellas.libros[l.id] || {}).total || 0, puedeCalificar: Boolean(c && c.leido && u.id !== l.autor_id), miCalificacion: estrellas.mias[l.id] || 0 };
         }),
       });
     }
@@ -72,6 +76,19 @@ export default async function handler(req, res) {
       } catch { /* la compra ya quedó; las regalías se pueden revisar después */ }
       const { s, r, xp0 } = await cambiar(u, (x) => registrarLibro(x, 'compra', fecha));
       return res.status(200).json({ activo: true, comprado: true, saldo: cobro.saldo, progreso: respuesta(s, r, xp0) });
+    }
+
+    if (b.accion === 'calificar') {
+      if (esAutor) return res.status(403).json({ error: 'No puedes calificar tu propio libro.' });
+      if (!compra || !compra.leido) return res.status(403).json({ error: 'Para calificarlo, primero cómpralo y ábrelo.' });
+      if (!esCalificacion(b.estrellas)) return res.status(400).json({ error: 'Elige de 1 a 5 estrellas.' });
+      const { s: yo, r: cambio } = await cambiar(u, (s) => {
+        if ((s.cont.estrellas || {})[id] === b.estrellas) return SIN_CAMBIO;
+        s.cont.estrellas = { ...(s.cont.estrellas || {}), [id]: b.estrellas }; return null;
+      });
+      if (cambio !== SIN_CAMBIO) await anotarSi(u, yo, 'accion', 'estrellas');
+      let ahora = null; try { ahora = (await calificaciones()).libros[id]; } catch { /* ya quedó guardada; el promedio se ve al volver a entrar */ }
+      return res.status(200).json({ activo: true, miCalificacion: b.estrellas, ...(ahora ? { promedio: ahora.promedio, calificaciones: ahora.total } : {}) });
     }
 
     const puede = compra || esAutor || await esEquipo(u);

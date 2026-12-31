@@ -6,6 +6,7 @@ import { sb } from './supabase.js';
 import { nivelDe } from '../../comun/progreso.js';
 import { JUEGOS } from '../../juegos/catalogo.js';
 import { MULTI } from '../../multi/catalogo.js';
+import { semanaDeTester } from './testers.js';
 
 export const PERSONA = 'usuario_id,xp,actualizado,avatar:estado->avatar,ultimoDiaJuego:estado->>ultimoDiaJuego,ultimaVisita:estado->>ultimaVisita';
 // Lo más reciente entre su conexión y lo último que guardó (puede haber jugado donde aún no se anota la conexión).
@@ -47,8 +48,8 @@ export async function aqui(u, desde, juego) {
   if (await esNino(u.id)) return { nuevos: 0, guarda: false };
   let guarda = true;
   try { await guardar({ usuario_id: u.id, visto: new Date().toISOString(), jugando: juegoValido(juego) }); } catch (_) { guarda = false; }
-  const nuevos = await sb(`seguidores?select=seguidor&seguido=eq.${u.id}&creado=gt.${encodeURIComponent(marcaDe(desde))}&limit=100`);
-  return { nuevos: nuevos.length, guarda };
+  const [nuevos, tester] = await Promise.all([sb(`seguidores?select=seguidor&seguido=eq.${u.id}&creado=gt.${encodeURIComponent(marcaDe(desde))}&limit=100`), semanaDeTester(u.id)]);
+  return { nuevos: nuevos.length, guarda, ...(tester ? { tester } : {}) }; // tester: hasta cuándo se registra su semana de prueba
 }
 
 export async function avisosDe(u, desde) {

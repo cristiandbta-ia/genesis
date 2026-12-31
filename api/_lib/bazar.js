@@ -1,25 +1,24 @@
 // Bazar de Génesis: objetos de los juegos que se crean con el crafteo y que cualquier cuenta (no de niño)
 // pone a la venta o compra. Solo se compra y se vende en plata.
-// La compra la hace la función baz_comprar en la base: todo o nada, el 2 % va a la bolsa interna.
+// La compra la hace la función baz_comprar en la base: todo o nada, el 5 % va a la bolsa interna.
 // Las obras de arte y audio son coleccionables: cada copia es un ejemplar numerado (7/100) con un código
 // (GEN-P12-7) que la liga a su obra y a su autor; en cada reventa el autor recibe el 5 %.
 //   GET ?bazar=1                                   → ventas abiertas, tu bolsa de objetos, tus saldos y la bolsa interna
-//   GET ?bazar=pieza&id=                           → historial de una pieza: dueños, precios y regalías
+//   GET ?bazar=pieza&id=                           → la página de una pieza: sus datos, su venta si está a la venta y su historial de dueños, precios y regalías
 // La venta de monedas está cerrada: quien tuviera una oferta de antes solo puede quitarla y recuperar lo apartado.
 //   POST { accion: 'bazar-monedas-quitar', oferta }
 //   POST { accion: 'bazar-vender', objeto, precio } → pones a la venta un objeto de tu bolsa
 //   POST { accion: 'bazar-quitar', venta }         → quitas tu venta
 //   POST { accion: 'bazar-comprar', venta }        → compras
-import { sb } from './supabase.js';
+import { sb, enlaceLectura } from './supabase.js';
 import { leerMonedas } from './monedas.js';
 import { cambiarProgresoDe, ahoraMexico } from './progreso.js';
-import { registrarCompraBazar } from '../../comun/progreso.js';
+import { COMISION, registrarCompraBazar } from '../../comun/progreso.js';
 import { permisosDe } from './permisos.js';
 import { descripcionCalabaza } from '../../multi/querencia/calabaza-svg.js';
 
 export const MONEDAS_BAZAR = ['comun']; // solo plata
 export const SOLO_PLATA = 'En el Bazar solo se compra y se vende en plata.';
-export const COMISION = 0.02;
 export const REGALIA = 0.05;
 const EN_BOLSA = ['comun', 'dorada', 'diamante']; // lo que se muestra de la Bolsa de Génesis
 const redondear = (x) => Math.round(Number(x) * 1e4) / 1e4;
@@ -61,17 +60,27 @@ export async function bazar(req, res, u) {
     const fundador = (await permisosDe(u)).fundador;
     // Historial de una pieza: quién la tuvo y a qué precio (la primera venta es la del autor).
     if (req.query.bazar === 'pieza') {
+      if (nino) return res.status(200).json({ activo: true, cuenta: true, nino });
       const id = Number(req.query.id); if (!Number.isInteger(id)) return res.status(400).json({ error: 'Pieza desconocida.' });
       const [x] = await sb(`inventario?select=id,objeto,dueno,ejemplar,codigo&id=eq.${id}`);
       if (!x) return res.status(404).json({ error: 'Pieza desconocida.' });
-      const ops = await sb(`baz_operaciones?select=vendedor,comprador,moneda,precio,regalia,venta,creado&inventario=eq.${id}&order=creado.asc&limit=200`);
+      const [ops, [v]] = await Promise.all([
+        sb(`baz_operaciones?select=vendedor,comprador,moneda,precio,regalia,venta,creado&inventario=eq.${id}&order=creado.asc&limit=200`),
+        sb(`baz_ventas?select=id,vendedor,moneda,precio&inventario=eq.${id}&activa=eq.true&limit=1`),
+      ]);
       const n = await nombresDe([x.dueno, ...ops.flatMap((o) => [o.vendedor, o.comprador])]);
-      const [o] = await sb(`objetos?select=id,juego,nombre,rareza&id=eq.${encodeURIComponent(x.objeto)}`);
+      const [o] = await sb(`objetos?select=id,juego,nombre,rareza,descripcion&id=eq.${encodeURIComponent(x.objeto)}`);
       const col = (await coleccionables([x]))(x);
+      // De una obra de arte se ve la imagen; de un audio, solo su muestra de 30 segundos.
+      const [ob] = col && col.obra ? await sb(`arte_obras?select=tipo,archivo,duracion&id=eq.${col.obra}`) : [];
+      if (ob && ob.tipo === 'imagen' && ob.archivo) col.imagen = await enlaceLectura('obras', ob.archivo, 900).catch(() => null);
+      if (ob && ob.tipo === 'audio') { col.muestra = `/api/creadores?arte=muestra&id=${col.obra}`; col.duracion = ob.duracion; }
       // Calabazas de Querencia: el historial empieza cuando su granjero la llevó del juego a Génesis.
       const [ex] = col && col.tipo === 'calabaza' ? await sb(`exportes_juego?select=usuario_id,oro_pagado,datos,creado&inventario=eq.${id}`) : [];
       const origen = ex ? { fecha: ex.creado, tipo: 'cultivo', granjero: ex.usuario_id, granjeroNombre: col.autorNombre, oro: ex.oro_pagado, lugar: ex.datos && ex.datos.lugar, concurso: ex.datos && ex.datos.concurso, granja: ex.datos && ex.datos.granja } : null;
-      return res.status(200).json({ activo: true, pieza: { id: x.id, objeto: o || { id: x.objeto, nombre: x.objeto }, coleccionable: col, dueno: x.dueno, duenoNombre: n[x.dueno] || 'Jugador' }, origen,
+      return res.status(200).json({ activo: true, cuenta: Boolean(u), nino: false, mia: Boolean(u && x.dueno === u.id),
+        venta: v && MONEDAS_BAZAR.includes(v.moneda) ? { id: v.id, precio: Number(v.precio), moneda: v.moneda } : null,
+        pieza: { id: x.id, objeto: o || { id: x.objeto, nombre: x.objeto }, coleccionable: col, dueno: x.dueno, duenoNombre: n[x.dueno] || 'Jugador' }, origen,
         historial: ops.map((p) => ({ fecha: p.creado, tipo: ex ? 'venta' : p.venta ? 'reventa' : 'primera', vendedor: p.vendedor, vendedorNombre: n[p.vendedor] || 'Jugador', comprador: p.comprador, compradorNombre: n[p.comprador] || 'Jugador', moneda: p.moneda, precio: Number(p.precio), regalia: Number(p.regalia || 0) })) });
     }
     const [ventas0, bolsa] = await Promise.all([

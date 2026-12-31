@@ -42,7 +42,19 @@ export const XP = {
 // Un tramo de más de 20 s sin tocar nada solo cuenta 20 s.
 export const TIEMPO = { bloque: 600, topeDia: 3 * 3600, doble: 1200, hueco: 20 };
 
-// Premios al cerrar la semana, por lugar en el top semanal de cada máquina arcade.
+// ---------- Interruptor de los premios del arcade ----------
+// Semanales: apagados desde la semana del 28 de diciembre de 2026 (la del 21 al 27 fue la última con premio).
+// Mensuales, por ahora: desde enero de 2027; cada mes se paga una vez, al entrar en el mes siguiente.
+// Para volver a los semanales: en SEMANAS_SIN_PREMIO.hasta va el lunes de la última semana sin premio, y en MESES_CON_PREMIO.hasta, el último mes con premio ('2027-03').
+// La temporada de la moneda dorada va aparte y no cambia.
+export const SEMANAS_SIN_PREMIO = { desde: '2026-12-28', hasta: null };
+export const MESES_CON_PREMIO = { desde: '2027-01', hasta: null };
+export const semanaConPremio = (semana) => semana < SEMANAS_SIN_PREMIO.desde || Boolean(SEMANAS_SIN_PREMIO.hasta && semana > SEMANAS_SIN_PREMIO.hasta);
+export const mesConPremio = (mes) => mes >= MESES_CON_PREMIO.desde && !(MESES_CON_PREMIO.hasta && mes > MESES_CON_PREMIO.hasta);
+// Meses como AAAA-MM. sumarMes('2026-12', 1) → '2027-01'.
+export function sumarMes(mes, n) { const [a, m] = mes.split('-').map(Number); return new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 7); }
+
+// Premios por lugar en el top de cada máquina arcade: al cerrar el mes y, cuando están encendidos, al cerrar la semana.
 // 11 escalones. Desde el último lugar (210 monedas, 20 XP y 1 moneda dorada) cada escalón sube poco a poco,
 // cerca de 20 a 25 % en monedas y XP.
 export const ESCALERA_SEMANA = [
@@ -59,6 +71,8 @@ export const ESCALERA_SEMANA = [
   [25, 260, 25, 1],
   [30, 210, 20, 1],
 ];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+export const nombreDeMes = (mes) => MESES[Number(mes.slice(5, 7)) - 1];
 export function premioDeLugar(lugar) {
   const e = ESCALERA_SEMANA.find(([hasta]) => lugar >= 1 && lugar <= hasta);
   return e ? { monedas: e[1], xp: e[2], doradas: e[3] } : null;
@@ -90,8 +104,14 @@ export function premioDeTemporada(lugar) {
 // Vistas de tus partidas doradas: lo que ganas por cada jugador que las ve. La plata cuenta desde esta fecha; las vistas de antes solo dan XP.
 export const VISTAS = { xp: 1, monedas: 1, desde: '2026-12-30T04:22:00Z' };
 export const vistaConPlata = (v) => Date.parse(v.creado) >= Date.parse(VISTAS.desde);
+// Dar Hype a un juego: experiencia que recibes, una sola vez por juego.
+export const HYPE = { xp: 5 };
 // Libros: lo que gana quien compra, quien lee y quien escribe.
-export const LIBROS = { regalia: 0.95, xpCompra: 30, xpPrimeraLectura: 10, xpAutorPorLector: 2, famaPorLector: 1 };
+// Lo que Génesis recibe de cada venta entre jugadores: libros, Bazar y participaciones. En la base lo cobran las funciones de supabase/genesis-5.sql.
+export const COMISION = 0.05;
+// Se dice solo donde alguien pone un precio.
+export const LINEA_COMISION = 'Génesis recibe el 5 % de cada venta.';
+export const LIBROS = { regalia: 1 - COMISION, xpCompra: 30, xpPrimeraLectura: 10, xpAutorPorLector: 2, famaPorLector: 1 };
 // Al aprobar una obra: bono alto para el creador.
 export const PUBLICAR = { libro: { xp: 200, monedas: 20, doradas: 1, fama: 10 }, juego: { xp: 300, monedas: 30, doradas: 1, fama: 15 }, arte: { xp: 80, monedas: 10, doradas: 0, fama: 5 } };
 
@@ -635,14 +655,22 @@ export function registrarLibro(s, que, fecha) {
   ganar(s, ids, fecha, nuevas); revisarGenerales(s, fecha, nuevas);
   return { xp: s.xp - xp0, insignias: nuevas, detalle };
 }
-// Premio de la semana cerrada por un lugar en una máquina.
-export function registrarPremioSemana(s, { juego, lugar, fecha }) {
+// Semana cerrada en el top de una máquina: cuenta para el rol Competitivo y el logro «Del top semanal». La XP del lugar, solo si esa semana tiene premio.
+export function registrarPremioSemana(s, { juego, lugar, fecha, premio = true }) {
   const p = premioDeLugar(lugar); if (!p) return { xp: 0, insignias: [], detalle: [] };
   const xp0 = s.xp; const nuevas = [];
   const nombre = (ARCADE.find(([id]) => id === juego) || [juego, juego])[1];
-  s.xp += p.xp; s.cont.premiosSemana = (s.cont.premiosSemana || 0) + 1; // para el rol Competitivo
+  if (premio) s.xp += p.xp;
+  s.cont.premiosSemana = (s.cont.premiosSemana || 0) + 1; // para el rol Competitivo
   ganar(s, ['top-semanal'], fecha, nuevas); revisarGenerales(s, fecha, nuevas);
-  return { xp: s.xp - xp0, insignias: nuevas, detalle: [[`${lugar}º lugar de la semana en ${nombre}`, p.xp]] };
+  return { xp: s.xp - xp0, insignias: nuevas, detalle: premio ? [[`${lugar}º lugar de la semana en ${nombre}`, p.xp]] : [] };
+}
+// Premio del mes cerrado por un lugar en una máquina: XP (la plata y las doradas las suma el servidor).
+export function registrarPremioMes(s, { juego, lugar, mes }) {
+  const p = premioDeLugar(lugar); if (!p) return { xp: 0, insignias: [], detalle: [] };
+  const nombre = (ARCADE.find(([id]) => id === juego) || [juego, juego])[1];
+  s.xp += p.xp;
+  return { xp: p.xp, insignias: [], detalle: [[`${lugar}º lugar de ${nombreDeMes(mes)} en ${nombre}`, p.xp]] };
 }
 
 // Premio de temporada de una máquina: XP e insignias de temporada (las monedas las suma el servidor).

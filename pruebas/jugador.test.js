@@ -13,7 +13,7 @@ const perfil = (extra = {}) => ({
   id: ID, nombre: 'PLAYER1', nino: false, desde: '2026-12-01T00:00:00Z', nivel: 12, rol: 'creador', titulo: 'pro', elite: 'B', partidas: 340, insignias: 41, mejorRacha: 9,
   logros: [{ id: 'x', nombre: 'Leyenda de Torre', como: 'Llega a 100 en Torre.', dificultad: 5 }, { id: 'y', nombre: 'Primer salto', como: 'Juega Salto.', dificultad: 1 }],
   juegos: [{ id: 'torre', juego: 'Torre', partidas: 120, mejor: 104 }], jugando: { id: 'torre', nombre: 'Torre', ahora: true }, activoHoy: true, linea: { enLinea: true }, actividad: [{ tipo: 'insignia', texto: 'Leyenda de Torre', como: 'Llega a 100 en Torre.', dificultad: 5, fecha: '2026-12-15' }], mio: false, admin: false, bio: 'Hago juegos de plataformas', intereses: ['desarrollo', 'arte'],
-  productos: [{ tipo: 'libro', nombre: 'Luna', precio: 2, enlace: '/#mercado' }, { tipo: 'participacion', nombre: '5% de Luna Run', precio: 30, enlace: '/#incubadora-7' }],
+  productos: [{ tipo: 'libro', nombre: 'Luna', precio: 2, enlace: '/#mercado-biblioteca' }, { tipo: 'participacion', nombre: '5% de Luna Run', precio: 30, enlace: '/#incubadora-7' }],
   proyectos: [{ id: 7, titulo: 'Luna Run', etapa: 'prototipo' }], publicaciones: [{ id: 3, texto: 'Ya casi sale la demo', creado: '2026-12-15T10:00:00Z' }],
   fans: 12, siguiendo: 4, sigo: false, ...extra,
 });
@@ -36,9 +36,11 @@ globalThis.fetch = async (url, op = {}) => {
     const lista = todas.filter((x) => !cuerpo.filtro || x.grupos[cuerpo.filtro]);
     json = { activo: true, usuarios: lista, total: lista.length, cuentas: { conducta: 1, escritores: 1, desarrolladores: 1 }, fundador: true };
   } else if (u.includes('bazar=pieza')) {
-    json = { activo: true, pieza: { id: 55, dueno: ID, duenoNombre: 'PLAYER1' }, historial: [{ fecha: '2026-12-16T18:00:00Z', tipo: 'primera', vendedor: ID, vendedorNombre: 'PLAYER1', comprador: 'otro', compradorNombre: 'PLAYER2', moneda: 'comun', precio: 20, regalia: 0 }, { fecha: '2026-12-16T19:00:00Z', tipo: 'reventa', vendedor: 'otro', vendedorNombre: 'PLAYER2', comprador: ID, compradorNombre: 'PLAYER1', moneda: 'comun', precio: 40, regalia: 2 }] };
+    const id = Number(new URL(u, 'https://genesis.test').searchParams.get('id')); const mia = id === 9;
+    json = mia ? { activo: true, cuenta: true, mia, venta: globalThis.enVenta ? { id: 77, precio: 12.5, moneda: 'comun' } : null, pieza: { id, objeto: { id: 'salto-capa', juego: 'salto', nombre: 'Capa', rareza: 'comun' }, coleccionable: null, dueno: 'otro', duenoNombre: 'PLAYER2' }, origen: null, historial: Array.from({ length: 23 }, (_, i) => ({ fecha: `2026-12-${String(i + 1).padStart(2, '0')}T18:00:00Z`, tipo: i ? 'reventa' : 'primera', vendedor: ID, vendedorNombre: `V${i}`, comprador: 'otro', compradorNombre: `C${i}`, moneda: 'comun', precio: i + 1, regalia: 0 })) }
+      : { activo: true, cuenta: true, mia: false, venta: { id: 3, precio: 40, moneda: 'comun' }, pieza: { id: 55, objeto: { id: 'arte-12', juego: 'arte', nombre: 'Dragón', rareza: 'rara', descripcion: 'Un dragón de prueba.' }, coleccionable: { obra: 12, tipo: 'imagen', ejemplar: 7, copias: 100, codigo: 'GEN-P12-7', autor: ID, autorNombre: 'PLAYER1' }, dueno: ID, duenoNombre: 'PLAYER1' }, historial: [{ fecha: '2026-12-16T18:00:00Z', tipo: 'primera', vendedor: ID, vendedorNombre: 'PLAYER1', comprador: 'otro', compradorNombre: 'PLAYER2', moneda: 'comun', precio: 20, regalia: 0 }, { fecha: '2026-12-16T19:00:00Z', tipo: 'reventa', vendedor: 'otro', vendedorNombre: 'PLAYER2', comprador: ID, compradorNombre: 'PLAYER1', moneda: 'comun', precio: 40, regalia: 2 }] };
   } else if (u.includes('bazar=1')) {
-    json = { activo: true, cuenta: true, nino: false, comision: 0.02, saldos: { comun: 80 }, bolsaInterna: globalThis.sinBolsa ? null : { comun: 12, dorada: 1, diamante: 20000 },
+    json = { activo: true, cuenta: true, nino: false, comision: 0.05, saldos: { comun: 80 }, bolsaInterna: globalThis.sinBolsa ? null : { comun: 12, dorada: 1, diamante: 20000 },
       ventas: [{ id: 1, moneda: 'comun', precio: 25, vendedor: 'PLAYER1', vendedorId: ID, mia: false, objeto: { id: 'torre-oro', juego: 'torre', nombre: 'Bloque de oro', rareza: 'rara' } },
         { id: 2, moneda: 'comun', precio: 30, vendedor: 'PLAYER1', vendedorId: ID, mia: false, objeto: { id: 'nave-x', juego: 'galactica', nombre: 'Nave X', rareza: 'magnifica' } },
         { id: 3, moneda: 'comun', precio: 40, vendedor: 'PLAYER1', vendedorId: ID, mia: false, pieza: 55, objeto: { id: 'arte-12', juego: 'arte', nombre: 'Dragón', rareza: 'rara' }, coleccionable: { obra: 12, tipo: 'imagen', ejemplar: 7, copias: 100, codigo: 'GEN-P12-7', autor: ID, autorNombre: 'PLAYER1' } }],
@@ -165,14 +167,33 @@ globalThis.fetch = async (url, op = {}) => {
   const M = await import('../comun/mercado.js?b=1');
   await M.pintarBazar(); await espera();
   const d = w.document; const t = () => d.getElementById('bazar-cuerpo').textContent;
-  ok(/Bloque de oro/.test(t()) && /Nave X/.test(t()) && /Magnífica/.test(t()) && /TU BOLSA DE OBJETOS/.test(t()) && /BOLSA DE GÉNESIS/.test(t()) && /2 %/.test(t()), 'el Bazar no muestra ventas, tu bolsa o la bolsa de Génesis: ' + t().slice(0, 200));
+  ok(/Bloque de oro/.test(t()) && /Nave X/.test(t()) && /Magnífica/.test(t()) && /TU BOLSA DE OBJETOS/.test(t()) && /BOLSA DE GÉNESIS/.test(t()) && !/ %/.test(t().split('BOLSA')[0]), 'el Bazar no muestra ventas, tu bolsa o la bolsa de Génesis: ' + t().slice(0, 200));
   ok(/20,000|20 000|20000/.test(t()) && /en plata/.test(t()), 'faltan los 20 000 diamantes de la bolsa o que el Bazar es en plata');
-  ok(!/OFERTAS DE MONEDAS/.test(t()) && !d.getElementById('bazar-moneda') && !d.querySelector('#bazar-cuerpo .vender-baz select') && !d.querySelector('#bazar-cuerpo .lista-baz .dorada-mini'), 'el Bazar deja elegir otra moneda');
+  ok(!/OFERTAS DE MONEDAS/.test(t()) && !d.getElementById('bazar-moneda') && !d.querySelector('#bazar-cuerpo .vender-baz') && !d.querySelector('#bazar-cuerpo .lista-baz .dorada-mini'), 'el Bazar deja elegir otra moneda');
   globalThis.ofertaVieja = true; await M.pintarBazar(); await espera(); ok(/OFERTAS DE MONEDAS/.test(t()), 'una oferta de monedas de antes no se puede quitar');
   [...d.querySelectorAll('.moneda-baz button')][0].click(); globalThis.ofertaVieja = false; await espera(); await espera(); ok(llamadas.some(([, b]) => b && b.accion === 'bazar-monedas-quitar' && b.oferta === 7), 'Quitar la oferta no llamó a la API');
-  ok(/7\/100/.test(t()) && /GEN-P12-7/.test(t()) && /Coleccionable/.test(t()) && /5 %/.test(t()), 'el coleccionable no muestra su número, código o el 5 %');
-  [...d.querySelectorAll('#bazar-cuerpo button')].find((b) => b.textContent === 'Historial').click(); await espera(); await espera();
-  ok(/Primera venta/.test(t()) && /Reventa/.test(t()) && /al autor/.test(t()) && /Hoy es de/.test(t()), 'el historial de la pieza no se ve: ' + d.querySelector('.coleccionable-historial').textContent);
+  // La tarjeta es compacta: sin descripción, código ni historial, que van en la página del producto.
+  ok(!/GEN-P12-7|Historial|7\/100/.test(d.querySelector('.lista-baz').textContent) && /vende PLAYER1/.test(t()), 'la tarjeta de la lista no es compacta');
+  {
+    const mercado = d.getElementById('mercado'); const pagina = d.getElementById('m-pieza'); const chips = () => {}; let y = null; w.scrollTo = (_, v) => { y = v; };
+    const ir = () => { const m = /^#mercado-pieza-(\d+)$/.exec(w.location.hash); M.abrirMercado(chips, 'bazar', m ? Number(m[1]) : null); };
+    w.addEventListener('hashchange', ir); await M.pintarBazar(); await espera();
+    const tarjeta = [...d.querySelectorAll('.lista-baz .objeto-baz')].find((x) => /Dragón/.test(x.textContent)); const enlace = tarjeta.querySelector('a.nombre-baz'); ok(enlace.getAttribute('href') === '#mercado-pieza-55', 'la tarjeta no lleva a su producto');
+    Object.defineProperty(w, 'scrollY', { value: 640, configurable: true }); enlace.click(); await espera(); await espera(); await espera();
+    const f = () => pagina.textContent;
+    ok(mercado.classList.contains('en-ficha') && !pagina.classList.contains('oculto') && d.getElementById('m-bazar').classList.contains('oculto') && pagina.querySelector('h1').textContent === 'Dragón', 'no se abrió la página del producto');
+    ok(/7\/100/.test(f()) && /GEN-P12-7/.test(f()) && /Un dragón de prueba/.test(f()) && [...pagina.querySelectorAll('button')].some((b) => b.textContent === 'Comprar'), 'a la página del producto le faltan datos o Comprar: ' + f());
+    ok(/Primera venta/.test(f()) && /Reventa/.test(f()) && /al autor/.test(f()) && /Hoy es de/.test(f()) && f().indexOf('Reventa') < f().indexOf('Primera venta'), 'el historial no se ve completo o no empieza por lo más nuevo: ' + f());
+    const antes = llamadas.filter(([u]) => u.includes('bazar=1')).length; pagina.querySelector('.volver-baz').click(); await new Promise((r) => setTimeout(r, 60));
+    ok(!mercado.classList.contains('en-ficha') && y === 640 && d.contains(tarjeta) && llamadas.filter(([u]) => u.includes('bazar=1')).length === antes, `al volver, la lista no quedó en su lugar (${y})`);
+    // Lo tuyo: se vende desde su página, y un historial largo enseña lo último con un botón para ver todo.
+    [...d.querySelectorAll('.pie-baz a')].find((x) => x.textContent === 'Vender').click(); await espera(); await espera(); await espera();
+    const visibles = () => [...pagina.querySelectorAll('.pasos-baz li')].filter((x) => !x.hidden).length; ok(visibles() === 5, `historial largo: se ven ${visibles()}`);
+    [...pagina.querySelectorAll('button')].find((b) => b.textContent === 'Ver los 23 movimientos').click(); ok(visibles() === 23, 'no se vio todo el historial');
+    const v = pagina.querySelector('.vender-baz'); v.querySelector('input').value = '12.5'; globalThis.enVenta = true; v.dispatchEvent(new w.Event('submit', { cancelable: true, bubbles: true })); await espera(); await espera(); await espera();
+    ok(llamadas.some(([, b]) => b && b.accion === 'bazar-vender' && b.objeto === 9 && b.moneda === undefined && b.precio === 12.5), 'Vender no llamó a la API'); ok(/En venta/.test(f()) && /Quitar de la venta/.test(f()), 'después de vender, la página no lo dice: ' + f());
+    const n = llamadas.filter(([u]) => u.includes('bazar=1')).length; pagina.querySelector('.volver-baz').click(); await new Promise((r) => setTimeout(r, 60)); ok(llamadas.filter(([u]) => u.includes('bazar=1')).length === n + 1, 'tras vender, la lista no se actualizó'); globalThis.enVenta = false; w.removeEventListener('hashchange', ir);
+  }
   globalThis.sinBolsa = true; await M.pintarBazar(); await espera();
   ok(!/BOLSA DE GÉNESIS/.test(t()) && /Bloque de oro/.test(t()), 'la Bolsa de Génesis se ve sin ser fundador');
   globalThis.sinBolsa = false; await M.pintarBazar(); await espera();
@@ -186,10 +207,7 @@ globalThis.fetch = async (url, op = {}) => {
   [...d.querySelectorAll('#bazar-cuerpo button')].find((b) => b.textContent === 'Comprar').click(); await espera();
   ok(llamadas.some(([, b]) => b && b.accion === 'bazar-comprar' && b.venta), 'Comprar no llamó a la API');
   await espera();
-  const f = d.querySelector('.vender-baz'); f.querySelector('input').value = '12.5';
-  f.querySelector('button').click(); await espera();
-  ok(llamadas.some(([, b]) => b && b.accion === 'bazar-vender' && b.objeto === 9 && b.moneda === undefined && b.precio === 12.5), 'Vender no llamó a la API');
-  console.log('bazar ok · ventas con filtro por juego y rareza, solo en plata, tu bolsa para vender y la bolsa de Génesis');
+  console.log('bazar ok · ventas con filtro por juego y rareza, solo en plata, tarjeta compacta, página del producto con historial y la bolsa de Génesis');
 }
 
 // ---- Subir de nivel: pantalla amplia con «Nivel X → Nivel Y» y Seguir ----

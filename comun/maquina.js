@@ -1,7 +1,7 @@
 // Génesis · motor de las máquinas del salón: jugar, repetir, clip para reels, reto y Gran Tabla.
 // Cada máquina aporta su simulación (juegos/<id>/sim.js) y su dibujo (juegos/<id>/dibujo.js).
 import { bolsa, dorada, repeticiones, enlaceRepeticion, leerRepeticionDelEnlace, esNinos, visita, PAUSA_AMABLE_CADA, cuenta, estadisticas, fechaLocal, guardado, monedasDeCuenta } from './genesis.js';
-import { actualizarBarra, refrescarBarra, fraccionesDe } from './barra.js';
+import { actualizarBarra, refrescarBarra, nivelDeResultado } from './barra.js';
 import { partidaLocal, mostrarPremios, actividad, visitaDelDia } from './progreso-cliente.js';
 import { avisarProgreso } from './avisos.js';
 import { juegoPorId } from '../juegos/catalogo.js';
@@ -35,6 +35,9 @@ const fuente = css('--pixel') || 'monospace';
 const lienzo = $('lienzo'); const g = lienzo.getContext('2d');
 if (lienzo.width !== 360) g.scale(lienzo.width / 360, lienzo.height / 640); // lienzo más nítido (opcional, en el index.html del juego): se dibuja igual en 360×640
 const ninos = esNinos(); const salon = ninos ? '/ninos/' : '/';
+// A dónde sale el jugador: al Salón, o al lugar del que vino. Otra página de Génesis abre el juego con ?volver=/su-ruta/&lugar=castillo (solo rutas de este sitio y lugares de esta lista).
+const LUGARES = { castillo: 'CASTILLO' };
+const salida = (() => { const q = new URLSearchParams(location.search), r = q.get('volver') || '', l = LUGARES[q.get('lugar')]; let u = null; try { u = new URL(r, location.origin); } catch (_) { /* ruta rara: al Salón */ } const va = !ninos && l && r.startsWith('/') && u && u.origin === location.origin; return { nombre: va ? l : 'SALÓN', ir: () => { location.href = va ? u.pathname + u.search + u.hash : salon; } }; })();
 const params = new URLSearchParams(location.search);
 const modo = params.get('modo') || 'libre';
 const PPS = sim.PASOS_POR_SEGUNDO;
@@ -213,13 +216,14 @@ function marcaDeAgua() {
 
 // ---------- Pausa (opcional) ----------
 // Si dibujo.js exporta pausa = { boton: { x, y, w, h }, dibujar(g, e, ms, cuenta), zonas(), tocar(accion) }, tocar ese botón, la tecla Escape o salir de la
-// pestaña detiene la partida. En la pausa, una zona con accion 'seguir' la retoma tras 3-2-1 y 'dejar' la abandona; las demás van a tocar().
-let pausa = null; let dejada = false;
+// pestaña detiene la partida. En la pausa, una zona con accion 'seguir' la retoma tras 3-2-1, 'dejar' la abandona y 'salir' va al Salón
+// (o al lugar del que vino: pausa.lugar dice cuál); las demás van a tocar().
+let pausa = null; let dejada = false; if (pantalla.pausa && 'lugar' in pantalla.pausa) pantalla.pausa.lugar = salida.nombre;
 const pausar = () => { if (jugando && pantalla.pausa && !pausa && !menuAbierto()) { pausa = { fin: 0 }; cola = []; if (palanca) { palanca.reiniciar(); palanca.classList.add('oculto'); } } };
 const seguirPausa = () => { if (pausa && !pausa.fin) { pausa.fin = performance.now() + 2400; } };
 function tocarPausa(x, y) {
   if (!jugando || !pantalla.pausa) return false;
-  if (pausa) { const z = !pausa.fin && pantalla.pausa.zonas().find((k) => dentroDe(k, x, y)); if (z) { if (z.accion === 'seguir') seguirPausa(); else if (z.accion === 'dejar') dejada = true; else pantalla.pausa.tocar(z.accion); } return true; }
+  if (pausa) { const z = !pausa.fin && pantalla.pausa.zonas().find((k) => dentroDe(k, x, y)); if (z) { if (z.accion === 'seguir') seguirPausa(); else if (z.accion === 'dejar') dejada = true; else if (z.accion === 'salir') salida.ir(); else pantalla.pausa.tocar(z.accion); } return true; }
   if (!menuAbierto() && dentroDe(pantalla.pausa.boton, x, y)) { pausar(); return true; }
   return false;
 }
@@ -228,7 +232,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pausa
 // ---------- Jugar ----------
 // preparacion (opcional): acciones con que empieza la partida, elegidas en el vestíbulo (auto, pista…). Quedan en la repetición como las demás.
 function jugar(semilla, preparacion = []) {
-  const e = sim.crear(semilla); const entradas = []; cola = [...preparacion]; jugando = true; enCurso = e; pausa = null; dejada = false;
+  const e = sim.crear(semilla); const entradas = []; cola = [...preparacion]; jugando = true; enCurso = e; pausa = null; dejada = false; datosSobre = null; cerrarSobre();
+  for (const x of document.querySelectorAll('.te-gusto,.seguir-fin')) x.remove();
+  import('./jugadores.js').then((m) => m.jugo(id)).catch(() => {}); // cuenta a quien juega
   const pasos = reloj(); let enMenu = false;
   $('mandos').classList.remove('oculto'); if (palanca) palanca.classList.remove('oculto'); acostado?.mandos(true);
   return animar((ahora) => {
@@ -282,12 +288,13 @@ function reproducir(semilla, entradas, { soloFinal = false, alEmpezar = null, tr
 }
 
 async function verRepeticion(r) {
-  $('ver').disabled = true; $('grabar').disabled = true;
+  $('ver').disabled = true; $('grabar').disabled = true; cerrarSobre();
   corrida += 1; // detiene cualquier animación anterior al instante
   if (!listas[r.v || 1]) await usar(r.v); else usar(r.v);
   $('aviso').textContent = 'Repetición';
   const { completa, e } = await reproducir(r.s, r.e);
   if (!completa) return;
+  if (datosSobre) abrirSobre(datosSobre);
   $('aviso').textContent = e.puntos === r.puntos ? `Repetición: ${e.puntos} puntos.` : 'Esta repetición no coincide con la partida guardada.';
 }
 
@@ -299,7 +306,7 @@ function tipoDeVideo() {
 async function grabarClip(r, tramo = null) {
   const tipo = tipoDeVideo();
   if (!tipo || !lienzo.captureStream) { $('aviso').textContent = 'Tu navegador no puede crear clips. Comparte el enlace.'; return; }
-  $('ver').disabled = true; $('grabar').disabled = true;
+  $('ver').disabled = true; $('grabar').disabled = true; cerrarSobre();
   corrida += 1; // detiene cualquier animación anterior al instante
   if (!listas[r.v || 1]) await usar(r.v); else usar(r.v);
   acostado?.vertical(true); acostado?.preparar(pantalla); // el clip para reels va parado
@@ -312,6 +319,7 @@ async function grabarClip(r, tramo = null) {
   const { completa } = await reproducir(r.s, r.e, { soloFinal: true, tramo, alEmpezar: () => rec.start(1000), alAvanzar: tramo ? (k) => { $('aviso').textContent = `Grabando ${tramo.nombre}: ${Math.min(100, Math.floor(k * 100))} %. No cierres esta página.`; } : null });
   acostado?.vertical(false); rec.stop(); await terminado; if (acostado) alGirar(false); if (cinta) try { mezclaAudio.disconnect(cinta); } catch (_) { /* ya estaba suelta */ }
   if (!completa) { $('aviso').textContent = 'Se interrumpió el clip. Inténtalo de nuevo.'; return; }
+  if (datosSobre) abrirSobre(datosSobre);
   const blob = new Blob(trozos, { type: tipo });
   const a = $('bajar'); if (a.href.startsWith('blob:')) URL.revokeObjectURL(a.href); a.href = URL.createObjectURL(blob); a.download = `genesis-${id}${tramo ? `-${tramo.archivo || 'clip'}` : ''}.${tipo.includes('mp4') ? 'mp4' : 'webm'}`; a.classList.remove('oculto');
   $('aviso').textContent = '¡Listo! Descárgalo y súbelo como reel.';
@@ -358,8 +366,43 @@ function mostrarFinal(titulo, texto, puedeOtra) {
   $('final-titulo').textContent = titulo; $('final-texto').textContent = texto;
   $('otra').classList.toggle('oculto', !puedeOtra); $('final').classList.remove('oculto');
   const viejo = $('final').querySelector('.premios'); if (viejo) viejo.remove();
+  cobrando = false; conCalma($('otra'));
 }
-const premios = (r) => { try { mostrarPremios($('final'), r); if (r && r.ahora) actualizarBarra({ nivel: r.ahora.nivel }, fraccionesDe(r)); } catch (_) {} };
+// ---------- Al terminar, sobre la pantalla del juego ----------
+// La siguiente partida se pide aquí mismo: el botón dice cuánto cuesta y cuánta plata tienes, cobra una vez y empieza sin pasar por la portada.
+let sobre = null; let datosSobre = null; let cobrando = false;
+const CALMA = 700; // quien venía tocando rápido no paga sin querer
+function conCalma(b) { b.disabled = true; setTimeout(() => { b.disabled = false; }, CALMA); }
+function cerrarSobre() { if (sobre) { sobre.remove(); sobre = null; } }
+// plata: tu saldo · boton: texto del botón de jugar · cuadro: algo más para enseñar (a quién seguir) · repetir: ofrece «Ver otra vez»
+function abrirSobre(datos) {
+  datosSobre = datos; cerrarSobre(); const { titulo, texto, plata: tengo, boton = 'Otra partida', cuadro = null, repetir = false } = datos;
+  const crea = (tag, clase, t = '') => { const n = document.createElement(tag); n.className = clase; n.textContent = t; return n; };
+  $('final').querySelector('.sobre-saldo')?.remove();
+  if (acostado?.activo()) { // acostado, el final ya va encima del juego con sus botones: aquí solo se suma tu saldo
+    const s = crea('p', 'sobre-saldo', tengo >= 1 ? 'Tienes ' : 'Ya no tienes plata. Mañana recibes 50 más.'); if (tengo >= 1) s.append(cifraDePlata(tengo)); $('otra').parentElement.before(s);
+    if (cuadro) $('final').append(cuadro); return;
+  }
+  sobre = crea('div', 'inicio sobre'); sobre.id = 'sobre'; sobre.append(crea('p', 'etiqueta', titulo), crea('p', 'sobre-texto', texto)); if (cuadro) sobre.append(cuadro);
+  if (tengo >= 1) {
+    const b = crea('button', 'boton'); b.type = 'button'; b.id = 'sobre-otra'; conPrecio(b, boton); conCalma(b); b.addEventListener('click', otraPartida);
+    const s = crea('p', 'sobre-saldo', 'Tienes '); s.append(cifraDePlata(tengo)); sobre.append(b, s);
+  } else {
+    sobre.append(crea('p', 'sobre-saldo', 'Ya no tienes plata. Mañana recibes 50 más.'));
+    if (!ninos) { const a = crea('a', 'boton secundario', 'Juegos gratis en línea'); a.href = '/#salon-equipo'; sobre.append(a); }
+  }
+  if (repetir) { const v = crea('button', 'boton secundario', 'Ver otra vez'); v.type = 'button'; v.addEventListener('click', () => ultima && verRepeticion(ultima)); sobre.append(v); }
+  const salir = crea('a', 'sobre-salir', 'Salir al Salón'); salir.href = salon; sobre.append(salir);
+  lienzo.parentElement.append(sobre);
+}
+function otraPartida() {
+  if (enVideo) { cerrarVideo(); return; }
+  if (cobrando || jugando) return; // dos toques seguidos cobran una sola vez
+  cobrando = true; encenderSonido(); acostado?.llenar(); datosSobre = null; cerrarSobre(); $('final').classList.add('oculto'); $('aviso').textContent = 'Un momento…';
+  partidaLibre(true).catch(() => { cobrando = false; $('aviso').textContent = 'No se pudo empezar. Inténtalo otra vez.'; $('final').classList.remove('oculto'); });
+}
+const puntosDe = (n) => `${Number(n).toLocaleString('es-MX')} ${n === 1 ? 'punto' : 'puntos'}`;
+const premios = (r) => { try { mostrarPremios($('final'), r); nivelDeResultado(r); } catch (_) {} };
 function guardarPartida(semilla, entradas, e, reto) {
   ultima = { s: semilla, e: entradas, puntos: e.puntos, v: VERSION };
   repeticiones.agregar({ j: id, v: VERSION, s: semilla, e: entradas, puntos: e.puntos, pasos: e.paso, reto, fecha: fechaLocal() });
@@ -404,7 +447,7 @@ const prepararSiguiente = () => { proxima = pedirPartida('libre').catch(() => se
 // Vestíbulo (opcional): si dibujo.js exporta vestibulo(ctx), el juego trae sus propias pantallas antes de pagar la moneda (portada, menú, garaje, opciones)
 // y después de la partida (premio). Devuelve { abrir(), pagando(), sinPlata(), terminar(datos), dibujar(g, ms), sonar(audio), puntero(tipo, x, y, dedo), tecla(k) }.
 //   abrir() → promesa con la preparación: las acciones con que empieza la partida · terminar(datos) → promesa que se cumple cuando el jugador ya vio su premio.
-//   volver() → regresa a su menú · ctx.verVideo() enseña debajo la repetición y el video de la última partida; se cierra con «Volver al menú».
+//   volver() → regresa a su menú · ctx.salida = { nombre, ir() } lleva al Salón o al lugar del que vino · ctx.verVideo() enseña debajo la repetición y el video de la última partida; se cierra con «Volver al menú».
 let plata = 0; let enVideo = false;
 const mostrarVestibulo = () => { enVestibulo = true; animar((ahora) => { vestibulo.dibujar(g, ahora); if (listoAudio()) try { vestibulo.sonar(audio); } catch (_) { /* sin sonido */ } return true; }).catch(() => {}); };
 async function pedirDelJuego(accionJuego, datos = {}) { // para lo que el juego guarda en la cuenta; null = sin cuenta o sin señal; { sinServidor } = el servidor no guarda cuentas (vista previa sin base)
@@ -412,7 +455,8 @@ async function pedirDelJuego(accionJuego, datos = {}) { // para lo que el juego 
   try { const r = await fetch('/api/progreso', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ accion: accionJuego, ...datos }) }); const j = await r.json(); return !j || j.sinCuenta ? null : j.activo === false && !j.error ? { sinServidor: true } : j.activo ? j : null; } catch (_) { return null; }
 }
 async function partidaConVestibulo() {
-  if (!vestibulo) vestibulo = pantalla.vestibulo({ ninos, telefono: guardado, plata: () => plata, cuenta: () => { const s = cuenta.actual(); return s && s.perfil ? { id: s.perfil.id, nombre: s.perfil.nombre_visible || s.perfil.nombre || '' } : null; }, pedir: pedirDelJuego, verVideo });
+  cobrando = false;
+  if (!vestibulo) vestibulo = pantalla.vestibulo({ ninos, salida, telefono: guardado, plata: () => plata, cuenta: () => { const s = cuenta.actual(); return s && s.perfil ? { id: s.perfil.id, nombre: s.perfil.nombre_visible || s.perfil.nombre || '' } : null; }, pedir: pedirDelJuego, verVideo });
   for (const x of ['final', 'clip', 'inicio']) $(x).classList.add('oculto');
   $('aviso').textContent = ''; plata = bolsa().saldo;
   const monedas = monedasDeCuenta().then((srv) => { plata = srv ? srv.saldo : bolsa().saldo; saldo(plata); if (!srv && !proxima) prepararSiguiente(); return srv; });
@@ -441,29 +485,32 @@ async function partidaConVestibulo() {
 function verVideo() { if (!ultima) return; enVideo = true; enVestibulo = false; vestibulo.callar?.(); for (const x of ['final', 'clip']) $(x).classList.remove('oculto'); }
 async function cerrarVideo() { for (const x of ['final', 'clip']) $(x).classList.add('oculto'); $('aviso').textContent = ''; corrida += 1; await usar(VERSION); enVideo = false; vestibulo.volver(); mostrarVestibulo(); }
 
-async function partidaLibre() {
+// directa: ya estabas aquí y tocaste «Otra partida»; cobra y empieza, sin portada.
+async function partidaLibre(directa = false) {
   await usar(VERSION);
   if (pantalla.vestibulo) { await partidaConVestibulo(); return; }
   const SIN = ['SIN PLATA', 'Mañana recibes 50 más. Mientras, los juegos en línea son gratis.'];
   // Con cuenta, las monedas viven en la cuenta: se cobran en el servidor al empezar (sin pedir la partida antes).
   const srv = await monedasDeCuenta();
   saldo(srv ? srv.saldo : bolsa().saldo);
-  if ((srv ? srv.saldo : bolsa().saldo) < 1) { mostrarFinal(...SIN, false); return; }
+  const sinPlata = () => { mostrarFinal(...SIN, false); if (directa) { $('aviso').textContent = ''; abrirSobre({ titulo: SIN[0], texto: '', plata: 0 }); } };
+  if ((srv ? srv.saldo : bolsa().saldo) < 1) { sinPlata(); return; }
   if (!srv && !proxima) prepararSiguiente();
-  await esperarToque(info.nombre.toUpperCase(), info.ayuda, ['Jugar', 1], true, srv ? srv.dorada : undefined);
+  if (!directa) await esperarToque(info.nombre.toUpperCase(), info.ayuda, ['Jugar', 1], true, srv ? srv.dorada : undefined);
   let p; let quedan;
   if (srv) {
-    try { p = await pedirPartida('libre'); } catch (err) { if (err.sinMonedas) { saldo(0); mostrarFinal(...SIN, false); return; } p = null; }
+    try { p = await pedirPartida('libre'); } catch (err) { if (err.sinMonedas) { saldo(0); sinPlata(); return; } p = null; }
     if (p && typeof p.saldo === 'number') quedan = p.saldo;
-    else { if (!bolsa().gastar(1)) { mostrarFinal(...SIN, false); return; } p = p || semillaLocal(); quedan = bolsa().saldo; }
+    else { if (!bolsa().gastar(1)) { sinPlata(); return; } p = p || semillaLocal(); quedan = bolsa().saldo; }
   } else {
-    if (!bolsa().gastar(1)) { mostrarFinal(...SIN, false); return; }
+    if (!bolsa().gastar(1)) { sinPlata(); return; }
     p = await proxima; proxima = null; quedan = bolsa().saldo;
   }
   saldo(quedan); $('aviso').textContent = '';
   const { e, entradas } = await jugar(p.semilla);
   const n = guardarPartida(p.semilla, entradas, e, false);
   mostrarFinal('FIN DE LA PARTIDA', `${resumen(e)}${e.puntos} puntos.${n.mejor === e.puntos && n.partidas > 1 ? ' ¡Tu mejor puntaje!' : ''}`, true);
+  abrirSobre({ titulo: 'FIN DE LA PARTIDA', texto: puntosDe(e.puntos), plata: quedan });
   if (!srv) prepararSiguiente();
   const sinMonedas = quedan === 0;
   if (p.token && cuenta.actual()) {
@@ -503,17 +550,20 @@ async function partidaReto() {
     if (v.progreso) premios(v.progreso); else if (v.valido && v.aviso === 'invitado') premios(partidaLocal(id, e, 'reto', false, entradas));
   } catch (_) { mostrarFinal('SIN CONEXIÓN', `Hiciste ${e.puntos} puntos, pero no se pudieron guardar.`, true); }
   $('aviso').textContent = '';
+  abrirSobre({ titulo: $('final-titulo').textContent, texto: puntosDe(e.puntos), plata: await miPlata() });
 }
+
+const miPlata = async () => { const srv = await monedasDeCuenta().catch(() => null); return srv ? srv.saldo : bolsa().saldo; };
 
 async function verGuardada() {
   $('modo').textContent = 'Repetición'; $('mandos').classList.add('oculto');
-  let r = leerRepeticionDelEnlace(); let quien = '';
+  let r = leerRepeticionDelEnlace(); let quien = ''; let dueno = null;
   const de = params.get('de'); const num = params.get('id');
   if (!r && de && num) {
     try {
       const x = await (await fetch(`/api/repeticion?de=${encodeURIComponent(de)}&id=${encodeURIComponent(num)}`)).json();
       if (x.juego && juegoPorId(x.juego) && juegoPorId(x.juego).id !== id) { location.replace(`/juegos/${juegoPorId(x.juego).id}/?modo=ver&de=${encodeURIComponent(de)}&id=${encodeURIComponent(num)}`); return; }
-      if (x.semilla) { r = { s: x.semilla, e: x.entradas, p: x.puntos, v: x.version || 1 }; quien = x.nombre_visible || ''; }
+      if (x.semilla) { r = { s: x.semilla, e: x.entradas, p: x.puntos, v: x.version || 1 }; quien = x.nombre_visible || ''; dueno = x.u || null; }
     } catch (_) {}
   }
   if (!r) { mostrarFinal('REPETICIÓN', 'No encontré esta partida.', true); conPrecio($('otra'), 'Jugar'); return; }
@@ -523,12 +573,14 @@ async function verGuardada() {
   $('clip').classList.remove('oculto'); if (pantalla.clips) armarClips(ultima, simular(sim, r.s, r.e));
   actividad('ver-repeticion').catch(() => {});
   if (de && num) fetch('/api/vista', { method: 'POST', headers: await cuenta.cabeceras(), body: JSON.stringify({ de, id: Number(num), visitante: visitante() }) }).catch(() => {});
+  const seguir = import('./seguir-fin.js').then((m) => m.cuadroSeguir(dueno)).catch(() => null); // a quién acabas de ver, con «Seguir»
   await verRepeticion(ultima);
   mostrarFinal('REPETICIÓN', `${quien ? `${quien} hizo` : 'Esta partida hizo'} ${puntos} puntos. ¿La superas?`, true);
   conPrecio($('otra'), 'Jugar');
+  if (!pantalla.vestibulo) abrirSobre({ titulo: 'REPETICIÓN', texto: `${puntosDe(puntos)}. ¿La superas?`, plata: await miPlata(), boton: 'Jugar', repetir: true, cuadro: await seguir });
 }
 
-$('otra').addEventListener('click', () => { if (enVideo) { cerrarVideo(); return; } $('final').classList.add('oculto'); partidaLibre(); });
+$('otra').addEventListener('click', otraPartida);
 $('ver').addEventListener('click', () => ultima && verRepeticion(ultima));
 $('grabar').addEventListener('click', () => { if (ultima) { grabarClip(ultima); actividad('clip').catch(() => {}); } });
 $('compartir').addEventListener('click', async () => {
@@ -539,7 +591,7 @@ $('compartir').addEventListener('click', async () => {
   catch (_) { $('aviso').textContent = url; }
 });
 
-// Quien ve una repetición: un número al azar guardado en este teléfono (para contar una vista por persona).
+// Quien ve una repetición: un código al azar guardado en este teléfono (para contar una vista por persona).
 function visitante() { let v = guardado.leer('genesis.visitante', ''); if (!v) { v = `v${Math.floor(Math.random() * 1e12).toString(36)}`; guardado.escribir('genesis.visitante', v); } return v; }
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
 import('./nube.js').then((n) => n.sincronizarCuenta()).catch(() => {}); // repeticiones, nombre y ajustes siguen a la cuenta
