@@ -325,7 +325,7 @@ nav.menu a.activo .ico-menu{filter:drop-shadow(0 0 6px var(--a1))}
 @media (max-width:420px){.cuenta-linea{grid-template-columns:minmax(0,1fr) auto auto;}.cuenta-titulo{grid-column:1/3;grid-row:2}.cuenta-mas{grid-column:3;grid-row:2;justify-self:end}}
 /* Semana de prueba: el aviso en Perfil y el reporte de Equipo › Testers. Barras de un solo color; el dato va siempre escrito al lado. */
 .tester-aviso{margin-top:12px;padding:12px;border:2px solid var(--a3);border-radius:10px}
-.tester-aviso p{margin:0 0 10px}.tester-aviso .acciones{display:flex;flex-wrap:wrap;gap:8px}
+.tester-aviso p,.tester-aviso h3{margin:0 0 10px}.tester-guardamos{margin:0 0 10px}.tester-guardamos summary{cursor:pointer;padding:6px 0}.tester-guardamos summary::after{content:' Ver qué guardamos';text-decoration:underline}.tester-guardamos[open] summary::after{content:' Ocultar'}.tester-aviso .acciones{display:flex;flex-wrap:wrap;gap:8px}
 .tester-bono{display:inline-flex;flex-wrap:wrap;gap:4px 12px;align-items:center;vertical-align:middle}
 .tester-reporte .etiqueta:not(:first-child),.cuenta-detalle .etiqueta{margin:14px 0 6px}
 .tester-resumen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
