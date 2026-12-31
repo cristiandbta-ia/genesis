@@ -7,7 +7,7 @@ import { multiPorId } from '../multi/catalogo.js';
 const CLAVE = 'genesis.comunidad'; // juegos del catálogo que ya salieron: si no hay conexión, no regresan a «Muy pronto»
 let pedidos = null;
 // Devuelve la lista, o null si no se pudo leer.
-export const deLaComunidad = (deNuevo = false) => (!deNuevo && pedidos) || (pedidos = Promise.resolve({ activo: true, juegos: [{ id: 1, juego: 'mazmorras', titulo: 'Mazmorras Maker', resumen: 'Baja a la mazmorra, junta espadas y vence a El Carnicero. También puedes armar la tuya.', genero: 'Acción', creador: 'PLAYER2', precio: 0, enlace: 'x', portada: null }] }).then((j) => {
+export const deLaComunidad = (deNuevo = false) => (!deNuevo && pedidos) || (pedidos = Promise.resolve({ activo: true, juegos: [{ id: 1, juego: 'mazmorras', titulo: 'Mazmorras Maker', resumen: 'Baja a la mazmorra, junta espadas y vence a El Carnicero. También puedes armar la tuya.', genero: 'Acción', creador: 'PLAYER2', enlace: 'x', portada: null }] }).then((j) => {
   if (!j || !j.activo || !Array.isArray(j.juegos)) return null;
   guardado.escribir(CLAVE, j.juegos.map((x) => x.juego).filter(Boolean)); return j.juegos;
 }).catch(() => null));
