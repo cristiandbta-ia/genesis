@@ -291,7 +291,18 @@ for (const m of MULTI.filter((x) => !x.propia)) {
   d.querySelectorAll('#tabla-chips .chip')[2].click(); await espera(); await espera();
   if (!/COMPETITIVO · TORRE/.test(d.getElementById('tabla-titulo').textContent)) throw new Error('chip de máquina no cambió la tabla');
   d.querySelectorAll('#tabla-modos .chip')[2].click(); await espera(); await espera();
-  if (!/ESTA SEMANA · TORRE/.test(d.getElementById('tabla-titulo').textContent)) throw new Error('chip de sección no cambió la tabla');
+  if (!/ESTE MES · TORRE/.test(d.getElementById('tabla-titulo').textContent)) throw new Error('chip de sección no cambió la tabla');
+  // Mensual: este mes, el pasado o la semana. Solo se habla de premios donde los hay.
+  { const real = api['/api/tabla']; const pedidos = []; const da = (mas) => { api['/api/tabla'] = async (q, r) => { pedidos.push(`${q.query.tipo}:${q.query.cual}`); return r.status(200).json({ activa: true, tipo: q.query.tipo, cual: q.query.cual, juego: q.query.juego, filas: [], ...mas }); }; };
+    const sel = () => d.querySelector('#tabla-semanas select'); const sub = () => d.getElementById('tabla-sub').textContent; const elige = async (v) => { sel().value = v; sel().dispatchEvent(new w.Event('change')); await espera(); await espera(); await espera(); };
+    if ([...sel().options].map((o) => o.textContent).join() !== 'Este mes,Mes pasado,Esta semana,Semana pasada') throw new Error('faltan periodos');
+    da({ mes: '2026-12', premios: false }); await elige('mes-pasado'); if (sub() !== 'Así cerró diciembre.' || !/MES PASADO · TORRE/.test(d.getElementById('tabla-titulo').textContent)) throw new Error(`mes pasado: ${sub()}`);
+    da({ premios: false }); await elige('semana'); if (sub() !== 'Top 50 de la semana.') throw new Error(`semana: ${sub()}`);
+    da({ premios: true }); await elige('semana-pasada'); if (sub() !== 'Así cerró la semana pasada.') throw new Error(`semana pasada: ${sub()}`);
+    da({ mes: '2027-01', premios: true }); d.querySelectorAll('#tabla-chips .chip')[3].click(); await espera(); await elige('mes'); if (sub() !== 'Top 50 de enero. Premios para los 30 primeros. Se entregan en febrero.') throw new Error(`enero: ${sub()}`);
+    da({ mes: '2026-12', premios: false }); d.querySelectorAll('#tabla-chips .chip')[4].click(); await espera(); await espera(); await espera(); if (sub() !== 'Top 50 de diciembre. Los premios empiezan el 1 de enero.') throw new Error(`diciembre: ${sub()}`);
+    if (pedidos.join() !== 'mes:pasado,semana:actual,semana:pasada,semana:pasada,mes:actual,mes:actual') throw new Error(`pidió ${pedidos}`);
+    api['/api/tabla'] = real; d.querySelectorAll('#tabla-chips .chip')[2].click(); await espera(); }
   d.querySelectorAll('#tabla-modos .chip')[3].click(); await espera(); await espera(); await espera();
   if (!/TU MEJOR PUNTAJE/.test(d.getElementById('tabla-titulo').textContent) || !d.getElementById('tabla-chips').classList.contains('oculto')) throw new Error('la sección personal no se abrió');
   d.querySelectorAll('#tabla-modos .chip')[0].click(); await espera();
