@@ -128,10 +128,10 @@ export function sala({ linea = true, colores = { fondo: '#C95A48', tinta: '#F1E4
   const G = new THREE.Group(); const A = ambiente({ ...LUCES, sol: [.18, .8, .57], som: '#7A3A52', hon: '#3E1A46', nie: '#7D4C8E', ks: .34, kr: .12 }); const mat = toon(A); const lin = contorno(A, { g: .018, min: 1 }); const c = tonos(colores.fondo, colores.tinta); const t = temaDe(colores.tema);
   const pon = (f, { con = linea, sombra = true } = {}) => { semilla(2026); const b = new B({ jit: .012 }); f(b); const p = pieza(b.geo(), mat, con ? lin : null, { sombra }); G.add(p); return p; };
   pon((b) => cascaron(b, c), { sombra: false }); pon((b) => mercancia(b, t, c), { con: false, sombra: false }); pon((b) => { recepcion(b, t, c); escalera(b); }, { con: false }); pon((b) => { mesa(b); cacerias(b); }); for (const s of [-1, 1]) pon((b) => MAQUINAS.forEach((q, k) => { if (q.x * s > 0) maquinita(b, q, COLOR_MAQ[k]); }));
-  pon(afuera, { con: false, sombra: false }); const telas = new B({ jit: 0, ao: false }); pon((b) => guirnaldas(b, telas), { sombra: false, con: false }); G.add(pieza(telas.geo(), toon(A, { lado: THREE.DoubleSide }), null, { sombra: false }));
+  pon(afuera, { con: false, sombra: false }); const telas = new B({ jit: 0, ao: false }); const papeles = [pon((b) => guirnaldas(b, telas), { sombra: false, con: false })]; papeles.push(pieza(telas.geo(), toon(A, { lado: THREE.DoubleSide }), null, { sombra: false })); G.add(papeles[1]);
   pon(lejos, { con: false, sombra: false }); G.add(cielo());
   const F = [[-5.4, 3, -3.4, 5.4, '#FFB870'], [MESA.x, 3, MESA.z + .8, 4.8, '#FFC98A'], [0, 1, SALA.fondo + 1.4, 4.6, '#FF9A5E'], [-1.2, 3.4, 3.8, 6, '#FFC98A'], [6.6, 4.4, -5.4, 4.4, '#FFB870'], [-6.6, 4.4, -5.4, 4.4, '#FFB870']];
-  F.forEach(([x, y, z, r, q], k) => { A.uFP.value[k].set(x, y, z, r); A.uFC.value[k].copy(C3(q)).multiplyScalar(.5); }); return { G, A, mat, lin };
+  F.forEach(([x, y, z, r, q], k) => { A.uFP.value[k].set(x, y, z, r); A.uFC.value[k].copy(C3(q)).multiplyScalar(.5); }); return { G, A, mat, lin, papeles };
 }
 /** Los estandartes, en el orden en que se cuelgan: dos junto al altar y dos por costado. y: de dónde cuelgan. */
 export const PUESTOS = [[-SALA.x + .12, 5, -2.9, 1], [-SALA.x + .12, 5, .4, 1], [-1.95, 5.1, SALA.fondo + .1, 0], [1.95, 5.1, SALA.fondo + .1, 0], [SALA.x - .12, 5, .4, -1], [SALA.x - .12, 5, -2.9, -1]].map(([x, y, z, s]) => ({ x, y, z, ry: s * Math.PI / 2 }));

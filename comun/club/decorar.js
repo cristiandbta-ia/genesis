@@ -37,7 +37,7 @@ export function creaDecorador({ E, cam, R, medidas, enPantalla, alElegir, alCamb
     baja(id, x, y) { const p = cual(x, y); toque = { id, x, y, x0: x, y0: y, p, movio: false }; if (p && p !== sel) elige(p); },
     mueve(id, x, y) { if (!toque || toque.id !== id) return; const dx = x - toque.x; const dy = y - toque.y; toque.x = x; toque.y = y; if (Math.hypot(x - toque.x0, y - toque.y0) > 7) toque.movio = true; if (!toque.movio) return; if (toque.p && toque.p === sel) { const w = mundo(sel, medio(sel)); void w; mueve(sel, x, y); } else { gira = clamp(gira - dx * .005, -inc, inc); sube = clamp(sube + dy * .004, .04, 1.1); } },
     sube(id) { if (!toque || toque.id !== id) return; const q = toque; toque = null; if (!q.movio && !q.p && sel && !sel.nueva) elige(null); },
-    camara() { const [W, H] = medidas(); const a = W / H; const d = dist * Math.max(1, (z.zona === 'club' ? 1.62 : 1.02) / a * .9); const y = base + gira; cam.position.set(tgt.x + Math.sin(y) * Math.cos(sube) * d, tgt.y + Math.sin(sube) * d, tgt.z + Math.cos(y) * Math.cos(sube) * d); cam.lookAt(tgt); if (marca.visible) marca.rotation.y += .01; },
+    camara() { const [W, H] = medidas(); const a = W / H; const d = dist * Math.max(1, (z.zona === 'club' ? 1.25 : 1.02) / a * .9); if (z.zona === 'club') tgt.x = clamp(-gira * (a < 1.2 ? 12 : 5), -6, 6); const y = base + (z.zona === 'club' ? gira * .5 : gira); cam.position.set(tgt.x + Math.sin(y) * Math.cos(sube) * d, tgt.y + Math.sin(sube) * d, tgt.z + Math.cos(y) * Math.cos(sube) * d); cam.lookAt(tgt); if (marca.visible) marca.rotation.y += .01; },
   };
   return api;
 }

@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { renombreDe, NIVELES, siguiente, PARTES } from '../comun/club/renombre.js';
 import { normalizarEmblema, emblemaSVG, ESCUDOS, DIBUJOS, COLORES_CLAN } from '../comun/club/emblema.js';
 import { CLUB, HALL, LOTES, ASIENTOS, asientosDe, orilla, libre, camino, rumbo, alcance } from '../comun/club/mapa.js';
+import { OBJETOS, RAREZA, TOPE, objeto } from '../comun/club/objetos.js';
+import { primera, acomoda, libres, ejemplo, bultosDe, BULTOS_CLUB, clavos, vaEn } from '../comun/club/decora.js';
+import { anchoDe, cabeAlLado } from '../comun/club/cabina.js';
 import { fuenteDemo } from '../prueba-concepto/club/datos.js';
 
 // Renombre: por persona, no por tamaño.
@@ -30,4 +33,14 @@ const g = await f.crear({ nombre: 'Casa Nueva', etiqueta: 'cn1', emblema: { escu
 await f.crearEquipo('Los uno'); await falla(f.crearEquipo('Los dos'), /Ya estás/); await f.salirEquipo(); assert.equal(g.equipos.length, 0);
 const m = await f.abrirMesa('ajedrez'); assert.equal(m.max, 2); const m4 = await f.abrirMesa('vitral'); assert.equal(m4.max, 4); await f.dejarMesa(); assert.equal(f.mesa(), null); f.une({ dentroDe: () => null, presentes: () => f.personas.slice(0, 3) }); assert.equal((await f.abrirMesa('vitral')).lugar, 'hall', 'la mesa del hall no pide guild'); await f.dejarMesa(); f.une(null);
 await f.salir(); assert.equal(f.mia(), null); assert.equal(f.guild(g.id), null, 'vacía: se cierra y libera su lote'); const r = await f.entrar('g-1'); assert.ok(r.dentro); assert.ok(!f.soyLider()); await falla(f.quitar('demo-1'), /lidera/); await falla(f.invitar('Lía'), /lidera/);
+
+// Objetos para decorar: catálogo completo, rarezas en orden de precio y siempre un lugar donde quepan sin tapar el paso.
+assert.equal(new Set(OBJETOS.map((o) => o.id)).size, OBJETOS.length); for (const o of OBJETOS) { assert.ok(RAREZA[o.rareza] && Number.isInteger(o.precio) && o.precio > 0 && o.nombre.length <= 26, o.id); for (const z of o.donde === 'ambos' ? ['fachada', 'club'] : [o.donde]) for (let n = 1; n <= 5; n++) assert.ok(primera(z, n, o, []), `${o.id} cabe en ${z}, nivel ${n}`); }
+{ const R = Object.keys(RAREZA); const L = [...OBJETOS].sort((a, b) => a.precio - b.precio); for (let k = 1; k < L.length; k++) assert.ok(R.indexOf(L[k].rareza) >= R.indexOf(L[k - 1].rareza), `${L[k].id}: más raro, más caro`); }
+for (let n = 1; n <= 5; n++) { const e = ejemplo(n); assert.ok(e.club.length && e.fachada.length && e.club.length <= TOPE.club && e.fachada.length <= TOPE.fachada); for (const p of e.club) { const o = objeto(p.id); if (vaEn(o, 'club') === 'piso' && o.r) { const q = acomoda(o, p.x, p.z, e.club.filter((x) => x !== p)); assert.ok(q && Math.hypot(q.x - p.x, q.z - p.z) < .13, `${p.id} sigue en su lugar`); } }
+  CLUB.bultos = [...BULTOS_CLUB, ...bultosDe(e.club, 'club')]; for (const l of CLUB.lugares) { let [x, z] = [CLUB.entrada.x, CLUB.entrada.z]; const pasos = camino(CLUB, x, z, l.px, l.pz); assert.ok(pasos.length, l.id); const [a, b] = libre(CLUB, l.px, l.pz); assert.ok(Math.hypot(a - l.px, b - l.pz) < .8, `decorado, se llega a ${l.id}`); } CLUB.bultos = BULTOS_CLUB; }
+{ const L = []; for (let k = 0; k < 60; k++) { const d = primera('club', 3, objeto('macetero'), L); if (!d) break; L.push({ id: 'macetero', ...d }); } assert.equal(L.length, TOPE.club, 'hay tope'); assert.equal(libres('fachada', 1, objeto('globo'), [{ id: 'veleta', ...clavos('fachada', 1, 'azotea')[0] }]).length, 0); }
+const antes = f.plata(); await f.comprar('macetero'); assert.equal(f.plata(), antes - 10); await f.comprar('portalito'); await falla(f.comprar('portalito'), /falta plata/); f.cofre().push({ id: 'gato' }); assert.equal(f.cofre().length, 1); f.guardaDeco('g-1', 'club', []); assert.equal(f.deco('g-1').club.length, 0);
+// La cabina: en computadora queda mundo a la vista; en teléfono el juego llena la pantalla.
+for (const [w, h] of [[1366, 768], [1920, 1080], [1024, 700], [900, 600]]) for (const gr of [false, true]) for (const a3 of [false, true]) assert.ok(cabeAlLado(w, h) && w - anchoDe(w, h, gr, a3) >= 240 && anchoDe(w, h, gr, a3) >= 380, `${w}x${h}`); for (const [w, h] of [[390, 844], [844, 390], [768, 1024]]) assert.equal(anchoDe(w, h, false), w);
 console.log('Zona de guild: renombre, emblemas, mapa y reglas, todo bien.'); process.exit(0);

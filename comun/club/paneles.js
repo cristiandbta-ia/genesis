@@ -4,6 +4,7 @@ import { avatarSVG } from '../avatar.js';
 import { textoConexion } from '../conexion.js';
 import { ESCUDOS, DIBUJOS, COLORES_CLAN, emblemaSVG, normalizarEmblema } from './emblema.js';
 import { creaCabina } from './cabina.js';
+import { TEMAS } from './minis.js';
 import { OBJETOS, RAREZA, TOPE, objeto } from './objetos.js';
 import { PARTES, NIVELES, siguiente } from './renombre.js';
 
@@ -54,15 +55,16 @@ export function creaPaneles(raiz, fuente) {
   }
   function crear() {
     if (fuente.mia()) return p(`Ya estás en ${fuente.mia().nombre}. Sal de ella para crear otra.`); if (!fuente.lotesLibres()) return p('Este piso está lleno.');
-    const b = borrador = borrador || { nombre: '', etiqueta: '', lema: '', entrada: 'solicitud', emblema: normalizarEmblema(null, String(Math.random())) }; const vista = el('div', { className: 'club-vista' }); const nota = p('', 'club-error'); nota.setAttribute('role', 'alert');
+    const b = borrador = borrador || { nombre: '', etiqueta: '', lema: '', entrada: 'solicitud', tema: TEMAS[Math.floor(Math.random() * TEMAS.length)].id, emblema: normalizarEmblema(null, String(Math.random())) }; const vista = el('div', { className: 'club-vista' }); const nota = p('', 'club-error'); nota.setAttribute('role', 'alert');
     const pinta = () => { vista.innerHTML = emblemaSVG(b.emblema, { lado: 104 }); for (const q of f.querySelectorAll('[data-pieza]')) { const [k, n] = q.dataset.pieza.split(':'); q.setAttribute('aria-pressed', String(b.emblema[k] === Number(n))); } };
     const fila = (titulo, k, lista, dibuja) => el('div', { className: 'club-piezas', role: 'group', 'aria-label': titulo }, el('span', { className: 'club-sobre', textContent: titulo }), el('div', {}, lista.map((x, n) => el('button', { type: 'button', 'data-pieza': `${k}:${n}`, 'aria-label': `${titulo} ${n + 1}`, className: 'club-pieza', ...dibuja(x, n), onclick: () => { b.emblema = { ...b.emblema, [k]: n }; pinta(); } }))));
     const svg = (d, tam) => ({ innerHTML: `<svg viewBox="0 0 100 100" width="${tam}" height="${tam}" aria-hidden="true"><path d="${d}" fill="currentColor" fill-rule="evenodd"/></svg>` });
     const campo = (texto, k, props) => el('label', {}, texto, el('input', { value: b[k], autocomplete: 'off', ...props, oninput: (e) => { b[k] = e.target.value; } }));
     const entrada = el('select', { 'aria-label': 'Cómo se entra', onchange: (e) => { b.entrada = e.target.value; } }, Object.entries(ENTRADA).map(([v, t]) => el('option', { value: v, textContent: t, selected: v === b.entrada })));
+    const tienda = el('select', { 'aria-label': 'Tu tienda', onchange: (e) => { b.tema = e.target.value; } }, TEMAS.map((t) => el('option', { value: t.id, textContent: t.nombre, selected: t.id === b.tema })));
     const enviar = el('button', { type: 'submit', className: 'boton', textContent: 'Crear mi guild' });
-    const f = el('form', { className: 'formulario club-crear', noValidate: true }, vista, fila('Escudo', 'escudo', ESCUDOS, (x) => svg(x[1], 26)), fila('Dibujo', 'dibujo', DIBUJOS, (x) => svg(x[1], 26)), fila('Fondo', 'fondo', COLORES_CLAN, (c) => ({ style: `--c:${c}` })), fila('Color del dibujo', 'tinta', COLORES_CLAN, (c) => ({ style: `--c:${c}` })), campo('Nombre', 'nombre', { maxLength: 24, required: true }), campo('Siglas (de 2 a 5)', 'etiqueta', { maxLength: 5, autocapitalize: 'characters' }), campo('Lema', 'lema', { maxLength: 60 }), el('label', {}, 'Cómo se entra', entrada), nota, enviar);
-    f.onsubmit = hacer(enviar, async () => { const g = await fuente.crear(b); borrador = null; cierra(); await motor.construye(g.lote); aviso(`${g.nombre} ya tiene casa.`, { boton: 'Entrar', hace: () => motor.alClub(g.id) }); }, nota); setTimeout(pinta, 0); return f;
+    const f = el('form', { className: 'formulario club-crear', noValidate: true }, vista, fila('Escudo', 'escudo', ESCUDOS, (x) => svg(x[1], 26)), fila('Dibujo', 'dibujo', DIBUJOS, (x) => svg(x[1], 26)), fila('Fondo', 'fondo', COLORES_CLAN, (c) => ({ style: `--c:${c}` })), fila('Color del dibujo', 'tinta', COLORES_CLAN, (c) => ({ style: `--c:${c}` })), campo('Nombre', 'nombre', { maxLength: 24, required: true }), campo('Siglas (de 2 a 5)', 'etiqueta', { maxLength: 5, autocapitalize: 'characters' }), campo('Lema', 'lema', { maxLength: 60 }), el('label', {}, 'Tu tienda', tienda), el('label', {}, 'Cómo se entra', entrada), nota, enviar);
+    f.onsubmit = hacer(enviar, async () => { const g = await fuente.crear(b); borrador = null; cierra(); await motor.construye(g.lote); aviso(`${g.nombre} ya tiene casa.`, { boton: 'Decorar', hace: () => decorar('fachada') }); }, nota); setTimeout(pinta, 0); return f;
   }
 
   /* ---------- Una guild, vista desde su puerta ---------- */
