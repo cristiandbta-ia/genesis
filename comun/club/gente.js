@@ -5,7 +5,7 @@ import { Personaje } from '../perfil3d/personaje.js';
 import { Alebrije } from '../perfil3d/alebrije.js';
 import { normalizar } from '../avatar.js';
 import { LUCES } from './sala.js';
-import { camino, rumbo, libre } from './mapa.js';
+import { camino, rumbo, libre, orilla } from './mapa.js';
 
 /** Los mismos vértices con menos caras: junta los que caen en la misma celda. */
 function ligera(geo, paso) {
@@ -75,8 +75,6 @@ export class Persona {
     this.deuda = (this.deuda || 0) + dt; if (dist < 9 || (cuadro + (this.par || 0)) % 2 === 0) { this.p.avanza(this.deuda, this.silla ? 0 : this.v, giro); if (this.mas) this.mas.avanza(this.deuda, dist, linea); this.deuda = 0; }
   }
 }
-/** El lugar donde pararse antes de sentarse: el más cercano a la silla que se puede pisar. */
-export function orilla(m, s, x, z) { let r = null; let md = 1e9; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; const [px, pz] = libre(m, s.x + Math.sin(a) * .78, s.z + Math.cos(a) * .78); const d = Math.hypot(px - s.x, pz - s.z); if (d > 1.15) continue; const q = d * 3 + Math.hypot(px - x, pz - z) * .4; if (q < md) { md = q; r = [px, pz]; } } return r || libre(m, s.x, s.z); }
 export const tomado = (s, todos, yo = null) => todos.some((p) => p !== yo && (p.silla === s || p.va === s));
 /** Camina a una silla y se sienta, si sigue libre. */
 export function aSentarse(p, s, todos, listo = null) { const [x, z] = orilla(p.m, s, p.x, p.z); p.ve(x, z, () => { if (tomado(s, todos, p)) { p.va = null; return; } p.sienta(s); if (listo) listo(); }); p.va = s; }

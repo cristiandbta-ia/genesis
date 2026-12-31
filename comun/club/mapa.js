@@ -90,7 +90,7 @@ const corta = (m, x0, z0, x1, z1) => roza(m, x0, z0, x1, z1) || m.cajas.some(([c
   return b - a > .02;
 });
 // Cruces de las calles del hall, para no intentar atravesar casas.
-const CRUCES = [[0, 24], [0, 14.7], [0, 5.2], [0, -5.2], [0, -14.7], [0, -24], [-5.2, 0], [5.2, 0], [-13, 0], [13, 0], [-20, 0], [20, 0], [-2.4, 6.4], [2.4, 6.4], [-2.4, -6.4], [2.4, -6.4], [-6.5, 2.1], [6.5, 2.1], [-6.5, -2.1], [6.5, -2.1]];
+const CRUCES = [[0, 24], [0, 14.7], [0, 5.2], [0, -5.2], [0, -14.7], [0, -24], [-5.2, 0], [5.2, 0], [-13, 0], [13, 0], [-20, 0], [20, 0], [-2.4, 6.4], [2.4, 6.4], [-2.4, -6.4], [2.4, -6.4], [-6.5, 2.1], [6.5, 2.1], [-6.5, -2.1], [6.5, -2.1], [-7.8, 3.4], [-7.8, 6.1], [-13.1, 3.4], [-13.1, 6.1], [6.8, 3.4], [6.8, 6.1], [10.5, 3.3], [10.5, 6.1], [14.3, 3.4], [14.3, 6.1]];
 /** El camino a un punto: lista de paradas. En línea recta si se puede; si no, por los cruces. */
 export function camino(m, x, z, tx, tz) {
   if (!m.cajas.length || !corta(m, x, z, tx, tz)) return [[tx, tz]];
@@ -115,3 +115,5 @@ export function rumbo(m, x, z, tx, tz, cerca = .16) {
 export function alcance(m, x, z, dx, dz, dist) {
   let r = dist; for (let k = 1; k <= 12; k++) { const q = dist * k / 12; const X = x + dx * q; const Z = z + dz * q; if (!m.cabe(X, Z) || m.cajas.some(([cx, cz, w, h]) => w > 3 && Math.abs(X - cx) < w - .2 && Math.abs(Z - cz) < h - .2) || (m.altos || []).some(([cx, cz, w, h]) => Math.abs(X - cx) < w && Math.abs(Z - cz) < h && !(Math.abs(x - cx) < w && Math.abs(z - cz) < h))) { r = dist * (k - 1) / 12; break; } } return Math.max(2.4, r);
 }
+/** Dónde pararse antes de sentarse: por detrás de la silla, sin apretarse y cerca de ti. */
+export function orilla(m, s, x, z) { let r = null; let md = 1e9; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; const qx = s.x + Math.sin(a) * .78; const qz = s.z + Math.cos(a) * .78; const [px, pz] = libre(m, qx, qz); const d = Math.hypot(px - s.x, pz - s.z); if (d > 1.15) continue; const q = d + Math.hypot(px - qx, pz - qz) * 6 + Math.cos(a - s.ry) * .9 + Math.hypot(px - x, pz - z) * .25 + (m.asientos || []).filter((o) => o !== s && Math.hypot(o.x - px, o.z - pz) < 1).length * 2; if (q < md) { md = q; r = [px, pz]; } } return r || libre(m, s.x, s.z); }

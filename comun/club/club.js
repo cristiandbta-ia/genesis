@@ -4,7 +4,7 @@ import { THREE, clamp, lerp } from '../perfil3d/formas.js';
 import { U } from '../perfil3d/toon.js';
 import { hall, EMBLEMA_EN } from './hall.js';
 import { sala, pantallas, estandarte, aro, PUESTOS } from './sala.js';
-import { CLUB, HALL, LOTES, MESA, SILLAS, MESITAS, BARRA, CALLE_MAQUINAS, asientosDe, alcance, libre } from './mapa.js';
+import { CLUB, HALL, LOTES, MESA, SILLAS, MESITAS, BARRA, CALLE_MAQUINAS, asientosDe, orilla, alcance, libre } from './mapa.js';
 import { Persona, vida, aSentarse, tomado } from './gente.js';
 import { emblemaSVG, COLORES_CLAN } from './emblema.js';
 
@@ -142,7 +142,7 @@ export async function abreClub(raiz, fuente, paneles) {
     const todos = [yo, ...gente]; for (const p of todos) if (p.lugarMesa !== undefined && !(mesa && mesa.sentados.some((s) => s.id === p.datos.id))) { p.lugarMesa = undefined; p.fijo = false; if (p.silla) { p.para(); const [x, z] = libre(lugar.m, p.x + (p.x - cx) * .5, p.z + (p.z - cz) * .5); p.x = x; p.z = z; } }
     if (!mesa) return; const usadas = new Set(todos.map((p) => p.lugarMesa).filter((k) => k !== undefined));
     for (const p of todos) if (p.silla && p.lugarMesa === undefined && S0.includes(p.silla)) { const k = S0.indexOf(p.silla); if (mesa.sentados.some((s) => s.id === p.datos.id)) { p.lugarMesa = k; p.fijo = true; usadas.add(k); } else { const [x, z] = lugar.m.paseo[3]; p.ve(x, z); } }
-    for (const s of mesa.sentados) { const p = todos.find((q) => q.datos.id === s.id); if (!p || p.lugarMesa !== undefined) continue; const k = [3, 2, 0, 1].find((q) => !usadas.has(q)); if (k === undefined) break; usadas.add(k); p.lugarMesa = k; p.fijo = true; const S = S0[k]; const llego = () => { if (p.lugarMesa === k) { p.sienta(S); if (p !== yo) dice(p, '¡Va!'); } }; if (calle) { const [x, z] = libre(lugar.m, S.x + (S.x - cx) * .7, S.z + (S.z - cz) * .7); p.ve(x, z, llego); } else p.ve(S.x + (S.x - MESA.x) * .62, S.z + (S.z - MESA.z) * .62, llego); }
+    for (const s of mesa.sentados) { const p = todos.find((q) => q.datos.id === s.id); if (!p || p.lugarMesa !== undefined) continue; const k = [3, 2, 0, 1].find((q) => !usadas.has(q)); if (k === undefined) break; usadas.add(k); p.lugarMesa = k; p.fijo = true; const S = S0[k]; const llego = () => { if (p.lugarMesa === k) { p.sienta(S); if (p !== yo) dice(p, '¡Va!'); } }; if (calle) { const [x, z] = orilla(lugar.m, S, p.x, p.z); p.ve(x, z, llego); } else p.ve(S.x + (S.x - MESA.x) * .62, S.z + (S.z - MESA.z) * .62, llego); }
   }
 
   /* ---------- Convivir: sentarse, pedir algo, acompañarse y platicar ---------- */

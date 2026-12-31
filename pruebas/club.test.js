@@ -2,8 +2,7 @@
 import assert from 'node:assert/strict';
 import { renombreDe, NIVELES, siguiente, PARTES } from '../comun/club/renombre.js';
 import { normalizarEmblema, emblemaSVG, ESCUDOS, DIBUJOS, COLORES_CLAN } from '../comun/club/emblema.js';
-import { CLUB, HALL, LOTES, ASIENTOS, asientosDe, libre, camino, rumbo, alcance } from '../comun/club/mapa.js';
-import { orilla } from '../comun/club/gente.js';
+import { CLUB, HALL, LOTES, ASIENTOS, asientosDe, orilla, libre, camino, rumbo, alcance } from '../comun/club/mapa.js';
 import { fuenteDemo } from '../prueba-concepto/club/datos.js';
 
 // Renombre: por persona, no por tamaño.
