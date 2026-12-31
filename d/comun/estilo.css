@@ -759,6 +759,9 @@ a.nombre-baz:focus-visible{outline:none}
 .con-like:last-child:nth-child(odd) .maquina-texto{justify-content:center;padding:12px 14px}
 .con-like:last-child:nth-child(odd)>.like{right:calc(54% + 7px);top:auto;bottom:9px}
 .proximo .lema .cifras-juego{display:flex;margin-top:6px}
+/* Arcade: la moneda y «ya jugaron» van en el mismo renglón */
+.renglon{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.renglon .cifras-juego{display:contents}.renglon .cifras-juego span{font-size:14px;color:var(--suave);white-space:nowrap}
+@media (max-width:400px){.renglon{column-gap:7px}.renglon .cifras-juego span{font-size:13px}}
 #salon-cifras:empty{display:none}
 /* Wishlist: privada, en tu Perfil */
 .deseos{display:grid;gap:12px}

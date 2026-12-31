@@ -54,7 +54,7 @@ function maquina(j, enLinea = false) {
   const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/juegos/${j.id}/` }); a.dataset.juego = j.id;
   const jugadores = j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores`;
   a.append(el('span', { className: 'marco' }, portadaJuego(j)),
-    el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : precio(j.costo || 1)));
+    el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : el('span', { className: 'renglon' }, precio(j.costo || 1))));
   return enLinea ? el('div', { className: 'con-like' }, a, botonLike(j.id, j.nombre)) : a; // los arcade no llevan Hype
 }
 // Costo de una máquina: la moneda plateada y cuántas cuesta.
@@ -68,7 +68,7 @@ async function pintarCifras(deNuevo = false) {
   const d = await cifras(deNuevo); if (!d) return; ponerTotales(d.juegos);
   for (const t of document.querySelectorAll('#salon [data-juego]')) {
     const viejo = t.querySelector('.cifras-juego'); if (viejo) viejo.remove();
-    const n = nodoCifras(d.juegos[t.dataset.juego]); if (n) t.querySelector('.maquina-texto,.proximo-texto .lema').append(n);
+    const n = nodoCifras(d.juegos[t.dataset.juego]); if (n) (t.querySelector('.renglon') || t.querySelector('.maquina-texto,.proximo-texto .lema')).append(n);
   }
   notaCifras($('salon-cifras'));
 }
