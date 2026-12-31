@@ -257,7 +257,7 @@ function filaUsuario(u, esFundador, recargar) {
   const ultima = u.ultima ? new Date(`${u.ultima}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) : 'nunca';
   detalle.append(
     el('p', { className: 'sub', textContent: `${n(u.xp)} XP · ${n(u.partidas)} partidas · ${u.insignias} logros · jugó por última vez: ${ultima}${u.tipo === 'nino' ? ' · cuenta de niño' : ''}${u.admin ? ' · administra' : ''}` }),
-    el('p', { className: 'sub', textContent: `${n(u.monedas)} de plata · ${u.doradasExtra} doradas guardadas · ${u.premiosSemana} premios semanales · ${u.premiosTemporada} de temporada · ${u.canjes.length} códigos canjeados${u.qa ? ` · ${u.qa} errores confirmados` : ''}` }));
+    el('p', { className: 'sub', textContent: `${n(u.monedas)} de plata · ${u.doradasExtra} doradas guardadas · ${u.premiosSemana} premios del arcade · ${u.premiosTemporada} de temporada · ${u.canjes.length} códigos canjeados${u.qa ? ` · ${u.qa} errores confirmados` : ''}` }));
   if (u.alertas.length) detalle.append(el('p', { className: 'alerta-cuenta', textContent: `Revisar: ${u.alertas.join(' · ')}` }));
   if (esFundador) {
     const titulo = el('select', { 'aria-label': `Título de ${u.nombre}` });

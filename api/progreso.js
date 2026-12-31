@@ -18,7 +18,7 @@
 //   POST { accion: 'unir', invitado }   → lo que ganaste sin cuenta en este teléfono pasa a tu cuenta
 import { hayBaseDeDatos, usuarioDe, sb } from './_lib/supabase.js';
 import { semanaDe } from './_lib/juegos.js';
-import { cargar, cambiar, SIN_CAMBIO, respuesta, ahoraMexico, insigniasDeCierreDeMes, cobrarSemana, anotarSemana, cambiarProgresoDe } from './_lib/progreso.js';
+import { cargar, cambiar, SIN_CAMBIO, respuesta, ahoraMexico, insigniasDeCierreDeMes, cobrarSemana, anotarSemana, cobrarMes, anotarMes, cambiarProgresoDe } from './_lib/progreso.js';
 import { sumarMonedas, pagarConDorada, aLaBolsa, cobrarMonedas, leerMonedas } from './_lib/monedas.js';
 import { permisosDe } from './_lib/permisos.js';
 import { perfilPublico, esId } from './_lib/publico.js';
@@ -148,10 +148,13 @@ export default async function handler(req, res) {
       const antes = await cargar(u);
       // Mes nuevo: insignias del top histórico según cómo cerró el mes pasado.
       const delMes = await insigniasDeCierreDeMes(u, antes, fecha);
-      // Semana nueva: premios por tu lugar en el top semanal de la semana pasada.
-      const cobro = await cobrarSemana(u, antes, fecha);
-      // Las vistas de tus partidas de semanas pasadas se pagan ahora (VISTAS). La vista previa usa la misma base que la oficial: ahí no se paga nada.
-      const { vistas, plata } = esVistaPrevia(req) ? { vistas: 0, plata: 0 } : await cobrarVistas(u, semanaDe(fecha));
+      // La vista previa usa la misma base que la oficial: ahí no se paga ni se da nada por revisado.
+      const previa = esVistaPrevia(req);
+      // Semana nueva: tu lugar en el top de la semana pasada. Mes nuevo: el premio de tu lugar en el top del mes.
+      const semana = previa ? null : await cobrarSemana(u, antes, fecha);
+      const mes = previa ? null : await cobrarMes(u, antes, fecha);
+      // Las vistas de tus partidas de semanas pasadas se pagan ahora (VISTAS).
+      const { vistas, plata } = previa ? { vistas: 0, plata: 0 } : await cobrarVistas(u, semanaDe(fecha));
       hecho = await cambiar(u, (s) => {
         const r = registrarVisita(s, fecha);
         s.cont.mesRevisado = fecha.slice(0, 7);
@@ -159,8 +162,7 @@ export default async function handler(req, res) {
         if (cierre.insignias.length) { r.xp += cierre.xp; r.insignias.push(...cierre.insignias); }
         // Avisos guardados para ti (por ejemplo, premios de temporada entregados mientras no estabas).
         if ((s.cont.pendientes || []).length) { r.detalle.push(...s.cont.pendientes); s.cont.pendientes = []; }
-        const premios = anotarSemana(s, cobro, fecha);
-        r.xp += premios.xp; r.insignias.push(...premios.insignias); r.detalle.push(...premios.detalle);
+        for (const premios of [semana && anotarSemana(s, semana, fecha), mes && anotarMes(s, mes)].filter(Boolean)) { r.xp += premios.xp; r.insignias.push(...premios.insignias); r.detalle.push(...premios.detalle); }
         if (vistas) {
           const xp = vistas * VISTAS.xp; s.xp += xp; r.xp += xp; r.detalle.push([`${vistas} ${vistas === 1 ? 'vista' : 'vistas'} de tus partidas`, xp]);
           if (plata) { s.cont.monedasVistas = (s.cont.monedasVistas || 0) + plata; r.detalle.push([`+${plata} de plata por tus vistas`, 0]); } // el acumulado se ve en TV

@@ -115,7 +115,7 @@ create table if not exists vistas (
 );
 alter table vistas enable row level security;
 
--- Premios semanales por lugar en cada máquina (fase 2).
+-- Premios del arcade por lugar en cada máquina: por semana (lunes) y por mes (día 1, o 2 si el 1 es lunes). xp 0: semana sin premio.
 create table if not exists premios_semana (
   semana date not null,
   juego text not null,
