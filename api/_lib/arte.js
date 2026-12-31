@@ -51,18 +51,18 @@ async function primerosBytes(ruta, hasta) {
 const esJpg = (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 const esMp3 = (b) => b.length > 3 && ((b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0));
 
-// Las obras que compraste, para tu repisa: id «inv-<pieza>», como las calabazas. Al venderla deja de ser tuya y sale sola.
+// Las imágenes que compraste, para tu repisa (los audios no van ahí): id «inv-<pieza>», como las calabazas. Al venderla deja de ser tuya y sale sola.
 // Las cuentas de niño no compran obras, así que tampoco las muestran.
 export async function obrasDe(uid) {
   try {
     const filas = await sb(`inventario?select=id,objeto,ejemplar&dueno=eq.${uid}&objeto=like.arte-*&order=obtenido.desc&limit=100`);
     if (!filas.length) return [];
     const [yo] = await sb(`perfiles?select=tipo&id=eq.${uid}`); if (!yo || yo.tipo === 'nino') return [];
-    const obras = await sb(`arte_obras?select=id,objeto,nombre,tipo,copias,autor&objeto=in.(${[...new Set(filas.map((x) => x.objeto))].join(',')})`);
+    const obras = await sb(`arte_obras?select=id,objeto,nombre,tipo,copias,autor&tipo=eq.imagen&objeto=in.(${[...new Set(filas.map((x) => x.objeto))].join(',')})`);
     const n = await nombres([...new Set(obras.map((o) => o.autor))]);
     return filas.flatMap((x) => {
       const o = obras.find((y) => y.objeto === x.objeto); if (!o) return [];
-      return [{ id: `inv-${x.id}`, nombre: o.nombre, icono: '', dibujo: o.tipo === 'audio' ? { tipo: 'audio' } : { tipo: 'arte', obra: o.id }, descripcion: `${o.nombre}, de ${n[o.autor] || 'Jugador'}${x.ejemplar ? ` · ${x.ejemplar} de ${o.copias}` : ''}` }];
+      return [{ id: `inv-${x.id}`, nombre: o.nombre, icono: '', dibujo: { tipo: 'arte', obra: o.id }, descripcion: `${o.nombre}, de ${n[o.autor] || 'Jugador'}${x.ejemplar ? ` · ${x.ejemplar} de ${o.copias}` : ''}` }];
     });
   } catch (_) { return []; }
 }

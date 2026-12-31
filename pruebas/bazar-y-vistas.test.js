@@ -64,22 +64,22 @@ console.log('bazar ok · solo plata, también en el servidor, y lo de antes se p
     if (op && op.method === 'POST') return { ok: true, status: 200, json: async () => ({ signedURL: '/object/sign/obras/a.jpg?token=t' }), text: async () => '{"signedURL":"/object/sign/obras/a.jpg?token=t"}' };
     bajadas += 1; return { ok: true, status: 200, arrayBuffer: async () => JPG };
   };
-  empieza(); T.arte_obras = [{ id: 3, objeto: 'arte-3', tipo: 'imagen', nombre: 'Gato', autor: BETO, copias: 1, archivo: 'a.jpg', estado: 'aprobada' }, { id: 4, objeto: 'arte-4', tipo: 'audio', nombre: 'Lluvia', autor: BETO, copias: 9, archivo: 'b.mp3', estado: 'aprobada' }, { id: 5, objeto: null, tipo: 'imagen', nombre: 'Z', autor: BETO, copias: 1, archivo: 'c.jpg', estado: 'revision' }];
-  T.inventario = [{ id: 20, objeto: 'arte-3', dueno: ANA, ejemplar: 1 }, { id: 21, objeto: 'arte-4', dueno: ANA, ejemplar: 2 }, { id: 22, objeto: 'arte-4', dueno: CARO, ejemplar: 3 }, { id: 23, objeto: 'arte-4', dueno: NINO, ejemplar: 4 }];
+  empieza(); T.arte_obras = [{ id: 3, objeto: 'arte-3', tipo: 'imagen', nombre: 'Gato', autor: BETO, copias: 1, archivo: 'a.jpg', estado: 'aprobada' }, { id: 4, objeto: 'arte-4', tipo: 'audio', nombre: 'Lluvia', autor: BETO, copias: 9, archivo: 'b.mp3', estado: 'aprobada' }, { id: 6, objeto: 'arte-6', tipo: 'imagen', nombre: 'Mar', autor: BETO, copias: 2, archivo: 'd.jpg', estado: 'retirada' }, { id: 5, objeto: null, tipo: 'imagen', nombre: 'Z', autor: BETO, copias: 1, archivo: 'c.jpg', estado: 'revision' }];
+  T.inventario = [{ id: 20, objeto: 'arte-3', dueno: ANA, ejemplar: 1 }, { id: 21, objeto: 'arte-4', dueno: ANA, ejemplar: 2 }, { id: 24, objeto: 'arte-6', dueno: ANA, ejemplar: 1 }, { id: 22, objeto: 'arte-4', dueno: CARO, ejemplar: 3 }, { id: 23, objeto: 'arte-6', dueno: NINO, ejemplar: 4 }];
   const { coleccionDe } = await import('../api/_lib/coleccion.js'); const mio = await coleccionDe(ANA);
-  assert.deepEqual(mio.map((x) => [x.id, x.nombre, x.dibujo]), [['inv-20', 'Gato', { tipo: 'arte', obra: 3 }], ['inv-21', 'Lluvia', { tipo: 'audio' }]]); assert.deepEqual(await coleccionDe(NINO), [], 'una cuenta de niño no muestra obras');
+  assert.deepEqual(mio.map((x) => [x.id, x.nombre, x.dibujo]), [['inv-20', 'Gato', { tipo: 'arte', obra: 3 }], ['inv-24', 'Mar', { tipo: 'arte', obra: 6 }]], 'solo imágenes: los audios no van en la repisa'); assert.deepEqual(await coleccionDe(NINO), [], 'una cuenta de niño no muestra obras');
   assert.ok(!/a\.jpg|sign/.test(JSON.stringify(mio)), 'la ruta del archivo no sale');
-  let v = (await llamar(progreso, ANA, { accion: 'vitrina', parte: 'repisa', decoracion: ['inv-20', 'inv-22', null, 'inv-21'] })).body.vitrina.decoracion;
-  assert.deepEqual(v.map((x) => x && x.id), ['inv-20', null, null, 'inv-21', null, null], 'solo lo que es tuyo'); assert.deepEqual(v[0].dibujo, { tipo: 'arte', obra: 3 });
+  let v = (await llamar(progreso, ANA, { accion: 'vitrina', parte: 'repisa', decoracion: ['inv-20', 'inv-21', 'inv-22', 'inv-24'] })).body.vitrina.decoracion;
+  assert.deepEqual(v.map((x) => x && x.id), ['inv-20', null, null, 'inv-24', null, null], 'solo lo que es tuyo'); assert.deepEqual(v[0].dibujo, { tipo: 'arte', obra: 3 });
   T.inventario[0].dueno = CARO; const { vitrinaDe } = await import('../comun/vitrina.js'), { conColeccion } = await import('../api/_lib/querencia.js');
-  v = vitrinaDe(conColeccion(T.progreso[0].estado, await coleccionDe(ANA))).decoracion; assert.deepEqual(v.map((x) => x && x.id), [null, null, null, 'inv-21', null, null], 'lo vendido sale solo');
+  v = vitrinaDe(conColeccion(T.progreso[0].estado, await coleccionDe(ANA))).decoracion; assert.deepEqual(v.map((x) => x && x.id), [null, null, null, 'inv-24', null, null], 'lo vendido sale solo');
   const mini = async (n) => { const r2 = { code: 0, h: {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, send(b) { this.body = b; return this; }, setHeader(k, x) { this.h[k] = x; } }; await creadores({ method: 'GET', headers: {}, query: { arte: 'mini', id: String(n) } }, r2); return r2; };
   const m = await mini(3); assert.equal(m.code, 200); assert.equal(m.h['Content-Type'], 'image/png'); assert.deepEqual([m.body.readUInt32BE(16), m.body.readUInt32BE(20)], [128, 128]); assert.ok(!m.body.includes(JPG.subarray(200, 240)), 'el original no viaja');
   const hasta = bajadas; for (const n of [4, 5, 99]) assert.equal((await mini(n)).code, 404); assert.equal(bajadas, hasta, 'lo que no se puede ver ni se abre');
   const { miniatura } = await import('../api/_lib/miniatura.js'); assert.equal(miniatura(JPG.subarray(0, 300)), null); assert.equal(miniatura(Buffer.from('no es una imagen')), null);
   const { inflateSync } = await import('node:zlib'); const png = miniatura(JPG); const fila = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33))); const punto = (x, y) => [...fila.subarray(y * 385 + 1 + x * 3, y * 385 + 4 + x * 3)];
   for (const [x, y, rgb] of [[10, 10, [18, 33, 120]], [110, 60, [205, 91, 120]], [64, 120, [120, 158, 120]]]) punto(x, y).forEach((c, k) => assert.ok(Math.abs(c - rgb[k]) < 14, `color en ${x},${y}: ${punto(x, y)}`));
-  const { dibujoObjeto } = await import('../comun/dibujo-objeto.js'); assert.match(dibujoObjeto({ tipo: 'arte', obra: 3 }, 48), /arte=mini&id=3"/); assert.match(dibujoObjeto({ tipo: 'audio' }, 48), /^<svg/);
+  const { dibujoObjeto } = await import('../comun/dibujo-objeto.js'); assert.match(dibujoObjeto({ tipo: 'arte', obra: 3 }, 48), /arte=mini&id=3"/);
   globalThis.fetch = antes; console.log('repisa ok · obras compradas, solo miniatura'); }
 
 // ---------- Libros: el autor recibe el 95 % y Génesis el 5 %

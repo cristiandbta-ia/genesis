@@ -1,5 +1,5 @@
 // Todo lo que una cuenta puede poner en la repisa de su perfil y que no está en su estado: calabazas de Querencia, trofeos de Persever Z
-// y las obras que compró en el Bazar. Un juego nuevo con premios para el perfil se suma aquí.
+// y las imágenes que compró en el Bazar. Un juego nuevo con premios para el perfil se suma aquí.
 import { decorativosDe } from './querencia.js';
 import { trofeosDe } from './rutaneon.js';
 import { obrasDe } from './arte.js';

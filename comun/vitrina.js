@@ -5,9 +5,9 @@
 import { armasDe } from './armas.js';
 export const HUECOS = 6;
 const lista = (s, k) => (s && s.objetos && Array.isArray(s.objetos[k]) ? s.objetos[k] : []);
-// Un objeto puede traer su dibujo (calabazas de Querencia con su medalla, trofeos de Persever Z y obras compradas en el Bazar) y su descripción.
+// Un objeto puede traer su dibujo (calabazas de Querencia con su medalla, trofeos de Persever Z e imágenes compradas en el Bazar) y su descripción.
 export const TROFEOS = ['ruta-casco', 'ruta-copa']; // su imagen está en comun/img/trofeos/<tipo>.png
-const dibujoLimpio = (d) => (d && d.tipo === 'calabaza' ? { tipo: 'calabaza', lugar: Math.max(1, Math.min(100, Math.round(Number(d.lugar)) || 50)), clase: String(d.clase || '').slice(0, 12) } : d && (TROFEOS.includes(d.tipo) || d.tipo === 'audio') ? { tipo: d.tipo } : d && d.tipo === 'arte' && Number.isInteger(d.obra) && d.obra > 0 ? { tipo: 'arte', obra: d.obra } : undefined);
+const dibujoLimpio = (d) => (d && d.tipo === 'calabaza' ? { tipo: 'calabaza', lugar: Math.max(1, Math.min(100, Math.round(Number(d.lugar)) || 50)), clase: String(d.clase || '').slice(0, 12) } : d && TROFEOS.includes(d.tipo) ? { tipo: d.tipo } : d && d.tipo === 'arte' && Number.isInteger(d.obra) && d.obra > 0 ? { tipo: 'arte', obra: d.obra } : undefined);
 const limpio = (o) => (o ? { id: String(o.id), nombre: String(o.nombre || '').slice(0, 40), icono: String(o.icono || '').slice(0, 8), dibujo: dibujoLimpio(o.dibujo), descripcion: o.descripcion ? String(o.descripcion).slice(0, 200) : undefined } : null);
 
 // Lo que se ve en el perfil (objetos completos, no solo ids).
