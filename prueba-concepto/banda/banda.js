@@ -15,14 +15,14 @@ const BANDA = [
   { nombre: 'Beto', avatar: { piel: 5, cara: 9, cabello: 4, cabelloColor: 1, sombrero: 3, sombreroColor: 7, cuello: 0, cuelloColor: 3, ropa: 1, ropaColor: 5, luz: 6 } },
   { nombre: 'Nia', avatar: { piel: 6, cara: 3, cabello: 7, cabelloColor: 9, sombrero: 1, sombreroColor: 5, cuello: 1, cuelloColor: 6, ropa: 5, ropaColor: 0, luz: 2 } },
 ];
-const yo = 0; let esc = null; const camino = new Camino($('camino')); let e = null; let sola = false; let llegaron = 0; let audio = null; let previo = 0; let resto = 0; let cola = []; let piso = 0;
+const yo = 0; let esc = null; const camino = new Camino($('camino')); let e = null; let sola = false; let llegaron = 0; let audio = null; let previo = 0; let resto = 0; let cola = []; let piso = 0; let nace = 0;
 
 /* ---------- Letreros sobre cada músico ---------- */
 const letreros = BANDA.map((p, j) => { const n = document.createElement('div'); n.className = 'letrero'; n.hidden = true; n.style.setProperty('--c', ['#FF8463', '#63D4AA', '#F0CF8E', '#B694F0'][j]); n.innerHTML = '<b></b><span></span><i><u></u></i>'; n.children[0].textContent = p.nombre; $('letreros').append(n); return n; });
 function rotula() {
   const orden = e ? ranking(e) : null;
   letreros.forEach((n, j) => {
-    const m = esc.musicos[j]; const hay = Boolean(m && m.g.visible); if (n.hidden === hay) n.hidden = !hay; if (!hay) return; const [x, y] = esc.sobre(j, j === 2 ? 1.75 : -.1); const medio = n.offsetWidth / 2 + 4;
+    const m = esc.musicos[j]; const hay = Boolean(m && m.g.visible); if (n.hidden === hay) n.hidden = !hay; if (!hay) return; const [x, y] = esc.sobre(j, j === 2 ? 1.75 : -.1); const lejos = x < -30 || x > innerWidth + 30 || y > (e && !e.fin ? nace + 70 : piso + 130); n.style.visibility = lejos ? 'hidden' : ''; if (lejos) return; const medio = n.offsetWidth / 2 + 4;
     n.style.transform = `translate(${Math.max(medio, Math.min(innerWidth - medio, x)).toFixed(1)}px,${Math.max(100, Math.min(piso - 2, y)).toFixed(1)}px) translate(-50%,${j !== 2 && e && !e.fin && innerHeight < 500 ? 0 : -100}%)`;
     const p = e && e.jug[j]; const t = p ? (p.fuera && !e.fin ? 'Fuera' : `${orden.indexOf(j) + 1}º · ${p.puntos}`) : INSTRUMENTO[INSTRUMENTOS[j]]; if (n.children[1].textContent !== t) n.children[1].textContent = t; n.classList.toggle('fuera', Boolean(p && p.fuera && !e.fin)); n.classList.toggle('doble', Boolean(p && p.doble > 0)); n.children[2].hidden = !p || e.fin; if (p) n.children[2].firstChild.style.width = `${p.energia}%`;
   });
@@ -31,7 +31,7 @@ function rotula() {
 /* ---------- Medidas: la banda arriba y el camino abajo ---------- */
 function mide() {
   const w = innerWidth; const h = innerHeight; const dpr = Math.min(2, devicePixelRatio || 1); const barra = $('barra').offsetHeight; document.body.classList.toggle('ancha', w > h);
-  const jugando = e && !e.fin; const arriba = jugando ? Math.round(barra + (h - barra) * (w > h ? .5 : .46)) : $(e ? 'final' : 'sala').getBoundingClientRect().top; piso = jugando ? h : arriba; const alto = Math.max(140, arriba - barra);
+  const jugando = e && !e.fin; const arriba = jugando ? Math.round(barra + (h - barra) * (w > h ? .5 : .46)) : $(e ? 'final' : 'sala').getBoundingClientRect().top; piso = jugando ? h : arriba; nace = arriba; const alto = Math.max(140, arriba - barra);
   esc.mide(w, h, dpr, barra, alto); camino.mide(w, h, dpr, { arriba: arriba - 6, linea: h - Math.max(62, h * .085), ancho: Math.min(w * .86, 480) }); if (!jugando) camino.limpia();
 }
 
@@ -64,10 +64,10 @@ addEventListener('keydown', (ev) => { const c = TECLAS[ev.code]; if (c === undef
 addEventListener('keyup', (ev) => { const c = TECLAS[ev.code]; if (c !== undefined && e && !sola) cola.push(soltar(c + 1)); });
 
 /* ---------- Sala ---------- */
-function llega(j) { esc.musicos[j].llega(); esc.musicos[j].p.hace('saluda', 1.5); llegaron += 1; $('cuantos').textContent = `${llegaron} de 4 en la sala`; }
+function llega(j) { esc.musicos[j].llega(); esc.musicos[j].p.hace('saluda', 1.5); esc.camara.llega(j, esc.t); esc.musicos[j].notas(3); llegaron += 1; $('cuantos').textContent = `${llegaron} de 4 en la sala`; }
 async function miAvatar() { if (!cuenta.actual()) return null; try { const r = await fetch('/api/progreso', { headers: await cuenta.cabeceras() }); const j = await r.json(); return (r.ok && j.avatar) || null; } catch (_) { return null; } }
 async function abrir() {
-  const { Escenario } = await import('./escenario.js'); esc = new Escenario($('escenario')); const mio = await Promise.race([miAvatar(), new Promise((ok) => setTimeout(ok, 2500, null))]); if (mio) BANDA[0].avatar = mio;
+  const { Escenario } = await import('./escenario.js'); esc = new Escenario($('escenario'), calma); const mio = await Promise.race([miAvatar(), new Promise((ok) => setTimeout(ok, 2500, null))]); if (mio) BANDA[0].avatar = mio;
   for (let j = 0; j < 4; j += 1) { await esc.pon(j, normalizar(BANDA[j].avatar, `ejemplo${j}`), INSTRUMENTOS[j]); await new Promise((ok) => setTimeout(ok, 0)); }
   mide(); addEventListener('resize', mide); document.fonts?.ready.then(mide); $('cargando').hidden = true; requestAnimationFrame(cuadro);
   $('empezar').disabled = $('mirar').disabled = false; const rapido = new URLSearchParams(location.search).has('llena'); for (let j = 0; j < 4; j += 1) if (rapido) llega(j); else setTimeout(() => { if (!esc.musicos[j].g.visible) llega(j); }, 300 + j * 1100);

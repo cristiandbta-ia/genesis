@@ -25,7 +25,7 @@ export class Camino {
   dibuja(e, yo) {
     const { g } = this; this.limpia(); g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); const p = e.jug[yo]; const an = ANCHO / CARRILES; const xc = (c) => an * (c + .5); const sec = e.secciones[Math.max(0, e.seccion)];
     const [, yA] = this.punto(0, 0); const [, yB] = this.punto(0, FIN); const tono = (c, a, b) => { const q = g.createLinearGradient(0, yA, 0, yB); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(.35, `rgba(${c},${b})`); q.addColorStop(1, `rgba(${c},${b})`); return q; };
-    for (let c = 0; c < CARRILES; c += 1) this.cuadrilatero(an * c, an * (c + 1), 0, FIN, c % 2 ? tono('34,20,64', .25, .8) : tono('48,30,86', .25, .8));
+    for (let c = 0; c < CARRILES; c += 1) this.cuadrilatero(an * c, an * (c + 1), 0, FIN, c % 2 ? tono('34,20,64', .22, .83) : tono('48,30,86', .22, .83));
     if (p.doble > 0) this.cuadrilatero(0, ANCHO, 0, FIN, tono('255,216,74', 0, .13));
     if (e.paso - p.toque < 10) this.cuadrilatero(an * p.toqueC, an * (p.toqueC + 1), 0, FIN, tono('243,234,255', 0, .16));
     // Una raya por cada tiempo, para sentir que el camino avanza
