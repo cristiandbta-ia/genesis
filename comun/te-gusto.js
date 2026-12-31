@@ -1,4 +1,5 @@
 // «¿Te gustó?»: al perder 3 veces un juego, o al completarlo, invita a darle Hype. Sale una sola vez por juego y nunca a media partida.
+// Los arcade no llevan Hype: su página (maquina.js) ya no lo llama, aunque aquí siga cómo termina cada uno.
 // Va aparte del resultado: en las páginas del Salón, en su propio cuadro; en los juegos a pantalla completa, flotando donde no tape botones.
 import { cuenta, guardado, esNinos } from './genesis.js';
 import { leer as leerProgreso, hypeLocal, darHype, gustoVisto } from './progreso-cliente.js';

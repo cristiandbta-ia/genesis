@@ -1,6 +1,7 @@
 // Juegos de la comunidad: lo que ya se lanzó por la Incubadora, hasta abajo de los juegos del Salón. Sin ninguno, la sección no sale.
 import { guardado } from './genesis.js';
 import { portadaJuego } from './arte.js';
+import { botonLike } from './me-gusta.js';
 import { multiPorId } from '../multi/catalogo.js';
 
 const CLAVE = 'genesis.comunidad'; // juegos del catálogo que ya salieron: si no hay conexión, no regresan a «Muy pronto»
@@ -25,7 +26,7 @@ export function tarjetaComunidad(x) {
   a.append(el('span', { className: 'marco' }, imagen), el('span', { className: 'maquina-texto' },
     el('span', { className: 'nombre', textContent: x.titulo }), el('span', { className: 'lema', textContent: [x.genero, x.resumen].filter(Boolean).join(' · ') }),
     el('span', { className: 'de-quien' }, 'De ', el('b', { textContent: x.creador })), x.precio > 0 ? el('span', { className: 'costo', textContent: `${Math.ceil(x.precio)} de plata` }) : null));
-  return a;
+  return j ? el('div', { className: 'con-like' }, a, botonLike(j.id, x.titulo)) : a; // el Hype vive con el juego del catálogo
 }
 export async function pintarComunidad(caja) {
   if (!caja) return; const lista = await deLaComunidad(); if (!lista) return;
