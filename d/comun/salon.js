@@ -1,7 +1,9 @@
 // Génesis · el salón: pestañas Salón, Gran Tabla, Repeticiones y Perfil (con su menú de servicios).
 import { bolsa, dorada, repeticiones, enlaceRepeticion, cuenta, estadisticas, monedasDeCuenta, guardado } from './genesis.js';
 import { refrescarBarra } from './barra.js';
-import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, prepararCanje, esDelEquipo, pintarEquipo } from './mercado.js';
+import { pintarBuzon } from './buzon.js';
+import { abrirMercado, pintarMisLibros, pintarCreadores, prepararLector, esDelEquipo, pintarEquipo } from './mercado.js';
+import { prepararCanje, pintarSemana } from './canje.js';
 import { portadaJuego, miniaturaDe } from './arte.js';
 import { pintarPaseComprado } from './pase.js';
 import { pintarMiGamer } from './perfil-gamer.js';
@@ -18,7 +20,7 @@ import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
 import { prepararPortada } from './portada.js';
 import { iconoPerfil } from './iconos-perfil.js';
-import { cifras, nodoCifras, notaCifras, juntarConCuenta } from './jugadores.js';
+import { cifras, nodoCifras, NOTA_CIFRAS, juntarConCuenta, contarDeAntes } from './jugadores.js';
 import { pintarWishlist } from './wishlist.js';
 import { tomarVuelta } from './volver.js';
 
@@ -27,8 +29,8 @@ const el = (tag, props = {}, ...hijos) => { const n = document.createElement(tag
 const nombreDe = (id) => (juegoPorId(id) || MULTI.find((m) => m.id === id) || { nombre: id }).nombre;
 
 // ---------- Pestañas ----------
-const PESTANAS = ['genesis', 'reportar', 'incubadora', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'];
-const alAbrir = { tabla: () => { abrirTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarRepeticiones(); pintarDoradas(); pintarVistas(); }, mercado: () => { const m = /^#mercado-(\w+)(?:-(\d+))?$/.exec(location.hash); abrirMercado(chips, ...(!m ? [] : m[2] ? ['bazar', Number(m[2])] : [m[1]])); }, perfil: () => abrirServicio(), incubadora: () => abrirIncubadora(chips) };
+const PESTANAS = ['genesis', 'buzon', 'reportar', 'incubadora', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'];
+const alAbrir = { buzon: () => pintarBuzon($('buzon-cuerpo')), tabla: () => { abrirTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarRepeticiones(); pintarDoradas(); pintarVistas(); }, mercado: () => { const m = /^#mercado-(\w+)(?:-(\d+))?$/.exec(location.hash); abrirMercado(chips, ...(!m ? [] : m[2] ? ['bazar', Number(m[2])] : [m[1]])); }, perfil: () => abrirServicio(), incubadora: () => abrirIncubadora(chips) };
 // #perfil-libros abre el Perfil en ese servicio (los enlaces del mapa de la G).
 function mostrar() {
   const h = location.hash.slice(1); const sub = h.startsWith('perfil-') ? h.slice(7) : null;
@@ -67,7 +69,7 @@ async function pintarCifras() {
     const viejo = t.querySelector('.cifras-juego'); if (viejo) viejo.remove();
     const n = nodoCifras(d.juegos[t.dataset.juego]); if (n) t.querySelector('.maquina-texto,.proximo-texto .lema').append(n);
   }
-  $('salon-cifras').textContent = notaCifras(d);
+  $('salon-cifras').textContent = NOTA_CIFRAS;
 }
 async function pintarSalon() {
   const srv = await monedasDeCuenta();
@@ -555,6 +557,7 @@ async function pintarNumeros() {
 }
 function verForm(id) { $('f-crear').classList.toggle('oculto', id !== 'f-crear'); $('f-entrar').classList.toggle('oculto', id !== 'f-entrar'); }
 function pintarPerfil(p) {
+  pintarSemana();
   const c = $('perfil-cuerpo'); c.textContent = '';
   if (!p) { c.append(el('p', { textContent: 'Juegas como invitado. Crea tu cuenta para guardar tu avance y competir.' })); verForm('f-crear'); return; }
   verForm(null);
@@ -578,6 +581,7 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
 }
 
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
+contarDeAntes().then((si) => { if (si) return pintarCifras(); }).catch(() => {});
 // Repeticiones, nombre y ajustes siguen a la cuenta (iguales en cualquier dispositivo).
 const seguirCuenta = () => sincronizarCuenta().then((r) => { if (r.cambio && location.hash === '#repeticiones') pintarRepeticiones(); });
 seguirCuenta();
