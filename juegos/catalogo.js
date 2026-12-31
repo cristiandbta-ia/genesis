@@ -45,3 +45,17 @@ export function semanaDe(fecha) {
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   return d.toISOString().slice(0, 10);
 }
+
+// ---------- Meses (hora de Ciudad de México, UTC−6 todo el año) ----------
+// Cuándo empieza un mes AAAA-MM y a qué mes pertenece un momento.
+export const inicioDeMes = (mes) => `${mes}-01T06:00:00Z`;
+export const mesDeMomento = (t) => new Date(Date.parse(t) - 6 * 36e5).toISOString().slice(0, 7);
+// La semana de una fecha, ¿cruza de un mes a otro? Devuelve el día 1 que cae adentro (nunca es lunes) o null.
+// Con esa clave se guarda la segunda marca de esa semana (api/partida/enviar.js).
+export function cruceDeMes(fecha) {
+  const lunes = semanaDe(fecha); const d = new Date(`${lunes}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 6);
+  const dia1 = `${d.toISOString().slice(0, 7)}-01`;
+  return dia1 > lunes ? dia1 : null;
+}
+// Con qué fecha se anota en «premios_semana» el premio de un mes: su día 1, o el 2 si el 1 es lunes, para no chocar con el de una semana.
+export const claveDeMes = (mes) => (semanaDe(`${mes}-01`) === `${mes}-01` ? `${mes}-02` : `${mes}-01`);

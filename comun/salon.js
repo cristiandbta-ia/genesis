@@ -14,7 +14,7 @@ import { banner } from './anuncios.js';
 import { abrirIncubadora, pintarApoyos, irAProyecto } from './incubadora.js';
 import { avisarProgreso } from './avisos.js';
 import { sincronizarCuenta } from './nube.js';
-import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, PERSONAJES, etiquetaDe, VISTAS } from './progreso.js';
+import { COLECCIONABLES, GRUPOS, nivelDe, ROLES, PERSONAJES, etiquetaDe, VISTAS, nombreDeMes, sumarMes, mesConPremio } from './progreso.js';
 import { leer as leerProgreso, cerrarAvisoHype, actividad, visitaDelDia, unirAlEntrar, medalla, COLOR_DIFICULTAD } from './progreso-cliente.js';
 import { JUEGOS, RANKEABLES, juegoPorId } from '../juegos/catalogo.js';
 import { MULTI } from '../multi/catalogo.js';
@@ -154,7 +154,7 @@ async function leerTabla(consulta) {
   if (!cache.has(consulta)) cache.set(consulta, fetch(`/api/tabla?${consulta}`).then((r) => r.json()).catch(() => null));
   return cache.get(consulta);
 }
-// Un selector compacto (temporada, semana) en lugar de otra fila de botones.
+// Un selector compacto (temporada, periodo) en lugar de otra fila de botones.
 function selector(contenedor, etiqueta, opciones, activo, alElegir) {
   contenedor.textContent = '';
   const sel = el('select', { className: 'selector', 'aria-label': etiqueta }, ...opciones.map(([v, t]) => el('option', { value: v, textContent: t })));
@@ -174,11 +174,27 @@ function chips(contenedor, opciones, activo, alElegir) {
 const MODOS_TABLA = [
   ['competitivo', 'Competitivo', 'COMPETITIVO', 'Top 100 de la temporada.'],
   ['libre', 'Libre', 'MODO LIBRE', 'Top 50 de siempre.'],
-  ['semana', 'Semanal', 'ESTA SEMANA', 'Top 50 de la semana. Premios hasta el 30.'],
+  ['mes', 'Mensual', 'ESTE MES', ''],
   ['personal', 'Personal', 'TU MEJOR PUNTAJE', 'Tu mejor partida en cada juego.'],
 ];
 let modoTabla = 'competitivo';
-let cualSemana = 'actual';
+// Mensual también deja ver la semana. [opción, texto, tipo y cuál que pide a /api/tabla, si nadie jugó]
+const PERIODOS = [
+  ['mes', 'Este mes', 'tipo=mes&cual=actual', 'Nadie ha jugado aquí este mes. ¡Estrénala!'],
+  ['mes-pasado', 'Mes pasado', 'tipo=mes&cual=pasado', 'Nadie jugó aquí el mes pasado.'],
+  ['semana', 'Esta semana', 'tipo=semana&cual=actual', 'Nadie ha jugado aquí esta semana. ¡Estrénala!'],
+  ['semana-pasada', 'Semana pasada', 'tipo=semana&cual=pasada', 'Nadie jugó aquí la semana pasada.'],
+];
+let cualPeriodo = 'mes';
+const periodo = () => PERIODOS.find((p) => p[0] === cualPeriodo);
+// Lo que se lee bajo el título: qué lista es y si da premio.
+function textoDePeriodo(t) {
+  const premios = t.premios ? ' Premios para los 30 primeros.' : '';
+  if (t.tipo === 'semana') return t.cual === 'pasada' ? 'Así cerró la semana pasada.' : `Top 50 de la semana.${premios}`;
+  const mes = nombreDeMes(t.mes); const sigue = sumarMes(t.mes, 1);
+  if (t.cual === 'pasado') return `Así cerró ${mes}.`;
+  return `Top 50 de ${mes}.${premios ? `${premios} Se entregan en ${nombreDeMes(sigue)}.` : mesConPremio(sigue) ? ` Los premios empiezan el 1 de ${nombreDeMes(sigue)}.` : ''}`;
+}
 let temporadaElegida = '';
 // Resumen: podio y hasta el 10. Lista completa: los 50 mejores (en Competitivo, luego hasta el 100).
 const EN_RESUMEN = 10; const EN_COMPLETA = 50;
@@ -220,7 +236,7 @@ function verPartida(t, f, juego) {
 function quienEs(f, clase, ...hijos) {
   if (!f.u) return el('span', { className: clase }, ...hijos);
   const a = el('a', { className: `${clase} abre-perfil`, href: `/jugador/?u=${f.u}` }, ...hijos);
-  a.addEventListener('click', () => { try { sessionStorage.setItem(VOLVER, JSON.stringify({ juego: tablaElegida, modo: modoTabla, cual: cualSemana, temporada: temporadaElegida, completa: listaCompleta, y: window.scrollY || 0 })); } catch (_) { /* sin memoria */ } });
+  a.addEventListener('click', () => { try { sessionStorage.setItem(VOLVER, JSON.stringify({ juego: tablaElegida, modo: modoTabla, cual: cualPeriodo, temporada: temporadaElegida, completa: listaCompleta, y: window.scrollY || 0 })); } catch (_) { /* sin memoria */ } });
   return a;
 }
 // Al volver de un perfil, la Gran Tabla se abre donde la dejaste.
@@ -228,7 +244,7 @@ const VOLVER = 'genesis.tabla';
 function dondeEstabas() {
   let v = null; try { v = JSON.parse(sessionStorage.getItem(VOLVER)); sessionStorage.removeItem(VOLVER); } catch (_) { v = null; }
   if (!v || !RANKEABLES.some((j) => j.id === v.juego) || !MODOS_TABLA.some((m) => m[0] === v.modo)) return 0;
-  tablaElegida = v.juego; modoTabla = v.modo; cualSemana = v.cual === 'pasada' ? 'pasada' : 'actual'; temporadaElegida = String(v.temporada || ''); listaCompleta = Boolean(v.completa);
+  tablaElegida = v.juego; modoTabla = v.modo; cualPeriodo = PERIODOS.some((p) => p[0] === v.cual) ? v.cual : 'mes'; temporadaElegida = String(v.temporada || ''); listaCompleta = Boolean(v.completa);
   const n = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   return n && n.type === 'back_forward' ? Number(v.y) || 0 : 0;
 }
@@ -351,15 +367,16 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
     filasTabla($('tabla-lista'), t, 'Aún no tienes puntajes. ¡Juega una partida!');
     return;
   }
-  // Semanal: la semana actual o la pasada, con el premio de cada lugar al cerrar.
-  $('tabla-semanas').classList.toggle('oculto', modo !== 'semana');
-  if (modo === 'semana') {
-    selector($('tabla-semanas'), 'Semana', [['actual', 'Esta semana'], ['pasada', 'Semana pasada']], cualSemana, (v) => { cualSemana = v; cargarTabla(tablaElegida, 'semana'); });
-    $('tabla-titulo').textContent = `${cualSemana === 'pasada' ? 'SEMANA PASADA' : 'ESTA SEMANA'} · ${nombreDe(juego).toUpperCase()}`;
-    $('tabla-sub').textContent = cualSemana === 'pasada' ? 'Así cerró la semana pasada.' : 'Top 50 de la semana. Premios hasta el 30.';
+  // Mensual: este mes, el pasado o la semana.
+  const [cual, nombrePeriodo, pide, sinNadie] = periodo();
+  $('tabla-semanas').classList.toggle('oculto', modo !== 'mes');
+  if (modo === 'mes') {
+    selector($('tabla-semanas'), 'Periodo', PERIODOS, cual, (v) => { cualPeriodo = v; cargarTabla(tablaElegida, 'mes'); });
+    $('tabla-titulo').textContent = `${nombrePeriodo.toUpperCase()} · ${nombreDe(juego).toUpperCase()}`;
   }
-  const t = await leerTabla(`juego=${juego}&tipo=${modo}${modo === 'semana' ? `&cual=${cualSemana}` : ''}${modo === 'competitivo' && temporadaElegida ? `&temporada=${temporadaElegida}` : ''}`);
-  if (tablaElegida !== juego || modoTabla !== modo) return;
+  const t = await leerTabla(`juego=${juego}&${modo === 'mes' ? pide : `tipo=${modo}`}${modo === 'competitivo' && temporadaElegida ? `&temporada=${temporadaElegida}` : ''}`);
+  if (tablaElegida !== juego || modoTabla !== modo || (modo === 'mes' && cualPeriodo !== cual)) return;
+  if (modo === 'mes' && t && t.activa) $('tabla-sub').textContent = textoDePeriodo(t);
   // Competitivo: elegir temporada (la actual o una pasada).
   $('tabla-temporadas').classList.toggle('oculto', modo !== 'competitivo' || !t || !(t.temporadas || []).length);
   if (modo === 'competitivo' && t && t.temporada) {
@@ -367,7 +384,7 @@ async function cargarTabla(juego = tablaElegida, modo = modoTabla) {
     $('tabla-titulo').textContent = `${t.temporada.nombre.toUpperCase()} · ${nombreDe(juego).toUpperCase()}`;
     $('tabla-sub').textContent = t.temporada.cerrada ? `Cerró el ${fechaLarga(t.temporada.fin)}.` : t.temporada.cierre_oficial ? `Top 100 del ${fechaLarga(t.temporada.inicio)} al ${fechaLarga(t.temporada.cierre_corte)}. Premios el ${new Date(t.temporada.cierre_oficial).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}.` : `Top 100 desde el ${fechaLarga(t.temporada.inicio)}.`;
   }
-  const vacio = { competitivo: 'Esta tabla está vacía. ¡Estrénala!', libre: 'Esta tabla está vacía. ¡Estrénala!', semana: cualSemana === 'pasada' ? 'Nadie jugó aquí la semana pasada.' : 'Nadie ha jugado aquí esta semana. ¡Estrénala!' }[modo];
+  const vacio = { competitivo: 'Esta tabla está vacía. ¡Estrénala!', libre: 'Esta tabla está vacía. ¡Estrénala!', mes: sinNadie }[modo];
   filasTabla($('tabla-lista'), t, vacio);
 }
 
