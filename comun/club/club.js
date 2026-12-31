@@ -32,7 +32,7 @@ export async function abreClub(raiz, fuente, paneles) {
   const capa = nodo('div', 'club-rotulos'); const telon = nodo('div', 'club-telon'); telon.setAttribute('role', 'status'); const telonTexto = nodo('span'); telon.append(nodo('i', 'club-gira'), telonTexto); telonTexto.textContent = 'Abriendo el Castillo…'; raiz.append(lienzo, capa, telon);
   const E = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(48, 1, .1, 320);
   const sol = new THREE.DirectionalLight('#fff', 1); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); E.add(sol, sol.target);
-  let W = 1; let H = 1; let calidad = TACTIL ? 1 : 0; let lugar = null; let cambiando = true; let vivo = true; let cuadro = 0; let t0 = 0; let dentroDe = null; let panel = false; let hueco = 0; let jugando = false; let pausa = false;
+  let W = 1; let H = 1; let calidad = TACTIL ? 1 : 0; let lugar = null; let cambiando = true; let vivo = true; let cuadro = 0; let t0 = 0; let dentroDe = null; let panel = false; let hueco = 0; let jugando = false; let enMaquina = false; let pausa = false;
   const yo = new Persona(fuente.yo); let gente = []; const rotulos = new Map(); const marcas = [];
 
   /* ---------- Tamaño y detalle ---------- */
@@ -94,12 +94,12 @@ export async function abreClub(raiz, fuente, paneles) {
   /* ---------- Cámara ---------- */
   let giroCam = 0; let alza = innerWidth < innerHeight ? .4 : .3; let cerca = 9; let ultimoGiro = -9; let vuelo = null; const foco = new THREE.Vector3();
   function ojo(k = .2) {
-    const m = lugar.m; const retrato = clamp(1.25 - cam.aspect, 0, .6); const dist = m.camara.dist * (1 + retrato * .5); const dx = Math.sin(giroCam) * Math.cos(alza); const dz = Math.cos(giroCam) * Math.cos(alza); const meta = alcance(m, yo.x, yo.z, dx, dz, dist); cerca = k > 1 ? meta : lerp(cerca, meta, meta < cerca ? Math.min(1, k * 2) : k * .5);
+    const m = lugar.m; const retrato = clamp(1.25 - cam.aspect, 0, .6); const dist = enMaquina ? 4.4 : m.camara.dist * (1 + retrato * .5); const dx = Math.sin(giroCam) * Math.cos(alza); const dz = Math.cos(giroCam) * Math.cos(alza); const meta = alcance(m, yo.x, yo.z, dx, dz, dist); cerca = k > 1 ? meta : lerp(cerca, meta, meta < cerca ? Math.min(1, k * 2) : k * .5);
     foco.set(yo.x, yo.y + 1.35, yo.z); return [yo.x + dx * cerca, Math.min(m.camara.techo, yo.y + 1.35 + Math.sin(alza) * cerca + .35), yo.z + dz * cerca];
   }
   const aim = new THREE.Vector3();
   function camara(dt) {
-    const k = 1 - Math.exp(-dt * 9); const [x, y, z] = ojo(k); const h = panel && W > 900 ? 1.2 : 0; const s = Math.cos(giroCam); const c = -Math.sin(giroCam); aim.set(foco.x + s * h, foco.y + (panel ? 0 : (lugar.m.camara.sube || 0) * clamp(cerca / 7, .3, 1)) - (panel && W <= 900 ? 1.5 : 0), foco.z + c * h);
+    const k = 1 - Math.exp(-dt * 9); const [x, y, z] = ojo(k); const h = panel && W > 900 ? 1.2 : 0; const s = Math.cos(giroCam); const c = -Math.sin(giroCam); aim.set(foco.x + s * h, foco.y + (enMaquina ? .1 : 0) + (panel ? 0 : (lugar.m.camara.sube || 0) * clamp(cerca / 7, .3, 1)) - (panel && W <= 900 ? 1.5 : 0), foco.z + c * h);
     if (vuelo) { vuelo.t += dt; const q = clamp(vuelo.t / vuelo.dura, 0, 1); const e = q * q * (3 - 2 * q); cam.position.set(lerp(vuelo.de[0], x, e), lerp(vuelo.de[1], y, e), lerp(vuelo.de[2], z, e)); cam.lookAt(lerp(vuelo.a[0], aim.x, e), lerp(vuelo.a[1], aim.y, e), lerp(vuelo.a[2], aim.z, e)); if (q >= 1) vuelo = null; return; }
     cam.position.set(x, y, z); cam.lookAt(aim);
   }
@@ -177,8 +177,8 @@ export async function abreClub(raiz, fuente, paneles) {
   ajusta(); await yo.arma(); await alHall({ primera: true }); requestAnimationFrame((x) => { ultimo = x; paso(x); });
   return {
     /** Mientras juegas: tu personaje se queda en la máquina o en la mesa y el mundo sigue a un lado. ancho: lo que tapa el juego. */
-    juega({ lugar: l = null, lado = true, ancho = 0 } = {}) { const nuevo = !jugando; jugando = true; pausa = !lado; hueco = lado ? ancho : 0; suelta(); if (l && l.maquina && nuevo) { yo.para(); yo.ruta = []; [yo.x, yo.z] = [l.px + (l.x - l.px) * .3, l.pz + (l.z - l.pz) * .3]; yo.mira(l.x, l.z); yo.juega = true; if (!CALMA) metaGiro = despejado({ ry: yo.ry }); } ajusta(); },
-    deja() { jugando = false; pausa = false; hueco = 0; yo.juega = false; ultimo = performance.now(); ajusta(); lienzo.focus({ preventScroll: true }); },
+    juega({ lugar: l = null, lado = true, ancho = 0 } = {}) { const nuevo = !jugando; jugando = true; pausa = !lado; hueco = lado ? ancho : 0; suelta(); if (l && l.maquina && nuevo) { yo.para(); yo.ruta = []; [yo.x, yo.z] = [l.px + (l.x - l.px) * .3, l.pz + (l.z - l.pz) * .3]; yo.mira(l.x, l.z); yo.juega = true; enMaquina = true; let md = -9; for (const q of [.75, -.75, .45, -.45, 1.1, -1.1]) { const a = yo.ry + Math.PI + q; const r = alcance(lugar.m, yo.x, yo.z, Math.sin(a), Math.cos(a), 4.4) - Math.abs(q) * .3; if (r > md) { md = r; metaGiro = a; } } alza = .1; } ajusta(); },
+    deja() { jugando = false; if (enMaquina) alza = lugar.m.camara.alza || .3; enMaquina = false; pausa = false; hueco = 0; yo.juega = false; ultimo = performance.now(); ajusta(); lienzo.focus({ preventScroll: true }); },
     alHall, alClub, voy, usa, sientaMesa, dice, palo, siente, pide, habla, bebidas: BEBIDAS,
     choca(id) { juntos(id, (p) => { yo.hace('choca'); p.hace('choca'); p.ocupa = 3; setTimeout(() => dice(p, uno(['¡Eso!', '¡Vamos!', '¡Equipo!'])), 450); }, .92); },
     bailen(id) { juntos(id, (p) => { yo.hace('baila'); p.hace('baila'); p.ocupa = 8; }, 1.5); },
