@@ -228,6 +228,10 @@ class Audio { constructor() { this.currentTime = 0; this.sampleRate = 22050; thi
   { // seco: se dibuja y suena el auto avanzando despacio, con las reglas actuales y con las del estreno
     for (const S of [sim, sim1]) { let k = 0, visto = 0; const e = S.crear(31); for (const a of S.preparacion({ modo: 1, auto: 1, mapa: 0 })) S.avanzar(e, a); while (e.fase !== 'llegada') { if (e.fase === 'carrera') { e.x = 0; e.lat = 0; if (e.vuelta === 2 && e.gas > 0) e.gas = Math.min(e.gas, 0.01); } S.avanzar(e, e.fase === 'previa' ? S.SEGUIR : 0); au.currentTime += 1 / 60; D.sonar(e, au); if (e.fase === 'carrera' && e.gas <= 0 && (k += 1) % 9 === 0) { D.dibujar(g, e, {}, '', 0.5); visto += 1; } } assert.equal(e.motivo, 'gasolina'); assert.ok(visto > 3); }
   }
+  { // pausa: salir al menú o al Salón pide confirmar, cada uno por su lado
+    const P = D.pausa, de = (k) => P.zonas().find((z) => z.accion.endsWith(k)).accion; P.dibujar(g, sim.crear(1), 1000, 0); assert.equal(de('salir'), 'armar:salir'); P.tocar('armar:salir'); assert.equal(de('salir'), 'salir'); assert.equal(de('dejar'), 'armar:dejar', 'confirmar uno no confirma el otro'); P.tocar('armar:dejar'); assert.equal(de('dejar'), 'dejar'); assert.equal(de('salir'), 'armar:salir'); P.dibujar(g, sim.crear(1), 9000, 0); assert.equal(de('dejar'), 'armar:dejar', 'al volver a pausar empieza sin confirmar');
+    assert.ok(P.lugar && P.zonas().every((z) => z.w >= 40 && z.h >= 40) && P.boton.w >= 44, 'botones para el pulgar');
+  }
   D.pausa.dibujar(g, sim.crear(1), 1000, 0); AJ.musica = 0; AJ.efectos = 0; D.sonar(jugar(5, { modo: 1, destreza: 0.5 }).e, au); D.sonar(sim.crear(1), null);
 }
 { // música: compases completos y con instrumentos que existen

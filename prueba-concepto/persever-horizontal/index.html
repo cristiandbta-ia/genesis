@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Persever Z acostado · prueba de concepto</title>
+<link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--iz:env(safe-area-inset-left,0px);--de:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#0c071c;color:#faf8ff;font:400 15px/1.4 Rubik,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#caja{position:fixed;inset:0;display:grid;place-items:center}
+canvas{display:block;image-rendering:pixelated}
+.zona{position:fixed;border-radius:50%;touch-action:none;background:none;border:0;padding:0}
+#pausa{border-radius:8px}
+#velo{position:fixed;inset:0;display:grid;place-items:center;background:rgba(12,7,28,.86);padding:12px calc(16px + var(--de)) 12px calc(16px + var(--iz));overflow:auto;touch-action:auto}
+#velo[hidden],#gira[hidden],.zona[hidden]{display:none}
+.hoja{width:min(620px,100%);display:grid;gap:12px;text-align:center}
+h1{font:400 clamp(18px,5vh,26px) Silkscreen,monospace;color:#ffd654}
+fieldset{border:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+legend{width:100%;margin-bottom:5px;font-weight:600;color:#cfc4f2}
+button.op{min-height:40px;padding:6px 12px;border:1.5px solid #6e5aa6;border-radius:8px;background:#22124a;color:#faf8ff;font:600 13px Rubik,sans-serif}
+button.op[aria-pressed=true]{background:#40ecf0;border-color:#40ecf0;color:#0c071c}
+.ir{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ir button{min-height:48px;padding:10px 24px;border:0;border-radius:10px;font:700 16px Rubik,sans-serif;background:#ff48c4;color:#1a0420}
+.ir button+button{background:#3e2274;color:#faf8ff}
+button:focus-visible{outline:3px solid #ffd654;outline-offset:2px}
+#gira{position:fixed;inset:0;display:grid;place-content:center;gap:14px;justify-items:center;text-align:center;padding:24px;background:#180d34}
+#gira svg{width:92px;height:92px}
+#gira p{max-width:280px;font-size:17px}
+</style>
+</head>
+<body>
+<div id="caja"><canvas id="lienzo" aria-label="Persever Z con el teléfono acostado"></canvas></div>
+<button class="zona" id="palanca" aria-label="Volante" hidden></button>
+<button class="zona" id="freno" aria-label="Freno" hidden></button>
+<button class="zona" id="nitro" aria-label="Nitro" hidden></button>
+<button class="zona" id="pausa" aria-label="Pausa" hidden></button>
+<div id="velo"><div class="hoja">
+  <h1 id="titulo">Persever Z acostado</h1>
+  <fieldset id="pistas"><legend>Pista</legend></fieldset>
+  <fieldset id="autos"><legend>Auto</legend></fieldset>
+  <div class="ir"><button id="jugar">Manejar</button><button id="ver">Ver sin manejar</button></div>
+</div></div>
+<div id="gira" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="#40ecf0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="14" rx="1.6"/><path d="M4 13v4a4 4 0 0 0 4 4h11M16 18l3 3-3 3" transform="translate(0 -1)"/></svg>
+  <p>Gira tu teléfono para jugar acostado</p>
+</div>
+<script src="/comun/sonido.js"></script>
+<script type="module">
+// Prueba de concepto: la carrera de Persever Z con el teléfono acostado. Usa las reglas y el dibujo del juego; no guarda nada ni paga neones.
+// ?auto=0-5 &pista=0-5 &ver=1 empiezan de una vez. Los menús y las tablas todavía no tienen su versión acostada.
+import * as M from '/juegos/ruta-neon/arte/marco.js';
+import { pendientes, trabajar } from '/juegos/ruta-neon/arte/almacen.js';
+import * as D from '/juegos/ruta-neon/dibujo.js';
+import * as S from '/juegos/ruta-neon/sim.js';
+import { AUTOS, MAPAS } from '/juegos/ruta-neon/datos.js';
+import { crearPiloto } from '/juegos/ruta-neon/piloto.js';
+const $ = (id) => document.getElementById(id), lienzo = $('lienzo'), g = lienzo.getContext('2d', { alpha: false }), q = new URLSearchParams(location.search), num = (k, d) => (q.get(k) === null ? d : Math.max(0, Math.min(5, Number(q.get(k)) || 0)));
+let e = null, piloto = null, cola = [], anda = false, audio = null, prep = [], pista = num('pista', 2), auto = num('auto', 2), escala = 1;
+
+// ---------- medidas: 360 de alto y el ancho que dé la pantalla (hasta 800)
+function medir() {
+  const w = innerWidth, h = innerHeight, parado = w < h; $('gira').hidden = !parado; if (parado) { if (anda) pausar(true); return; }
+  const an = Math.round(Math.max(600, Math.min(800, (360 * w) / h)) / 4) * 4; escala = Math.min(w / an, h / 360);
+  const est = getComputedStyle(document.documentElement), lado = (n) => parseFloat(getComputedStyle($('velo'))[n]) - 16, sobra = (w - an * escala) / 2; void est;
+  M.formato(an, 360, Math.max(6, (lado('paddingLeft') - sobra) / escala), Math.max(6, (lado('paddingRight') - sobra) / escala));
+  const d = devicePixelRatio || 1; lienzo.style.width = `${an * escala}px`; lienzo.style.height = `${360 * escala}px`; lienzo.width = Math.round(an * escala * d); lienzo.height = Math.round(360 * escala * d); g.setTransform((lienzo.width / an), 0, 0, lienzo.height / 360, 0, 0);
+  const K = D.mandosAcostado(), x0 = sobra, y0 = (h - 360 * escala) / 2, pon = (el, x, y, r) => Object.assign(el.style, { left: `${x0 + (x - r) * escala}px`, top: `${y0 + (y - r) * escala}px`, width: `${r * 2 * escala}px`, height: `${r * 2 * escala}px` });
+  pon($('palanca'), K.palanca[0], K.palanca[1], K.palanca[2] + 22); pon($('freno'), K.freno[0], K.freno[1], K.freno[2] + 6); pon($('nitro'), K.nitro[0], K.nitro[1], K.nitro[2] + 8); pon($('pausa'), K.pausa[0] + 17, K.pausa[1] + 13, 24);
+  if (e) pintar(0);
+}
+addEventListener('resize', medir); addEventListener('orientationchange', () => setTimeout(medir, 250));
+
+// ---------- controles
+const NIV = S.NIVELES, manda = (a) => { if (anda && !piloto) cola.push(a); }; let nivel = 0;
+const volante = (n) => { if (n === nivel) return; nivel = n; const a = S.VOLANTE + n, k = cola.findIndex((c) => Math.abs(c - S.VOLANTE) <= NIV); if (k >= 0) cola[k] = a; else manda(a); };
+const pal = $('palanca'); let dedo = null;
+const mover = (ev) => { const r = pal.getBoundingClientRect(), radio = 52 * escala, f = Math.max(-1, Math.min(1, (ev.clientX - r.left - r.width / 2) / radio)), m = Math.abs(f) < 0.08 ? 0 : ((Math.abs(f) - 0.08) / 0.92) ** D.sensibilidad(); volante(Math.sign(f) * Math.round(m * NIV)); };
+pal.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (dedo !== null) return; dedo = ev.pointerId; pal.setPointerCapture(dedo); mover(ev); }); pal.addEventListener('pointermove', (ev) => { if (ev.pointerId === dedo) mover(ev); });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pal.addEventListener(t, (ev) => { if (ev.pointerId === dedo) { dedo = null; volante(0); } });
+const fr = $('freno'); fr.addEventListener('pointerdown', (ev) => { ev.preventDefault(); fr.setPointerCapture(ev.pointerId); manda(S.FRENO); }); for (const t of ['pointerup', 'pointercancel']) fr.addEventListener(t, () => manda(S.SUELTA));
+$('nitro').addEventListener('pointerdown', (ev) => { ev.preventDefault(); manda(S.NITRO); }); $('pausa').addEventListener('click', () => pausar(true)); addEventListener('contextmenu', (ev) => ev.preventDefault());
+addEventListener('keydown', (ev) => { if (ev.repeat) return; const k = ev.key; if (k === 'ArrowLeft') volante(-7); else if (k === 'ArrowRight') volante(7); else if (k === ' ') manda(S.NITRO); else if (k === 'ArrowDown') manda(S.FRENO); else if (k === 'Escape') pausar(anda); });
+addEventListener('keyup', (ev) => { if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') volante(0); else if (ev.key === 'ArrowDown') manda(S.SUELTA); });
+
+// ---------- la carrera
+function empezar(sola) {
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume().catch(() => {}); } catch (_) { audio = null; }
+  if (document.documentElement.requestFullscreen && matchMedia('(pointer: coarse)').matches) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+  e = S.crear((Math.random() * 4294967295) >>> 0 || 1); piloto = sola ? crearPiloto({ destreza: 0.85, modo: 1, auto, pista, mapa: pista }) : null; prep = [...S.preparacion({ modo: 1, auto, mapa: pista })]; cola = []; nivel = 0; ocultar(false); espera = 0; D.dibujar(MUDO, e, {}, '', 0); anda = true; antes = 0; debe = 0;
+}
+function ocultar(menu) { $('velo').hidden = !menu; for (const k of ['palanca', 'freno', 'nitro']) $(k).hidden = menu || Boolean(piloto); $('pausa').hidden = menu; }
+function pausar(si) { if (!e || e.fin) return; anda = !si; antes = 0; $('titulo').textContent = si ? 'En pausa' : 'Persever Z acostado'; $('jugar').textContent = si ? 'Seguir' : 'Manejar'; $('ver').textContent = si ? 'Empezar otra' : 'Ver sin manejar'; ocultar(si); }
+function acaba() { anda = false; e = null; $('titulo').textContent = '¿Otra carrera?'; $('jugar').textContent = 'Manejar'; $('ver').textContent = 'Ver sin manejar'; ocultar(true); }
+$('jugar').onclick = () => { if (e && !anda) pausar(false); else empezar(false); }; $('ver').onclick = () => { if (e && !anda) { acaba(); $('titulo').textContent = 'Persever Z acostado'; } else empezar(true); };
+const paso = () => { let a = 0; if (e.fase === 'listo' && !piloto) a = prep.shift() || 0; else if (e.fase === 'previa') a = e.faseT > 0 ? S.SEGUIR : 0; else if (piloto) a = e.fase === 'llegada' ? 0 : piloto(e); else a = cola.shift() || 0; S.avanzar(e, a); try { D.sonar(e, audio); } catch (_) { /* sin sonido */ } };
+// La presentación todavía no tiene versión acostada: mientras tanto se forja la pista y se dice que está cargando
+const MUDO = { fillRect() {}, drawImage() {}, save() {}, restore() {}, fillText() {} }; let espera = 0;
+function cargando() { if (e.faseT < 2) D.dibujar(MUDO, e, {}, '', 0); else trabajar(12); espera += 1; g.fillStyle = '#180d34'; g.fillRect(0, 0, M.AN, 360); g.fillStyle = '#40ecf0'; g.font = '400 18px Silkscreen, monospace'; g.textAlign = 'center'; g.fillText('Preparando la pista', M.AN / 2, 184); return espera < 20 || (pendientes() > 0 && espera < 300); }
+const pintar = (resto) => { if (e && e.fase !== 'previa' && e.fase !== 'listo') D.dibujar(g, e, {}, '', resto); };
+let antes = 0, debe = 0;
+function cuadro(ahora) {
+  requestAnimationFrame(cuadro); if (!anda || !e) return; if (!antes) antes = ahora; debe = Math.min(debe + (ahora - antes) * 0.06, 5); antes = ahora;
+  if (e.fase === 'previa' && e.faseT > 0 && cargando()) { debe = 0; return; }
+  while (debe >= 1 && anda) { debe -= 1; paso(); if (e.fin || e.fase === 'resultado' || (e.fase === 'llegada' && e.faseT > 210)) { acaba(); return; } } pintar(debe);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && anda) pausar(true); });
+
+// ---------- menú de la prueba
+const opciones = (id, l, ya, f) => l.forEach((x, k) => { const b = document.createElement('button'); b.className = 'op'; b.textContent = x.nombre; b.setAttribute('aria-pressed', k === ya); b.onclick = () => { f(k); for (const o of $(id).querySelectorAll('button')) o.setAttribute('aria-pressed', o === b); }; $(id).append(b); });
+opciones('pistas', MAPAS, pista, (k) => { pista = k; }); opciones('autos', AUTOS, auto, (k) => { auto = k; });
+medir(); requestAnimationFrame(cuadro); if (q.has('ver')) empezar(true);
+window.PRUEBA = { estado: () => e, ritmo: () => D.tiempos };
+</script>
+</body>
+</html>

@@ -16,7 +16,7 @@ Para quien vaya a cambiarlo. Todo el arte, la música y los sonidos salen del c�
 | `musica.js` / `sintes.js` | Partituras / instrumentos. |
 | `dibujo.js` | Qué pantalla toca, efectos que solo se ven y finura automática. |
 | `arte/marco.js` | Lienzo por software: una lista de pixeles que se vuelca de una vez. |
-| `arte/almacen.js` + `obrero.js` | Forja dibujos e instrumentos en otro hilo y los guarda. |
+| `arte/almacen.js` + `obrero.js` (en la raíz del juego) | Forja dibujos e instrumentos en otro hilo y los guarda. |
 | `arte/escena.js`, `pista.js`, `cielos.js`, `horizontes.js` | La carrera: autos, ruta, cielo y fondo. |
 | `arte/cosas.js`, `cosas2.js`, `escenarios.js` | Objetos y las zonas donde aparecen. |
 | `arte/autos.js`, `adornos.js`, `estilo.js` | Carrocerías, ruedas (`llanta`, `rodar`), pinturas, viniles, calcomanías y piezas. |
@@ -122,3 +122,22 @@ El juego ya es público: cambiar una regla cambia cómo se repiten las partidas 
 ## Tráiler
 
 `herramientas/trailer-ruta-neon.mjs` y `.py` arman un video vertical de 52 s con momentos reales del juego, su música y sus efectos. Al cambiar el arte o las reglas se vuelve a generar; si cambian las reglas, hay que buscar momentos nuevos (los tramos dependen de la semilla). **Pendiente:** los tramos actuales se eligieron con la versión 1 y el nombre anterior.
+
+## Teléfono acostado (prueba de concepto, 30-dic-2026)
+
+- Página: `prueba-concepto/persever-horizontal/`. Se maneja o se ve sola (`?ver=1&auto=0-5&pista=0-5`). No guarda nada ni paga neones.
+- `formato(ancho, 360, izquierda, derecha)` en `arte/marco.js` cambia las medidas. Las reglas no cambian: la misma partida vale parada o acostada.
+- La cámara acostada es `ACOSTADA` en `arte/pista.js`. El tablero es `tableroAcostado()` en `arte/tablero.js`: usa las mismas piezas, movidas con `origen(x, y)`.
+- `lejanas()` en `arte/escena.js` agrega dos filas de decorado a los lados. Solo es dibujo.
+- Falta: vestíbulo, garaje, sorteo, presentación, tablas, fiesta, pausa, y conectarlo con `comun/maquina.js`.
+
+## Peso
+
+- `herramientas/comprimir.mjs` junta el código en pocos archivos (`ENTRADAS` dice cuáles se piden desde fuera). Un módulo que se importe desde fuera del juego debe estar en esa lista.
+- La imagen de carga es AVIF. Un teléfono que no lo abra (iPhone con iOS 15 o anterior) ve el fondo morado y la barra.
+
+## Pausa y salidas (31-dic-2026)
+
+- Pausa: botón bajo el mapa (`PAUSA_B` en `arte/tablero.js`). Desde ahí se sigue, se va al menú o se sale al Salón; las dos últimas piden confirmar.
+- La portada y el menú tienen el botón de salida arriba a la izquierda (`salida()` en `arte/vestibulo.js`).
+- Volver al castillo: si el castillo abre el juego con `/juegos/ruta-neon/?volver=/ruta-del-castillo/&lugar=castillo`, el botón dice CASTILLO y regresa ahí. Sirve para cualquier juego con vestíbulo. `LUGARES` en `comun/maquina.js` lista los lugares; solo acepta rutas de este sitio.

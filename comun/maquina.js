@@ -35,6 +35,9 @@ const fuente = css('--pixel') || 'monospace';
 const lienzo = $('lienzo'); const g = lienzo.getContext('2d');
 if (lienzo.width !== 360) g.scale(lienzo.width / 360, lienzo.height / 640); // lienzo más nítido (opcional, en el index.html del juego): se dibuja igual en 360×640
 const ninos = esNinos(); const salon = ninos ? '/ninos/' : '/';
+// A dónde sale el jugador: al Salón, o al lugar del que vino. Otra página de Génesis abre el juego con ?volver=/su-ruta/&lugar=castillo (solo rutas de este sitio y lugares de esta lista).
+const LUGARES = { castillo: 'CASTILLO' };
+const salida = (() => { const q = new URLSearchParams(location.search), r = q.get('volver') || '', l = LUGARES[q.get('lugar')]; let u = null; try { u = new URL(r, location.origin); } catch (_) { /* ruta rara: al Salón */ } const va = !ninos && l && r.startsWith('/') && u && u.origin === location.origin; return { nombre: va ? l : 'SALÓN', ir: () => { location.href = va ? u.pathname + u.search + u.hash : salon; } }; })();
 const params = new URLSearchParams(location.search);
 const modo = params.get('modo') || 'libre';
 const PPS = sim.PASOS_POR_SEGUNDO;
@@ -213,13 +216,14 @@ function marcaDeAgua() {
 
 // ---------- Pausa (opcional) ----------
 // Si dibujo.js exporta pausa = { boton: { x, y, w, h }, dibujar(g, e, ms, cuenta), zonas(), tocar(accion) }, tocar ese botón, la tecla Escape o salir de la
-// pestaña detiene la partida. En la pausa, una zona con accion 'seguir' la retoma tras 3-2-1 y 'dejar' la abandona; las demás van a tocar().
-let pausa = null; let dejada = false;
+// pestaña detiene la partida. En la pausa, una zona con accion 'seguir' la retoma tras 3-2-1, 'dejar' la abandona y 'salir' va al Salón
+// (o al lugar del que vino: pausa.lugar dice cuál); las demás van a tocar().
+let pausa = null; let dejada = false; if (pantalla.pausa && 'lugar' in pantalla.pausa) pantalla.pausa.lugar = salida.nombre;
 const pausar = () => { if (jugando && pantalla.pausa && !pausa && !menuAbierto()) { pausa = { fin: 0 }; cola = []; if (palanca) { palanca.reiniciar(); palanca.classList.add('oculto'); } } };
 const seguirPausa = () => { if (pausa && !pausa.fin) { pausa.fin = performance.now() + 2400; } };
 function tocarPausa(x, y) {
   if (!jugando || !pantalla.pausa) return false;
-  if (pausa) { const z = !pausa.fin && pantalla.pausa.zonas().find((k) => dentroDe(k, x, y)); if (z) { if (z.accion === 'seguir') seguirPausa(); else if (z.accion === 'dejar') dejada = true; else pantalla.pausa.tocar(z.accion); } return true; }
+  if (pausa) { const z = !pausa.fin && pantalla.pausa.zonas().find((k) => dentroDe(k, x, y)); if (z) { if (z.accion === 'seguir') seguirPausa(); else if (z.accion === 'dejar') dejada = true; else if (z.accion === 'salir') salida.ir(); else pantalla.pausa.tocar(z.accion); } return true; }
   if (!menuAbierto() && dentroDe(pantalla.pausa.boton, x, y)) { pausar(); return true; }
   return false;
 }
@@ -443,7 +447,7 @@ const prepararSiguiente = () => { proxima = pedirPartida('libre').catch(() => se
 // Vestíbulo (opcional): si dibujo.js exporta vestibulo(ctx), el juego trae sus propias pantallas antes de pagar la moneda (portada, menú, garaje, opciones)
 // y después de la partida (premio). Devuelve { abrir(), pagando(), sinPlata(), terminar(datos), dibujar(g, ms), sonar(audio), puntero(tipo, x, y, dedo), tecla(k) }.
 //   abrir() → promesa con la preparación: las acciones con que empieza la partida · terminar(datos) → promesa que se cumple cuando el jugador ya vio su premio.
-//   volver() → regresa a su menú · ctx.verVideo() enseña debajo la repetición y el video de la última partida; se cierra con «Volver al menú».
+//   volver() → regresa a su menú · ctx.salida = { nombre, ir() } lleva al Salón o al lugar del que vino · ctx.verVideo() enseña debajo la repetición y el video de la última partida; se cierra con «Volver al menú».
 let plata = 0; let enVideo = false;
 const mostrarVestibulo = () => { enVestibulo = true; animar((ahora) => { vestibulo.dibujar(g, ahora); if (listoAudio()) try { vestibulo.sonar(audio); } catch (_) { /* sin sonido */ } return true; }).catch(() => {}); };
 async function pedirDelJuego(accionJuego, datos = {}) { // para lo que el juego guarda en la cuenta; null = sin cuenta o sin señal; { sinServidor } = el servidor no guarda cuentas (vista previa sin base)
@@ -452,7 +456,7 @@ async function pedirDelJuego(accionJuego, datos = {}) { // para lo que el juego 
 }
 async function partidaConVestibulo() {
   cobrando = false;
-  if (!vestibulo) vestibulo = pantalla.vestibulo({ ninos, telefono: guardado, plata: () => plata, cuenta: () => { const s = cuenta.actual(); return s && s.perfil ? { id: s.perfil.id, nombre: s.perfil.nombre_visible || s.perfil.nombre || '' } : null; }, pedir: pedirDelJuego, verVideo });
+  if (!vestibulo) vestibulo = pantalla.vestibulo({ ninos, salida, telefono: guardado, plata: () => plata, cuenta: () => { const s = cuenta.actual(); return s && s.perfil ? { id: s.perfil.id, nombre: s.perfil.nombre_visible || s.perfil.nombre || '' } : null; }, pedir: pedirDelJuego, verVideo });
   for (const x of ['final', 'clip', 'inicio']) $(x).classList.add('oculto');
   $('aviso').textContent = ''; plata = bolsa().saldo;
   const monedas = monedasDeCuenta().then((srv) => { plata = srv ? srv.saldo : bolsa().saldo; saldo(plata); if (!srv && !proxima) prepararSiguiente(); return srv; });

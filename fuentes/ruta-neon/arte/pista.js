@@ -9,7 +9,8 @@ import { trazosDe } from './letras.js';
 import { K } from './colores.js';
 
 // ---------- cámara. PJ: distancia del auto a la cámara; ZK/z = pixeles bajo el horizonte; PZ/z = pixeles por unidad de ancho
-export const PJ = 150, CAM = { hor: 300, ZK: 36000, PZ: 31.68 };
+export const PJ = 150, PARADA = { hor: 300, ZK: 36000, PZ: 31.68, cuesta: 70 }, ACOSTADA = { hor: 134, ZK: 28200, PZ: 27, cuesta: 40 }; // acostado hay menos alto: horizonte más arriba, cámara más baja y todo un poco más chico
+export let CAM = PARADA; M.alCambiar(() => { CAM = M.ACOSTADO ? ACOSTADA : PARADA; });
 const PASO = 50, NS = 236, Z0 = 84, RZ = 1.0245, LR = Math.log(RZ);
 export const V = { // vista del cuadro actual
   z: new Float64Array(NS), x: new Float64Array(NS), y: new Float64Array(NS), p: new Float64Array(NS), w: new Float64Array(NS), al: new Float64Array(NS), rumbo: new Float64Array(NS), tapa: new Float64Array(NS), n: NS, hor: 0, camX: 0, cam: 0, arriba: 0 };
@@ -103,7 +104,7 @@ export const nieblaEn = (z) => { const q = z / NIEBLA_LEJOS; return q > 1.4 ? 1 
 export function mirar(m, dist, camX, sacude = 0, sube = 0) {
   const { W, H, S } = M, T = tablas(m), ZK = (CAM.ZK + sube * CAM.PZ) * S, PZ = CAM.PZ * S, cam = dist - PJ;
   const hc = (alturaEn(T, dist - 120) + alturaEn(T, dist + 60) * 2 + alturaEn(T, dist + 260)) / 4, pend = (alturaEn(T, dist + 700) - alturaEn(T, dist - 100)) / 800; // la cámara sigue el relieve y se inclina a medias con la cuesta
-  const hor = CAM.hor * S + limite(PZ * pend * 0.55, -70 * S, 70 * S) + sacude, giro = curvaVista(T, dist) * GIRO;
+  const hor = CAM.hor * S + limite(PZ * pend * 0.55, -CAM.cuesta * S, CAM.cuesta * S) + sacude, giro = curvaVista(T, dist) * GIRO;
   V.hor = hor; V.camX = camX; V.cam = cam; V.giro = giro; V.T = T; V.PZ = PZ; V.ZK = ZK; V.hc = hc; V.m = m;
   let dx = 0, xw = 0, zp = 105.9, yp = H + 1, xp = 0, zpp = 0, arriba = H, fila = H - 1;
   for (let k = 0; k < NS; k += 1) {
