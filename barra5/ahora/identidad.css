@@ -186,7 +186,7 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .servicios .chip.activo{border-color:var(--p-2);background:var(--caja);color:var(--p-2)}
 .gamer-ahora{border-color:var(--linea);background:var(--hondo)}
 .gamer-caja{background:color-mix(in srgb,var(--fondo) 45%,transparent)}
-@media (max-width:429px){.barra{gap:6px;padding:8px 10px}.hud{gap:3px 8px;padding:5px 8px 4px}}
+@media (max-width:459px){.barra{gap:6px;padding:8px 10px}.hud{gap:3px 8px;padding:5px 8px 4px}}
 @media (max-width:374px){.mini{font-size:11px}.elegir-dorada{gap:5px}}
 @media (max-width:339px){.tarjeta.reto{padding:16px 11px}.reto .etiqueta{font-size:15px}.mini{font-size:10px}.elegir-dorada{gap:4px}}
 
@@ -273,8 +273,9 @@ main.hogar-3d,main:has(.hogar-3d){overflow-x:clip}
 .ir-salon:hover,.ir-salon:focus-visible{border-color:var(--p-2)}
 .ir-salon.solo-perfil{display:none}
 body:has(#perfil:not(.oculto)) .ir-salon.solo-perfil,.barra.midiendo .ir-salon.solo-perfil{display:grid}
-@media (max-width:429px){.barra .ir-salon,.barra .campana{margin:0}}
-@media (max-width:374px){.marca-g{min-width:44px}.marca-icono{width:44px}.barra .ir-salon,.barra .campana{width:40px}
+@media (max-width:459px){.barra .ir-salon,.barra .campana{margin:0}}
+@media (max-width:379px){.marca-g{min-width:44px}.marca-icono{width:44px}.barra .ir-salon,.barra .campana{width:40px}}
+@media (max-width:374px){
 .gamer-stats{grid-template-columns:minmax(0,.82fr) minmax(0,1.14fr) minmax(0,1fr)}.amigos-listas .chip{padding:0 1px;font-size:11.5px;letter-spacing:-.02em}}
 .amigos-listas .chip b.en-linea::before{content:'';display:inline-block;width:8px;height:8px;margin-right:4px;border-radius:50%;background:currentColor}
 
