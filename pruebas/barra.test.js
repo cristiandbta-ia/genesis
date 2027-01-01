@@ -11,7 +11,8 @@ Object.assign(globalThis, { window: w, document: d, localStorage: w.localStorage
 let hay = 300; const hud = d.querySelector('.hud'); const plata = hud.querySelector('.hud-item');
 const pide = () => { const n = d.getElementById('hud-monedas').textContent.length * 9 + 100; return hud.classList.contains('hud-doble') ? n * 0.6 : hud.classList.contains('hud-junta') ? n * 0.8 : n; };
 Object.defineProperty(hud, 'offsetWidth', { get: () => hay });
-hud.getBoundingClientRect = () => ({ left: 400 - hay, right: 400 }); plata.getBoundingClientRect = () => ({ left: 390 - pide() });
+const fila = d.querySelector('.barra'); let medida = 0;
+hud.getBoundingClientRect = () => { medida += fila.classList.contains('midiendo') ? 0 : 1; return { left: 400 - hay, right: 400, width: hay }; }; plata.getBoundingClientRect = () => ({ left: 390 - pide() });
 const modo = () => hud.className.replace('hud', '').trim();
 const { actualizarBarra } = await import('../comun/barra.js');
 actualizarBarra({ monedas: 435, doradas: 1, nivel: 6 }); assert.equal(modo(), '', 'con lugar queda como siempre');
@@ -19,6 +20,7 @@ hay = 170; actualizarBarra({ monedas: 16924 }); assert.equal(modo(), 'hud-junta'
 hay = 130; actualizarBarra({ monedas: 123456 }); assert.equal(modo(), 'hud-junta hud-doble', 'si aún no cabe, baja el nivel');
 assert.equal(d.getElementById('hud-monedas').textContent, '123,456', 'la cifra va completa');
 assert.equal(avisan.length, 1, 'un solo vigilante'); hay = 300; avisan[0](); assert.equal(modo(), '', 'al girar el teléfono vuelve a lo normal');
+assert.equal(medida, 0, 'siempre se mide con la maquinita a la vista'); assert.ok(!fila.classList.contains('midiendo')); assert.equal(hud.style.maxWidth, '300px', 'y ese ancho vale en todas las secciones');
 // El panel toma el lugar libre: un tope fijo contaba la maquinita aunque estuviera escondida y dejaba la plata afuera.
-const css = leer('../comun/identidad.css'); assert.match(css, /\.hud\{flex:0 1 auto;min-width:0;/); assert.ok(!/\.hud\{[^}]*max-width/.test(css), 'el panel no lleva tope fijo');
+const css = leer('../comun/identidad.css'); assert.match(css, /\.hud\{box-sizing:border-box;flex:0 1 auto;min-width:0;/); assert.match(css, /\.barra\.midiendo \.ir-salon\.solo-perfil\{display:grid\}/); assert.ok(!/\.hud\{[^}]*max-width/.test(css), 'el panel no lleva tope fijo');
 console.log('ok barra'); process.exit(0);

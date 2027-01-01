@@ -25,12 +25,14 @@ function pintar(d) {
 }
 
 // La plata nunca se sale del panel: si el renglón no cabe, primero se junta y, si aún falta, el nivel baja junto al nombre.
+// Se mide con la maquinita a la vista, también donde está escondida: así el panel queda igual en el Perfil y en las demás secciones.
 function acomodar() {
-  const hud = document.querySelector('.barra .hud'); const plata = hud && hud.querySelector('.hud-item');
+  const fila = document.querySelector('.barra'); const hud = fila && fila.querySelector('.hud'); const plata = hud && hud.querySelector('.hud-item');
   if (!plata || !hud.offsetWidth) return;
   const cabe = () => plata.getBoundingClientRect().left + 0.5 >= hud.getBoundingClientRect().left + hud.clientLeft + parseFloat(getComputedStyle(hud).paddingLeft);
-  hud.classList.remove('hud-junta', 'hud-doble');
+  fila.classList.add('midiendo'); hud.style.maxWidth = ''; hud.classList.remove('hud-junta', 'hud-doble');
   if (!cabe()) { hud.classList.add('hud-junta'); if (!cabe()) hud.classList.add('hud-doble'); }
+  const ancho = hud.getBoundingClientRect().width; fila.classList.remove('midiendo'); hud.style.maxWidth = `${ancho}px`;
 }
 // Se revisa también al girar el teléfono, al llegar la letra y al aparecer la campana o la maquinita.
 let vigila = null;
