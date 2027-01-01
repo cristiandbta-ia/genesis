@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Salto · Génesis</title>
+<meta name="description" content="Seis mundos y un solo dedo">
+<meta name="theme-color" content="#5B3A8C">
+<link rel="icon" href="/cristiandbta-ia/genesis/revision-portada/arcades/comun/img/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/cristiandbta-ia/genesis/revision-portada/arcades/comun/img/icono-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Génesis">
+<meta property="og:site_name" content="Génesis">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:title" content="Salto · Génesis">
+<meta property="og:description" content="Seis mundos y un solo dedo">
+<meta property="og:url" content="https://genesis-ebon-nine.vercel.app/juegos/salto/">
+<meta property="og:image" content="https://genesis-ebon-nine.vercel.app/comun/img/juegos/salto.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cristiandbta-ia/genesis/revision-portada/arcades/comun/estilo.css">
+<link rel="stylesheet" href="/cristiandbta-ia/genesis/revision-portada/arcades/comun/maquina.css">
+<script src="/cristiandbta-ia/genesis/revision-portada/arcades/comun/sonido.js"></script>
+</head>
+<body data-juego="salto">
+<header class="barra">
+<a class="marca" id="volver" href="/">GÉNESIS</a>
+<div class="bolsa"><span id="modo"></span></div>
+</header>
+<main class="juego">
+<p class="etiqueta" id="titulo">SALTO</p>
+<div class="pantalla">
+<canvas id="lienzo" width="720" height="1280" role="img" aria-label="Juego Salto"></canvas>
+<div class="inicio oculto" id="inicio">
+<p class="etiqueta" id="inicio-titulo"></p>
+<p id="inicio-texto"></p>
+<button type="button" class="boton" id="empezar">Jugar</button>
+</div>
+</div>
+<p id="aviso" aria-live="polite"></p>
+<div class="mandos oculto" id="mandos"></div>
+<section class="tarjeta oculto" id="final" aria-live="polite">
+<p class="etiqueta" id="final-titulo">FIN DE LA PARTIDA</p>
+<p id="final-texto"></p>
+<div class="acciones">
+<button type="button" class="boton" id="otra">Otra partida · 1</button>
+<button type="button" class="boton secundario" id="ver">Ver repetición</button>
+<button type="button" class="boton secundario" id="compartir">Copiar enlace</button>
+<a class="boton secundario" id="al-salon" href="/">Volver al salón</a>
+</div>
+</section>
+<section class="tarjeta oculto" id="clip">
+<p class="etiqueta">CLIP DE TUS ÚLTIMOS 30 SEGUNDOS</p>
+<div class="acciones">
+<button type="button" class="boton" id="grabar">Crear clip</button>
+<a class="boton secundario oculto" id="bajar" download>Descargar clip</a>
+</div>
+</section>
+</main>
+<script type="module" src="/cristiandbta-ia/genesis/revision-portada/arcades/comun/maquina.js"></script>
+</body>
+</html>

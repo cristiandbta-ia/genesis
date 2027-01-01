@@ -1,0 +1,135 @@
+/* Génesis · pantalla de una máquina */
+main.juego{align-items:center;gap:10px;padding:10px 12px}
+.pantalla{position:relative;height:min(66vh,640px);aspect-ratio:9/16;max-width:100%}
+.pantalla canvas{width:100%;height:100%;display:block;border:3px solid var(--linea);border-radius:10px;background:var(--pantalla);touch-action:none;user-select:none;-webkit-user-select:none}
+.inicio{position:absolute;inset:3px;border-radius:8px;background:rgba(26,15,46,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:22px;text-align:center}
+.inicio .etiqueta{color:var(--a2);text-shadow:0 0 8px var(--a2);font-size:18px}
+.inicio p{font-size:15px}
+/* Portada animada: el juego se ve detrás y el texto queda abajo, sobre una sombra. */
+/* La pantalla mide min(66vh,640px): el texto y los botones se achican con ella para no tapar al corredor. */
+.inicio.con-portada{background:linear-gradient(rgba(18,10,38,0) 46%,rgba(18,10,38,.92) 60%);justify-content:flex-end;gap:clamp(6px,1.1vh,10px);padding:10px 12px clamp(8px,1.6vh,18px)}
+.inicio.con-portada p{font-size:clamp(12px,1.75vh,15px);line-height:1.32}
+.inicio.con-portada .boton{min-height:42px;padding:6px 14px;font-size:clamp(13px,1.9vh,16px)}
+.mandos{display:flex;gap:10px;width:100%;max-width:400px}
+.mandos .boton{flex:1;min-height:60px;font-size:20px;font-family:var(--pixel);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#aviso{min-height:22px;text-align:center;font-size:14px;color:var(--suave)}
+.acciones{display:flex;flex-wrap:wrap;gap:8px}
+main.juego .tarjeta{width:100%;max-width:400px}
+#otra-moneda{white-space:nowrap}
+.dorada-boton{border-color:var(--a2)!important;color:var(--a2)!important}
+main.juego #sala,main.juego #espera{gap:12px}
+.campo{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--suave)}
+.campo input,.unirse input{min-height:44px;padding:0 12px;border-radius:8px;border:2px solid var(--linea);background:var(--fondo);color:var(--tinta);font:16px var(--texto)}
+.unirse{display:flex;gap:8px}.unirse input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:4px;font-family:var(--pixel)}
+.codigo{color:var(--a2);font-size:20px;letter-spacing:3px}
+.jugadores{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-weight:600}
+.mandos .boton{padding:0 6px}
+/* Juegos en línea: los botones van en filas y siempre caben en el celular */
+body[data-tipo="multi"] .pantalla{height:min(54vh,640px)}
+.mandos.filas{flex-direction:column;gap:8px}
+.fila-mandos{display:grid;gap:8px;width:100%}
+.fila-mandos .boton{min-width:0;min-height:56px;padding:0 4px;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
+.fila-mandos .boton.palabra{font-size:14px;letter-spacing:0}
+.fila-mandos .boton{overflow:hidden;white-space:nowrap}
+
+/* Thumbstick y botones translúcidos debajo de la pantalla (el dedo no tapa los meteoros). */
+.palanca-capa{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:420px;margin:0 auto;padding:4px 2px}
+.palanca{position:relative;width:min(120px,34vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.10),rgba(255,255,255,.04));border:2px solid rgba(255,255,255,.35);box-shadow:inset 0 0 18px rgba(0,0,0,.35);touch-action:none;opacity:.7;transition:opacity .15s}
+.palanca.activa{opacity:.95}
+.palanca-perilla{position:absolute;left:50%;top:50%;width:44%;aspect-ratio:1;margin:-22% 0 0 -22%;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85),rgba(46,230,230,.55));border:2px solid rgba(255,255,255,.6);box-shadow:0 0 12px rgba(46,230,230,.5);pointer-events:none}
+.palanca-botones{display:flex;align-items:flex-end;gap:10px}
+.palanca-boton{width:64px;aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(255,138,31,.28);color:#fff;font:700 10px var(--texto);letter-spacing:.02em;opacity:.75;touch-action:none;-webkit-user-select:none;user-select:none}
+.palanca-boton.principal{width:88px;background:rgba(255,61,203,.32);font-size:11px}
+.palanca-boton.apretado{opacity:1;transform:scale(.94);box-shadow:0 0 14px rgba(255,255,255,.4)}
+.mandos.con-palanca{display:block}
+/* Palanca sobre la pantalla (máquinas con «palanca» en el catálogo): translúcida, abajo al centro; botones abajo a la derecha.
+   En el lienzo de 360×640: palanca con centro en (180, 591) y radio 43; botón con centro en (310, 594) y radio 36. */
+.palanca-capa.sobre-pantalla{position:absolute;inset:3px;display:block;max-width:none;margin:0;padding:0;pointer-events:none}
+.sobre-pantalla .palanca{position:absolute;left:38%;top:85.6%;width:24%;opacity:.4;pointer-events:auto}
+.sobre-pantalla .palanca.activa{opacity:.75}
+.sobre-pantalla .palanca-perilla{transition:transform .07s}
+.sobre-pantalla .palanca-botones{position:absolute;left:76.1%;top:87.2%;width:20%;pointer-events:auto}
+.sobre-pantalla .palanca-botones.izquierda{left:3.9%}
+.sobre-pantalla .palanca-boton{position:relative;touch-action:none;-webkit-touch-callout:none}
+.sobre-pantalla .palanca-boton::after{content:"";position:absolute;inset:-16%} /* el dedo no tiene que atinarle justo */
+.sobre-pantalla .palanca-boton.principal.avisa{background:rgba(124,255,79,.34);border-color:#eaffdf;opacity:1}
+.sobre-pantalla .palanca-boton.principal{width:100%;background:rgba(255,138,31,.16);border-color:rgba(255,255,255,.35);opacity:.7;font:12px var(--pixel)}
+#final-texto{white-space:pre-line}
+/* 1 vs 1: el resultado se lee de un vistazo */
+#final-titulo.resultado{font-size:30px;letter-spacing:2px}
+#final-titulo[data-resultado="gane"]{color:var(--acento);text-shadow:0 0 12px var(--acento)}
+#final-titulo[data-resultado="perdi"]{color:var(--a3);text-shadow:0 0 12px var(--a3)}
+#final-titulo[data-resultado="empate"]{color:var(--tinta)}
+.sala-portada{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:8px;image-rendering:pixelated}
+/* Al terminar: la siguiente partida se pide sobre la misma pantalla del juego. */
+.sobre{z-index:3;gap:clamp(6px,1.4vh,12px);padding:12px;background:rgba(26,15,46,.82);overflow-y:auto;justify-content:safe center}
+.sobre p{margin:0}.sobre .sobre-texto{font-weight:700;font-size:clamp(17px,2.8vh,22px);line-height:1.25}.sobre .sobre-texto:empty{display:none}
+.sobre .boton{min-height:44px;padding:6px 14px;font-size:clamp(14px,2vh,16px)}
+.sobre-saldo{font-size:14px!important;color:var(--suave)}
+.sobre-salir{display:inline-flex;align-items:center;min-height:40px;padding:0 10px;color:var(--tinta);font-size:14px}
+/* En un teléfono acostado las máquinas verticales se ven muy angostas: solo lo indispensable. */
+.sobre{container-type:size}
+@container (max-width:210px){.sobre .etiqueta,#sobre-otra+.sobre-saldo{display:none}.sobre .sobre-texto{font-size:15px}.sobre .boton{padding:6px 8px;font-size:13px;line-height:1.2;white-space:normal}.sobre-salir{font-size:13px;padding:0 4px}}
+main.juego .te-gusto{max-width:400px}
+body.acostado main.juego .te-gusto{position:relative;z-index:2;max-width:min(300px,40vw);pointer-events:auto}
+body.acostado.repitiendo main.juego .te-gusto{display:none}
+.seguir-fin{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;max-width:100%}
+.seguir-quien{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:0;color:var(--tinta);overflow-wrap:anywhere}
+.seguir-avatar{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--panel);border:2px solid var(--a2)}.seguir-avatar svg{display:block;width:100%;height:100%}
+.seguir-fin .sub:empty{display:none}.seguir-fin .sub{flex:0 0 100%;text-align:center}
+
+/* ---------- El club arcade: cambiar de máquina sin volver al Salón (club-arcade.js) ---------- */
+.club-maquinas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;width:100%;max-width:400px}
+.club-maquina{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;color:var(--suave);font-size:12px;font-weight:600;text-decoration:none}
+.club-maquina:hover{color:var(--tinta)}
+.club-portada{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border:2px solid var(--linea);border-radius:7px;image-rendering:pixelated}
+.club-maquina:hover .club-portada{border-color:var(--tinta)}
+.club-maquina[aria-current]{color:#63D4AA}.club-maquina[aria-current] .club-portada{border-color:#63D4AA}
+.club-maquina:focus-visible{outline:3px solid var(--tinta);outline-offset:3px;border-radius:7px}
+body.en-partida .club-maquinas,body.acostado .club-maquinas{display:none}
+/* En computadora la casa del club llena el fondo, pegada abajo, y el juego va al centro. */
+@media (min-width:1000px) and (min-height:520px){
+body.club:not(.acostado)::before{content:"";position:fixed;inset:0;z-index:-1;background:#3A2140 url(/cristiandbta-ia/genesis/revision-portada/arcades/comun/img/club-arcade-1600.webp) 50% 100%/cover no-repeat;image-rendering:auto;transition:filter .3s}
+body.club.en-partida:not(.acostado)::before{filter:brightness(.55)}
+body.club:not(.acostado) .barra{position:relative;z-index:1;background:rgba(24,13,48,.9);border-radius:0 0 10px 10px}
+body.club:not(.acostado) main.juego{position:relative;width:400px;margin:8px auto 0;padding:12px 14px 20px;background:rgba(24,13,48,.9);border-radius:10px 10px 0 0}
+}
+@media (min-width:1700px) and (min-height:520px),(min-width:1000px) and (min-height:520px) and (min-resolution:1.4dppx){body.club:not(.acostado)::before{background-image:url(/cristiandbta-ia/genesis/revision-portada/arcades/comun/img/club-arcade-2560.webp)}}
+/* Con ancho de sobra se tocan las máquinas de la casa: la tira se vuelve una capa del tamaño de la foto, con un lugar por máquina. */
+@media (min-width:1240px) and (min-height:520px) and (min-aspect-ratio:17/10){
+body.club:not(.acostado) .club-maquinas{display:block;position:fixed;left:50%;bottom:0;width:max(100vw,177.78vh);height:max(100vh,56.25vw);max-width:none;transform:translateX(-50%);pointer-events:none}
+body.club:not(.acostado) .club-maquina{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);display:block;pointer-events:auto;border-radius:10px}
+body.club:not(.acostado) .club-portada{display:none}
+body.club:not(.acostado) .club-nombre{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* el nombre ya está en el letrero de la máquina */
+body.club:not(.acostado) .club-maquina:hover{box-shadow:0 0 0 3px #FFE28A,0 0 24px 4px rgba(255,226,138,.6)}
+body.club:not(.acostado) .club-maquina[aria-current]:hover{box-shadow:none}
+/* La flecha dice en cuál estás. */
+body.club:not(.acostado) .club-maquina[aria-current]::before,body.club:not(.acostado) .club-maquina[aria-current]::after{content:"";position:absolute;left:50%;width:0;height:0;border:solid transparent;border-bottom:0}
+body.club:not(.acostado) .club-maquina[aria-current]::before{top:-35px;margin-left:-23px;border-width:33px 23px 0;border-top-color:#170A2C}
+body.club:not(.acostado) .club-maquina[aria-current]::after{top:-32px;margin-left:-16px;border-width:23px 16px 0;border-top-color:#FFE28A}
+body.club.en-partida .club-maquina::before,body.club.en-partida .club-maquina::after{display:none}
+}
+@media (prefers-reduced-motion:reduce){body.club::before{transition:none!important}}
+
+/* ---------- Teclas del juego antes de empezar (teclas.js): solo donde hay ratón y teclado; en teléfono se queda la ayuda de siempre ---------- */
+.menu-teclas,#inicio-teclas{display:none}
+@media (hover:hover) and (pointer:fine){
+.con-teclas #inicio-texto{display:none}
+.con-teclas #inicio-teclas{display:block;font-size:clamp(12px,1.9vh,15px);line-height:1.35}
+.inicio.con-teclas{gap:clamp(8px,1.5vh,14px);padding:clamp(8px,2vh,20px) 8px}
+.inicio.con-teclas:not(.con-portada){background:rgba(20,11,42,.62)}
+.inicio.con-teclas p{text-shadow:0 1px 3px #0d0620,0 0 8px #0d0620}
+.inicio.con-teclas.con-portada{background:linear-gradient(rgba(18,10,38,0) 34%,rgba(18,10,38,.8) 56%)}
+.inicio.con-teclas .boton{min-height:42px;padding:6px 14px;font-size:clamp(13px,1.9vh,16px)}
+.inicio.con-teclas .boton.secundario{background:rgba(20,11,42,.8)}
+.menu-teclas{display:flex;justify-content:center;align-items:flex-end;padding:clamp(6px,1.2vh,12px) clamp(8px,1.6vh,14px);background:rgba(20,11,42,.55);border:2px solid rgba(255,255,255,.28);border-radius:10px}
+.tecla-accion{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--tinta);font-size:clamp(12px,1.8vh,14px);font-weight:700}
+.tecla-accion+.tecla-accion{margin-left:clamp(10px,2vh,18px)}.tres .tecla-accion+.tecla-accion{margin-left:clamp(6px,1.4vh,12px)}
+.una .tecla-accion{flex-direction:row;gap:0}.una .tecla-hace{margin-left:10px}
+.teclas{display:block;white-space:nowrap;line-height:1}.teclas>*{vertical-align:middle}.teclas>*+*{margin-left:5px}
+.tecla-o{font-weight:400;font-size:12px;color:var(--suave)}
+.tres .tecla-o{display:none}.menu-teclas.tres{padding-left:8px;padding-right:8px}.tres .tecla{padding:0 2px}.tres .tecla.ancha{min-width:clamp(56px,9vh,72px)}
+.tecla{display:inline-block;box-sizing:border-box;text-align:center;min-width:clamp(24px,4vh,32px);height:clamp(24px,4vh,32px);padding:0 5px;background:#F4EFE6;color:#241538;border-radius:6px;box-shadow:0 3px 0 #A99BBF;font:700 clamp(12px,1.9vh,15px)/clamp(24px,4vh,32px) var(--texto)}
+.tecla.ancha{min-width:clamp(62px,11vh,88px)}
+.tecla svg{width:18px;height:18px;vertical-align:middle;margin-top:-3px}
+}

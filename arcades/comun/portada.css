@@ -1,0 +1,50 @@
+/* Génesis · portada (la G). Se pinta con las variables de identidad.css. */
+.en-portada{overflow-x:clip}
+.en-portada body{max-width:1040px}
+.inicio{gap:0;padding-bottom:12px;}
+.portada-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(38px,6vw,64px) clamp(16px,5vw,48px) clamp(24px,4vw,44px)}
+/* Ilustración de arriba. En el teléfono toma el alto que sobra en la pantalla para que «Jugar ahora» siga a la vista sin
+   deslizar; en escritorio va completa. Los bordes se funden con el panel. Si se quita la imagen, la portada queda como antes. */
+.portada-imagen{display:block;align-self:stretch;height:clamp(128px,100svh - 510px,64vw);margin:0;-webkit-clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%,0 15px);clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%,0 15px);-webkit-mask:linear-gradient(#000 74%,transparent);mask:linear-gradient(#000 74%,transparent)}
+.portada-imagen img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 46%}
+.portada-hero:has(.portada-imagen){padding-top:0;padding-inline:0}
+.portada-hero:has(.portada-imagen)>:not(.portada-imagen){margin-inline:clamp(16px,5vw,48px)}
+.portada-hero:has(.portada-imagen)>.portada-datos{width:min(480px,100% - 2*clamp(16px,5vw,48px))}
+.portada-hero:has(.portada-imagen)>.portada-frase{margin-block:6px 12px}
+.portada-hero:has(.portada-imagen)>.portada-botones{width:auto;align-self:stretch;margin-block:20px 24px}
+@media (min-width:760px){
+.portada-imagen{align-self:center;height:clamp(240px,100svh - 440px,520px);aspect-ratio:16/9;max-width:100%;margin-bottom:4px;-webkit-clip-path:none;clip-path:none;-webkit-mask:linear-gradient(#000 82%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(#000 82%,transparent) intersect,linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.portada-hero:has(.portada-imagen)>.portada-frase{max-width:none;font-size:clamp(48px,7vw,72px)}
+.portada-hero:has(.portada-imagen)>.portada-texto{max-width:none}}
+.portada-marca{font:400 24px/1.1 var(--titular);letter-spacing:.05em;color:var(--p-2)}
+.portada-frase{margin:14px 0 22px;max-width:7.4em;font:400 clamp(38px,12.2vw,96px)/.88 var(--titular);color:var(--tinta);text-wrap:balance}
+.portada-frase .uno,.portada-frase .dos{color:var(--p-2)}
+.portada-texto{max-width:33em;font-size:clamp(17px,2.2vw,20px);line-height:1.55;color:var(--suave);text-wrap:pretty}
+.portada-botones{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%;margin:28px 0 24px}
+.portada-boton{flex:1 1 280px;max-width:340px;display:flex;align-items:center;justify-content:center;min-height:58px;padding:0 20px;border-radius:12px;background:var(--p-1);color:var(--p-1t);font:400 28px/1 var(--titular);text-decoration:none;box-shadow:0 0 22px color-mix(in srgb,var(--p-1) 45%,transparent);transition:transform .12s}
+.portada-boton.segundo{background:var(--fondo);color:var(--p-2);box-shadow:inset 0 0 0 2px var(--p-2)}
+.portada-boton:hover{color:var(--p-1t);filter:brightness(1.08)} .portada-boton.segundo:hover{color:var(--p-2)}
+.portada-boton:active{transform:translateY(2px)}
+.portada-datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(480px,100%);border:1px solid var(--linea);border-radius:12px;background:var(--hondo);color:var(--suave);font-size:15px;line-height:1.3}
+.portada-datos p{padding:13px 10px 12px}
+.portada-datos p+p{border-left:1px solid var(--linea)}
+.portada-datos b{display:block;margin-bottom:3px;font:400 44px/.9 var(--titular);color:var(--tinta)}
+.portada-pregunta{margin:clamp(28px,4vw,44px) 0 16px;font:400 clamp(34px,5vw,46px)/1 var(--titular);color:var(--p-2)}
+.areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;gap:12px}
+.area{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:16px 14px 15px;border:2px solid transparent;border-radius:12px;background:var(--caja);color:var(--tinta);font:16px/1.4 var(--texto);text-align:left;cursor:pointer;transition:border-color .15s}
+.area:hover{border-color:var(--linea)}
+.area[aria-expanded=true]{border-color:var(--p-2)}
+.area-ico{display:flex;align-items:flex-end;height:36px;margin-bottom:9px}
+.area-nombre{font:400 clamp(28px,7.4vw,34px)/1 var(--titular)}
+.area-texto{font-size:14px;color:var(--suave)}
+.area-panel{grid-column:1/-1;padding:4px 16px;border-radius:12px;background:var(--caja);animation:area-abre .18s ease-out}
+.area-panel[hidden]{display:none}
+.inicio .mapa-lista li{border-color:var(--linea)}
+.inicio .mapa-lista .sub{display:block}
+.inicio .estado{margin-left:8px}
+.portada-pie{display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px;margin-top:22px;text-align:center}
+.portada-pie a{display:inline-flex;align-items:center;min-height:44px;color:var(--suave)}
+.inicio :focus-visible{outline:3px solid var(--p-3);outline-offset:3px}
+@keyframes area-abre{from{opacity:0;transform:translateY(-6px)}}
+@media (min-width:760px){.areas{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.area{padding:22px 20px 20px}.area-texto{font-size:15px}.area-panel{columns:2;column-gap:36px;padding:10px 22px}.area-panel li{break-inside:avoid}}
+@media (prefers-reduced-motion:reduce){.area-panel{animation:none}.portada-boton{transition:none}}
