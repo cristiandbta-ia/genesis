@@ -1,6 +1,6 @@
 // Jugadores por juego: avisa que empezó una partida, con o sin cuenta, para contar a cada persona una sola vez en 12 meses.
 // Sin cuenta se usa el código al azar que ya guarda este teléfono; no se manda nada más. Al público solo le llega el total.
-import { cuenta, guardado, fechaLocal } from './genesis.js';
+import { cuenta, guardado, fechaLocal, idDeCuenta } from './genesis.js';
 
 const CLAVE = 'genesis.conto'; // { salto: { d: '2026-12-30', c: 1 } }: último día avisado; c = con cuenta
 export function codigoDelTelefono() {
@@ -44,7 +44,7 @@ const YA_JUGO = {
 export async function contarDeAntes() {
   let nuevos = false;
   for (const [juego, [clave, jugoAntes]] of Object.entries(YA_JUGO)) {
-    const g = guardado.leer(clave, null); const h = g && g.hoja;
+    const g = guardado.leer(clave, null) || guardado.leer(`${clave}.u.${idDeCuenta()}`, null); const h = g && g.hoja;
     if (h && jugoAntes(h) && !guardado.leer(CLAVE, {})[juego]) { await anotar(juego); nuevos = true; }
   }
   return nuevos;

@@ -179,6 +179,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FILES, colorOf, Chess, evaluate, bestMove } from '/multi/ajedrez/motor.js';
 import { conectar } from '/comun/tiempo-real.js';
+import { guardado } from '/comun/genesis.js';
 {
 const $ = id => document.getElementById(id);
 await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]);
@@ -696,9 +697,9 @@ async function newMatch() {
 let canal = null, salaCodigo = '', soyAnfitrion = false, rival = null, revanchas = { yo: false, el: false }, partidasSala = 0, marcaPartida = '', inicioPartida = 0, pendiente = null;
 const azarTxt = (n, letras) => { const v = new Uint32Array(n); crypto.getRandomValues(v); return [...v].map(x => letras[x % letras.length]).join(''); };
 const miId = (() => { const nuevo = () => azarTxt(10, 'abcdefghijkmnopqrstuvwxyz23456789'); try { let v = sessionStorage.getItem('ajedrez.id'); if (!v) { v = nuevo(); sessionStorage.setItem('ajedrez.id', v); } return v; } catch (_) { return nuevo(); } })();
-try { $('lNombre').value = localStorage.getItem('genesis.nombre') || ''; } catch (_) {}
+$('lNombre').value = guardado.leer('genesis.nombre', '') || '';
 if (!$('lNombre').value) $('lNombre').value = 'Jugador' + azarTxt(3, '0123456789');
-function miNombre() { const n = ($('lNombre').value || '').trim().slice(0, 16) || 'Jugador'; try { localStorage.setItem('genesis.nombre', n); } catch (_) {} return n; }
+function miNombre() { const n = ($('lNombre').value || '').trim().slice(0, 16) || 'Jugador'; guardado.escribir('genesis.nombre', n); return n; }
 function abrirLobby() { $('menu').classList.remove('show'); closeAll(); $('lobby').classList.add('show'); $('lInicio').hidden = !!salaCodigo; $('lEspera').hidden = !salaCodigo; $('lAviso').textContent = ''; }
 function enviar(ev, d = {}) { if (canal) canal.enviar(ev, { ...d, de: miId }); }
 async function abrirCanal(cod) {

@@ -3,6 +3,7 @@
 import { ANCHO, ALTO, CUARTOS, LISTA, PASILLO_X, PASILLO, TORRETAS, urgente } from './sim.js';
 import { brillo, sinBrillo, texto } from '../../juegos/pantalla.js';
 import { musica } from '../../comun/musica.js';
+import { claveDe } from '../../comun/genesis.js';
 
 const COLOR = ['#FF3DCB', '#2EE6E6', '#7CFF4F', '#FF8A1F'];
 const ESTRELLAS = Array.from({ length: 90 }, (_, k) => ({ x: (k * 97) % ANCHO, y: (k * 53) % ALTO, v: 0.6 + (k % 3) * 0.9 }));
@@ -52,11 +53,11 @@ function progreso(e, k, p) {
   return null;
 }
 
-// Tutorial de tres pasos en la primera partida de este teléfono.
+// Tutorial de tres pasos en la primera partida de cada cuenta.
 const CLAVE = 'genesis-nave-tutorial';
 let tuto = null;
-function visto() { try { return localStorage.getItem(CLAVE) === '1'; } catch (_) { return true; } }
-function guardar() { try { localStorage.setItem(CLAVE, '1'); } catch (_) {} }
+function visto() { try { return localStorage.getItem(claveDe(CLAVE)) === '1'; } catch (_) { return true; } }
+function guardar() { try { localStorage.setItem(claveDe(CLAVE), '1'); } catch (_) {} }
 function tutorial(e, p) {
   if (e.paso <= 2 && (!tuto || tuto.inicio !== e.r)) tuto = visto() ? null : { inicio: e.r, paso: 1, desde: [p.x, p.y], hasta: 0 };
   if (!tuto) return null;
