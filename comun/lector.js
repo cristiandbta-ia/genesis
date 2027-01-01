@@ -5,6 +5,7 @@
 //   - En tableta horizontal muestra dos páginas como un libro abierto. Zoom con dos dedos o doble toque.
 // Las páginas del EPUB se muestran en marcos aislados (sin scripts), con sus imágenes y letras incrustadas.
 import { unzipSync, strFromU8 } from './vendor/fflate.js';
+import { claveDe } from './genesis.js';
 
 // ---------- Leer el EPUB ----------
 const TIPOS = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', ttf: 'font/ttf', otf: 'font/otf', woff: 'font/woff', woff2: 'font/woff2', css: 'text/css' };
@@ -78,8 +79,8 @@ const $ = (id) => document.getElementById(id);
 let estado = null;
 const AJUSTES = 'genesis.lectura';
 const TEMAS = { claro: ['#ffffff', '#1b1b1f'], sepia: ['#f4ecd8', '#4a3b2a'], oscuro: ['#141418', '#dcdce2'] };
-const ajustes = () => { try { return { tamano: 100, tema: 'claro', ...JSON.parse(localStorage.getItem(AJUSTES) || '{}') }; } catch (_) { return { tamano: 100, tema: 'claro' }; } };
-const guardarAjustes = (a) => { try { localStorage.setItem(AJUSTES, JSON.stringify(a)); } catch (_) { /* sin guardar */ } };
+const ajustes = () => { try { return { tamano: 100, tema: 'claro', ...JSON.parse(localStorage.getItem(claveDe(AJUSTES)) || '{}') }; } catch (_) { return { tamano: 100, tema: 'claro' }; } };
+const guardarAjustes = (a) => { try { localStorage.setItem(claveDe(AJUSTES), JSON.stringify(a)); } catch (_) { /* sin guardar */ } };
 
 const enTableta = () => innerWidth > innerHeight && innerWidth >= 900;
 const menu = (mostrar) => { const abierto = !$('lector-menu').classList.toggle('oculto', mostrar === undefined ? !$('lector-menu').classList.contains('oculto') : !mostrar); $('lector').classList.toggle('menu-abierto', abierto); return abierto; };

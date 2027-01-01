@@ -1,6 +1,6 @@
 // Guía de desarrollo de rol (Perfil › Cuenta): tu rol actual, el rol que quieres desarrollar,
 // cuánto te falta para el siguiente rango y misiones sugeridas para llegar. Adepto da la insignia «Senda del …».
-import { cuenta } from './genesis.js';
+import { cuenta, claveDe } from './genesis.js';
 
 const el = (tag, props = {}, ...hijos) => {
   const n = document.createElement(tag);
@@ -22,7 +22,7 @@ export async function pintarGuiaRoles(idCaja = 'perfil-roles') {
   if (!d || !Array.isArray(d.guia)) { c.classList.add('oculto'); return; }
   const guia = d.guia;
   const actual = guia.find((r) => r.actual) || guia[0];
-  let meta = localStorage.getItem(CLAVE); if (!guia.some((r) => r.rol === meta)) meta = actual.rol;
+  let meta = localStorage.getItem(claveDe(CLAVE)); if (!guia.some((r) => r.rol === meta)) meta = actual.rol;
   const detalle = el('div', {});
   const elegir = el('select', { 'aria-label': 'Rol que quieres desarrollar' }, ...guia.map((r) => el('option', { value: r.rol, textContent: `${r.personaje} · ${r.nombre}`, selected: r.rol === meta })));
   const pintarMeta = () => {
@@ -36,7 +36,7 @@ export async function pintarGuiaRoles(idCaja = 'perfil-roles') {
       el('p', { className: 'etiqueta', textContent: 'CÓMO AVANZAR' }),
       el('ul', { className: 'rol-misiones' }, ...r.misiones.map((m) => el('li', {}, el('span', { textContent: m.texto }), el('span', { className: 'rol-pts', textContent: `+${m.puntos} · llevas ${m.llevas}` })))));
   };
-  elegir.addEventListener('change', () => { localStorage.setItem(CLAVE, elegir.value); pintarMeta(); });
+  elegir.addEventListener('change', () => { localStorage.setItem(claveDe(CLAVE), elegir.value); pintarMeta(); });
   const todos = el('details', { className: 'rol-todos' }, el('summary', { textContent: 'Ver todos los roles' }),
     el('ul', {}, ...[...guia].sort((a, b) => b.puntos - a.puntos).map((r) => el('li', {}, el('span', { textContent: `${r.personaje} · ${r.nombre}` }), el('span', { className: 'rol-pts', textContent: `${r.rango} · ${r.puntos}` })))));
   c.textContent = '';

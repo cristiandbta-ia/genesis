@@ -1,4 +1,4 @@
-// Guardados por cuenta (tabla «guardados»): la partida de Querencia, Mis granjas, repeticiones y ajustes.
+// Guardados por cuenta (tabla «guardados»): la partida de Querencia, Mis granjas, el avance de Mazmorras Maker, repeticiones y ajustes.
 // Cada fila es (cuenta, juego, ranura) con un texto y un número de versión. Solo se toca lo de la cuenta con sesión.
 // Escribir pide la versión que conoce el teléfono: si otro dispositivo guardó después, responde «conflicto»
 // y no pisa lo más nuevo.
@@ -8,7 +8,7 @@
 //   POST { accion: 'nube-varias', juego, cambios: [{ ranura, datos | null, base }] } → { resultados } (un pedido para todo)
 import { sb } from './supabase.js';
 
-export const JUEGOS_NUBE = ['querencia', 'genesis'];
+export const JUEGOS_NUBE = ['querencia', 'genesis', 'mazmorras'];
 export const MAX_BYTES = 262144; // 256 KB por ranura
 export const MAX_RANURAS = 24;   // por cuenta y juego
 const RANURA = /^[A-Za-z0-9._-]{1,80}$/;

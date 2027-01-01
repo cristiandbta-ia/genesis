@@ -5,6 +5,7 @@ import { avisarProgreso } from './avisos.js';
 import { estadoVacio, nivelDe, etapaDe, registrarPartida, registrarEnLinea, registrarVisita, registrarActividad, otorgar, porId } from './progreso.js';
 
 const CLAVE = 'genesis.progreso';
+const POR_UNIR = 'genesis.por-unir'; // lo ganado sin cuenta, ya apartado para la cuenta que entró (genesis.js)
 // Insignias de la versión anterior (se guardaban en 'genesis.logros') → nuevas.
 const ANTERIORES = { primera: 'primera', dorada: 'dorada', 'carrera-5': 'carrera-bronce', 'carrera-10': 'carrera-plata', 'meteoros-3': 'meteoros-bronce', 'meteoros-bomba': 'meteoros-bomba', 'torre-30': 'torre-bronce', equipo: 'equipo', duelo: 'duelo' };
 export function local() {
@@ -54,8 +55,10 @@ export async function visitaDelDia() { const r = await visitaSola(); avisarProgr
 // Al entrar a la cuenta: lo ganado sin cuenta pasa a la cuenta (una vez).
 // Los niveles que ya tenía aquí sin cuenta ya los vio: solo se festeja lo que suba de ahí.
 export async function unirAlEntrar() {
-  let r = null; try { r = await servidor({ accion: 'unir', invitado: local() }); } catch (_) {}
-  if (r && r.antes && r.xp > 0) { const n = nivelDe(local().xp); r.yaVisto = true; if (n.nivel > r.antes.nivel) r.antes = n; }
+  const invitado = guardado.leer(POR_UNIR, null) || local();
+  let r = null; try { r = await servidor({ accion: 'unir', invitado }); } catch (_) {}
+  if (r) guardado.escribir(POR_UNIR, null); // ya pasó; sin señal, se queda esperando en su cuenta
+  if (r && r.antes && r.xp > 0) { const n = nivelDe(invitado.xp || 0); r.yaVisto = true; if (n.nivel > r.antes.nivel) r.antes = n; }
   avisarProgreso(r); return r;
 }
 // Avisa a la cuenta que ya vio su nivel de ahora, para no festejarlo otra vez en otro dispositivo.

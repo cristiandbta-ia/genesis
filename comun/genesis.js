@@ -11,10 +11,77 @@ function mostrarError(msg) {
   } catch (_) {}
 }
 
+// ---------- Cada cuenta, con lo suyo ----------
+// Lo que es de un jugador y no del teléfono se guarda aparte para cada cuenta («clave.u.cuenta»). Sin cuenta, va en la clave sola:
+// es lo del invitado. Al salir o cambiar de cuenta no hay nada que borrar ni que mezclar, y lo que falte por subir se queda esperando.
+const DE_CUENTA = new Set(['genesis.repes', 'genesis.repes.ninos', 'genesis.numeros', 'genesis.nombre', 'genesis.progreso', 'genesis.logros', 'genesis.visita-dia', 'genesis.hype', 'genesis.gusto',
+  'genesis.bolsa', 'genesis.bolsa.ninos', 'genesis.dorada', 'genesis.dorada-elegida', 'genesis.avisos-vistos', 'genesis.lectura', 'genesis.bq.nivel', 'genesis.por-unir', 'genesis-rol-meta', 'genesis-nave-tutorial']);
+const CLAVE_SESION = 'genesis.sesion';
+const crudo = { leer(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, poner(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }, quitar(k) { try { localStorage.removeItem(k); } catch (_) { /* sin almacén */ } } };
+const json = (v, d) => { try { return v ? JSON.parse(v) : d; } catch (_) { return d; } };
+export function idDeCuenta() { const s = json(crudo.leer(CLAVE_SESION), null); return s ? (s.perfil && s.perfil.id) || 'cuenta' : null; }
+export const claveDe = (clave, id = idDeCuenta()) => (id && DE_CUENTA.has(clave) ? `${clave}.u.${id}` : clave);
+
 export const guardado = {
-  leer(clave, porDefecto) { try { const v = localStorage.getItem(clave); return v ? JSON.parse(v) : porDefecto; } catch (_) { return porDefecto; } },
-  escribir(clave, valor) { try { localStorage.setItem(clave, JSON.stringify(valor)); } catch (_) {} },
+  leer(clave, porDefecto) { return json(crudo.leer(claveDe(clave)), porDefecto); },
+  escribir(clave, valor) { crudo.poner(claveDe(clave), JSON.stringify(valor)); },
 };
+
+// Las repeticiones de dos lados se juntan: sin repetir, las más recientes primero, hasta 10.
+export function mezclarRepeticiones(local, servidor, max = 10) {
+  const a = JSON.parse(local || '[]'), b = JSON.parse(servidor || '[]');
+  const firma = (r) => JSON.stringify([r.j, r.s, r.puntos, r.fecha, r.pasos]);
+  const vistas = new Set(); const todas = [];
+  for (const r of [...a, ...b]) { if (!r || vistas.has(firma(r))) continue; vistas.add(firma(r)); todas.push(r); }
+  todas.sort((x, y) => String(y.fecha || '').localeCompare(String(x.fecha || '')));
+  return JSON.stringify(todas.slice(0, max));
+}
+// Los números de dos lados. sumar = eran partidas distintas (invitado + cuenta); si no, es la misma cuenta en dos dispositivos.
+export function mezclarNumeros(local, otro, sumar = false) {
+  const t = { ...json(local, {}) };
+  for (const [id, x] of Object.entries(json(otro, {}))) { const y = t[id] || { partidas: 0, mejor: 0 }; t[id] = { ...x, ...y, partidas: sumar ? y.partidas + x.partidas : Math.max(y.partidas, x.partidas), mejor: Math.max(y.mejor, x.mejor) }; }
+  return JSON.stringify(t);
+}
+// Lo jugado sin cuenta pasa, una sola vez, a la cuenta que entra: se junta con lo suyo y deja de estar suelto en el teléfono.
+// Las monedas del invitado y su visita del día no pasan.
+const JUNTAR = {
+  'genesis.repes': mezclarRepeticiones, 'genesis.repes.ninos': mezclarRepeticiones,
+  'genesis.numeros': (a, b) => mezclarNumeros(a, b, true),
+  'genesis.hype': (a, b) => JSON.stringify([...new Set([...json(a, []), ...json(b, [])])]),
+  'genesis.gusto': (a, b) => { const t = json(a, {}); for (const [id, x] of Object.entries(json(b, {}))) { const y = t[id] || { p: 0 }; t[id] = { ...x, ...y, p: (y.p || 0) + (x.p || 0) }; } return JSON.stringify(t); },
+};
+const NO_PASAN = new Set(['genesis.bolsa', 'genesis.bolsa.ninos', 'genesis.dorada', 'genesis.dorada-elegida', 'genesis.visita-dia', 'genesis.avisos-vistos', 'genesis.por-unir']);
+function recibirInvitado(id) {
+  for (const k of DE_CUENTA) {
+    if (NO_PASAN.has(k)) continue;
+    const v = crudo.leer(k); if (v == null) continue;
+    const mia = claveDe(k === 'genesis.progreso' ? 'genesis.por-unir' : k, id); const ya = crudo.leer(mia); let queda = ya == null ? v : ya; // la experiencia la junta el servidor (progreso-cliente.js)
+    if (ya != null && JUNTAR[k]) { try { queda = JUNTAR[k](ya, v); } catch (_) { /* dañado: se queda lo de la cuenta */ } }
+    if (queda === ya || crudo.poner(mia, queda)) crudo.quitar(k);
+  }
+}
+// Teléfonos de antes del 31 dic 2026: todo estaba suelto, sin decir de quién. Se reparte una vez.
+//   · Solo jugó una cuenta aquí: es suyo.   · Varias cuentas: está revuelto; se aparta y cada una sigue con lo que ya tiene guardado en su cuenta.
+const REPARTIDO = 'genesis.repartido';
+export function cuentasDelTelefono() {
+  const ids = new Set(); const yo = idDeCuenta(); if (yo) ids.add(yo);
+  try { for (let i = 0; i < localStorage.length; i += 1) { const m = /^genesis\.nube\.([^.]+)\.([a-z0-9-]+)$/.exec(localStorage.key(i) || ''); if (m && m[2] !== 'dueno') ids.add(m[1]); } } catch (_) { /* sin almacén */ }
+  const dueno = crudo.leer('genesis.nube.genesis.dueno'); if (dueno) ids.add(dueno);
+  return [...ids];
+}
+function repartir() {
+  if (crudo.leer(REPARTIDO)) return;
+  const ids = cuentasDelTelefono();
+  if (ids.length) {
+    for (const k of DE_CUENTA) {
+      const v = crudo.leer(k); if (v == null) continue;
+      if (k === 'genesis.avisos-vistos') for (const id of ids) crudo.poner(claveDe(k, id), v);
+      if (crudo.poner(ids.length === 1 ? claveDe(k, ids[0]) : `genesis.antes.${k}`, v)) crudo.quitar(k);
+    }
+  }
+  crudo.quitar('genesis.nube.genesis.dueno'); crudo.poner(REPARTIDO, '1');
+}
+repartir();
 
 export const esNinos = () => new URLSearchParams(location.search).get('ninos') === '1' || location.pathname.startsWith('/ninos');
 
@@ -63,6 +130,14 @@ export const estadisticas = {
     x.partidas += 1; x.mejor = Math.max(x.mejor, puntos); t[juego] = x; guardado.escribir('genesis.numeros', t);
     return x;
   },
+  // Números que quedaron apartados porque aquí jugaron varias cuentas: cada juego vuelve a la cuenta que jugó al menos la mitad de esas partidas.
+  recuperar(porJuego) {
+    const k = 'genesis.antes.genesis.numeros'; const antes = json(crudo.leer(k), null); if (!antes) return;
+    const mios = {};
+    for (const [id, x] of Object.entries(antes)) { const s = (porJuego || {})[id]; if (s && s.partidas && s.partidas * 2 >= x.partidas) { mios[id] = x; delete antes[id]; } }
+    if (!Object.keys(mios).length) return;
+    guardado.escribir('genesis.numeros', JSON.parse(mezclarNumeros(JSON.stringify(this.leer()), JSON.stringify(mios)))); crudo.poner(k, JSON.stringify(antes));
+  },
 };
 
 export function enlaceRepeticion(juego, semilla, entradas, version = 1) {
@@ -83,16 +158,16 @@ export const visita = {
 export const PAUSA_AMABLE_CADA = 8;
 
 // Cuenta de jugador: la sesión vive en este teléfono; el servidor guarda perfil, saldo y retos.
-const CLAVE_SESION = 'genesis.sesion';
 export const cuenta = {
   actual() { return guardado.leer(CLAVE_SESION, null); },
   guardar(sesion, perfil) { guardado.escribir(CLAVE_SESION, { ...sesion, perfil: perfil || (this.actual() || {}).perfil || null }); },
-  salir() { try { localStorage.removeItem(CLAVE_SESION); } catch (_) {} },
+  salir() { crudo.quitar(CLAVE_SESION); try { sessionStorage.removeItem('genesis.avisos-dichos'); } catch (_) {} },
   async pedir(accion, datos) {
     const r = await fetch(`/api/cuenta?accion=${accion}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'No se pudo.');
-    this.guardar(j.sesion, j.perfil);
+    if (!j.perfil) this.salir(); // sin perfil nuevo no se hereda el de la cuenta anterior
+    this.guardar(j.sesion, j.perfil); recibirInvitado(idDeCuenta());
     return j.perfil;
   },
   crear(nombre, correo, clave) { return this.pedir('crear', { nombre, correo, clave }); },
