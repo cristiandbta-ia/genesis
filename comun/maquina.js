@@ -6,6 +6,8 @@ import { partidaLocal, mostrarPremios, actividad, visitaDelDia } from './progres
 import { avisarProgreso } from './avisos.js';
 import { juegoPorId } from '../juegos/catalogo.js';
 import { simular } from '../juegos/motor.js';
+import { ponerClub } from './club-arcade.js';
+import { mapaDeTeclas, letra, menuDeTeclas, MENU } from './teclas.js';
 
 const $ = (x) => document.getElementById(x);
 const info = juegoPorId(document.body.dataset.juego);
@@ -44,6 +46,7 @@ const PPS = sim.PASOS_POR_SEGUNDO;
 
 document.title = `${info.nombre} · Génesis`;
 $('titulo').textContent = `${info.nombre.toUpperCase()} · ${info.genero}`;
+const club = ponerClub(id, { despues: $('mandos') }); // las otras máquinas, a un toque
 $('volver').href = ninos ? salon : '/#genesis'; $('al-salon').href = salon; for (const a of document.querySelectorAll('.solo-acostado')) a.href = salon;
 lienzo.setAttribute('aria-label', `Juego ${info.nombre}. ${info.ayuda}`);
 
@@ -62,7 +65,7 @@ function alGirar(cambio) {
 }
 
 // ---------- Controles ----------
-let cola = []; let jugando = false;
+let cola = []; let jugando = false; let termino = -1e9; // cuándo acabó la última partida
 // Menús que se tocan (opcional): si dibujo.js exporta zonas(e) y devuelve una lista de { x, y, w, h, accion }, el juego está en un menú:
 // tocar una zona manda su acción y la palanca se esconde. Mientras se juega devuelve null y los toques van como siempre.
 let enCurso = null;
@@ -104,20 +107,19 @@ lienzo.addEventListener('pointerdown', (ev) => {
   if (lado?.soltar) sostenidos.set(ev.pointerId, lado.soltar);
 });
 for (const t of ['pointerup', 'pointercancel']) lienzo.addEventListener(t, (ev) => { const a = sostenidos.get(ev.pointerId); if (a) { sostenidos.delete(ev.pointerId); accion(a); } });
-const TECLAS = {
-  mitades: { ArrowLeft: -1, ArrowRight: 1, a: -1, d: 1, ...(info.controles.some((c) => c.accion === 2) ? { ' ': 2, ArrowUp: 2, w: 2 } : {}), ...Object.fromEntries(info.controles.flatMap((c) => (c.teclas || []).map((t) => [t, c.accion]))) },
-  uno: { ' ': 1, ArrowUp: 1, Enter: 1, w: 1 },
-  tablero: Object.fromEntries(info.controles.flatMap((c, k) => [[['ArrowLeft', 'ArrowDown', 'ArrowRight'][k], c.accion], [['a', 's', 'd'][k], c.accion], [['j', 'k', 'l'][k], c.accion]])),
-};
+const TECLAS = mapaDeTeclas(info); const recienAcabo = () => performance.now() - termino < CALMA;
 const TECLAS_MENU = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Enter: 2, ' ': 2 };
 document.addEventListener('keydown', (ev) => {
   if (enVestibulo) { encenderSonido(); if (vestibulo.tecla(ev.key)) ev.preventDefault(); return; }
   if (pantalla.pausa && jugando && (ev.key === 'Escape' || ev.key === 'p')) { ev.preventDefault(); if (pausa) seguirPausa(); else pausar(); return; }
+  if (club && (ev.ctrlKey || ev.metaKey || ev.altKey)) return; // atajos del navegador
   const zonas = menuAbierto();
-  const a = zonas ? zonas.find((z) => z.tecla === ev.key)?.accion ?? TECLAS_MENU[ev.key] : (acostado?.activo() ? acostado.teclas : TECLAS[info.toque])[ev.key];
-  if (a !== undefined && jugando) { ev.preventDefault(); if (!ev.repeat && !pausa) accion(a); } // en pausa nada se guarda para después
+  const a = zonas ? zonas.find((z) => z.tecla === ev.key)?.accion ?? TECLAS_MENU[ev.key] : (acostado?.activo() ? acostado.teclas : TECLAS)[letra(ev.key)];
+  if (a !== undefined && jugando) { ev.preventDefault(); if (!ev.repeat && !pausa) accion(a); return; } // en pausa nada se guarda para después
+  // Fuera de la partida, la barra espaciadora no baja la página; y recién terminada, las teclas con que venías jugando no la mueven ni aprietan lo que acaba de salir.
+  if (club && ((a !== undefined && recienAcabo()) || (ev.target === document.body && (ev.key === ' ' || (a !== undefined && ev.repeat))))) ev.preventDefault();
 });
-document.addEventListener('keyup', (ev) => { const a = TECLAS[info.toque][ev.key]; const c = info.controles.find((x) => x.accion === a); if (c?.soltar && jugando) accion(c.soltar, true); });
+document.addEventListener('keyup', (ev) => { const a = TECLAS[letra(ev.key)]; if (a !== undefined && (jugando || (club && recienAcabo()))) ev.preventDefault(); const c = info.controles.find((x) => x.accion === a); if (c?.soltar && jugando) accion(c.soltar, true); });
 
 // ---------- Palanca sobre la pantalla (opcional: «palanca» en el catálogo) ----------
 // Thumbstick translúcido abajo al centro de la pantalla. Dos maneras:
@@ -235,7 +237,7 @@ function jugar(semilla, preparacion = []) {
   const e = sim.crear(semilla); const entradas = []; cola = [...preparacion]; jugando = true; enCurso = e; pausa = null; dejada = false; datosSobre = null; cerrarSobre();
   for (const x of document.querySelectorAll('.te-gusto,.seguir-fin')) x.remove();
   import('./jugadores.js').then((m) => m.jugo(id)).catch(() => {}); // cuenta a quien juega
-  const pasos = reloj(); let enMenu = false;
+  const pasos = reloj(); let enMenu = false; club?.jugando(true); if (club) document.activeElement?.blur?.(); // que Espacio no apriete un botón con foco
   $('mandos').classList.remove('oculto'); if (palanca) palanca.classList.remove('oculto'); acostado?.mandos(true);
   return animar((ahora) => {
     if (dejada) return false;
@@ -255,7 +257,7 @@ function jugar(semilla, preparacion = []) {
     if (palanca && pantalla.rotulos) palanca.rotular(pantalla.rotulos(e));
     pintar(e, e.fin ? 0 : pasos.resto());
     return !e.fin;
-  }).then(() => { jugando = false; enCurso = null; pausa = null; $('mandos').classList.add('oculto'); if (palanca) { palanca.classList.add('oculto'); palanca.rotular(null); } acostado?.mandos(false); return { e, entradas, dejada }; });
+  }).then(() => { jugando = false; termino = performance.now(); club?.jugando(false); enCurso = null; pausa = null; $('mandos').classList.add('oculto'); if (palanca) { palanca.classList.add('oculto'); palanca.rotular(null); } acostado?.mandos(false); return { e, entradas, dejada }; });
 }
 
 // ---------- Repetición (vertical, con marca de agua) ----------
@@ -332,23 +334,33 @@ function armarClips(r, e) {
 }
 
 // ---------- Pantallas ----------
-function esperarToque(titulo, texto, boton, conDorada = false, doradaLibre = dorada.disponible()) {
+// boton: texto, o [texto, cuánta plata]; null si no hay con qué. otro: la otra moneda, { texto, oro, href }.
+function esperarToque(titulo, texto, boton, otro = null) {
   if (acostado?.activo()) pintar(sim.crear(1)); // detrás del botón, el cielo limpio y no la partida anterior
   return new Promise((listo) => {
     $('inicio-titulo').textContent = titulo; $('inicio-texto').textContent = texto;
-    if (Array.isArray(boton)) conPrecio($('empezar'), ...boton); else $('empezar').textContent = boton;
+    conTeclas(boton && texto);
+    $('empezar').classList.toggle('oculto', !boton);
+    if (Array.isArray(boton)) conPrecio($('empezar'), ...boton); else if (boton) $('empezar').textContent = boton;
     $('inicio').classList.remove('oculto'); $('final').classList.add('oculto'); $('clip').classList.add('oculto');
     $('empezar').onclick = () => { $('inicio').classList.add('oculto'); encenderSonido(); acostado?.llenar(); listo(); };
     // Portada animada (opcional): el juego la dibuja detrás del botón hasta que empieza la partida.
     if (pantalla.portada) { $('inicio').classList.add('con-portada'); $('inicio-titulo').classList.toggle('solo-lector', titulo === info.nombre.toUpperCase()); animar((ahora) => { pantalla.portada(g, C, fuente, ahora); return true; }).catch(() => {}); }
-    // La moneda dorada se puede usar en cualquier máquina rankeable.
-    let b = $('usar-dorada');
-    if (conDorada && info.rankeable && !ninos && doradaLibre) {
-      if (!b) { b = document.createElement('a'); b.id = 'usar-dorada'; b.className = 'boton secundario dorada-boton'; $('empezar').after(b); }
-      b.textContent = 'Usar mi moneda dorada'; b.href = `?modo=reto`; b.classList.remove('oculto');
-    } else if (b) b.classList.add('oculto');
+    $('otra-moneda')?.remove(); if (otro) $('empezar').after(enlaceMoneda(otro));
   });
 }
+// En computadora, en lugar de «toca…» salen las teclas del juego (maquina.css decide cuál se ve).
+function conTeclas(texto) {
+  $('inicio').querySelector('.menu-teclas')?.remove(); $('inicio-teclas')?.remove(); const menu = club && texto && texto.endsWith(info.ayuda) ? menuDeTeclas(id) : null;
+  $('inicio').classList.toggle('con-teclas', Boolean(menu)); if (!menu) return;
+  const p = document.createElement('p'); p.id = 'inicio-teclas'; p.textContent = texto.slice(0, -info.ayuda.length).trim() || MENU[id].texto; /* con la dorada, lo que hay que saber de ella: las reglas ya se leyeron al entrar */ $('inicio-texto').after(menu, p);
+  const m = MENU[id].escena; if (m && window.matchMedia?.('(hover:hover) and (pointer:fine)').matches) { const e = simular(sim, m[0], m[1], m[2]); e.puntos = 0; pintar(e); }
+}
+function enlaceMoneda({ texto, oro = false, href }) {
+  const a = document.createElement('a'); a.id = 'otra-moneda'; a.className = `boton secundario${oro ? ' dorada-boton' : ''}`; a.href = href; conPrecio(a, texto, 1, oro); return a;
+}
+// La dorada del día se puede usar en cualquier máquina de la Gran Tabla.
+const conDorada = (srv) => (info.rankeable && !ninos && (srv ? srv.dorada : dorada.disponible()) ? { texto: 'Competir', oro: true, href: '?modo=reto' } : null);
 function pausaAmable(n) {
   return new Promise((listo) => {
     const capa = document.createElement('div'); capa.className = 'capa'; capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-label', 'Pausa');
@@ -374,9 +386,9 @@ let sobre = null; let datosSobre = null; let cobrando = false;
 const CALMA = 700; // quien venía tocando rápido no paga sin querer
 function conCalma(b) { b.disabled = true; setTimeout(() => { b.disabled = false; }, CALMA); }
 function cerrarSobre() { if (sobre) { sobre.remove(); sobre = null; } }
-// plata: tu saldo · boton: texto del botón de jugar · cuadro: algo más para enseñar (a quién seguir) · repetir: ofrece «Ver otra vez»
+// plata: tu saldo · boton: texto del botón de jugar · oro: la dorada, si aún la tienes · cuadro: algo más para enseñar (a quién seguir) · repetir: ofrece «Ver otra vez»
 function abrirSobre(datos) {
-  datosSobre = datos; cerrarSobre(); const { titulo, texto, plata: tengo, boton = 'Otra partida', cuadro = null, repetir = false } = datos;
+  datosSobre = datos; cerrarSobre(); const { titulo, texto, plata: tengo, boton = 'Otra partida', oro = null, cuadro = null, repetir = false } = datos;
   const crea = (tag, clase, t = '') => { const n = document.createElement(tag); n.className = clase; n.textContent = t; return n; };
   $('final').querySelector('.sobre-saldo')?.remove();
   if (acostado?.activo()) { // acostado, el final ya va encima del juego con sus botones: aquí solo se suma tu saldo
@@ -391,6 +403,7 @@ function abrirSobre(datos) {
     sobre.append(crea('p', 'sobre-saldo', 'Ya no tienes plata. Mañana recibes 50 más.'));
     if (!ninos) { const a = crea('a', 'boton secundario', 'Juegos gratis en línea'); a.href = '/#salon-equipo'; sobre.append(a); }
   }
+  if (oro) sobre.append(enlaceMoneda(oro));
   if (repetir) { const v = crea('button', 'boton secundario', 'Ver otra vez'); v.type = 'button'; v.addEventListener('click', () => ultima && verRepeticion(ultima)); sobre.append(v); }
   const salir = crea('a', 'sobre-salir', 'Salir al Salón'); salir.href = salon; sobre.append(salir);
   lienzo.parentElement.append(sobre);
@@ -419,12 +432,12 @@ function resumen(e) {
   return '';
 }
 // Un botón con precio: el texto, el ícono de la plata y el número (sin la palabra «de plata»).
-function conPrecio(nodo, texto, n = 1) { nodo.textContent = `${texto} · `; nodo.append(cifraDePlata(n)); }
-function cifraDePlata(n) {
+function conPrecio(nodo, texto, n = 1, oro = false) { nodo.textContent = `${texto} · `; nodo.append(cifraDePlata(n, oro)); }
+function cifraDePlata(n, oro = false) {
   const c = document.createElement('span'); c.className = 'cifra-moneda';
-  const i = document.createElement('span'); i.className = 'ico-moneda'; i.setAttribute('aria-hidden', 'true');
+  const i = document.createElement('span'); i.className = oro ? 'ico-moneda dorada-mini' : 'ico-moneda'; i.setAttribute('aria-hidden', 'true');
   const b = document.createElement('b'); b.textContent = String(n);
-  const l = document.createElement('span'); l.className = 'solo-lector'; l.textContent = ' de plata';
+  const l = document.createElement('span'); l.className = 'solo-lector'; l.textContent = oro ? ' dorada' : ' de plata';
   c.append(i, b, l); return c;
 }
 const saldo = (n = bolsa().saldo) => { $('modo').replaceChildren(cifraDePlata(n)); actualizarBarra({ monedas: n }); };
@@ -493,10 +506,11 @@ async function partidaLibre(directa = false) {
   // Con cuenta, las monedas viven en la cuenta: se cobran en el servidor al empezar (sin pedir la partida antes).
   const srv = await monedasDeCuenta();
   saldo(srv ? srv.saldo : bolsa().saldo);
-  const sinPlata = () => { mostrarFinal(...SIN, false); if (directa) { $('aviso').textContent = ''; abrirSobre({ titulo: SIN[0], texto: '', plata: 0 }); } };
-  if ((srv ? srv.saldo : bolsa().saldo) < 1) { sinPlata(); return; }
+  const oro = conDorada(srv);
+  const sinPlata = () => { mostrarFinal(...SIN, false); if (directa) { $('aviso').textContent = ''; abrirSobre({ titulo: SIN[0], texto: '', plata: 0, oro }); } };
+  if ((srv ? srv.saldo : bolsa().saldo) < 1) { if (oro && !directa) await esperarToque(SIN[0], 'Mañana recibes 50 más.', null, oro); sinPlata(); return; }
   if (!srv && !proxima) prepararSiguiente();
-  if (!directa) await esperarToque(info.nombre.toUpperCase(), info.ayuda, ['Jugar', 1], true, srv ? srv.dorada : undefined);
+  if (!directa) await esperarToque(info.nombre.toUpperCase(), info.ayuda, ['Jugar', 1], oro);
   let p; let quedan;
   if (srv) {
     try { p = await pedirPartida('libre'); } catch (err) { if (err.sinMonedas) { saldo(0); sinPlata(); return; } p = null; }
@@ -510,7 +524,7 @@ async function partidaLibre(directa = false) {
   const { e, entradas } = await jugar(p.semilla);
   const n = guardarPartida(p.semilla, entradas, e, false);
   mostrarFinal('FIN DE LA PARTIDA', `${resumen(e)}${e.puntos} puntos.${n.mejor === e.puntos && n.partidas > 1 ? ' ¡Tu mejor puntaje!' : ''}`, true);
-  abrirSobre({ titulo: 'FIN DE LA PARTIDA', texto: puntosDe(e.puntos), plata: quedan });
+  abrirSobre({ titulo: 'FIN DE LA PARTIDA', texto: puntosDe(e.puntos), plata: quedan, oro });
   if (!srv) prepararSiguiente();
   const sinMonedas = quedan === 0;
   if (p.token && cuenta.actual()) {
@@ -534,7 +548,7 @@ async function partidaReto() {
   if (ninos || !info.rankeable) { location.href = salon; return; }
   const srv = await monedasDeCuenta();
   if (srv ? !srv.dorada : !dorada.disponible()) { mostrarFinal('MONEDA DORADA USADA', 'Mañana tienes otra.', true); return; }
-  await esperarToque(`MONEDA DORADA · ${info.nombre.toUpperCase()}`, `Tienes una sola partida y cuenta para la Gran Tabla. ${info.ayuda}`, 'Usar moneda dorada');
+  await esperarToque(`MONEDA DORADA · ${info.nombre.toUpperCase()}`, `Tienes una sola partida y cuenta para la Gran Tabla. ${info.ayuda}`, ['Competir', 1, true], { texto: 'Jugar', href: './' });
   $('aviso').textContent = 'Preparando tu partida…';
   let reto;
   try { reto = await pedirPartida('reto'); } catch (err) { mostrarFinal('NO DISPONIBLE', String(err.message || err), true); $('aviso').textContent = ''; return; }

@@ -15,6 +15,7 @@ main.juego{align-items:center;gap:10px;padding:10px 12px}
 #aviso{min-height:22px;text-align:center;font-size:14px;color:var(--suave)}
 .acciones{display:flex;flex-wrap:wrap;gap:8px}
 main.juego .tarjeta{width:100%;max-width:400px}
+#otra-moneda{white-space:nowrap}
 .dorada-boton{border-color:var(--a2)!important;color:var(--a2)!important}
 main.juego #sala,main.juego #espera{gap:12px}
 .campo{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--suave)}
@@ -76,3 +77,59 @@ body.acostado.repitiendo main.juego .te-gusto{display:none}
 .seguir-quien{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:0;color:var(--tinta);overflow-wrap:anywhere}
 .seguir-avatar{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--panel);border:2px solid var(--a2)}.seguir-avatar svg{display:block;width:100%;height:100%}
 .seguir-fin .sub:empty{display:none}.seguir-fin .sub{flex:0 0 100%;text-align:center}
+
+/* ---------- El club arcade: cambiar de máquina sin volver al Salón (club-arcade.js) ---------- */
+.club-maquinas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;width:100%;max-width:400px}
+.club-maquina{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;color:var(--suave);font-size:12px;font-weight:600;text-decoration:none}
+.club-maquina:hover{color:var(--tinta)}
+.club-portada{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border:2px solid var(--linea);border-radius:7px;image-rendering:pixelated}
+.club-maquina:hover .club-portada{border-color:var(--tinta)}
+.club-maquina[aria-current]{color:#63D4AA}.club-maquina[aria-current] .club-portada{border-color:#63D4AA}
+.club-maquina:focus-visible{outline:3px solid var(--tinta);outline-offset:3px;border-radius:7px}
+body.en-partida .club-maquinas,body.acostado .club-maquinas{display:none}
+/* En computadora la casa del club llena el fondo, pegada abajo, y el juego va al centro. */
+@media (min-width:1000px) and (min-height:520px){
+body.club:not(.acostado)::before{content:"";position:fixed;inset:0;z-index:-1;background:#3A2140 url(/comun/img/club-arcade-1600.webp) 50% 100%/cover no-repeat;image-rendering:auto;transition:filter .3s}
+body.club.en-partida:not(.acostado)::before{filter:brightness(.55)}
+body.club:not(.acostado) .barra{position:relative;z-index:1;background:rgba(24,13,48,.9);border-radius:0 0 10px 10px}
+body.club:not(.acostado) main.juego{position:relative;width:400px;margin:8px auto 0;padding:12px 14px 20px;background:rgba(24,13,48,.9);border-radius:10px 10px 0 0}
+}
+@media (min-width:1700px) and (min-height:520px),(min-width:1000px) and (min-height:520px) and (min-resolution:1.4dppx){body.club:not(.acostado)::before{background-image:url(/comun/img/club-arcade-2560.webp)}}
+/* Con ancho de sobra se tocan las máquinas de la casa: la tira se vuelve una capa del tamaño de la foto, con un lugar por máquina. */
+@media (min-width:1240px) and (min-height:520px) and (min-aspect-ratio:17/10){
+body.club:not(.acostado) .club-maquinas{display:block;position:fixed;left:50%;bottom:0;width:max(100vw,177.78vh);height:max(100vh,56.25vw);max-width:none;transform:translateX(-50%);pointer-events:none}
+body.club:not(.acostado) .club-maquina{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);display:block;pointer-events:auto;border-radius:10px}
+body.club:not(.acostado) .club-portada{display:none}
+body.club:not(.acostado) .club-nombre{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* el nombre ya está en el letrero de la máquina */
+body.club:not(.acostado) .club-maquina:hover{box-shadow:0 0 0 3px #FFE28A,0 0 24px 4px rgba(255,226,138,.6)}
+body.club:not(.acostado) .club-maquina[aria-current]:hover{box-shadow:none}
+/* La flecha dice en cuál estás. */
+body.club:not(.acostado) .club-maquina[aria-current]::before,body.club:not(.acostado) .club-maquina[aria-current]::after{content:"";position:absolute;left:50%;width:0;height:0;border:solid transparent;border-bottom:0}
+body.club:not(.acostado) .club-maquina[aria-current]::before{top:-35px;margin-left:-23px;border-width:33px 23px 0;border-top-color:#170A2C}
+body.club:not(.acostado) .club-maquina[aria-current]::after{top:-32px;margin-left:-16px;border-width:23px 16px 0;border-top-color:#FFE28A}
+body.club.en-partida .club-maquina::before,body.club.en-partida .club-maquina::after{display:none}
+}
+@media (prefers-reduced-motion:reduce){body.club::before{transition:none!important}}
+
+/* ---------- Teclas del juego antes de empezar (teclas.js): solo donde hay ratón y teclado; en teléfono se queda la ayuda de siempre ---------- */
+.menu-teclas,#inicio-teclas{display:none}
+@media (hover:hover) and (pointer:fine){
+.con-teclas #inicio-texto{display:none}
+.con-teclas #inicio-teclas{display:block;font-size:clamp(12px,1.9vh,15px);line-height:1.35}
+.inicio.con-teclas{gap:clamp(8px,1.5vh,14px);padding:clamp(8px,2vh,20px) 8px}
+.inicio.con-teclas:not(.con-portada){background:rgba(20,11,42,.62)}
+.inicio.con-teclas p{text-shadow:0 1px 3px #0d0620,0 0 8px #0d0620}
+.inicio.con-teclas.con-portada{background:linear-gradient(rgba(18,10,38,0) 34%,rgba(18,10,38,.8) 56%)}
+.inicio.con-teclas .boton{min-height:42px;padding:6px 14px;font-size:clamp(13px,1.9vh,16px)}
+.inicio.con-teclas .boton.secundario{background:rgba(20,11,42,.8)}
+.menu-teclas{display:flex;justify-content:center;align-items:flex-end;padding:clamp(6px,1.2vh,12px) clamp(8px,1.6vh,14px);background:rgba(20,11,42,.55);border:2px solid rgba(255,255,255,.28);border-radius:10px}
+.tecla-accion{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--tinta);font-size:clamp(12px,1.8vh,14px);font-weight:700}
+.tecla-accion+.tecla-accion{margin-left:clamp(10px,2vh,18px)}.tres .tecla-accion+.tecla-accion{margin-left:clamp(6px,1.4vh,12px)}
+.una .tecla-accion{flex-direction:row;gap:0}.una .tecla-hace{margin-left:10px}
+.teclas{display:block;white-space:nowrap;line-height:1}.teclas>*{vertical-align:middle}.teclas>*+*{margin-left:5px}
+.tecla-o{font-weight:400;font-size:12px;color:var(--suave)}
+.tres .tecla-o{display:none}.menu-teclas.tres{padding-left:8px;padding-right:8px}.tres .tecla{padding:0 2px}.tres .tecla.ancha{min-width:clamp(56px,9vh,72px)}
+.tecla{display:inline-block;box-sizing:border-box;text-align:center;min-width:clamp(24px,4vh,32px);height:clamp(24px,4vh,32px);padding:0 5px;background:#F4EFE6;color:#241538;border-radius:6px;box-shadow:0 3px 0 #A99BBF;font:700 clamp(12px,1.9vh,15px)/clamp(24px,4vh,32px) var(--texto)}
+.tecla.ancha{min-width:clamp(62px,11vh,88px)}
+.tecla svg{width:18px;height:18px;vertical-align:middle;margin-top:-3px}
+}
