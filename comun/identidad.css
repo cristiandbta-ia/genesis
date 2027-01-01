@@ -66,13 +66,12 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .tienda-producto:hover,.tienda-producto:focus-visible{border-color:var(--p-2);box-shadow:none}
 .tienda-ficha{border-color:var(--linea)}
 
-/* Salón: títulos en jade, la moneda dorada con su máquina elegida y un solo botón con brillo. */
+/* Salón: títulos en jade, la máquina elegida y un solo botón con brillo. */
 #salon{gap:16px}
 #salon>.etiqueta,#ultimos-caja>.etiqueta,#salon-comunidad>.etiqueta,.reto .etiqueta{font-size:17px;letter-spacing:.06em;color:var(--p-2);text-shadow:none}
 #salon>.etiqueta{margin-top:8px}
 #ultimos-caja>.etiqueta,#salon-comunidad>.etiqueta{margin-bottom:12px}#salon-comunidad{margin-top:8px}
 .tarjeta.reto{gap:10px;padding:18px 16px}
-#reto-texto{color:var(--suave)}
 .elegir-dorada{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
 .elegir-dorada:empty{display:none}
 .mini{position:relative;gap:6px;cursor:pointer}
@@ -83,7 +82,6 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .mini:has(input:focus-visible) .mini-marco{--borde:var(--tinta)}
 .reto-jugar{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;margin-top:4px;padding:0 16px;border-radius:10px;background:var(--p-1);color:var(--p-1t);font-size:17px;font-weight:700;text-decoration:none;box-shadow:0 0 22px color-mix(in srgb,var(--p-1) 45%,transparent)}
 .reto-jugar:hover{color:var(--p-1t);filter:brightness(1.06)}
-.reto-jugar .dorada{width:20px;height:20px;box-shadow:none;animation:none}
 .maquina{background:var(--caja)}
 .maquina:hover,.maquina:focus-visible{border-color:var(--p-2)}
 .maquina .marco{border-bottom:0}

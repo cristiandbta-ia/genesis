@@ -77,28 +77,17 @@ async function pintarCifras(deNuevo = false) {
 // Con el Salón a la vista, las cifras se ponen al día cada minuto y al volver a la página.
 const alDia = () => { if (!document.hidden && !$('salon').classList.contains('oculto')) pintarCifras(true); };
 { const x = setInterval(alDia, 60e3); if (x.unref) x.unref(); document.addEventListener('visibilitychange', alDia); }
-async function pintarSalon() {
-  const srv = await monedasDeCuenta();
-  const doradaLibre = srv ? srv.dorada : dorada.disponible();
+function pintarSalon() {
+  // Se elige el arcade y «Competir» lo abre; ahí se decide si va con plata o con la dorada. Empieza en el primero del catálogo y recuerda el que elijas.
   const elegir = $('reto-maquinas'); elegir.textContent = '';
-  $('reto-jugar').classList.toggle('oculto', !doradaLibre);
-  if (!doradaLibre) {
-    $('reto-texto').textContent = 'Ya la usaste. Mañana recibes otra.';
-  } else {
-    // Se elige la máquina y el botón lleva a ella; la moneda se usa hasta confirmar allá. Empieza en la primera del catálogo y recuerda la que tú elijas.
-    $('reto-texto').textContent = 'Elige una máquina. Tienes una partida para subir en la Gran Tabla.';
-    const elegida = (j) => {
-      const b = $('reto-jugar'); b.textContent = ''; b.append(el('span', { className: 'dorada', ariaHidden: 'true' }), `Competir en ${j.nombre}`);
-      b.href = `/juegos/${j.id}/?modo=reto`;
-    };
-    const primera = RANKEABLES.find((j) => j.id === guardado.leer('genesis.dorada-elegida', '')) || RANKEABLES[0];
-    for (const j of RANKEABLES) {
-      const r = el('input', { type: 'radio', name: 'dorada-maquina', value: j.id, checked: j === primera });
-      r.addEventListener('change', () => { elegida(j); guardado.escribir('genesis.dorada-elegida', j.id); });
-      elegir.append(el('label', { className: 'mini' }, r, el('span', { className: 'mini-marco' }, portadaJuego(j)), el('span', { textContent: j.nombre })));
-    }
-    elegida(primera);
+  const primera = RANKEABLES.find((j) => j.id === guardado.leer('genesis.dorada-elegida', '')) || RANKEABLES[0];
+  const elegida = (j) => { const b = $('reto-jugar'); b.href = `/juegos/${j.id}/`; b.setAttribute('aria-label', `Competir en ${j.nombre}`); };
+  for (const j of RANKEABLES) {
+    const r = el('input', { type: 'radio', name: 'dorada-maquina', value: j.id, checked: j === primera });
+    r.addEventListener('change', () => { elegida(j); guardado.escribir('genesis.dorada-elegida', j.id); });
+    elegir.append(el('label', { className: 'mini' }, r, el('span', { className: 'mini-marco' }, portadaJuego(j)), el('span', { textContent: j.nombre })));
   }
+  elegida(primera);
   const m = $('maquinas'); m.textContent = '';
   for (const j of JUEGOS) m.append(maquina(j));
   if ($('proximos')) $('proximos').textContent = ''; $('equipo').textContent = ''; $('duelos').textContent = ''; if ($('propios')) $('propios').textContent = '';

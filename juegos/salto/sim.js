@@ -5,8 +5,8 @@
 // v6: el cierre entra con un jalón y llega a la mitad más rápido. Aquí no se dibuja nada.
 import { azar } from '../motor.js';
 import { mundoDe, MUNDOS, VUELTA_EXTRA, CIERRE, JALON, EMPUJON, V_MAX } from './mundos.js';
-export const ID = 'salto', VERSION = 6, ACCIONES = [1];
-export const ANCHO = 360, ALTO = 640, PASOS_POR_SEGUNDO = 60, PASOS_MAX = 60 * 60 * 20; // tope de seguridad del servidor: 20 min
+export const ID = 'salto', VERSION = 7, ACCIONES = [1];
+export const ANCHO = 360, ALTO = 640, PASOS_POR_SEGUNDO = 60, PASOS_MAX = 60 * 60 * 40, FRENESI = 60 * 60 * 20; // tope de seguridad: 40 min · frenesí desde los 20 min
 export const JX = 64, JW = 28, JH = 40, MAX_ESCUDOS = 3, TECHO = 172;
 export const META_PASOS = 84, ENTRA_PASOS = 70, CAE_PASOS = 56; // cruzar la meta, entrar al mundo, caída final
 const SUBE = 11.6, SUBE2 = 9.4, GRAVEDAD = 0.55, DOBLE_EN = 16, REBOTE = 15.6, PISOTON = 8.8;
@@ -38,7 +38,9 @@ function ritmo(n, d) {
   const M = mundoDe(n), k = Math.max(0, Math.min(1, d / largoDe(n))), u = Math.max(0, (k - CIERRE) / (1 - CIERRE));
   return Math.min(V_MAX, v0De(n) + (M.v1 - M.v0) * k + M.v1 * (JALON * Math.min(1, u / 0.14) + (EMPUJON - JALON) * u));
 }
-export const velocidad = (e) => ritmo(e.mundo, e.dist);
+// El frenesí (desde los 20 min) sube la velocidad poco a poco y de forma permanente. Antes de los 20 min el factor es 1: nada cambia.
+export const factorFrenesi = (paso) => (paso < FRENESI ? 1 : 1 + 0.5 * Math.min(1, (paso - FRENESI) / (FRENESI * 0.75)));
+export const velocidad = (e) => ritmo(e.mundo, e.dist) * factorFrenesi(e.paso);
 export const avance = (e) => (e.fase === 'meta' ? 1 : Math.max(0, Math.min(1, e.dist / (e.meta - JX - JW / 2)))); // 0 a 1 dentro del mundo
 
 export function crear(semilla) {
@@ -70,7 +72,7 @@ function apoyo(e, x, z, holgura) {
 }
 
 // Velocidad que llevarás cuando llegues a x: las piezas se miden con ella para que siempre sean justas.
-const vEn = (e, x) => ritmo(e.mundo, x - JX);
+const vEn = (e, x) => ritmo(e.mundo, x - JX) * factorFrenesi(e.paso);
 // Pasos libres antes de cada reto: más al entrar al mundo, menos cerca de la meta.
 const respiro = (e, v) => v * (64 - 12 * Math.min(1, e.hasta / e.meta) + e.r() * 34);
 
@@ -89,7 +91,8 @@ function pon(e, tipo, centro, mas) {
 const ficha = (e, x, z, mas) => e.monedas.push({ x, z, valor: 1, ...mas });
 // Monedas guía: dibujan el salto que pasa el reto; la primera, con aro, dice dónde tocar (y la otra, dónde va el doble).
 function guia(e, centro, v, base, t = SALTO, siempre = false) {
-  if (!siempre && e.mundo + e.piezas > 6 && e.r() >= 0.72) return;
+  // Antes de los 20 min, exactamente como la v6. En el frenesí las guías desaparecen (salvo las imprescindibles), para no avisar cuándo saltar.
+  if (!siempre) { if (e.paso >= FRENESI) return; if (e.mundo + e.piezas > 6 && e.r() >= 0.72) return; }
   const total = t[t.length - 1][0], mitad = total / 2;
   for (const [k, y] of t) {
     const doble = t === DOBLE && k === DOBLE_EN;
@@ -136,13 +139,13 @@ const PIEZAS = {
     camina(e, v); const n = 1 + Math.floor(e.r() * Math.min(3, 1.4 + e.mundo * 0.4)), base = e.h; let ant = base;
     for (let k = 0; k <= n; k += 1) {
       const w = v * (15 + e.r() * 5), x = e.hasta; hueco(e, w); guia(e, x + w / 2 + v, v, ant);
-      if (k < n) { const an = Math.round(v * (40 + e.r() * 12)), alto = Math.max(0, Math.min(ALTURA_MAX, base + Math.floor(e.r() * 5 - 2) * 12)); e.plats.push({ x: e.hasta, w: an, h: alto, isla: true, n: Math.floor(e.r() * 4) }); hueco(e, an); ant = alto; }
+      if (k < n) { const an = Math.round(v * (40 + e.r() * 12) * (e.paso >= FRENESI ? 0.7 : 1)), alto = Math.max(0, Math.min(ALTURA_MAX, base + Math.floor(e.r() * 5 - 2) * 12)); e.plats.push({ x: e.hasta, w: an, h: alto, isla: true, n: Math.floor(e.r() * 4) }); hueco(e, an); ant = alto; }
     }
     plano(e, v * 28);
   },
   // Camino alto: plataformas con monedas grandes; abajo queda la ruta normal con monstruos.
   alta(e, v) {
-    camina(e, v); const n = 2 + Math.floor(e.r() * 2), x0 = e.hasta, an = v * 34, paso = an + v * 14, base = e.h;
+    camina(e, v); const n = 2 + Math.floor(e.r() * 2), x0 = e.hasta, an = v * 34 * (e.paso >= FRENESI ? 0.78 : 1), paso = an + v * 14, base = e.h;
     guia(e, x0 - v * 4, v, base, SALTO, true); plano(e, paso * n + v * 30);
     for (let k = 0; k < n; k += 1) { const x = x0 + k * paso; e.plats.push({ x, w: Math.round(an), h: base + 82, isla: false, n: k }); for (let q = 0; q < 3; q += 1) ficha(e, x + an * (0.3 + q * 0.27), base + 82 + 22, { valor: q === 1 ? 5 : 1 }); }
     pon(e, 'andante', x0 + paso * (n - 1) + an * 0.6);
@@ -169,13 +172,21 @@ function generar(e) {
     if (e.tuneles < M.tunel.length && a >= M.tunel[e.tuneles] && a < 0.82) { e.tuneles += 1; tunel(e, v); e.previa = 'tunel'; }
     else {
       const facil = e.piezas < 2; // las dos primeras piezas de cada mundo son sencillas
-      const p = facil ? (e.piezas ? 'andante' : 'bajo') : elegir(e, Object.entries(M.piezas));
+      let p;
+      if (facil) p = e.piezas ? 'andante' : 'bajo';
+      else if (e.paso < FRENESI) p = elegir(e, Object.entries(M.piezas)); // antes de los 20 min, idéntico a la v6
+      else {
+        // En el frenesí el orden de peligros cambia por vuelta y mandan los peligros, para que no se sienta siempre igual.
+        const vuelta = Math.floor(e.mundo / MUNDOS.length), foco = ['hueco', 'islas', 'volador', 'rodante', 'escalera', 'alto'][vuelta % 6];
+        const peligro = { hueco: 1, islas: 1, doble: 1, alto: 1, rodante: 1, volador: 1, rasante: 1 };
+        p = elegir(e, Object.entries(M.piezas).map(([k, w]) => [k, w * (k === foco ? 2.2 : 1) * (peligro[k] ? 1.7 : 0.55)]));
+      }
       PIEZAS[facil && !M.piezas[p] ? 'bajo' : p](e, v); e.previa = p;
     }
     e.piezas += 1;
-    // Escudo en el aire, entre un reto y el siguiente (si aún no tienes 3).
+    // Escudo en el aire, entre un reto y el siguiente (si aún no tienes 3). En el frenesí no aparecen escudos nuevos.
     const s = segEn(e, e.hasta - 30);
-    if (e.escudos < MAX_ESCUDOS && e.mundo + e.piezas > 4 && !s.hueco && !s.techo && e.hasta > antes && e.r() < 0.13) { plano(e, v * 30); e.monedas.push({ x: e.hasta - v * 14, z: e.h + 86, escudo: true }); }
+    if (e.paso < FRENESI && e.escudos < MAX_ESCUDOS && e.mundo + e.piezas > 4 && !s.hueco && !s.techo && e.hasta > antes && e.r() < 0.13) { plano(e, v * 30); e.monedas.push({ x: e.hasta - v * 14, z: e.h + 86, escudo: true }); }
     // Última pieza: la meta se recorre si salió larga.
     if (e.hasta > e.meta - MARGEN_META) { e.cerrado = true; e.meta = Math.max(e.meta, Math.round(e.hasta + MARGEN_META)); }
   }
@@ -258,7 +269,7 @@ export function avanzar(e, a) {
     if (m.escudo) { e.escudos = Math.min(MAX_ESCUDOS, e.escudos + 1); e.ultimo = 'escudo'; suceso(e, 'escudo', m.x, m.z); }
     else { e.puntos += m.valor; suceso(e, 'moneda', m.x, m.z, m.valor); if (!e.ultimo || e.ultimo === 'cae') e.ultimo = m.valor > 1 ? 'gema' : 'moneda'; }
   }
-  if (e.fase === 'corre' && cx >= e.meta) { e.fase = 'meta'; e.tf = 0; e.puntos += 25; if (e.escudos < MAX_ESCUDOS) e.escudos += 1; e.ultimo = 'meta'; suceso(e, 'meta', e.meta, e.z + 60, 25); }
+  if (e.fase === 'corre' && cx >= e.meta) { e.fase = 'meta'; e.tf = 0; const premio = e.paso < FRENESI ? 25 : 50 + 25 * Math.floor(e.mundo / MUNDOS.length); e.puntos += premio; if (e.paso < FRENESI && e.escudos < MAX_ESCUDOS) e.escudos += 1; e.ultimo = 'meta'; suceso(e, 'meta', e.meta, e.z + 60, premio); }
 
   // La cámara sigue la altura del camino, con calma.
   const mira = (nivelEn(e, cx) + nivelEn(e, cx + 130)) / 2; e.cam += (mira - e.cam) * 0.06;
