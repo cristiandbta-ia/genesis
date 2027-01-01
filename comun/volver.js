@@ -4,7 +4,7 @@ export function guardarVuelta(url = location.pathname + location.search + locati
 export function tomarVuelta() {
   try {
     const v = JSON.parse(sessionStorage.getItem(CLAVE) || 'null'); sessionStorage.removeItem(CLAVE);
-    return v && Date.now() - v.t < MINUTOS * 60e3 && /^\/(juegos|multi)\/[a-z0-9-]+\/([?#].*)?$/.test(v.url) ? v.url : null; // solo páginas de juegos de aquí
+    return v && Date.now() - v.t < MINUTOS * 60e3 && /^\/(juegos|multi|prueba-concepto)\/[a-z0-9-]+\/([?#].*)?$/.test(v.url) ? v.url : null; // solo páginas de aquí
   } catch (_) { return null; }
 }
 export function enlaceEntrar(texto, clase = 'boton secundario') {
