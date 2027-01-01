@@ -25,6 +25,7 @@ import { cifras, nodoCifras, notaCifras, juntarConCuenta, contarDeAntes } from '
 import { pintarWishlist } from './wishlist.js';
 import { pintarComunidad, yaSalieron } from './comunidad.js';
 import { tomarVuelta } from './volver.js';
+import { pintarVideos } from './videos.js';
 import { ofrecerCorreos, pintarCorreos } from './comunicaciones.js';
 
 const $ = (x) => document.getElementById(x);
@@ -33,7 +34,7 @@ const nombreDe = (id) => (juegoPorId(id) || MULTI.find((m) => m.id === id) || { 
 
 // ---------- Pestañas ----------
 const PESTANAS = ['genesis', 'buzon', 'reportar', 'incubadora', 'salon', 'tabla', 'repeticiones', 'mercado', 'perfil'];
-const alAbrir = { buzon: () => pintarBuzon($('buzon-cuerpo')), tabla: () => { abrirTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarRepeticiones(); pintarDoradas(); pintarVistas(); }, mercado: () => { const m = /^#mercado-(\w+)(?:-(\d+))?$/.exec(location.hash); abrirMercado(chips, ...(!m ? [] : m[2] ? ['bazar', Number(m[2])] : [m[1]])); }, perfil: () => abrirServicio(), incubadora: () => abrirIncubadora(chips) };
+const alAbrir = { buzon: () => pintarBuzon($('buzon-cuerpo')), tabla: () => { abrirTabla(); actividad('abrir-tabla').catch(() => {}); }, repeticiones: () => { pintarVideos($('tv-videos')); pintarRepeticiones(); pintarDoradas(); pintarVistas(); }, mercado: () => { const m = /^#mercado-(\w+)(?:-(\d+))?$/.exec(location.hash); abrirMercado(chips, ...(!m ? [] : m[2] ? ['bazar', Number(m[2])] : [m[1]])); }, perfil: () => abrirServicio(), incubadora: () => abrirIncubadora(chips) };
 // #perfil-libros abre el Perfil en ese servicio (los enlaces del mapa de la G).
 function mostrar() {
   const h = location.hash.slice(1); const sub = h.startsWith('perfil-') ? h.slice(7) : null;

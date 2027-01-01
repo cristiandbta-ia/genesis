@@ -10,6 +10,7 @@ import { MULTI } from '../multi/catalogo.js';
 import { LINEA_COMISION, ROLES, PERSONAJES } from './progreso.js';
 import { pintarTiendaMonedas } from './tienda.js';
 import { panelTesters } from './testers-equipo.js';
+import { panelVideos } from './videos-equipo.js';
 import { panelBuzon } from './buzon.js';
 import { promedio, calificador, preguntarAlTerminar } from './estrellas.js';
 import { cuadros, pintarRendimientos } from './rendimientos.js';
@@ -152,7 +153,7 @@ export async function pintarEquipo() {
     ['errores', 'Errores', () => panelReportes()],
     ['cuentas', permisos.fundador ? 'Cuentas y títulos' : 'Cuentas', () => panelUsuarios(permisos)],
     ['codigos', 'Códigos', () => panelCodigos(d.codigos)],
-    ...(permisos.fundador ? [['testers', 'Testers', () => panelTesters(api)], ['temporada', 'Temporada', () => panelTemporada(d.temporada)]] : []),
+    ...(permisos.fundador ? [['videos', 'Videos', () => panelVideos(api)], ['testers', 'Testers', () => panelTesters(api)], ['temporada', 'Temporada', () => panelTemporada(d.temporada)]] : []),
   ];
   if (!partes.some(([k]) => k === parteEquipo)) parteEquipo = 'obras';
   const fila = el('div', { className: 'chips', role: 'tablist', 'aria-label': 'Secciones del equipo' });

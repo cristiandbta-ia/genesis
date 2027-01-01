@@ -6,7 +6,7 @@ import { conColeccion } from './querencia.js';
 import { coleccionDe } from './coleccion.js';
 import { conexiones, lineaDe } from './avisos.js';
 import { gruposPublicos, gruposDe } from './grupos.js';
-import { normalizarRedes } from '../../comun/redes.js';
+import { enlacesDeRedes } from '../../comun/redes.js';
 import { enlaceLectura, sb } from './supabase.js';
 import { titulosDe } from './permisos.js';
 import { COLECCIONABLES, INTERESES, nivelDe, rolDe, personajeDe } from '../../comun/progreso.js';
@@ -79,7 +79,7 @@ export async function perfilPublico(id, yo = null, admin = false) {
     if (yo && yo !== id) { const m = await gruposDe(yo); misGrupos = { equipo: m.equipo ? { id: m.equipo.id, lider: m.equipo.lider === yo } : null, clan: m.clan ? { id: m.clan.id, lider: m.clan.lider === yo } : null }; }
   } catch (_) {}
   return {
-    ...base, bio: p.bio || null, redes: normalizarRedes(s.redes), fama: (cr && cr.fama) || 0, intereses: (p.intereses || []).filter((x) => INTERESES.some(([k]) => k === x)),
+    ...base, bio: p.bio || null, redes: enlacesDeRedes(s.redes), fama: (cr && cr.fama) || 0, intereses: (p.intereses || []).filter((x) => INTERESES.some(([k]) => k === x)),
     productos, proyectos: proyectos.map((x) => ({ id: x.id, titulo: x.titulo, etapa: x.etapa })), publicaciones: pubs,
     fans: fans.length, siguiendo: siguiendo.length,
     sigo: Boolean(yo && fans.some((f) => f.seguidor === yo)), grupos, misGrupos, arte,

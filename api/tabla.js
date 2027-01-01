@@ -6,6 +6,7 @@ import { hoy } from './_lib/firma.js';
 import { JUEGOS, RANKEABLES, juegoPorId, semanaDe } from './_lib/juegos.js';
 import { cifrasDeJuegos } from './_lib/cifras.js';
 import { conVistas } from './_lib/vistas.js';
+import { videosTV, miniatura } from './_lib/videos.js';
 
 // Gran Tabla. Las marcas y las monedas doradas se guardan para siempre en la base de datos.
 //   Un puntaje por cuenta en cada lista: el mejor de cada quien.
@@ -22,6 +23,7 @@ import { conVistas } from './_lib/vistas.js';
 //   ?tipo=hoy                       → la mejor partida de moneda dorada de hoy en cada máquina
 //   ?tipo=tv                        → las mejores partidas arcade de los últimos DIAS_TV días, doradas y libres (con repetición)
 //   ?tipo=tv&de=siguiendo           → las de las cuentas que sigues en esos días (pide sesión)
+//   ?tipo=videos y ?tipo=miniatura  → los videos de YouTube que eligió el equipo y su imagen (_lib/videos.js)
 export const LIMITES = { competitivo: 100, libre: 50, semana: 50, reto: 10, tv: 100 };
 export const DIAS_TV = 10; // en pantalla se dice «última semana»
 export const DIAS_CAMBIO = 7;
@@ -126,6 +128,11 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=20');
   const q = req.query || {};
   const fecha = hoy();
+  if (q.tipo === 'miniatura') return miniatura(req, res);
+  if (q.tipo === 'videos') {
+    try { const v = await videosTV(); res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=600'); return res.status(200).json({ tipo: 'videos', ...v }); }
+    catch { return res.status(200).json({ tipo: 'videos', activa: false, oficial: [], creadores: [] }); }
+  }
   if (q.tipo === 'juegos') {
     if (!hayBaseDeDatos()) return res.status(200).json({ tipo: 'juegos', activa: false, juegos: {} });
     try { const c = await cifrasDeJuegos(); res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=30'); return res.status(200).json({ tipo: 'juegos', activa: true, ...c }); }
