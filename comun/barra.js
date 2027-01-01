@@ -21,6 +21,23 @@ function pintar(d) {
   if (etiqueta) { const t = document.createElement('span'); t.className = 'hud-titulo'; t.textContent = etiqueta; n.append(t); }
   n.append(d.nombre);
   $('hud-dorada-item').title = d.doradas ? 'Tienes tu moneda dorada de hoy' : 'Ya usaste tu moneda dorada de hoy';
+  acomodar(); vigilar();
+}
+
+// La plata nunca se sale del panel: si el renglón no cabe, primero se junta y, si aún falta, el nivel baja junto al nombre.
+function acomodar() {
+  const hud = document.querySelector('.barra .hud'); const plata = hud && hud.querySelector('.hud-item');
+  if (!plata || !hud.offsetWidth) return;
+  const cabe = () => plata.getBoundingClientRect().left + 0.5 >= hud.getBoundingClientRect().left + hud.clientLeft + parseFloat(getComputedStyle(hud).paddingLeft);
+  hud.classList.remove('hud-junta', 'hud-doble');
+  if (!cabe()) { hud.classList.add('hud-junta'); if (!cabe()) hud.classList.add('hud-doble'); }
+}
+// Se revisa también al girar el teléfono, al llegar la letra y al aparecer la campana o la maquinita.
+let vigila = null;
+function vigilar() {
+  if (vigila || typeof ResizeObserver === 'undefined') return;
+  vigila = new ResizeObserver(acomodar);
+  for (const e of document.querySelectorAll('.barra, .barra .marca-g, .barra .hud, #hud-monedas, #hud-nivel')) vigila.observe(e);
 }
 const nombreActual = () => ((cuenta.actual() || {}).perfil || {}).nombre || 'Invitado';
 
