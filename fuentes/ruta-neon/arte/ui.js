@@ -11,7 +11,7 @@ export const FLOR = [rgb(255, 240, 252), rgb(255, 178, 232), rgb(255, 92, 200), 
 
 // Panel con esquinas cortadas. f: relleno (o [arriba, abajo]), k: opacidad 0-32, b: borde, g: grosor, c: corte de esquina
 export function panel(x, y, w, h, { f = C.noche, k = 26, b = null, g = 1, c = 5 } = {}) {
-  const { S, W, H, px } = M, x0 = Math.round(x * S), y0 = Math.round(y * S), an = Math.round(w * S), al = Math.round(h * S), ce = Math.round(c * S), gr = b === null ? 0 : Math.max(1, Math.round(g * S)), dos = Array.isArray(f), q = 32 - k;
+  const { S, W, H, px } = M, x0 = Math.round(x * S) + M.OX, y0 = Math.round(y * S) + M.OY, an = Math.round(w * S), al = Math.round(h * S), ce = Math.round(c * S), gr = b === null ? 0 : Math.max(1, Math.round(g * S)), dos = Array.isArray(f), q = 32 - k;
   for (let j = Math.max(0, -y0), jf = Math.min(al, H - y0); j < jf; j += 1) {
     const yy = y0 + j, co = Math.max(0, ce - j, ce - (al - 1 - j)), fila = yy * W, a = fila + Math.max(0, x0 + co), z = fila + Math.min(W, x0 + an - co); if (z <= a) continue; if (gr && (j < gr || j >= al - gr)) { px.fill(b, a, z); continue; }
     const m = gr ? gr + (co ? gr >> 1 : 0) : 0, i0 = Math.max(a, fila + x0 + co + m), i1 = Math.min(z, fila + x0 + an - co - m); if (gr) { px.fill(b, a, Math.max(a, i0)); px.fill(b, Math.max(i0, i1), z); } if (k <= 0 || i1 <= i0) continue;
@@ -20,13 +20,13 @@ export function panel(x, y, w, h, { f = C.noche, k = 26, b = null, g = 1, c = 5 
   }
 }
 export const velo = (k, c = C.tinta) => { if (k > 0) rectA(0, 0, M.W, M.H, c, Math.min(32, Math.round(k))); };
-export const R = (x, y, w, h, c) => rect(x * M.S, y * M.S, Math.max(1, w * M.S), Math.max(1, h * M.S), c);
-export const RA = (x, y, w, h, c, k) => rectA(x * M.S, y * M.S, w * M.S, h * M.S, c, k);
-export const P = (l, c, k) => poligono(l.map((v) => v * M.S), c, k);
-export const O = (x, y, r, c, k) => circulo(x * M.S, y * M.S, r * M.S, c, k);
-export const A = (x, y, r0, r1, a0, a1, c, k) => anillo(x * M.S, y * M.S, r0 * M.S, r1 * M.S, a0, a1, c, k);
-export const L = (x0, y0, x1, y1, c, g = 1) => M.linea(x0 * M.S, y0 * M.S, x1 * M.S, y1 * M.S, c, Math.max(1, Math.round(g * M.S)));
-export const brillo = (x, y, r, c, f) => M.luz(x * M.S, y * M.S, r * M.S, c, f);
+export const R = (x, y, w, h, c) => rect(x * M.S + M.OX, y * M.S + M.OY, Math.max(1, w * M.S), Math.max(1, h * M.S), c);
+export const RA = (x, y, w, h, c, k) => rectA(x * M.S + M.OX, y * M.S + M.OY, w * M.S, h * M.S, c, k);
+export const P = (l, c, k) => poligono(l.map((v, i) => v * M.S + (i & 1 ? M.OY : M.OX)), c, k);
+export const O = (x, y, r, c, k) => circulo(x * M.S + M.OX, y * M.S + M.OY, r * M.S, c, k);
+export const A = (x, y, r0, r1, a0, a1, c, k) => anillo(x * M.S + M.OX, y * M.S + M.OY, r0 * M.S, r1 * M.S, a0, a1, c, k);
+export const L = (x0, y0, x1, y1, c, g = 1) => M.linea(x0 * M.S + M.OX, y0 * M.S + M.OY, x1 * M.S + M.OX, y1 * M.S + M.OY, c, Math.max(1, Math.round(g * M.S)));
+export const brillo = (x, y, r, c, f) => M.luz(x * M.S + M.OX, y * M.S + M.OY, r * M.S, c, f);
 
 // Marco que late alrededor de lo elegido
 export function marco(x, y, w, h, c, t, corte = 6) { const u = 0.5 + 0.5 * Math.sin(t * 0.12); panel(x - 2, y - 2, w + 4, h + 4, { k: 0, b: mez32(c, C.blanco, Math.round(u * 14)), g: 2, c: corte + 1 }); }
