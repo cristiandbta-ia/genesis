@@ -19,8 +19,8 @@
 .marca-icono::before,.marca-icono::after{content:'';position:absolute;inset:0;background:var(--tinta);-webkit-mask:url(../img/g-letra.svg) center/contain no-repeat;mask:url(../img/g-letra.svg) center/contain no-repeat}
 .marca-icono::after{background:var(--suave);-webkit-mask-image:url(../img/g-anillo.svg);mask-image:url(../img/g-anillo.svg)}
 .marca-palabra{font:400 17px/44px var(--pixel);letter-spacing:.04em}
-/* El panel usa lo que dejan libre la G y los botones. Si la plata, la dorada y el nivel no caben en un renglón, barra.js lo junta y, si aún falta, baja el nivel junto al nombre. */
-.hud{flex:0 1 auto;min-width:0;display:grid;grid-template-columns:auto auto auto;align-items:center;justify-content:end;gap:3px 11px;padding:6px 10px 5px;border:1px solid var(--linea);border-radius:10px;background:var(--hondo)}
+/* El panel es igual en todas las secciones: cuenta siempre con la maquinita, aunque solo salga en el Perfil. Si la plata, la dorada y el nivel no caben en un renglón, barra.js lo junta y, si aún falta, baja el nivel junto al nombre. */
+.hud{box-sizing:border-box;flex:0 1 auto;min-width:0;display:grid;grid-template-columns:auto auto auto;align-items:center;justify-content:end;gap:3px 11px;padding:6px 10px 5px;border:1px solid var(--linea);border-radius:10px;background:var(--hondo)}
 .hud .ico-moneda,.hud .dorada{box-shadow:none}
 .hud-nivel{padding:2px 7px;border:1px solid var(--linea);border-radius:6px;background:var(--caja);color:var(--p-2);white-space:nowrap}
 .hud-nombre{grid-column:1/-1;display:flex;flex-direction:row-reverse;justify-content:flex-start;gap:4px;max-width:none;padding:3px 0;font-size:12px;font-weight:600;line-height:1.3;color:var(--tinta)}
@@ -186,7 +186,8 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .servicios .chip.activo{border-color:var(--p-2);background:var(--caja);color:var(--p-2)}
 .gamer-ahora{border-color:var(--linea);background:var(--hondo)}
 .gamer-caja{background:color-mix(in srgb,var(--fondo) 45%,transparent)}
-@media (max-width:374px){.barra{gap:8px;padding:8px 10px}.hud{gap:3px 8px;padding:5px 8px 4px}.mini{font-size:11px}.elegir-dorada{gap:5px}}
+@media (max-width:429px){.barra{gap:6px;padding:8px 10px}.hud{gap:3px 8px;padding:5px 8px 4px}}
+@media (max-width:374px){.mini{font-size:11px}.elegir-dorada{gap:5px}}
 @media (max-width:339px){.tarjeta.reto{padding:16px 11px}.reto .etiqueta{font-size:15px}.mini{font-size:10px}.elegir-dorada{gap:4px}}
 
 /* Amigos, fans, siguiendo y recientes: cuatro listas en una tarjeta del Perfil. */
@@ -271,8 +272,9 @@ main.hogar-3d,main:has(.hogar-3d){overflow-x:clip}
 .ir-salon .dos{fill:var(--p-2)}
 .ir-salon:hover,.ir-salon:focus-visible{border-color:var(--p-2)}
 .ir-salon.solo-perfil{display:none}
-body:has(#perfil:not(.oculto)) .ir-salon.solo-perfil{display:grid}
-@media (max-width:374px){.barra:has(.ir-salon){gap:6px}.barra:has(.ir-salon) .marca-g{min-width:44px}.barra:has(.ir-salon) .marca-icono{width:44px}.barra .ir-salon,.barra:has(.ir-salon) .campana{width:40px;margin:0}
+body:has(#perfil:not(.oculto)) .ir-salon.solo-perfil,.barra.midiendo .ir-salon.solo-perfil{display:grid}
+@media (max-width:429px){.barra .ir-salon,.barra .campana{margin:0}}
+@media (max-width:374px){.marca-g{min-width:44px}.marca-icono{width:44px}.barra .ir-salon,.barra .campana{width:40px}
 .gamer-stats{grid-template-columns:minmax(0,.82fr) minmax(0,1.14fr) minmax(0,1fr)}.amigos-listas .chip{padding:0 1px;font-size:11.5px;letter-spacing:-.02em}}
 .amigos-listas .chip b.en-linea::before{content:'';display:inline-block;width:8px;height:8px;margin-right:4px;border-radius:50%;background:currentColor}
 
