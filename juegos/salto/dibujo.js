@@ -1,6 +1,6 @@
 // Salto · dibujo. Todo se pinta en un lienzo de 360 × 640 pixeles parejos y se amplía al final; los números van nítidos encima.
 import { musica } from '../../comun/musica.js';
-import { ANCHO, ALTO, JX, JW, META_PASOS, ENTRA_PASOS, crear, avanzar, velocidad, avance, nivelEn } from './sim.js';
+import { ANCHO, ALTO, JX, JW, META_PASOS, ENTRA_PASOS, FRENESI, crear, avanzar, velocidad, avance, nivelEn } from './sim.js';
 import { MUNDOS, mundoDe, CIERRE } from './mundos.js';
 import { azarEn, halo, limite, suave } from './arte/pincel.js';
 import { heroe, POSES, AX, AY } from './arte/heroe.js';
@@ -148,6 +148,7 @@ function flechas(g, x, y, n) {
 function letra(g, f, t, x, y, tam, color, al = 'left', borde = 4) { g.font = `${tam}px ${f}`; g.textAlign = al; g.textBaseline = 'top'; g.lineJoin = 'round'; g.lineWidth = borde; g.strokeStyle = '#120a26'; if (borde) g.strokeText(t, x, y); g.fillStyle = color; g.fillText(t, x, y); g.textAlign = 'left'; }
 function tablero(g, e, C, f) {
   letra(g, f, String(e.puntos), 14, 12, 24, '#eaff8a');
+  if (e.paso >= FRENESI) letra(g, f, 'FRENESÍ', 180, 38, 13, e.paso % 20 < 10 ? '#ff3dcb' : '#ffe04a', 'center', 4);
   // Avance del mundo: del corredor a la puerta.
   const x = 122, w = 116, y = 24, k = avance(e); g.fillStyle = '#120a26'; g.fillRect(x - 3, y - 4, w + 6, 9); g.fillStyle = 'rgba(255,255,255,.32)'; g.fillRect(x, y - 1, w, 3); g.fillStyle = '#ff7a1a'; g.fillRect(x + w * CIERRE, y - 1, w * (1 - CIERRE), 3); g.fillStyle = k > CIERRE ? '#ffe04a' : C.a2 || '#2ee6e6'; g.fillRect(x, y - 1, w * k, 3); // en naranja, dónde empieza la recta final
   g.fillStyle = '#120a26'; g.fillRect(x + w * k - 5, y - 6, 11, 12); g.fillStyle = C.a1 || '#ff3dcb'; g.fillRect(x + w * k - 3, y - 4, 7, 8);
@@ -166,11 +167,13 @@ function rectaFinal(g, e, f) {
   if (e.fase !== 'corre') return; const k = (avance(e) - CIERRE) / 0.16; if (k <= 0 || k >= 1) return; const a = suave(limite(k * 6)) * (1 - suave(limite((k - 0.8) * 5)));
   g.save(); g.globalAlpha = a; g.translate((1 - suave(limite(k * 6))) * 90 - suave(limite((k - 0.8) * 5)) * 90, 0); letra(g, f, '¡RECTA FINAL!', 180, 72, 34, e.paso % 16 < 8 ? '#ffe04a' : '#ffffff', 'center', 9); g.restore();
 }
-function logrado(g, e, f) { if (e.fase !== 'meta' || e.tf < 4 || e.tf > 62) return; const k = suave(limite((e.tf - 4) / 10)); g.save(); g.translate(180, 190); g.scale(0.6 + k * 0.4, 0.6 + k * 0.4); g.globalAlpha = k; letra(g, f, '¡META!', 0, -30, 40, '#7cff4f', 'center', 8); letra(g, f, '+25', 0, 18, 20, '#ffffff', 'center', 6); g.restore(); }
+function logrado(g, e, f) { if (e.fase !== 'meta' || e.tf < 4 || e.tf > 62) return; const k = suave(limite((e.tf - 4) / 10)); g.save(); g.translate(180, 190); g.scale(0.6 + k * 0.4, 0.6 + k * 0.4); g.globalAlpha = k; letra(g, f, '¡META!', 0, -30, 40, '#7cff4f', 'center', 8); letra(g, f, `+${e.paso < FRENESI ? 25 : 50 + 25 * Math.floor(e.mundo / MUNDOS.length)}`, 0, 18, 20, '#ffffff', 'center', 6); g.restore(); }
+// Aviso de que empieza el frenesí (a los 20 minutos): un destello una sola vez.
+function frenesi(g, e, f) { if (e.paso < FRENESI || e.paso > FRENESI + 96) return; const u = (e.paso - FRENESI) / 96, k = suave(limite(u * 4)) * (1 - suave(limite((u - 0.6) / 0.4))); if (k <= 0) return; g.save(); g.globalAlpha = k; letra(g, f, '¡FRENESÍ!', 180, 120, 42, e.paso % 8 < 4 ? '#ff3dcb' : '#ffe04a', 'center', 9); g.restore(); }
 
 export function dibujar(g, e, C, fuente, f = 0) {
   if (e.fase === 'entra' || e.fase === 'meta') { encargar(mundoDe(e.mundo).id); encargar(mundoDe(e.mundo + 1).id); forja(); }
-  escena(e, f, true); ampliar(g); tablero(g, e, C, fuente); cartel(g, e, C, fuente); rectaFinal(g, e, fuente); logrado(g, e, fuente);
+  escena(e, f, true); ampliar(g); tablero(g, e, C, fuente); cartel(g, e, C, fuente); rectaFinal(g, e, fuente); frenesi(g, e, fuente); logrado(g, e, fuente);
 }
 
 // Texto del final: hasta dónde llegaste.
