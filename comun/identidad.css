@@ -66,13 +66,12 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .tienda-producto:hover,.tienda-producto:focus-visible{border-color:var(--p-2);box-shadow:none}
 .tienda-ficha{border-color:var(--linea)}
 
-/* Salón: títulos en jade, la moneda dorada con su máquina elegida y un solo botón con brillo. */
+/* Salón: títulos en jade, la máquina elegida y un solo botón con brillo. */
 #salon{gap:16px}
 #salon>.etiqueta,#ultimos-caja>.etiqueta,#salon-comunidad>.etiqueta,.reto .etiqueta{font-size:17px;letter-spacing:.06em;color:var(--p-2);text-shadow:none}
 #salon>.etiqueta{margin-top:8px}
 #ultimos-caja>.etiqueta,#salon-comunidad>.etiqueta{margin-bottom:12px}#salon-comunidad{margin-top:8px}
 .tarjeta.reto{gap:10px;padding:18px 16px}
-#reto-texto{color:var(--suave)}
 .elegir-dorada{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
 .elegir-dorada:empty{display:none}
 .mini{position:relative;gap:6px;cursor:pointer}
@@ -83,7 +82,6 @@ nav.menu a.activo{color:var(--p-2)} nav.menu a.activo .ico-menu{filter:none} nav
 .mini:has(input:focus-visible) .mini-marco{--borde:var(--tinta)}
 .reto-jugar{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;margin-top:4px;padding:0 16px;border-radius:10px;background:var(--p-1);color:var(--p-1t);font-size:17px;font-weight:700;text-decoration:none;box-shadow:0 0 22px color-mix(in srgb,var(--p-1) 45%,transparent)}
 .reto-jugar:hover{color:var(--p-1t);filter:brightness(1.06)}
-.reto-jugar .dorada{width:20px;height:20px;box-shadow:none;animation:none}
 .maquina{background:var(--caja)}
 .maquina:hover,.maquina:focus-visible{border-color:var(--p-2)}
 .maquina .marco{border-bottom:0}
@@ -261,3 +259,31 @@ main.hogar-3d,main:has(.hogar-3d){overflow-x:clip}
 .gamer-quien .gamer-estado{align-items:flex-start;margin-top:5px;line-height:1.35}
 .gamer-estado .punto{flex:none;margin-top:4px}
 .gamer-estado.activo{color:var(--p-2);font-weight:600}.gamer-estado.activo .punto{background:var(--p-2);box-shadow:none}
+
+/* Maquinita de la barra: del Perfil al Salón. En la portada solo se ve con el Perfil abierto. */
+.ir-salon{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0 -4px 0 0;border:1px solid var(--linea);border-radius:10px;background:var(--hondo);color:var(--tinta)}
+.ir-salon svg{width:24px;height:26px;fill:currentColor}
+.ir-salon .dos{fill:var(--p-2)}
+.ir-salon:hover,.ir-salon:focus-visible{border-color:var(--p-2)}
+.ir-salon.solo-perfil{display:none}
+body:has(#perfil:not(.oculto)) .ir-salon.solo-perfil{display:grid}
+.barra:has(.ir-salon) .hud{max-width:calc(100% - 116px)}
+.barra:has(.ir-salon):has(.campana) .hud{max-width:calc(100% - 168px)}
+@media (max-width:374px){.barra:has(.ir-salon){gap:6px}.barra:has(.ir-salon) .marca-g{min-width:44px}.barra:has(.ir-salon) .marca-icono{width:44px}.barra .ir-salon,.barra:has(.ir-salon) .campana{width:40px;margin:0}.barra:has(.ir-salon):has(.campana) .hud{gap:3px 6px;max-width:calc(100% - 142px)}
+.gamer-stats{grid-template-columns:minmax(0,.82fr) minmax(0,1.14fr) minmax(0,1fr)}.amigos-listas .chip{padding:0 1px;font-size:11.5px;letter-spacing:-.02em}}
+.amigos-listas .chip b.en-linea::before{content:'';display:inline-block;width:8px;height:8px;margin-right:4px;border-radius:50%;background:currentColor}
+
+/* Comunicaciones por correo (al crear la cuenta y en el Perfil) y la página de términos. */
+#perfil-correos{display:grid;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--linea)}
+#perfil-correos p{margin:0}#perfil-correos .boton{margin:0}
+#perfil-correos .acciones{display:grid;gap:10px}
+#perfil-correos .correos-panel{display:grid;gap:12px;padding:16px;border:1px solid var(--p-2);border-radius:12px;background:var(--hondo)}
+.terminos{box-sizing:border-box;width:100%;min-width:0;max-width:720px;margin:0 auto;padding-bottom:48px}
+.terminos h1{margin:6px 0 4px;font:400 clamp(34px,9vw,48px)/1 var(--titular);color:var(--tinta)}
+.terminos h2{margin:0 0 10px;font:400 28px/1.05 var(--titular);color:var(--p-2)}
+.terminos h3{margin:20px 0 6px;font-size:17px;line-height:1.3;color:var(--tinta)}
+.terminos p,.terminos li{font-size:16px;line-height:1.55}
+.terminos ul{margin:8px 0;padding-left:20px;display:grid;gap:7px}
+.terminos .tarjeta{scroll-margin-top:16px;overflow-wrap:anywhere}
+.terminos-ir{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.terminos-ir a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--linea);border-radius:10px;color:var(--p-2);text-decoration:none}

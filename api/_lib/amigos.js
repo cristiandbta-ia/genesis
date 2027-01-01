@@ -1,5 +1,5 @@
-// Amigos, fans, siguiendo y recientes de una cuenta.
-// Amigos: dos cuentas que se siguen entre sí (tabla seguidores). Recientes: con quién jugaste en línea (tabla partidas_juntos).
+// Seguidores (fans), seguidos (siguiendo), amigos y recientes de una cuenta.
+// Amigos: dos cuentas que se siguen entre sí (tabla seguidores); siguen contando como seguidor y seguido. Solo los ve su dueño. Recientes: con quién jugaste en línea (tabla partidas_juntos).
 // Nadie puede inventar un reciente: cada teléfono avisa, con su propia cuenta, la partida que terminó, y solo cuenta
 // si otra cuenta avisó la misma partida (mismo juego, misma sala y misma semilla) a la misma hora.
 // Las cuentas de niño no se guardan, no aparecen en las listas de otros y no muestran las suyas. Los invitados tampoco.
@@ -52,7 +52,7 @@ export async function socialDe(id, yo = null) {
     mio ? recientesDe(id) : null,
     yo && !mio ? sb(`seguidores?select=seguido&seguidor=eq.${yo}&limit=1000`).then((l) => l.map((x) => x.seguido)) : null,
   ]);
-  const suyos = new Set(siguiendo); const amigos = fans.filter((x) => suyos.has(x));
+  const suyos = new Set(siguiendo); const amigos = mio ? fans.filter((x) => suyos.has(x)) : [];
   const corta = (l) => l.slice(0, TOPE);
   const ids = [...new Set([...corta(amigos), ...corta(fans), ...corta(siguiendo), ...(recientes || []).slice(0, TOPE_RECIENTES + 10).map((x) => x.id)])];
   const personas = {};

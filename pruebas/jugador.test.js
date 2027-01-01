@@ -59,20 +59,20 @@ globalThis.fetch = async (url, op = {}) => {
   w.localStorage.setItem('genesis.sesion', JSON.stringify({ access_token: 't', expira: Date.now() / 1000 + 3600, perfil: { id: 'otro', nombre: 'PLAYER2' } }));
   await import(`../comun/jugador.js?a=1`); await espera(); await espera();
   const t = w.document.getElementById('jugador').textContent;
-  for (const x of ['PLAYER1', 'Nivel', 'Racha', 'Logros', '«Hago juegos de plataformas»', 'PRO · Élite B', 'JUGANDO AHORA', 'En línea', 'JUEGOS MÁS JUGADOS', '120 partidas', 'ACTIVIDAD RECIENTE', 'Logro: «Leyenda de Torre»', 'SOBRE MÍ', 'EL SALÓN DE PLAYER1', 'Sus juegos', 'Repeticiones', 'Hago juegos de plataformas', 'Hacer juegos', 'LOGROS DESTACADOS', 'Leyenda de Torre', 'EN VENTA', '5% de Luna Run', 'Luna Run', 'Ya casi sale la demo', '12', 'SUS JUGADORES', 'PLAYER3']) ok(t.includes(x), `perfil público sin «${x}»`);
+  for (const x of ['PLAYER1', 'Nivel', 'Racha', 'Logros', '«Hago juegos de plataformas»', 'PRO · Élite B', 'JUGANDO AHORA', 'En línea', 'JUEGOS MÁS JUGADOS', '120 partidas', 'ACTIVIDAD RECIENTE', 'Logro: «Leyenda de Torre»', 'SOBRE MÍ', 'EL SALÓN DE PLAYER1', 'Sus juegos', 'Repeticiones', 'Hago juegos de plataformas', 'Hacer juegos', 'LOGROS DESTACADOS', 'Leyenda de Torre', 'EN VENTA', '5% de Luna Run', 'Luna Run', 'Ya casi sale la demo', '12', 'SEGUIDORES', 'PLAYER3']) ok(t.includes(x), `perfil público sin «${x}»`);
   { const n = w.document.querySelector('.gamer-quien .gamer-estado'); ok(n && n.textContent === 'En línea' && !w.document.querySelector('.gamer-ahora .gamer-estado'), 'la conexión va junto al nombre, no en «Jugando ahora»'); }
   ok(!/Publicar/.test(t), 'en un perfil ajeno no se publica');
   const boton = (txt) => [...w.document.querySelectorAll('#jugador button')].find((b) => b.textContent === txt);
   ok(boton('Seguir') && boton('Seguir').querySelector('svg') && boton('Reportar conducta'), 'faltan Seguir (con ícono) o Reportar conducta');
   ok(!boton('Reportar conducta').closest('.gamer-acciones') && w.document.getElementById('jugador').lastElementChild.contains(boton('Reportar conducta')), 'Reportar conducta va al final, lejos de Seguir');
-  // Listas: abre en la primera con gente; la cifra de Fans abre su lista; Recientes no sale en un perfil ajeno.
+  // Listas: abre en la primera con gente; las cifras de Seguidores y Seguidos abren la suya; Amigos y Recientes no salen en un perfil ajeno.
   const d0 = w.document; const nombres = () => [...d0.querySelectorAll('.amigos-lista strong')].map((x) => x.textContent).join();
-  ok(d0.querySelectorAll('.amigos-listas button').length === 3 && !/Recientes/.test(d0.querySelector('.amigos').textContent), 'en un perfil ajeno no van los recientes');
-  ok(nombres() === 'PLAYER3' && /Ver perfil/.test(d0.querySelector('.amigos-lista').textContent), 'la primera lista con gente es Amigos: ' + nombres());
+  ok(d0.querySelectorAll('.amigos-listas button').length === 2 && !/Recientes|Amigos/.test(d0.querySelector('.amigos').textContent), 'en un perfil ajeno no van los amigos ni los recientes');
+  d0.querySelector('[data-lista=siguiendo]').click(); ok(nombres() === 'PLAYER3' && /Ver perfil/.test(d0.querySelector('.amigos-lista').textContent), 'la cifra de Seguidos no abrió su lista: ' + nombres());
   d0.querySelector('[data-lista=fans]').click();
-  ok(nombres() === 'PLAYER2,PLAYER3,<b>PLAYER4</b>' && !d0.querySelector('.amigos-lista b') && d0.querySelector('.amigos-tu'), 'la cifra de Fans no abrió su lista: ' + nombres());
+  ok(nombres() === 'PLAYER2,PLAYER3,<b>PLAYER4</b>' && !d0.querySelector('.amigos-lista b') && d0.querySelector('.amigos-tu'), 'la cifra de Seguidores no abrió su lista: ' + nombres());
   [...d0.querySelectorAll('.amigos-lista button')].find((b) => b.textContent === 'Seguir').click(); await espera(); await espera();
-  ok(llamadas.some(([, b]) => b && b.accion === 'seguir' && b.id === P4) && /activo/.test(d0.querySelectorAll('.amigos-listas button')[1].className), 'Seguir desde la lista no llamó a la API o cambió de lista');
+  ok(llamadas.some(([, b]) => b && b.accion === 'seguir' && b.id === P4) && /activo/.test(d0.querySelectorAll('.amigos-listas button')[0].className), 'Seguir desde la lista no llamó a la API o cambió de lista');
   boton('Seguir').click(); await espera(); await espera(); await espera();
   ok(llamadas.some(([, b]) => b && b.accion === 'seguir' && b.id === ID && b.seguir === true), 'Seguir no llamó a la API');
   ok(boton('Siguiendo') && /dejar de seguir/.test(boton('Siguiendo').getAttribute('aria-label')) && !boton('Siguiendo').disabled, 'después de seguir, el botón dice Siguiendo');
@@ -82,7 +82,7 @@ globalThis.fetch = async (url, op = {}) => {
   w.document.querySelector('.perfil-reporte textarea').value = 'Insultó a otros en una sala';
   w.document.querySelector('.perfil-reporte').dispatchEvent(new w.Event('submit', { cancelable: true })); await espera(); await espera();
   ok(llamadas.some(([, b]) => b && b.accion === 'reportar' && b.juego === 'conducta' && b.sobre === ID), 'el reporte de conducta no llegó');
-  console.log('perfil público ok · juego, logros, intereses, en venta, proyectos, publicaciones, fans, seguir y reportar');
+  console.log('perfil público ok · juego, logros, intereses, en venta, proyectos, publicaciones, seguidores, seguir y reportar');
 }
 
 // ---- Mi propio perfil: editar, publicar; y el de un niño, solo su juego ----
@@ -93,7 +93,7 @@ globalThis.fetch = async (url, op = {}) => {
   await import(`../comun/jugador.js?a=2`); await espera(); await espera();
   const d = w.document;
   ok(!/Reportar conducta/.test(d.getElementById('jugador').textContent), 'no te puedes reportar a ti');
-  ok(/TUS JUGADORES/.test(d.querySelector('.amigos').textContent) && d.querySelectorAll('.amigos-listas button').length === 4, 'en tu perfil van las cuatro listas');
+  ok(/^SEGUIDORES/.test(d.querySelector('.amigos').textContent) && d.querySelectorAll('.amigos-listas button').length === 4, 'en tu perfil van las cuatro listas');
   d.querySelector('#jugador textarea').value = 'Nuevo nivel de Luna Run';
   d.querySelector('#jugador form').dispatchEvent(new w.Event('submit', { cancelable: true })); await espera(); await espera();
   ok(llamadas.some(([, b]) => b && b.accion === 'publicar' && b.texto === 'Nuevo nivel de Luna Run'), 'publicar no llamó a la API');
@@ -237,7 +237,7 @@ globalThis.fetch = async (url, op = {}) => {
   const w = new JSDOM('<!doctype html><body></body>', { url: 'https://genesis.test/', pretendToBeVisual: true }).window; poner(w);
   const { tarjetaAmigos, haceCuanto } = await import('../comun/amigos.js');
   const nada = { amigos: [], fans: [], siguiendo: [], recientes: [], totales: { amigos: 0, fans: 0, siguiendo: 0 }, personas: {}, sigo: [] };
-  let t = tarjetaAmigos(nada, { propio: true, conCuenta: true }); for (const [k, x] of [['amigos', 'Aún no tienes amigos'], ['fans', 'Aún no tienes fans'], ['siguiendo', 'Aún no sigues a nadie'], ['recientes', 'Buscar un juego en línea']]) { t.abrir(k); ok(t.textContent.includes(x), `lista vacía de ${k}`); }
+  let t = tarjetaAmigos(nada, { propio: true, conCuenta: true }); for (const [k, x] of [['amigos', 'Aún no tienes amigos'], ['fans', 'Aún no tienes seguidores'], ['siguiendo', 'Aún no sigues a nadie'], ['recientes', 'Buscar un juego en línea']]) { t.abrir(k); ok(t.textContent.includes(x), `lista vacía de ${k}`); }
   t = tarjetaAmigos({ ...nada, recientes: null }, { propio: true, lista: 'recientes' }); ok(/Muy pronto/.test(t.textContent), 'sin la tabla, Recientes dice muy pronto');
   const ahora = new Date().toISOString();
   t = tarjetaAmigos(social({ recientes: [{ id: P4, juego: 'rebote', como: 'rival', fecha: ahora }, { id: P3, juego: 'banda', como: 'companero', fecha: ahora }] }), { propio: true, conCuenta: true, lista: 'recientes' });

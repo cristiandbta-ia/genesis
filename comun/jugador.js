@@ -1,6 +1,6 @@
 // Génesis · perfil público de un jugador (/jugador/?u=<id>; sin ?u= muestra el tuyo).
-// Arriba lo básico: nombre, nivel, rol, título, frase, intereses y fans. Después sus mejores logros,
-// lo que vende, sus proyectos, sus amigos, fans y seguidos, y sus publicaciones. Las cuentas de niño solo muestran su juego.
+// Arriba lo básico: nombre, nivel, rol, título, frase, intereses y seguidores. Después sus mejores logros,
+// lo que vende, sus proyectos, sus seguidores y seguidos, y sus publicaciones. Las cuentas de niño solo muestran su juego.
 import { REDES } from './redes.js';
 import { cuenta } from './genesis.js';
 import { etiquetaDe, ROLES, PERSONAJES, INTERESES, etapaDe } from './progreso.js';
@@ -48,7 +48,7 @@ function pintar(p) {
   const c = $('jugador'); c.textContent = '';
   document.title = `${p.nombre} · Génesis`;
   const conCuenta = Boolean(cuenta.actual());
-  // ---- Tarjeta gamer: avatar, nivel, fans, jugando ahora, más jugados, actividad y sobre mí ----
+  // ---- Tarjeta gamer: avatar, nivel, seguidores, jugando ahora, más jugados, actividad y sobre mí ----
   const acciones = el('div', { className: 'acciones' }); const aviso = el('p', { className: 'sub', role: 'status' });
   const amigos = el('div', { className: 'amigos-caja' });
   if (p.mio) acciones.append(botonEditar(p));
@@ -75,7 +75,7 @@ function pintar(p) {
     }
   } else if (!p.nino) acciones.append(conIcono(el('a', { className: 'boton secundario con-icono', href: '/#perfil' }), ICONO_SEGUIR, 'Entra para seguir'));
   c.append(tarjetaGamer(p, { acciones: el('div', {}, acciones, aviso), propio: p.mio }));
-  // ---- Amigos, fans, siguiendo y, en el tuyo, recientes ----
+  // ---- Seguidores, seguidos y, solo en el tuyo, amigos y recientes ----
   if (!p.nino) { c.append(amigos); pintarAmigos(amigos, p.id, { propio: p.mio }); }
   // ---- Arte y audio en venta (Pegaso y Nigromante) ----
   if (p.arte && (p.arte.obras.length || p.arte.vendidas)) {

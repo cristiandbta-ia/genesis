@@ -26,6 +26,7 @@ import { pintarWishlist } from './wishlist.js';
 import { pintarComunidad, yaSalieron } from './comunidad.js';
 import { tomarVuelta } from './volver.js';
 import { pintarVideos } from './videos.js';
+import { ofrecerCorreos, pintarCorreos } from './comunicaciones.js';
 
 const $ = (x) => document.getElementById(x);
 const el = (tag, props = {}, ...hijos) => { const n = document.createElement(tag); Object.assign(n, props); for (const h of hijos) n.append(h); return n; };
@@ -77,28 +78,17 @@ async function pintarCifras(deNuevo = false) {
 // Con el Salón a la vista, las cifras se ponen al día cada minuto y al volver a la página.
 const alDia = () => { if (!document.hidden && !$('salon').classList.contains('oculto')) pintarCifras(true); };
 { const x = setInterval(alDia, 60e3); if (x.unref) x.unref(); document.addEventListener('visibilitychange', alDia); }
-async function pintarSalon() {
-  const srv = await monedasDeCuenta();
-  const doradaLibre = srv ? srv.dorada : dorada.disponible();
+function pintarSalon() {
+  // Se elige el arcade y «Competir» lo abre; ahí se decide si va con plata o con la dorada. Empieza en el primero del catálogo y recuerda el que elijas.
   const elegir = $('reto-maquinas'); elegir.textContent = '';
-  $('reto-jugar').classList.toggle('oculto', !doradaLibre);
-  if (!doradaLibre) {
-    $('reto-texto').textContent = 'Ya la usaste. Mañana recibes otra.';
-  } else {
-    // Se elige la máquina y el botón lleva a ella; la moneda se usa hasta confirmar allá. Empieza en la primera del catálogo y recuerda la que tú elijas.
-    $('reto-texto').textContent = 'Elige una máquina. Tienes una partida para subir en la Gran Tabla.';
-    const elegida = (j) => {
-      const b = $('reto-jugar'); b.textContent = ''; b.append(el('span', { className: 'dorada', ariaHidden: 'true' }), `Competir en ${j.nombre}`);
-      b.href = `/juegos/${j.id}/?modo=reto`;
-    };
-    const primera = RANKEABLES.find((j) => j.id === guardado.leer('genesis.dorada-elegida', '')) || RANKEABLES[0];
-    for (const j of RANKEABLES) {
-      const r = el('input', { type: 'radio', name: 'dorada-maquina', value: j.id, checked: j === primera });
-      r.addEventListener('change', () => { elegida(j); guardado.escribir('genesis.dorada-elegida', j.id); });
-      elegir.append(el('label', { className: 'mini' }, r, el('span', { className: 'mini-marco' }, portadaJuego(j)), el('span', { textContent: j.nombre })));
-    }
-    elegida(primera);
+  const primera = RANKEABLES.find((j) => j.id === guardado.leer('genesis.dorada-elegida', '')) || RANKEABLES[0];
+  const elegida = (j) => { const b = $('reto-jugar'); b.href = `/juegos/${j.id}/`; b.setAttribute('aria-label', `Competir en ${j.nombre}`); };
+  for (const j of RANKEABLES) {
+    const r = el('input', { type: 'radio', name: 'dorada-maquina', value: j.id, checked: j === primera });
+    r.addEventListener('change', () => { elegida(j); guardado.escribir('genesis.dorada-elegida', j.id); });
+    elegir.append(el('label', { className: 'mini' }, r, el('span', { className: 'mini-marco' }, portadaJuego(j)), el('span', { textContent: j.nombre })));
   }
+  elegida(primera);
   const m = $('maquinas'); m.textContent = '';
   for (const j of JUEGOS) m.append(maquina(j));
   if ($('proximos')) $('proximos').textContent = ''; $('equipo').textContent = ''; $('duelos').textContent = ''; if ($('propios')) $('propios').textContent = '';
@@ -587,7 +577,7 @@ function verForm(id) { $('f-crear').classList.toggle('oculto', id !== 'f-crear')
 function pintarPerfil(p) {
   pintarSemana(); verSalidas(Boolean(p));
   const c = $('perfil-cuerpo'); c.textContent = '';
-  if (!p) { c.append(el('p', { textContent: 'Juegas como invitado. Crea tu cuenta para guardar tu avance y competir.' })); verForm('f-crear'); return; }
+  if (!p) { c.append(el('p', { textContent: 'Juegas como invitado. Inicia sesión para guardar tu avance y competir.' })); verForm('f-entrar'); pintarCorreos($('perfil-correos')); return; }
   verForm(null);
   c.append(el('p', { textContent: `¡Hola, ${p.nombre}!` }));
   c.append(el('a', { className: 'boton', href: '/jugador/', textContent: 'Ver mi perfil público' }));
@@ -605,13 +595,13 @@ async function cerrarSesion(ev) {
 }
 for (const x of salidas) x.addEventListener('click', cerrarSesion);
 document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { $('perfil-aviso').textContent = ''; verForm(b.dataset.ir); }));
-for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.get('correo'), d.get('clave'))], ['f-entrar', (d) => cuenta.entrar(d.get('correo'), d.get('clave'))]]) {
+for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.get('correo'), d.get('clave'))], ['f-entrar', (d) => cuenta.entrar(d.get('nombre'), d.get('clave'))]]) {
   $(id).addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const boton = ev.target.querySelector('button[type=submit]'); boton.disabled = true; $('perfil-aviso').textContent = 'Un momento…';
-    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); seguirCuenta(); unirAlEntrar().catch(() => {}).finally(async () => {
+    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); const eligio = id === 'f-crear' ? ofrecerCorreos($('perfil-correos')).then(() => pintarCorreos($('perfil-correos'))) : pintarCorreos($('perfil-correos')); seguirCuenta(); unirAlEntrar().catch(() => {}).finally(async () => {
       const junta = juntarConCuenta(); const vuelta = tomarVuelta(); // venías de un juego o de una repetición: guarda tu Hype y vuelve ahí
-      if (vuelta) { await Promise.all([junta, leerMios()]).catch(() => {}); location.href = vuelta; return; }
+      if (vuelta) { await Promise.all([junta, leerMios(), id === 'f-crear' ? eligio : null]).catch(() => {}); location.href = vuelta; return; }
       pintarNumeros(); pintarSalon(); refrescarBarra(); actualizarEquipo(); }); }
     catch (err) { $('perfil-aviso').textContent = err.message; }
     finally { boton.disabled = false; }
@@ -629,7 +619,7 @@ actualizarEquipo();
 document.querySelectorAll('[data-servicio]').forEach((a) => a.addEventListener('click', () => { servicio = a.dataset.servicio; }));
 pintarSalon();
 pintarPerfil((cuenta.actual() || {}).perfil || null);
-cuenta.perfil().then((p) => pintarPerfil(p)).catch(() => {});
+cuenta.perfil().then((p) => { pintarPerfil(p); if (p) pintarCorreos($('perfil-correos')); }).catch(() => {});
 banner($('banner'));
 // Reportar un error: el jugador elige dónde pasó y cuenta qué pasó.
 { const sel = $('reporte-juego'); const f = $('f-reporte');

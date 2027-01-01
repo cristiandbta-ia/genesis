@@ -6,7 +6,7 @@
 // El orden de esta lista es el que se ve en todo el sitio: Salto va primero.
 export const JUEGOS = [
   {
-    id: 'salto', nombre: 'Salto', genero: 'Corredor', lema: 'Seis mundos y un solo dedo', color: '--a2', version: 6, rankeable: true, sinLimite: true, nitido: true,
+    id: 'salto', nombre: 'Salto', genero: 'Corredor', lema: 'Seis mundos y un solo dedo', color: '--a2', version: 7, rankeable: true, sinLimite: true, nitido: true,
     ayuda: 'Toca para saltar; otra vez en el aire, doble salto. Borde rojo: esquívalo. Borde dorado: písalo.',
     toque: 'uno', controles: [{ etiqueta: 'SALTAR', accion: 1, aria: 'Saltar' }],
   },
