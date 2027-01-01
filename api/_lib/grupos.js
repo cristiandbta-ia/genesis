@@ -12,6 +12,7 @@
 //   POST { accion: 'grupo-salir', grupo }
 //   POST { accion: 'grupo-quitar', grupo, jugador }
 import { sb } from './supabase.js';
+import { literal } from './altas.js';
 const esId = (x) => /^[0-9a-f-]{36}$/.test(String(x || ''));
 
 export const CUPO = { equipo: 4, clan: 50 };
@@ -119,7 +120,7 @@ export async function grupos(req, res, u) {
       const g = await leerGrupo(b.grupo); if (!g) return err(res, 400, 'Grupo desconocido.');
       if (g.lider !== u.id) return err(res, 403, 'Solo quien lidera puede invitar.');
       const j = String(b.jugador || '').trim();
-      const [otro] = esId(j) ? await sb(`perfiles?select=id,tipo&id=eq.${j}`) : await sb(`perfiles?select=id,tipo&nombre_visible=ilike.${encodeURIComponent(j.replace(/[%*,()]/g, ''))}&limit=1`);
+      const [otro] = esId(j) ? await sb(`perfiles?select=id,tipo&id=eq.${j}`) : await sb(`perfiles?select=id,tipo&nombre_visible=ilike.${literal(j)}&limit=1`);
       if (!otro) return err(res, 400, 'No encontramos ese jugador. Revisa el nombre.');
       if (otro.id === u.id) return err(res, 400, 'Ya estás en tu grupo.');
       if (otro.tipo === 'nino') return err(res, 400, 'Las cuentas de niño no pueden unirse a equipos ni clanes.');

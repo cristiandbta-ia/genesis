@@ -137,7 +137,7 @@ const enlaceJuego = (id) => (MULTI.some((m) => m.id === id) ? `/multi/${id}/` : 
 export function tarjetaGamer(p, { acciones = null, propio = false } = {}) {
   const etiqueta = etiquetaDe(p.titulo, p.elite); const mia = Boolean(propio || p.mio);
   const stats = el('div', { className: 'gamer-stats' },
-    ...[[p.nivel, 'Nivel'], [p.insignias, 'Logros'], [p.mejorRacha, 'Racha'], ...(p.nino ? [] : [[p.fama, 'Fama'], [p.fans, p.fans === 1 ? 'Fan' : 'Fans', 'fans'], [p.siguiendo, 'Siguiendo', 'siguiendo']])].map(([n, t, lista]) => el(lista ? 'button' : 'div', lista ? { type: 'button', 'data-lista': lista } : t === 'Racha' ? { title: 'Mejor racha de días seguidos' } : {}, el('b', { textContent: Number(n || 0).toLocaleString('es-MX') }), el('span', { textContent: t })))); // Fans y Siguiendo abren su lista (comun/amigos.js)
+    ...[[p.nivel, 'Nivel'], [p.insignias, 'Logros'], [p.mejorRacha, 'Racha'], ...(p.nino ? [] : [[p.fama, 'Fama'], [p.fans, p.fans === 1 ? 'Seguidor' : 'Seguidores', 'fans'], [p.siguiendo, 'Seguidos', 'siguiendo']])].map(([n, t, lista]) => el(lista ? 'button' : 'div', lista ? { type: 'button', 'data-lista': lista } : t === 'Racha' ? { title: 'Mejor racha de días seguidos' } : {}, el('b', { textContent: Number(n || 0).toLocaleString('es-MX') }), el('span', { textContent: t })))); // Seguidores y Seguidos abren su lista (comun/amigos.js)
   const jugando = p.jugando && juegoDe(p.jugando.id);
   // «En línea» o hace cuánto, junto al nombre. En tu perfil siempre estás en línea.
   const linea = mia && !p.nino ? { enLinea: true } : p.linea; const enLinea = Boolean(linea && linea.enLinea);

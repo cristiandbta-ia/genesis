@@ -28,10 +28,12 @@ export default async function handler(req, res) {
   if (modo === 'reto' && !juegoPorId(juego).rankeable) return res.status(400).json({ error: 'Esta máquina no entra a la Gran Tabla.' });
   // Con cuenta, las monedas se cuentan en el servidor: las mismas en el teléfono y en la PC.
   // Partida libre: gasta una moneda de la semana. Moneda dorada: una por día.
-  let saldo;
+  // En modo niños se juega como invitado: no gasta de la cuenta y la partida no se guarda en ella.
+  let saldo; let duenio = null;
   if (hayBaseDeDatos() && !b.ninos) {
     const u = await usuarioDe(req);
     if (u) {
+      duenio = u.id;
       try {
         if (modo === 'reto') {
           // Una moneda dorada por máquina al día (la extra del premio semanal se usa en otra máquina).
@@ -51,5 +53,5 @@ export default async function handler(req, res) {
   // Con qué reglas se valida: las actuales. Un juego sin Gran Tabla respeta las que el teléfono ya tenía cargadas (una pestaña abierta desde antes de un cambio de reglas;
   // las páginas anteriores al 23-dic-2026 no dicen su versión y son la 1): así esa partida también se puede cobrar.
   const suya = Number(b.version) || 1, version = !juegoPorId(juego).rankeable && simDe(juego, suya) ? suya : versionActual(juego);
-  return res.status(200).json({ ...emitirPartida(juego, modo, version, juegoPorId(juego).sinLimite ? 20 : 0), ...(saldo !== undefined ? { saldo } : {}) });
+  return res.status(200).json({ ...emitirPartida(juego, modo, version, juegoPorId(juego).sinLimite ? 20 : 0, duenio), ...(saldo !== undefined ? { saldo } : {}) });
 }

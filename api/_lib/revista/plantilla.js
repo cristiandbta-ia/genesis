@@ -47,8 +47,8 @@ export function pagina({ titulo, descripcion, ruta, origen, cuerpo, jsonld, acti
 <meta property="og:image" content="${esc(origen)}/comun/img/compartir.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#5B3A8C">
-<link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/comun/img/icono-180.png">
+<link rel="icon" href="/comun/img/icono.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/comun/img/icono-180.png?v=3">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">

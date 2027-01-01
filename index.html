@@ -7,8 +7,8 @@
 <title>Génesis · salón arcade latino</title>
 <meta name="description" content="Juegos arcade para jugar solo, en equipo o 1 contra 1. Gratis y desde tu teléfono.">
 <meta name="theme-color" content="#5B3A8C">
-<link rel="icon" href="/comun/img/icono.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/comun/img/icono-180.png">
+<link rel="icon" href="/comun/img/icono.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/comun/img/icono-180.png?v=3">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,6 +32,7 @@
 <body>
 <header class="barra">
 <a class="marca-g" href="/#genesis" aria-label="Génesis: ver todo lo que hay"><span class="marca-icono">G</span><span class="marca-palabra" aria-hidden="true">GÉNESIS</span></a>
+<a class="ir-salon solo-perfil" href="/#salon" aria-label="Ir al Salón" title="Ir al Salón"><svg class="ico-menu" viewBox="0 0 12 13" width="24" height="26" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M1 0h10v1h-10zM1 1h1v1h-1zM10 1h1v1h-1zM1 2h10v1h-10zM2 3h1v1h-1zM9 3h1v1h-1zM2 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM9 5h1v1h-1zM2 6h8v1h-8zM1 7h10v1h-10zM1 8h1v1h-1zM3 8h2v1h-2zM7 8h1v1h-1zM9 8h2v1h-2zM1 9h10v1h-10zM2 10h8v1h-8zM2 11h8v1h-8zM2 12h2v1h-2zM8 12h2v1h-2z"/><path class="dos" d="M2 1h8v1h-8zM4 4h2v1h-2zM7 5h1v1h-1zM2 8h1v1h-1z"/></svg></a>
 <div class="hud">
 <span class="hud-item" title="Tu plata (50 más cada día que entras)"><span class="ico-moneda" aria-hidden="true"></span><b id="hud-monedas">50</b><span class="oculto"> de plata</span></span>
 <span class="hud-item" id="hud-dorada-item"><span class="dorada" id="hud-dorada" aria-hidden="true"></span><b id="hud-doradas">1</b><span class="oculto"> moneda dorada</span></span>
@@ -73,7 +74,7 @@
 <button class="area" type="button" aria-expanded="false" aria-controls="area-compartir"><span class="area-ico" data-icono="compartir" aria-hidden="true"></span><span class="area-nombre">Compartir</span><span class="area-texto">Comunidad, perfiles, TV y revista.</span></button>
 <ul class="mapa-lista area-panel" id="area-compartir" hidden>
 <li><a href="#perfil-comunidad"><strong>Comunidad</strong><span class="sub">Equipos, clanes y juegos recomendados.</span></a></li>
-<li><a href="/jugador/"><strong>Tu perfil</strong><span class="sub">Tu avatar, tus logros y tus fans.</span></a></li>
+<li><a href="/jugador/"><strong>Tu perfil</strong><span class="sub">Tu avatar, tus logros y tus seguidores.</span></a></li>
 <li><a href="#repeticiones"><strong>Génesis TV</strong><span class="sub">Las mejores partidas de hoy.</span></a></li>
 <li><a href="/revista"><strong>Revista Retro Neón</strong><span class="sub">Noticias, reseñas y entrevistas.</span></a></li>
 <li><a href="#buzon"><strong>Buzón de cartas</strong><span class="sub">Escríbele al equipo de Génesis.</span></a></li>
@@ -100,7 +101,7 @@
 <li><a href="/revista/promociona"><strong>Promociona tu juego</strong><span class="sub">Da a conocer el juego que hiciste.</span></a></li>
 </ul>
 </div>
-<p class="portada-pie"><a href="#buzon">Buzón de cartas</a><a href="#reportar">Reportar un error</a></p>
+<p class="portada-pie"><a href="#buzon">Buzón de cartas</a><a href="#reportar">Reportar un error</a><a href="/terminos/">Términos y datos</a></p>
 </section>
 
 <section class="pestana oculto" id="buzon" aria-labelledby="t-buzon">
@@ -201,21 +202,24 @@
 <section class="tarjeta">
 <p class="etiqueta">TU CUENTA</p>
 <div id="perfil-cuerpo"><p>Juegas como invitado.</p></div>
+<form id="f-entrar" class="formulario oculto" autocomplete="on">
+<label>Nombre de jugador<input name="nombre" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<label>Contraseña<input name="clave" type="password" required autocomplete="current-password"></label>
+<button class="boton" type="submit">Iniciar sesión</button>
+<button class="boton secundario" type="button" data-ir="f-crear">Crear cuenta</button>
+</form>
 <form id="f-crear" class="formulario oculto" autocomplete="on">
 <p class="sub">Guarda tu avance y compite en la Gran Tabla.</p>
-<label>Nombre de jugador<input name="nombre" required minlength="3" maxlength="16" autocomplete="nickname"></label>
 <label>Correo<input name="correo" type="email" required autocomplete="email"></label>
+<label>Nombre de jugador<input name="nombre" required minlength="3" maxlength="16" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
 <label>Contraseña (8 caracteres o más)<input name="clave" type="password" required minlength="8" autocomplete="new-password"></label>
+<p class="sub">Al crear tu cuenta aceptas los <a href="/terminos/">Términos de uso</a> y el <a href="/terminos/#datos">manejo de tus datos</a>.</p>
 <button class="boton" type="submit">Crear cuenta</button>
 <button class="boton secundario" type="button" data-ir="f-entrar">Ya tengo cuenta</button>
 </form>
-<form id="f-entrar" class="formulario oculto" autocomplete="on">
-<label>Correo<input name="correo" type="email" required autocomplete="email"></label>
-<label>Contraseña<input name="clave" type="password" required autocomplete="current-password"></label>
-<button class="boton" type="submit">Entrar</button>
-<button class="boton secundario" type="button" data-ir="f-crear">Crear cuenta nueva</button>
-</form>
 <p id="perfil-aviso" class="sub" role="status"></p>
+<div id="perfil-correos" class="oculto"></div>
+<p class="sub"><a href="/terminos/">Términos, comunicaciones y datos</a></p>
 </section>
 <section class="tarjeta">
 <p class="etiqueta">CANJEAR UN CÓDIGO</p>
