@@ -14,7 +14,7 @@ const c = d.querySelector('.campana'); assert.ok(c, 'con cuenta hay campana'); a
 c.click(); await espera(); await espera(); const p = d.querySelector('.avisos-panel'); const filas = [...p.querySelectorAll('li')];
 assert.equal(filas.length, 2); assert.ok(!p.querySelector('li strong b'), 'el nombre va como texto'); assert.match(filas[0].textContent, /<b>Ana<\/b> te sigueHace.5.horas · Nivel 3En línea/); assert.ok(filas[0].className === 'nuevo' && !filas[1].className);
 assert.equal(filas[0].querySelector('a').getAttribute('href'), '/jugador/?u=a1'); assert.ok(/Ya son amigos/.test(filas[1].textContent) && !filas[1].querySelector('button') && !/conexión|línea/.test(filas[1].textContent));
-assert.ok(c.querySelector('b').hidden && w.localStorage.getItem('genesis.avisos-vistos'), 'abrir los marca como vistos');
+assert.ok(c.querySelector('b').hidden && Object.keys(w.localStorage).some((k) => k.startsWith('genesis.avisos-vistos.u.')), 'abrir los marca como vistos');
 const b = filas[0].querySelector('button'); falla = true; b.click(); await espera(); assert.match(filas[0].textContent, /No se pudo/); assert.ok(!b.disabled);
 falla = false; b.click(); await espera(); assert.ok(llamadas.some(([, x]) => x && x.accion === 'seguir' && x.id === 'a1' && x.seguir === true) && /Ya son amigos/.test(filas[0].textContent));
 d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' })); assert.ok(!d.querySelector('.avisos-panel') && c.getAttribute('aria-expanded') === 'false');

@@ -253,27 +253,29 @@ assert.ok(enServidor(U1, 'granja.gc'), 'y sube a la cuenta');
 }
 
 // ---------- 8. Repeticiones, nombre y ajustes en el salón ----------
+const de = (u, k) => `${k}.u.${u}`; // cada cuenta, en su propio espacio del teléfono
 const repe = (s, fecha) => ({ j: 'carrera', v: 2, s, e: [1, 2], puntos: s * 10, pasos: 5, fecha });
-telefonos.A.setItem('genesis.repes', JSON.stringify([repe(1, '2026-12-20')]));
-telefonos.A.setItem('genesis.nombre', 'Cris');
-telefonos.A.setItem('genesis.lectura', JSON.stringify({ tamano: 120, tema: 'oscuro' }));
+telefonos.A.setItem(de(U1, 'genesis.repes'), JSON.stringify([repe(1, '2026-12-20')]));
+telefonos.A.setItem(de(U1, 'genesis.nombre'), 'Cris');
+telefonos.A.setItem(de(U1, 'genesis.lectura'), JSON.stringify({ tamano: 120, tema: 'oscuro' }));
 nA = await nubeDe('A'); await nA.sincronizarCuenta();
 assert.ok(enServidor(U1, 'genesis.repes', 'genesis'), 'las repeticiones suben a la cuenta');
-telefonos.B.setItem('genesis.repes', JSON.stringify([repe(2, '2026-12-21')]));
+telefonos.B.setItem(de(U1, 'genesis.repes'), JSON.stringify([repe(2, '2026-12-21')]));
 nB = await nubeDe('B'); const rB = await nB.sincronizarCuenta();
 assert.equal(rB.cambio, true);
-assert.deepEqual(JSON.parse(telefonos.B.getItem('genesis.repes')).map((r) => r.s), [2, 1], 'las repeticiones de los dos teléfonos se juntan, la más reciente primero');
-assert.equal(telefonos.B.getItem('genesis.nombre'), 'Cris', 'el nombre llega al otro teléfono');
-assert.equal(JSON.parse(telefonos.B.getItem('genesis.lectura')).tamano, 120, 'y los ajustes del lector');
+assert.deepEqual(JSON.parse(telefonos.B.getItem(de(U1, 'genesis.repes'))).map((r) => r.s), [2, 1], 'las repeticiones de los dos teléfonos se juntan, la más reciente primero');
+assert.equal(telefonos.B.getItem(de(U1, 'genesis.nombre')), 'Cris', 'el nombre llega al otro teléfono');
+assert.equal(JSON.parse(telefonos.B.getItem(de(U1, 'genesis.lectura'))).tamano, 120, 'y los ajustes del lector');
 nA = await nubeDe('A'); await nA.sincronizarCuenta();
-assert.deepEqual(JSON.parse(telefonos.A.getItem('genesis.repes')).map((r) => r.s), [2, 1], 'y vuelven al primero');
+assert.deepEqual(JSON.parse(telefonos.A.getItem(de(U1, 'genesis.repes'))).map((r) => r.s), [2, 1], 'y vuelven al primero');
 // Al salir de la página sube lo que cambió.
-usar('A'); telefonos.A.setItem('genesis.nombre', 'Cristian'); oyentes.at(-1)(); await new Promise((r) => setTimeout(r, 20));
-assert.equal(enServidor(U1, 'genesis.nombre', 'genesis').datos, 'Cristian');
+usar('A'); telefonos.A.setItem(de(U1, 'genesis.nombre'), 'Nuevo'); oyentes.at(-1)(); await new Promise((r) => setTimeout(r, 20));
+assert.equal(enServidor(U1, 'genesis.nombre', 'genesis').datos, 'Nuevo');
 // Otra cuenta en el teléfono B: no se lleva lo de la primera.
 telefonos.B.setItem('genesis.sesion', sesion(U2));
 nB = await nubeDe('B'); await nB.sincronizarCuenta();
-assert.equal(telefonos.B.getItem('genesis.repes'), null, 'la otra cuenta no ve las repeticiones de la primera');
+assert.equal(telefonos.B.getItem(de(U2, 'genesis.repes')), null, 'la otra cuenta no ve las repeticiones de la primera');
+assert.ok(telefonos.B.getItem(de(U1, 'genesis.repes')), 'y las de la primera siguen esperándola');
 assert.ok(!enServidor(U2, 'genesis.repes', 'genesis'), 'ni se suben a su cuenta');
 assert.equal(R.MAX, 5);
 

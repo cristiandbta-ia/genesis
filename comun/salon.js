@@ -550,14 +550,14 @@ async function pintarVistas() {
 }
 async function pintarNumeros() {
   const c = $('numeros'); c.textContent = '';
-  // Con cuenta: lo que guarda tu cuenta, sin perder lo que jugaste antes en este teléfono.
-  const t = estadisticas.leer();
+  // Con cuenta: lo que guarda tu cuenta, igual en cualquier dispositivo. Sin cuenta: lo jugado aquí como invitado.
+  let t = estadisticas.leer();
   let deCuenta = false;
   if (cuenta.actual()) {
     try {
       const p = await leerProgreso();
       if (p.deCuenta) {
-        deCuenta = true;
+        deCuenta = true; estadisticas.recuperar(p.porJuego); t = estadisticas.leer();
         for (const [id, x] of Object.entries(p.porJuego || {})) {
           const l = t[id] || { partidas: 0, mejor: 0 };
           t[id] = { partidas: Math.max(l.partidas, x.partidas || 0), mejor: Math.max(l.mejor, x.mejor || 0) };
@@ -599,7 +599,7 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
   $(id).addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const boton = ev.target.querySelector('button[type=submit]'); boton.disabled = true; $('perfil-aviso').textContent = 'Un momento…';
-    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); const eligio = id === 'f-crear' ? ofrecerCorreos($('perfil-correos')).then(() => pintarCorreos($('perfil-correos'))) : pintarCorreos($('perfil-correos')); seguirCuenta(); unirAlEntrar().catch(() => {}).finally(async () => {
+    try { const p = await accion(new FormData(ev.target)); ev.target.reset(); $('perfil-aviso').textContent = ''; pintarPerfil(p); const eligio = id === 'f-crear' ? ofrecerCorreos($('perfil-correos')).then(() => pintarCorreos($('perfil-correos'))) : pintarCorreos($('perfil-correos')); seguirCuenta(); unirAlEntrar().catch(() => {}).then(visitaDelDia).catch(() => {}).finally(async () => {
       const junta = juntarConCuenta(); const vuelta = tomarVuelta(); // venías de un juego o de una repetición: guarda tu Hype y vuelve ahí
       if (vuelta) { await Promise.all([junta, leerMios(), id === 'f-crear' ? eligio : null]).catch(() => {}); location.href = vuelta; return; }
       pintarNumeros(); pintarSalon(); refrescarBarra(); actualizarEquipo(); }); }
@@ -611,7 +611,7 @@ for (const [id, accion] of [['f-crear', (d) => cuenta.crear(d.get('nombre'), d.g
 visitaDelDia().catch(() => {}).finally(() => refrescarBarra());
 contarDeAntes().catch(() => {});
 // Repeticiones, nombre y ajustes siguen a la cuenta (iguales en cualquier dispositivo).
-const seguirCuenta = () => sincronizarCuenta().then((r) => { if (r.cambio && location.hash === '#repeticiones') pintarRepeticiones(); });
+const seguirCuenta = () => sincronizarCuenta().then((r) => { if (!r.cambio) return; if (location.hash === '#repeticiones') pintarRepeticiones(); if (servicio === 'cuenta' && location.hash.startsWith('#perfil')) pintarNumeros(); });
 seguirCuenta();
 prepararLector(() => { if (servicio === 'libros') pintarMisLibros(); });
 prepararCanje();

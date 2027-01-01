@@ -4,7 +4,8 @@
 //
 // Cada guardado es una «ranura» con su número de versión. Al escribir se manda la versión conocida: si otro dispositivo
 // guardó después, el servidor no pisa lo más nuevo y aquí se pausa el guardado hasta cargar la versión más reciente.
-import { cuenta } from './genesis.js';
+import { cuenta, claveDe, mezclarRepeticiones, mezclarNumeros } from './genesis.js';
+export { mezclarRepeticiones };
 
 const CADA_MS = 20000;      // sube los cambios cada 20 s como mucho, todos en un solo pedido
 const ESPERA_MS = 4000;     // al abrir, espera a la cuenta hasta 4 s; si no responde, sigue con la copia del teléfono
@@ -45,7 +46,9 @@ function motor({ juego, uid, claveMeta, ranuraDe, claveDe }) {
   const sucias = new Set();
   let cab = null, timer = null, pausada = false, alConflicto = null, subiendo = null;
 
-  async function cabeceras() { try { cab = await cuenta.cabeceras(); } catch (_) {} return cab; }
+  // Si mientras tanto salió de la cuenta o entró otra, aquí no se lee ni se sube nada: se queda en el teléfono hasta que vuelva la suya.
+  const sigueAqui = () => uidDe(cuenta.actual()) === uid;
+  async function cabeceras() { let h = null; try { h = await cuenta.cabeceras(); } catch (_) { h = cab; } cab = sigueAqui() ? h : null; return cab; }
   const programar = () => { if (!timer && !pausada) timer = setTimeout(() => { timer = null; empujar(); }, CADA_MS); };
   function marcar(clave) { const r = ranuraDe(clave); if (r) { sucias.add(r); programar(); } }
 
@@ -125,7 +128,7 @@ function motor({ juego, uid, claveMeta, ranuraDe, claveDe }) {
 
   async function empujarYa(urgente) {
     if (pausada || !sucias.size) return;
-    if (!urgente || !cab) await cabeceras();
+    if (!urgente || !cab || !sigueAqui()) await cabeceras();
     if (!cab || !cab.Authorization) return;
     const tandas = tandasDe(pendientes(), urgente);
     if (urgente) { // al salir: todo a la vez, sin esperar (el navegador puede cerrar la página en cualquier momento)
@@ -177,7 +180,7 @@ function avisoConflicto(texto, alCargar) {
 // Devuelve { base, st, conCuenta, invitado, marcarAdoptado(), empujar(urgente) }.
 // Con cuenta, la base es propia de la cuenta (dos cuentas en el mismo teléfono no se mezclan).
 // invitado = lo que este teléfono jugó sin cuenta y aún no pasó a ninguna cuenta: { actual, granjas: [texto] }.
-export async function abrirNube(juego, baseInvitado, { soloTelefono = ['respaldo', 'anterior'], textoConflicto } = {}) {
+export async function abrirNube(juego, baseInvitado, { soloTelefono = ['respaldo', 'anterior'], textoConflicto, elegir = null, alRecargar = null } = {}) {
   const sinNube = { base: baseInvitado, st: telefono, conCuenta: false, invitado: null, marcarAdoptado() {}, empujar() { return Promise.resolve(); } };
   const s = cuenta.actual(); const uid = uidDe(s);
   if (!uid) return sinNube;
@@ -192,17 +195,31 @@ export async function abrirNube(juego, baseInvitado, { soloTelefono = ['respaldo
   const claveDe = (r) => (r === 'actual' ? base : `${base}.${r}`);
   const m = motor({ juego, uid, claveMeta: `genesis.nube.${uid}.${juego}`, ranuraDe, claveDe });
 
+  // elegir(aquí, cuenta) → { aqui, copia }: cuando los dos avanzaron por su lado, dice cuál sigue. El otro no se pierde: queda como copia en la cuenta (las 5 últimas).
+  function elegirAvance(f) {
+    const aqui = telefono.getItem(base); const sabia = m.meta.actual || { v: 0, h: '' };
+    if (!f || aqui == null || aqui === f.datos || f.version === sabia.v || huella(aqui) === sabia.h) return;
+    const e = elegir(aqui, f.datos);
+    if (e.copia) {
+      const k = `${base}.copia.${Date.now().toString(36)}`; try { telefono.setItem(k, e.aqui ? f.datos : aqui); } catch (_) { return; } m.marcar(k);
+      const todas = [...filas.map((x) => x.ranura).filter((r) => r.startsWith('copia.')).map((r) => `${base}.${r}`), k].sort();
+      for (const vieja of todas.slice(0, -5)) { telefono.removeItem(vieja); m.marcar(vieja); }
+    }
+    if (e.aqui) { m.meta.actual = { v: f.version, h: huella(f.datos) }; m.marcar(base); }
+  }
   // Lo que dice la cuenta manda; lo que cambió aquí sin subirse, se sube.
   let filas = null; try { filas = await m.leer(); } catch (_) {}
+  if (filas && elegir) elegirAvance(filas.find((f) => f.ranura === 'actual'));
   if (filas) m.aplicarServidor(filas);
   // Lo de la cuenta que existe en el teléfono pero nunca se subió (por ejemplo, sin señal al guardar).
   for (let i = 0; i < telefono.length; i += 1) { const k = telefono.key(i); const r = k && ranuraDe(k); if (r && !(m.meta[r] && m.meta[r].h === huella(telefono.getItem(k)))) m.sucias.add(r); }
   if (m.sucias.size) m.empujar();
 
+  let quieta = false; // ya se cargó lo más reciente y la página se va a abrir de nuevo: lo que tenía en memoria no lo pisa
   const st = {
     getItem: (k) => telefono.getItem(k),
-    setItem(k, v) { telefono.setItem(k, v); m.marcar(k); },
-    removeItem(k) { telefono.removeItem(k); m.marcar(k); },
+    setItem(k, v) { if (quieta) return; telefono.setItem(k, v); m.marcar(k); },
+    removeItem(k) { if (quieta) return; telefono.removeItem(k); m.marcar(k); },
   };
   // Lo jugado sin cuenta en este teléfono pasa a una cuenta una sola vez.
   const claveAdoptada = `${baseInvitado}.adoptada`;
@@ -222,7 +239,7 @@ export async function abrirNube(juego, baseInvitado, { soloTelefono = ['respaldo
   const anteriores = clavesAnteriores.map((k) => telefono.getItem(k)).filter(Boolean);
   if (actual || granjas.length || anteriores.length) invitado = { actual, granjas, anteriores, soloSiMayor };
   m.alConflicto = () => avisoConflicto(textoConflicto || 'Hay una versión más reciente de otro dispositivo. Cárgala para no perder nada.', async () => {
-    const ok = await m.recargar(); if (ok) location.reload(); return ok;
+    const ok = await m.recargar(); if (ok) { quieta = true; if (alRecargar) alRecargar(); location.reload(); } return ok;
   });
   return {
     base, st, conCuenta: true, invitado, enLinea: Boolean(filas),
@@ -235,53 +252,36 @@ export async function abrirNube(juego, baseInvitado, { soloTelefono = ['respaldo
 
 // ---------- Para el salón: claves sueltas del teléfono (repeticiones, nombre, ajustes) ----------
 // mezclar[clave](local, servidor) → texto: para juntar en vez de reemplazar (por ejemplo, las repeticiones).
+let pendienteAlSalir = null;
 export async function sincronizarClaves(claves, { mezclar = {}, juego = 'genesis' } = {}) {
   const s = cuenta.actual(); const uid = uidDe(s);
   if (!uid) return { cambio: false };
-  const ranuraDe = (k) => (claves.includes(k) ? k : null);
-  const claveDe = (r) => (claves.includes(r) ? r : null);
-  const claveDueno = `genesis.nube.${juego}.dueno`;
-  const dueno = telefono.getItem(claveDueno);
-  const m = motor({ juego, uid, claveMeta: `genesis.nube.${uid}.${juego}`, ranuraDe, claveDe });
+  const mia = (k) => claveDe(k, uid); // cada cuenta tiene su copia en este teléfono
+  const deMia = new Map(claves.map((k) => [mia(k), k]));
+  const ranuraDe = (k) => deMia.get(k) || null;
+  const claveDeRanura = (r) => (claves.includes(r) ? mia(r) : null);
+  const m = motor({ juego, uid, claveMeta: `genesis.nube.${uid}.${juego}`, ranuraDe, claveDe: claveDeRanura });
+  const porSubir = () => { for (const k of claves) { const v = telefono.getItem(mia(k)); if (v != null && !(m.meta[k] && m.meta[k].h === huella(v))) m.sucias.add(k); } };
   let filas = null; try { filas = await m.leer(); } catch (_) {}
   if (!filas) return { cambio: false, sinConexion: true };
   let cambio = false;
-  if (dueno && dueno !== uid) {
-    // Este teléfono tenía lo de otra cuenta: se queda con lo de esta cuenta y no sube lo ajeno.
-    for (const k of claves) { const f = filas.find((x) => x.ranura === k); const antes = telefono.getItem(k); if (f) telefono.setItem(k, f.datos); else telefono.removeItem(k); if (antes !== telefono.getItem(k)) cambio = true; }
-    for (const k of claves) { const f = filas.find((x) => x.ranura === k); if (f) m.meta[k] = { v: f.version, h: huella(f.datos) }; else delete m.meta[k]; }
-  } else {
-    // Juntar lo que se pueda juntar antes de decidir quién gana.
-    for (const f of filas) {
-      const k = f.ranura; const local = telefono.getItem(k);
-      if (mezclar[k] && local != null && huella(local) !== huella(f.datos)) {
-        let junto = null; try { junto = mezclar[k](local, f.datos); } catch (_) {}
-        if (junto != null) { telefono.setItem(k, junto); m.meta[k] = { v: f.version, h: huella(f.datos) }; cambio = true; }
-      }
+  // Juntar lo que se pueda juntar antes de decidir quién gana.
+  for (const f of filas) {
+    const k = f.ranura; if (!claves.includes(k)) continue; const local = telefono.getItem(mia(k));
+    if (mezclar[k] && local != null && huella(local) !== huella(f.datos)) {
+      let junto = null; try { junto = mezclar[k](local, f.datos); } catch (_) {}
+      if (junto != null) { telefono.setItem(mia(k), junto); m.meta[k] = { v: f.version, h: huella(f.datos) }; cambio = true; }
     }
-    if (m.aplicarServidor(filas)) cambio = true;
-    for (const k of claves) { const v = telefono.getItem(k); if (v != null && !(m.meta[k] && m.meta[k].h === huella(v))) m.sucias.add(k); }
   }
-  try { telefono.setItem(claveDueno, uid); } catch (_) {}
+  if (m.aplicarServidor(filas)) cambio = true;
+  porSubir();
   await m.empujar();
-  // Al salir de la página, lo que haya cambiado mientras tanto también sube.
-  if (typeof addEventListener === 'function' && !sincronizarClaves.escuchando) {
-    sincronizarClaves.escuchando = true;
-    addEventListener('pagehide', () => { for (const k of claves) { const v = telefono.getItem(k); if (v != null && !(m.meta[k] && m.meta[k].h === huella(v))) m.sucias.add(k); } m.empujar(true); });
-  }
+  // Al salir de la página, lo que haya cambiado mientras tanto también sube (de la última cuenta que se sincronizó).
+  const escuchando = pendienteAlSalir; pendienteAlSalir = () => { porSubir(); m.empujar(true); };
+  if (!escuchando && typeof addEventListener === 'function') addEventListener('pagehide', () => pendienteAlSalir());
   return { cambio };
 }
 
 // Lo que el salón y los juegos guardan suelto en el teléfono y debe seguir a la cuenta.
-export const CLAVES_CUENTA = ['genesis.repes', 'genesis.repes.ninos', 'genesis.nombre', 'genesis.lectura', 'genesis.bq.nivel', 'genesis-rol-meta', 'genesis-nave-tutorial'];
-export const sincronizarCuenta = () => sincronizarClaves(CLAVES_CUENTA, { mezclar: { 'genesis.repes': mezclarRepeticiones, 'genesis.repes.ninos': mezclarRepeticiones } }).catch(() => ({ cambio: false }));
-
-// Las repeticiones de dos dispositivos se juntan: sin repetir, las más recientes primero, hasta 10.
-export function mezclarRepeticiones(local, servidor, max = 10) {
-  const a = JSON.parse(local || '[]'), b = JSON.parse(servidor || '[]');
-  const firma = (r) => JSON.stringify([r.j, r.s, r.puntos, r.fecha, r.pasos]);
-  const vistas = new Set(); const todas = [];
-  for (const r of [...a, ...b]) { if (!r || vistas.has(firma(r))) continue; vistas.add(firma(r)); todas.push(r); }
-  todas.sort((x, y) => String(y.fecha || '').localeCompare(String(x.fecha || '')));
-  return JSON.stringify(todas.slice(0, max));
-}
+export const CLAVES_CUENTA = ['genesis.repes', 'genesis.repes.ninos', 'genesis.numeros', 'genesis.nombre', 'genesis.lectura', 'genesis.bq.nivel', 'genesis-rol-meta', 'genesis-nave-tutorial'];
+export const sincronizarCuenta = () => sincronizarClaves(CLAVES_CUENTA, { mezclar: { 'genesis.repes': mezclarRepeticiones, 'genesis.repes.ninos': mezclarRepeticiones, 'genesis.numeros': mezclarNumeros } }).catch(() => ({ cambio: false }));
