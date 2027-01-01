@@ -30,7 +30,7 @@
 .hud-junta .hud-item{gap:3px}.hud-junta .ico-moneda,.hud-junta .dorada{width:15px;height:15px}
 .hud-junta .hud-nivel{padding:2px 4px;font-size:11px}
 .hud.hud-doble{grid-template-columns:auto minmax(0,1fr) auto;justify-content:stretch}
-.hud-doble .hud-item:first-child{grid-column:1/3;justify-self:end}.hud-doble .hud-nivel{grid-row:2}.hud-doble .hud-nombre{grid-column:2/-1;grid-row:2;align-items:center;font-size:11px;line-height:1.1;white-space:normal;overflow-wrap:anywhere;text-align:right}.hud-doble .hud-titulo{flex-shrink:9999}
+.hud-doble .hud-item:first-child{grid-column:1/3;justify-self:end}.hud-doble .hud-nivel{grid-row:2}.hud-doble .hud-nombre{grid-column:2/-1;grid-row:2;align-items:center;font-size:11px;line-height:1.1;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;text-align:right}.hud-doble .hud-titulo{flex-shrink:9999}
 
 /* Menú: íconos en píxeles de dos tonos sobre fondo oscuro, para que se lea la sección activa. */
 nav.menu{background:var(--fondo);padding-top:8px}
