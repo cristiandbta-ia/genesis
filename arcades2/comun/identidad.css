@@ -16,8 +16,8 @@
 .barra{gap:12px;padding:10px 14px}
 .marca-g{flex:1 1 0;display:flex;flex-wrap:wrap;column-gap:8px;min-width:52px;width:auto;height:44px;overflow:hidden;border:0;border-radius:0;box-shadow:none;text-shadow:none;color:var(--tinta)}
 .marca-icono{position:relative;width:52px;height:44px;font-size:0}
-.marca-icono::before,.marca-icono::after{content:'';position:absolute;inset:0;background:var(--tinta);-webkit-mask:url(/cristiandbta-ia/genesis/revision-portada/arcades/comun/img/g-letra.svg) center/contain no-repeat;mask:url(/cristiandbta-ia/genesis/revision-portada/arcades/comun/img/g-letra.svg) center/contain no-repeat}
-.marca-icono::after{background:var(--suave);-webkit-mask-image:url(/cristiandbta-ia/genesis/revision-portada/arcades/comun/img/g-anillo.svg);mask-image:url(/cristiandbta-ia/genesis/revision-portada/arcades/comun/img/g-anillo.svg)}
+.marca-icono::before,.marca-icono::after{content:'';position:absolute;inset:0;background:var(--tinta);-webkit-mask:url(/cristiandbta-ia/genesis/revision-portada/arcades2/comun/img/g-letra.svg) center/contain no-repeat;mask:url(/cristiandbta-ia/genesis/revision-portada/arcades2/comun/img/g-letra.svg) center/contain no-repeat}
+.marca-icono::after{background:var(--suave);-webkit-mask-image:url(/cristiandbta-ia/genesis/revision-portada/arcades2/comun/img/g-anillo.svg);mask-image:url(/cristiandbta-ia/genesis/revision-portada/arcades2/comun/img/g-anillo.svg)}
 .marca-palabra{font:400 17px/44px var(--pixel);letter-spacing:.04em}
 .hud{flex:none;display:grid;grid-template-columns:auto auto auto;align-items:center;justify-content:end;gap:3px 11px;max-width:calc(100% - 64px);padding:6px 10px 5px;border:1px solid var(--linea);border-radius:10px;background:var(--hondo)}
 .hud .ico-moneda,.hud .dorada{box-shadow:none}

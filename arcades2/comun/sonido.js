@@ -1,6 +1,6 @@
 // Génesis · que los juegos suenen en el teléfono. Va en el <head> de cada juego, antes que cualquier otro código:
-//   <script src="/cristiandbta-ia/genesis/revision-portada/arcades/comun/sonido.js"></script>
-//   <script src="/cristiandbta-ia/genesis/revision-portada/arcades/comun/sonido.js" data-ajustes="clave"></script>   clave donde el juego guarda sus volúmenes ({ sonido, musica, efectos }, sueltos o en .ajustes)
+//   <script src="/cristiandbta-ia/genesis/revision-portada/arcades2/comun/sonido.js"></script>
+//   <script src="/cristiandbta-ia/genesis/revision-portada/arcades2/comun/sonido.js" data-ajustes="clave"></script>   clave donde el juego guarda sus volúmenes ({ sonido, musica, efectos }, sueltos o en .ajustes)
 // No es un módulo a propósito: tiene que estar listo antes del primer toque. No toca la música ni los efectos; solo cuida que el audio del navegador siga vivo:
 //   1. iPhone y iPad (iOS 16.4 en adelante): el interruptor de silencio calla el audio de las páginas, aunque el volumen esté alto. Se pide sonar
 //      como un reproductor de música. Si el jugador apagó el sonido dentro del juego, no se pide, para no pararle la música que venga oyendo.

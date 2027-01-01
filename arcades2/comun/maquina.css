@@ -89,12 +89,12 @@ body.acostado.repitiendo main.juego .te-gusto{display:none}
 body.en-partida .club-maquinas,body.acostado .club-maquinas{display:none}
 /* En computadora la casa del club llena el fondo, pegada abajo, y el juego va al centro. */
 @media (min-width:1000px) and (min-height:520px){
-body.club:not(.acostado)::before{content:"";position:fixed;inset:0;z-index:-1;background:#3A2140 url(/cristiandbta-ia/genesis/revision-portada/arcades/comun/img/club-arcade-1600.webp) 50% 100%/cover no-repeat;image-rendering:auto;transition:filter .3s}
+body.club:not(.acostado)::before{content:"";position:fixed;inset:0;z-index:-1;background:#3A2140 url(/cristiandbta-ia/genesis/revision-portada/arcades2/comun/img/club-arcade-1600.webp) 50% 100%/cover no-repeat;image-rendering:auto;transition:filter .3s}
 body.club.en-partida:not(.acostado)::before{filter:brightness(.55)}
 body.club:not(.acostado) .barra{position:relative;z-index:1;background:rgba(24,13,48,.9);border-radius:0 0 10px 10px}
 body.club:not(.acostado) main.juego{position:relative;width:400px;margin:8px auto 0;padding:12px 14px 20px;background:rgba(24,13,48,.9);border-radius:10px 10px 0 0}
 }
-@media (min-width:1700px) and (min-height:520px),(min-width:1000px) and (min-height:520px) and (min-resolution:1.4dppx){body.club:not(.acostado)::before{background-image:url(/cristiandbta-ia/genesis/revision-portada/arcades/comun/img/club-arcade-2560.webp)}}
+@media (min-width:1700px) and (min-height:520px),(min-width:1000px) and (min-height:520px) and (min-resolution:1.4dppx){body.club:not(.acostado)::before{background-image:url(/cristiandbta-ia/genesis/revision-portada/arcades2/comun/img/club-arcade-2560.webp)}}
 /* Con ancho de sobra se tocan las máquinas de la casa: la tira se vuelve una capa del tamaño de la foto, con un lugar por máquina. */
 @media (min-width:1240px) and (min-height:520px) and (min-aspect-ratio:17/10){
 body.club:not(.acostado) .club-maquinas{display:block;position:fixed;left:50%;bottom:0;width:max(100vw,177.78vh);height:max(100vh,56.25vw);max-width:none;transform:translateX(-50%);pointer-events:none}

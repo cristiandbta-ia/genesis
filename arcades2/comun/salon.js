@@ -52,7 +52,7 @@ window.addEventListener('hashchange', mostrar);
 
 // ---------- Salón ----------
 function maquina(j, enLinea = false) {
-  const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/cristiandbta-ia/genesis/revision-portada/arcades/juegos/${j.id}/index.html` }); a.dataset.juego = j.id;
+  const a = el('a', { className: 'maquina', href: enLinea ? `/multi/${j.id}/` : `/cristiandbta-ia/genesis/revision-portada/arcades2/juegos/${j.id}/index.html` }); a.dataset.juego = j.id;
   const jugadores = j.tipo === 'duelo' ? '2 jugadores' : j.tipo === 'solo' ? '1 jugador' : `1 a ${j.max} jugadores`;
   a.append(el('span', { className: 'marco' }, portadaJuego(j)),
     el('span', { className: 'maquina-texto' }, el('span', { className: 'nombre', textContent: j.nombre }), el('span', { className: 'lema', textContent: [j.genero, j.lema].filter(Boolean).join(' · ') }), enLinea ? el('span', { className: 'costo', textContent: jugadores }) : el('span', { className: 'renglon' }, precio(j.costo || 1))));
@@ -80,7 +80,7 @@ function pintarSalon() {
   // Se elige el arcade y «Competir» lo abre; ahí se decide si va con plata o con la dorada. Empieza en el primero del catálogo y recuerda el que elijas.
   const elegir = $('reto-maquinas'); elegir.textContent = '';
   const primera = RANKEABLES.find((j) => j.id === guardado.leer('genesis.dorada-elegida', '')) || RANKEABLES[0];
-  const elegida = (j) => { const b = $('reto-jugar'); b.href = `/cristiandbta-ia/genesis/revision-portada/arcades/juegos/${j.id}/index.html`; b.setAttribute('aria-label', `Competir en ${j.nombre}`); };
+  const elegida = (j) => { const b = $('reto-jugar'); b.href = `/cristiandbta-ia/genesis/revision-portada/arcades2/juegos/${j.id}/index.html`; b.setAttribute('aria-label', `Competir en ${j.nombre}`); };
   for (const j of RANKEABLES) {
     const r = el('input', { type: 'radio', name: 'dorada-maquina', value: j.id, checked: j === primera });
     r.addEventListener('change', () => { elegida(j); guardado.escribir('genesis.dorada-elegida', j.id); });
